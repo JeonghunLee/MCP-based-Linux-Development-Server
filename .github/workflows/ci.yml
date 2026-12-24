@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python -m pip check
+
+      - name: Check agent instruction files
+        run: |
+          test -s AGENTS.md
+          grep -qx '@AGENTS.md' CLAUDE.md
+
+      - name: Check whitespace errors and conflict markers
+        run: git diff --check "$(git hash-object -t tree /dev/null)" HEAD

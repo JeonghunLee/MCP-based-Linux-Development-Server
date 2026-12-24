@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose an MCP tool or feature
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: purpose
+    attributes:
+      label: Motivation
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: For an MCP tool, include its name, inputs, and outputs
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware impact
+      description: Describe any device state changes or locks required

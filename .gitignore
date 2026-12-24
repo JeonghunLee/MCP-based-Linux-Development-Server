@@ -1,0 +1,32 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# Personal agent settings
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Build
+/build/
+*.o
+*.elf
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+
+# Logs and waveforms
+*.log
+*.vcd
+*.fst
+
+# OS
+.DS_Store
+Thumbs.db

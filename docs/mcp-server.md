@@ -89,7 +89,49 @@ Install the agent first, as in [Set Up AI Agents](agent-setup.md). Replace `dev-
     ```
 
 !!! warning "SSH key login"
-    SSH must log in with a key, because STDIO cannot answer a password prompt.
+    SSH must log in with a key, because STDIO cannot answer a password prompt. Set it up in [SSH Keys](#ssh-keys).
+
+## SSH Keys
+
+<br/>
+
+Each task asks for what it needs, and can run again without harm.
+
+| Connection | VS Code Task | Run it on | Result |
+|---|---|---|---|
+| **PC to server** | `Setup: Copy SSH Key` | Your PC | Agents and VS Code log in to the server without a password |
+| Server to GitHub | `Setup: GitHub SSH Key` | The server, or WSL | The local LLM can commit and push |
+
+The same steps in a terminal:
+
+=== "PC to server (Linux)"
+
+    ```bash
+    bash scripts/copy_ssh_key.sh dev-server
+    ```
+
+=== "PC to server (Windows)"
+
+    ```powershell
+    powershell -ExecutionPolicy Bypass -File scripts/copy_ssh_key.ps1 dev-server
+    ```
+
+=== "Server to GitHub"
+
+    1. Run the script. It asks for the Git name and email if they are missing, and shows a public key.
+
+        ```bash
+        bash scripts/setup_github_ssh.sh
+        ```
+
+    2. Add the key on the GitHub page that it names, and turn on **Allow write access**.
+    3. Press Enter. The script checks that the server can push.
+
+!!! info "Private keys stay where they are"
+    Only public keys are copied. The server gets its own key, which works for this one repository. To revoke it, delete it in the repository under **Settings > Deploy keys**.
+
+!!! note "Pull requests need more"
+    An SSH key can push, but not open pull requests or read issues. Those need the GitHub CLI and `gh auth login`.
 
 ## VS Code
 
@@ -100,6 +142,8 @@ Connect with **Remote-SSH: Connect to Host**, open `~/workspace/project-main`, a
 | Task | Action |
 |---|---|
 | **`Setup: Install`** | Run `scripts/setup.sh` |
+| `Setup: Copy SSH Key` | Let this PC log in to the server; run it in a local window |
+| `Setup: GitHub SSH Key` | Let the server push to GitHub |
 | `Test: Pytest` | Run the tests |
 | `Firmware: Build Examples` | Build `hello.elf` and `crash.elf` in `examples/firmware` |
 | `Docs: Serve` | Serve this site on port 8000 |

@@ -150,7 +150,7 @@ Write what you want in plain words, in any language. The agent chooses the tools
 |---|---|
 | `claude` or `codex` is not found | Open a new terminal, so that it loads the new `PATH` |
 | The `linux-dev` tools are missing | Start a new conversation, then check `claude mcp list` or `codex mcp list` |
-| The server does not connect over SSH | Run the registered `ssh` command in a terminal. It must not ask for a password |
+| The server does not connect over SSH | It must not ask for a password. Copy your key, as in [SSH Keys](mcp-server.md#ssh-keys) |
 | Claude Code finds the server only in one project | `claude mcp add` registers it for the current project. Add `--scope user` for all projects |
 
 !!! success "Next"

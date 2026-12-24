@@ -1,7 +1,35 @@
 {
-    // Run these tasks on Linux, for example in a VS Code Remote SSH window. Only the Docs tasks also run on Windows.
+    // Run these tasks on Linux, for example in a VS Code Remote SSH window. The Docs tasks also run on Windows.
+    // Run "Setup: Copy SSH Key" on your own PC, in a window without a remote connection.
     "version": "2.0.0",
+    "inputs": [
+        {
+            "id": "server",
+            "type": "promptString",
+            "description": "Linux development server: a host from ~/.ssh/config, or user@server"
+        }
+    ],
     "tasks": [
+        {
+            "label": "Setup: Copy SSH Key",
+            "type": "process",
+            "command": "bash",
+            "args": ["scripts/copy_ssh_key.sh", "${input:server}"],
+            "windows": {
+                "command": "powershell.exe",
+                "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/copy_ssh_key.ps1", "${input:server}"]
+            },
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        },
+        {
+            "label": "Setup: GitHub SSH Key",
+            "type": "process",
+            "command": "bash",
+            "args": ["scripts/setup_github_ssh.sh"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        },
         {
             "label": "Setup: Install",
             "type": "shell",

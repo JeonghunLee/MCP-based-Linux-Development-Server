@@ -10,20 +10,20 @@
 
 ```mermaid
 flowchart LR
-    CC["Claude Code"] --> MCP["MCP Server"]
-    CX["Codex"] --> MCP
-    MCP --> LOCK["Device Lock"]
-    LOCK --> FW["Flash / Reset"]
-    FW --> LOG["UART Log"]
-    LOG --> DUMP["Crash Dump"]
-    MCP --> LLM["Local LLM"]
+    AGENT["AI Agent <br/> Claude Code / Codex"] --> MCP["MCP Server"]
+    MCP -->|easy work| LLM["Local LLM <br/> Ollama"]
+    MCP --> CI["CI <br/> Build"]
+    CI --> CD["CD <br/> Deploy, flash"]
+    CD --> CT["CT <br/> Parallel tests"]
+    CT --> ISSUES["Errors and <br/> warnings"]
+    ISSUES -.->|analyze and fix| AGENT
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    class CC,CX entry
-    class LOCK,FW,LOG,LLM result
-    class MCP,DUMP focus
+    class AGENT,LLM entry
+    class CI,CD,CT result
+    class MCP,ISSUES focus
 ```
 
 <br/>

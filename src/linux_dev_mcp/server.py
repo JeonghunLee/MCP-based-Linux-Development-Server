@@ -41,7 +41,7 @@ Run builds, deployment, and tests with run_pipeline, and analyze only what its e
 Both run in the background: do other work meanwhile.\
 """
 
-mcp = MCPServer("linux-dev-mcp", version="0.3.0", instructions=INSTRUCTIONS)
+mcp = MCPServer("linux-dev-mcp", version="0.3.1", instructions=INSTRUCTIONS)
 # Running virtual boards and open serial ports, guarded by the device locks.
 boards: dict[str, QemuTarget] = {}
 ports: dict[str, Uart] = {}

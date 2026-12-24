@@ -5,70 +5,74 @@
 <!-- --8<-- [start:architecture] -->
 ```mermaid
 flowchart TD
-    subgraph Agent["AI Agent"]
-        A1[Codex]
-        A2[Claude Code]
+    subgraph Agent["AI Agent: plan, difficult work, review"]
+        A1["Claude Code"]
+        A2["Codex"]
     end
 
-    subgraph Network["Remote Connection"]
-        N1[SSH + STDIO]
-        N2[Streamable HTTP]
+    MCP["MCP Server <br/> device locks, background jobs"]
+
+    subgraph LLM["Local LLM: all easy work"]
+        L1["Ollama"]
     end
 
-    subgraph Linux["Linux Development Server"]
-        MCP[MCP Server]
-
-        B1[Build & Toolchain]
-        B2[Debug & Profiling]
-        B3[Test & Validation]
-        B4[Hardware Control]
-        B5[Git & Workspace]
-        B6[System Monitoring]
-
-        CLI[Linux Native Tools]
-
-        MCP --> B1 & B2 & B3 & B4 & B5 & B6
-        B1 & B2 & B3 & B4 & B5 & B6 --> CLI
+    subgraph Workspace["Workspace: one Git worktree each, in parallel"]
+        W1["project-claude"]
+        W2["project-codex"]
+        W3["project-ollama"]
     end
 
-    subgraph LLM["Local LLM"]
-        L1[Ollama]
+    subgraph Pipeline["Pipeline: run_pipeline"]
+        CI["CI <br/> Build"]
+        CD["CD <br/> Deploy, then flash"]
+        subgraph CT["CT: tests in parallel"]
+            C1["Target test"]
+            C2["Equipment test"]
+            C3["Linux debug <br/> and profiler"]
+        end
+        CI --> CD --> C1 & C2 & C3
     end
 
     subgraph Interface["Test Interface"]
-        I1[Ethernet / USB / UART]
-        I2[JTAG / SWD]
-        I3[SPI / I2C / GPIO]
-        I4[VISA / SCPI]
+        I1["UART / USB / Ethernet"]
+        I2["JTAG / SWD"]
+        I3["SPI / I2C / GPIO"]
+        I4["VISA / SCPI"]
     end
 
     subgraph Target["Embedded Target"]
-        T1[Embedded SoC]
-        T2[MCU / RTOS]
-        T3[FPGA]
+        T1["SoC"]
+        T2["MCU / RTOS"]
+        T3["FPGA"]
     end
 
     subgraph Equipment["Test Equipment"]
-        E1[Oscilloscope]
-        E2[Logic Analyzer]
-        E3[Power Supply]
-        E4[Digital Multimeter]
+        E1["Oscilloscope <br/> Logic Analyzer"]
+        E2["Power Supply <br/> Multimeter"]
     end
 
-    A1 & A2 --> N1 & N2
-    N1 & N2 --> MCP
-    MCP -->|all easy work| L1
-    CLI --> I1 & I2 & I3 & I4
+    ISSUES["Artifacts <br/> errors and warnings"]
+
+    A1 & A2 -->|SSH + STDIO| MCP
+    MCP -->|ask_local_llm| L1
+    A1 --> W1
+    A2 --> W2
+    L1 -->|drafts| W3
+    W1 & W2 & W3 --> CI
+    C1 --> I1 & I2 & I3
+    C2 --> I4
     I1 & I2 & I3 --> Target
     I4 --> Equipment
     Equipment -.->|power / measure| Target
+    C1 & C2 & C3 --> ISSUES
+    ISSUES -.->|analyze and fix| Agent
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    class A1,A2 entry
-    class MCP focus
-    class L1,T1,T2,T3,E1,E2,E3,E4 result
+    class A1,A2,L1 entry
+    class MCP,ISSUES focus
+    class W1,W2,W3,CI,CD,C1,C2,C3,T1,T2,T3,E1,E2 result
 ```
 <!-- --8<-- [end:architecture] -->
 

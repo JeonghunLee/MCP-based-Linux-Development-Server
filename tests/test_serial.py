@@ -60,6 +60,26 @@ def test_serial_port(connect, board):
     asyncio.run(scenario())
 
 
+def test_local_llm_listens_without_a_lock_of_the_agent(connect, board, tmp_path):
+    with (tmp_path / "devices.toml").open("a") as config:
+        config.write('[local_llm]\nmodel = "small"\n')
+
+    async def scenario():
+        async with connect("codex") as codex, connect("claude") as claude:
+            arguments = {"request": "log", "uart_device": "board-s", "uart_seconds": 2, "analyze": False}
+            job = (await codex.call_tool("collect_logs", arguments)).structured_content
+            async with asyncio.timeout(10):
+                while "locked by local LLM for codex" not in (await call(claude, "lock_device", purpose="x")).content[0].text:
+                    await asyncio.sleep(0.05)
+            os.write(board, b"boot ok")
+            arguments = {"job_id": job["job_id"], "wait_seconds": 20}
+            done = (await codex.call_tool("get_local_llm_result", arguments)).structured_content
+            assert done["record"]["results"][-1]["text"] == "boot ok"
+            assert not (await call(claude, "lock_device", purpose="x")).is_error
+
+    asyncio.run(scenario())
+
+
 def test_missing_port_does_not_keep_the_lock(connect, board, tmp_path):
     (tmp_path / "ttyBOARD").unlink()
 

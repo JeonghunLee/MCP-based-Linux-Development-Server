@@ -8,6 +8,7 @@ import math
 import re
 from collections import Counter
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -146,22 +147,24 @@ class GitWork:
 
 def finish_work(
     ticket: Ticket,
-    run: Callable[[int], PipelineReport],
+    device: AbstractContextManager[None],
+    run: Callable[[], PipelineReport],
     repeat: int,
     config: LocalLlmConfig,
     changes: GitWork | None,
     push: bool,
 ) -> WorkResult:
-    """Run the pipeline, measure and summarize its failures, and commit if every run passed."""
+    """Run the pipeline while holding the device, measure and summarize its failures, and commit if every run passed."""
     reports, stopped = [], ""
-    for number in range(repeat):
-        try:
-            reports.append(run(number))
-        except ToolError as exc:
-            if not reports:
-                raise
-            stopped = str(exc)  # for example, the device lock has expired
-            break
+    with device:
+        for _ in range(repeat):
+            try:
+                reports.append(run())
+            except ToolError as exc:
+                if not reports:
+                    raise
+                stopped = str(exc)  # for example, the device lock has expired
+                break
     statistics = measure(reports)
     report = next((report for report in reversed(reports) if not report.passed), reports[-1])
     problems = describe_problems(reports, warnings=True)

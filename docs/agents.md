@@ -78,6 +78,9 @@ All AI Agents share one queue, so the Sub Agent works in parallel with them.
 | Short | Hands the work over and continues with its own |
 | Long | Gets the answer that the Sub Agent is busy, and does the task itself |
 
+!!! info "Boards"
+    The Sub Agent also locks the board. If two agents ask for tests on the same board, the second job waits for its turn. See [Device Locks](tools/device-locks.md#who-locks).
+
 `get_local_llm_jobs` shows the queue. Every request keeps the agent, the time, the request, and each result with its time:
 
 ```text

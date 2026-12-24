@@ -16,10 +16,11 @@ flowchart TD
         A2["Codex"]
     end
 
-    MCP["MCP Server <br/> device locks"]
+    MCP["MCP Server <br/> linux-dev-mcp"]
 
     subgraph LLM["Sub Agent, Local LLM (Ollama): all easy work"]
         QUEUE["Queue <br/> FIFO or priority"]
+        LOCK["Device lock <br/> one job for each board"]
         LOGS["Collect logs <br/> UART, /proc, /sys"]
         GIT["Git <br/> commit, push, pull request"]
         subgraph Pipeline["CI / CD / CT"]
@@ -31,7 +32,8 @@ flowchart TD
             RATE["Repeat <br/> failure rate"]
             CI --> CD --> C1 & C2 & C3 --> RATE
         end
-        QUEUE --> LOGS & CI & GIT
+        QUEUE --> LOCK & LOGS & GIT
+        LOCK --> CI
     end
 
     subgraph Interface["Test Interface"]
@@ -69,8 +71,16 @@ flowchart TD
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
     class A1,A2,ANALYSIS entry
-    class MCP,REPORT focus
-    class QUEUE,LOGS,GIT,CI,CD,C1,C2,C3,RATE,T1,T2,T3,E1,E2 result
+    class MCP,LOCK,REPORT focus
+    classDef target fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class QUEUE,LOGS,GIT,CI,CD,C1,C2,C3,RATE result
+    class I1,I2,I3,I4,T1,T2,T3,E1,E2 target
+    style Agent fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
+    style LLM fill:#2f9e4411,stroke:#2f9e44,stroke-dasharray:5 5
+    style Pipeline fill:#2f9e4411,stroke:#2f9e44,stroke-dasharray:5 5
+    style Interface fill:#7048e811,stroke:#7048e8,stroke-dasharray:5 5
+    style Target fill:#7048e811,stroke:#7048e8,stroke-dasharray:5 5
+    style Equipment fill:#7048e811,stroke:#7048e8,stroke-dasharray:5 5
 ```
 <!-- --8<-- [end:architecture] -->
 

@@ -4,7 +4,9 @@ The STDIO transport uses stdout for protocol messages, so never print to stdout.
 """
 
 import json
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Annotated
@@ -27,7 +29,7 @@ from linux_dev_mcp.config import (
 from linux_dev_mcp.cortex_m import CrashDump, to_hex
 from linux_dev_mcp.gdb import run_gdb as run_gdb_commands
 from linux_dev_mcp.local_llm import JobList, LocalLlmResult, check_output_file, list_models, read_system_file, read_text_file, run_task
-from linux_dev_mcp.locks import Holder, LockManager
+from linux_dev_mcp.locks import DeviceBusy, Holder, LockManager
 from linux_dev_mcp.pipeline import PipelineReport, PipelineRuns
 from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry, largest_processes, profile_process
 from linux_dev_mcp.qemu import QemuTarget
@@ -39,15 +41,19 @@ from linux_dev_mcp.work_queue import JobRecord, Priority, Queue, Ticket, format_
 INSTRUCTIONS = """\
 You give commands and analyze. The local LLM does the easy work, in parallel with you.
 Use delegate_work to run builds, deployment, and tests, to collect and summarize the logs, and to commit and push. \
-With repeat it measures how likely a failure is. \
+With repeat it measures how likely a failure is. It locks the device itself and waits until it is free. \
 Use collect_logs to read UART logs, /proc, and /sys. Then analyze only what the errors and warnings point to.
 Use ask_local_llm for other easy tasks: summaries, extraction, comments, documentation drafts, simple code and tests. \
 Use output_file for files, so that you only review them. linux-dev-mcp-pr writes pull requests.
 All agents share the queue of the local LLM. If it is busy, do the task yourself instead of waiting.
-Pass on reports of the local LLM as they are. Keep every decision about hardware for yourself.\
+Pass on reports of the local LLM as they are. Keep every decision about hardware for yourself.
+Call lock_device only to work on a device yourself, for example to debug it.\
 """
 
-mcp = MCPServer("linux-dev-mcp", version="0.5.3", instructions=INSTRUCTIONS)
+JOB_LOCK_SECONDS = 86400  # a job releases the device when it ends
+DEVICE_WAIT_SECONDS = 3600  # how long a job waits for a device that is in use
+
+mcp = MCPServer("linux-dev-mcp", version="0.6.0", instructions=INSTRUCTIONS)
 # Running virtual boards and open serial ports, guarded by the device locks.
 boards: dict[str, QemuTarget] = {}
 ports: dict[str, Uart] = {}
@@ -117,10 +123,10 @@ def _agent(ctx: Context) -> str:
     return client.client_info.name if client else "unknown"
 
 
-def lock_for(device: str, agent: str, purpose: str, timeout_seconds: int) -> Holder:
+def lock_for(device: str, agent: str, purpose: str, timeout_seconds: int, job: object | None = None) -> Holder:
     """Lock a device or extend its lock, and open its serial port."""
     entry, lock_path = _find_device(device)
-    holder = locks.acquire(device, lock_path, agent, purpose, timeout_seconds)
+    holder = locks.acquire(device, lock_path, agent, purpose, timeout_seconds, job)
     if entry.serial:
         try:
             with locks.holding(device):
@@ -132,6 +138,31 @@ def lock_for(device: str, agent: str, purpose: str, timeout_seconds: int) -> Hol
             locks.release(device)
             raise
     return holder
+
+
+@contextmanager
+def _device_for(ticket: Ticket, device: str | None) -> Iterator[None]:
+    """Lock a device for a background job and wait until it is free. An agent that holds the lock keeps it."""
+    if device is None or locks.held_by_agent(device):
+        yield
+        return
+    record, deadline, waiting = ticket.record, time.monotonic() + DEVICE_WAIT_SECONDS, False
+    while True:
+        try:
+            lock_for(device, f"local LLM for {record.who}", record.what[:200], JOB_LOCK_SECONDS, ticket)
+            break
+        except DeviceBusy as exc:
+            if time.monotonic() > deadline:
+                raise
+            if not waiting:
+                ticket.add("Device", f"Waiting: {exc}")
+                waiting = True
+        time.sleep(0.5)
+    ticket.add("Device", f"{device} is locked for this job.")
+    try:
+        yield
+    finally:
+        locks.release_job(device, ticket)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -170,7 +201,10 @@ def lock_device(
         int, Field(ge=1, le=86400, description="Release the lock automatically after this time")
     ] = 1800,
 ) -> Holder:
-    """Lock a shared device for exclusive use before touching it. A serial port is opened and logged.
+    """Lock a shared device for exclusive use before you touch it yourself. A serial port is opened and logged.
+
+    Not needed for delegate_work and collect_logs, which lock the device themselves. Lock it before them only
+    to keep the device in its state afterwards, for example to debug a failure.
 
     Fails at once if the device is in use. Call again while holding the lock to extend it.
     The lock is released by unlock_device, at the timeout, or when this connection closes.
@@ -468,7 +502,7 @@ pipeline_runs = PipelineRuns(_PipelineActions())
 class Pipeline:
     name: str
     directory: str  # if it contains {worktree}, run_pipeline needs the worktree
-    device: str | None  # lock it before run_pipeline
+    device: str | None  # lock it before run_pipeline; delegate_work locks it itself
     build: list[str]
     deploy: list[str]
     flash: str | None
@@ -579,7 +613,12 @@ def collect_logs(
         str, Field(min_length=1, max_length=2000, description="What to check, such as: find errors in the boot log")
     ],
     ctx: Context,
-    uart_device: Annotated[str | None, Field(description="Read the UART log of this device. Requires lock_device")] = None,
+    uart_device: Annotated[
+        str | None, Field(description="Read the UART log of this device. Without your lock, it listens for uart_seconds")
+    ] = None,
+    uart_seconds: Annotated[
+        float, Field(ge=1, le=600, description="How long to listen to a serial port that you have not locked")
+    ] = 10,
     files: Annotated[
         list[str], Field(max_length=20, description="Absolute paths, such as /proc/meminfo, /sys/class/thermal/..., or a log")
     ] = [],
@@ -596,16 +635,23 @@ def collect_logs(
         raise ToolError("Name a uart_device or files to read.")
     config = load_local_llm_config()
     if uart_device:
-        with locks.holding(uart_device):
+        entry, _ = _find_device(uart_device)
+        if locks.held(uart_device) or not entry.serial:  # a virtual board runs only while it is locked
             _connected_uart(uart_device)
     ticket = Ticket(config, _agent(ctx), request, priority, waits=analyze)
 
     def run() -> LocalLlmResult:
         inputs = []
         if uart_device:
-            with locks.holding(uart_device):
-                uart = _connected_uart(uart_device)
-            inputs.append((f"UART log of {uart_device}", uart.read_log(None, 0)[0]))
+            if locks.held(uart_device):
+                with locks.holding(uart_device):
+                    uart = _connected_uart(uart_device)
+                log = uart.read_log(None, 0)[0]
+            else:
+                with _device_for(ticket, uart_device):
+                    time.sleep(uart_seconds)
+                    log = _connected_uart(uart_device).read_log(None, 0)[0]
+            inputs.append((f"UART log of {uart_device}", log))
             ticket.add(*inputs[-1])
         for name in files:
             try:
@@ -649,7 +695,8 @@ def delegate_work(
 
     Use repeat to find failures that happen only sometimes: the result has the failure rate and its likely range.
     Runs in the background. Collect the result with get_delegated_work and do only the analysis yourself.
-    Call lock_device first if the pipeline uses a device. Set commit and push only if the user asked for it.
+    It locks the device of the pipeline itself, waits while another agent uses it, and releases it after the runs.
+    On a real board, get the approval of the user first. Set commit and push only if the user asked for it.
     Never commits on main, and never commits if a step failed. The local LLM writes the commit message.
     """
     if push and not commit:
@@ -660,18 +707,20 @@ def delegate_work(
     config = select_worktree(pipelines[pipeline], worktree)
     llm = load_local_llm_config()
     changes = GitWork(config.directory) if commit else None
-    run_id = pipeline_runs.start(config, load_artifacts_dir())
+    if config.device:
+        _find_device(config.device)
 
-    def run(number: int) -> PipelineReport:
-        current = pipeline_runs.start(config, load_artifacts_dir()) if number else run_id
-        while not (report := pipeline_runs.report(current, 60)).finished:
+    def run() -> PipelineReport:
+        run_id = pipeline_runs.start(config, load_artifacts_dir())
+        while not (report := pipeline_runs.report(run_id, 60)).finished:
             pass
         return report
 
     times = f" {repeat} times" if repeat > 1 else ""
     what = f"Run pipeline {pipeline}{times} in {config.directory}{', commit' * commit}{', push' * push}"
     ticket = Ticket(llm, _agent(ctx), what, priority, waits=False)
-    job_id = _start("work", work_jobs, ticket, lambda: finish_work(ticket, run, repeat, llm, changes, push))
+    device = _device_for(ticket, config.device)
+    job_id = _start("work", work_jobs, ticket, lambda: finish_work(ticket, device, run, repeat, llm, changes, push))
     return _work(job_id, wait_seconds)
 
 

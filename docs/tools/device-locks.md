@@ -3,23 +3,26 @@
 <br/>
 
 !!! abstract "Device Locks"
-    A lock gives **one agent at a time** exclusive use of a board or instrument.
-    Terminal commands can share the same lock through `flock`.
+    A lock gives **one job at a time** exclusive use of a board or instrument. The Sub Agent locks the device for the work that it gets.
+    An agent locks it only to work on the device itself. Terminal commands can share the same lock through `flock`.
 
 ```mermaid
 flowchart LR
-    A["Agent A"] -->|lock_device| L{"board-a <br/> free?"}
-    B["Agent B"] -->|lock_device| L
-    L -->|yes| H["Holds the lock"]
-    L -->|no| F["Fails at once <br/> and names the holder"]
-    H --> R["Released: unlock, timeout, <br/> or connection closed"]
+    A["AI Agent <br/> delegates work"] -->|delegate_work| S["Sub Agent"]
+    B["AI Agent <br/> debugs itself"] -->|lock_device| L{"board-a <br/> free?"}
+    S -->|locks it| L
+    L -->|yes| H["Uses the board"]
+    L -->|no, Sub Agent| W["Waits for its turn"]
+    L -->|no, AI Agent| F["Fails at once <br/> and names the holder"]
+    W --> L
+    H --> R["Released"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
     class A,B entry
-    class F,R result
-    class H focus
+    class S,W,F,R result
+    class H,L focus
 ```
 
 ## Register Devices
@@ -45,15 +48,28 @@ flowchart LR
 !!! warning "Keep the real file private"
     It describes internal equipment, so do not commit it. Set `LINUX_DEV_MCP_CONFIG` to use another path.
 
+## Who Locks
+
+<br/>
+
+| Work | Who locks | If the device is in use | Release |
+|---|---|---|---|
+| **`delegate_work`** | The Sub Agent | It waits for up to one hour; the report says for whom | After the last run |
+| `collect_logs` with a serial port | The Sub Agent | It waits, as above | After listening for `uart_seconds` |
+| `run_pipeline`, `run_gdb`, and other device tools | The AI Agent, with `lock_device` | `lock_device` fails at once | `unlock_device` |
+
+!!! tip "Keep the board after a failure"
+    A virtual board stops when its lock is released. To debug it afterwards, call `lock_device` before or during the delegated work: the agent then keeps the lock.
+
 ## Lock Rules
 
 <br/>
 
 | Rule | Behavior |
 |---|---|
-| One holder | Other requests fail at once and report who holds the device, why, and until when |
+| One holder | Other requests of `lock_device` fail at once and report who holds the device, why, and until when |
 | Owner only | Only the connection that locked a device can unlock it |
-| Timeout | 30 minutes by default, 24 hours at most; call `lock_device` again to extend it |
+| Timeout | For `lock_device`: 30 minutes by default, 24 hours at most; call `lock_device` again to extend it |
 | Disconnect | The lock ends when the agent's connection closes |
 
 !!! danger "Locks are cooperative"

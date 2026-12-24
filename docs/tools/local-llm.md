@@ -93,7 +93,7 @@ flowchart LR
 | Long (`queue_limit` jobs waiting) | The call fails at once, and the agent does the task itself |
 | Agent disconnects | Its open jobs are recorded as interrupted and leave the queue |
 
-Pipelines do not wait in the queue. Only the texts that the model writes do.
+Pipelines do not wait for the model. They wait only while another job uses the same [device](device-locks.md#who-locks); the texts that the model writes wait in the queue.
 
 ## Reports
 
@@ -120,7 +120,7 @@ D. Result (finished)
 With `artifacts_dir`, reports are also saved in `artifacts/reports`. A result keeps its last 4000 characters.
 
 !!! example "Prompt"
-    Lock board-a, and let the local LLM check its serial log, /proc/meminfo, and /proc/interrupts for problems.
+    Let the local LLM check its serial log, /proc/meminfo, and /proc/interrupts for problems.
 
 !!! warning "Check the answers"
     Results named "Answer about ..." are written by the model and can be wrong. In a test it took a process ID in `/proc/loadavg` for the available memory. Compare important values with the unchanged log above the answer.
@@ -132,7 +132,7 @@ With `artifacts_dir`, reports are also saved in `artifacts/reports`. A result ke
 | Tool | Work |
 |---|---|
 | `delegate_work` | Run a [Pipeline](pipeline.md) once or many times, summarize its logs, and optionally commit and push |
-| `collect_logs` | Read UART logs, `/proc`, `/sys`, and log files, and check them |
+| `collect_logs` | Read the UART log of a locked board, or listen to its serial port; read `/proc`, `/sys`, and log files, and check them |
 | `ask_local_llm` | Any other easy task on text or files |
 
 !!! example "Prompt"
@@ -144,6 +144,7 @@ With `artifacts_dir`, reports are also saved in `artifacts/reports`. A result ke
 | Behavior | Detail |
 |---|---|
 | Background | `ask_local_llm` returns a job number at once; the agent works on and collects the answers later |
+| Device | The job locks it, waits while it is in use, and releases it after the runs |
 | End | Jobs end when the agent disconnects |
 | Files | The server reads them, so the agent does not spend its own context on them |
 | Files to write | `output_file` replaces a file in `output_dir`; the agent reviews the diff instead of retyping the text |
@@ -153,7 +154,7 @@ With `artifacts_dir`, reports are also saved in `artifacts/reports`. A result ke
 
 !!! tip "Find failures that happen only sometimes"
     Ask for repeated runs, for example 50. The result has the failure rate, its likely range (95 % confidence), and the failures of each step.
-    No failure in 50 runs still means a rate of up to about 7 %. Lock the device long enough for all runs.
+    No failure in 50 runs still means a rate of up to about 7 %.
 
 !!! warning "Commits"
     `delegate_work` commits the changes that were there when it started, only if every run passed, and never on `main`. It refuses files that look like secrets, such as `.env` and private keys.

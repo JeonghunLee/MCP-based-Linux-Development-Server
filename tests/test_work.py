@@ -124,3 +124,72 @@ def test_refusals(connect, worktree):
     result = delegate(connect, commit=True)
     assert result["passed"] and result["git_error"] == "There was nothing to commit."
     assert delegate(connect)["commit"] is None
+
+
+@pytest.fixture
+def board_pipeline(worktree, tmp_path):
+    """A pipeline that notes when it uses board-a."""
+    with (tmp_path / "devices.toml").open("a") as config:
+        config.write(f"""
+[pipelines.board]
+directory = "{tmp_path}"
+device = "board-a"
+test = {{ unit = {{ command = ["sh", "-c", "echo start >> uses; sleep 0.7; echo end >> uses"] }} }}
+""")
+    return tmp_path / "uses"
+
+
+async def call(client, tool, **arguments):
+    result = await client.call_tool(tool, arguments)
+    assert not result.is_error, result.content
+    return result.structured_content
+
+
+async def holder(client):
+    devices = (await call(client, "get_devices"))["result"]
+    [device] = [device for device in devices if device["name"] == "board-a"]
+    return device["holder"]["agent"] if device["locked"] else None
+
+
+def test_jobs_lock_the_device_and_take_turns(connect, board_pipeline):
+    async def scenario():
+        async with connect("claude") as claude, connect("codex") as codex:
+            jobs = [
+                (client, (await call(client, "delegate_work", pipeline="board", repeat=2))["job_id"])
+                for client in (claude, claude, codex)
+            ]
+            results = [await call(client, "get_delegated_work", job_id=job, wait_seconds=30) for client, job in jobs]
+            assert all(result["result"]["passed"] for result in results), results
+            texts = [[entry["text"] for entry in result["record"]["results"]] for result in results]
+            assert texts[0][0] == "board-a is locked for this job."
+            assert "Waiting: board-a is locked by local LLM for claude" in texts[1][0] + texts[2][0]
+            assert await holder(claude) is None
+
+    asyncio.run(scenario())
+    assert board_pipeline.read_text().split() == ["start", "end"] * 6
+
+
+def test_agent_keeps_its_own_lock(connect, board_pipeline):
+    async def scenario():
+        async with connect("claude") as claude:
+            await call(claude, "lock_device", device="board-a", purpose="debug")
+            await call(claude, "delegate_work", pipeline="board", wait_seconds=20)
+            assert await holder(claude) == "claude"
+            await call(claude, "unlock_device", device="board-a")
+
+            # Locking the device while a job uses it keeps it after the job.
+            job = await call(claude, "delegate_work", pipeline="board")
+            async with asyncio.timeout(10):
+                while await holder(claude) != "local LLM for claude":
+                    await asyncio.sleep(0.02)
+            await call(claude, "lock_device", device="board-a", purpose="debug")
+            done = await call(claude, "get_delegated_work", job_id=job["job_id"], wait_seconds=20)
+            assert done["result"]["passed"] and await holder(claude) == "claude"
+
+    asyncio.run(scenario())
+
+
+def test_unknown_device(connect, board_pipeline, tmp_path):
+    config = tmp_path / "devices.toml"
+    config.write_text(config.read_text().replace('device = "board-a"', 'device = "board-x"'))
+    assert "board-x" in delegate(connect, pipeline="board", worktree=None)

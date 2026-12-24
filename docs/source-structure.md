@@ -48,7 +48,7 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 
 | Group | Module | Task |
 |---|---|---|
-| **Entry** | **`server.py`** | Defines the MCP tools and checks the device lock before each use |
+| **Entry** | **`server.py`** | Defines the MCP tools, and locks devices for delegated work |
 | | `config.py` | Reads `devices.toml` again for every call |
 | Devices | `locks.py` | Exclusive device locks with `flock` |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
@@ -83,11 +83,12 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 
 What happens when an agent calls `delegate_work`:
 
-1. `server.py` starts the pipeline and records the request in `work_queue.py`. The agent is free again.
-2. `pipeline.py` builds, flashes, and tests, as often as requested.
-3. `work.py` calculates the failure rate, and `local_llm.py` lets the model summarize the errors and warnings when its turn in the queue comes.
-4. `work.py` commits and pushes, if the agent asked for it and every run passed.
-5. `work_queue.py` keeps every result with its time for the report.
+1. `server.py` records the request in `work_queue.py`. The agent is free again.
+2. `locks.py` locks the device, as soon as no other job uses it.
+3. `pipeline.py` builds, flashes, and tests, as often as requested.
+4. `work.py` calculates the failure rate, and `local_llm.py` lets the model summarize the errors and warnings when its turn in the queue comes.
+5. `work.py` commits and pushes, if the agent asked for it and every run passed.
+6. `work_queue.py` keeps every result with its time for the report.
 
 !!! info "State between processes"
     Every connection has its own server process. They share only files: the locks and the queue in `lock_dir`, and the results in `artifacts_dir`.

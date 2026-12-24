@@ -19,6 +19,10 @@ from pathlib import Path
 from mcp.server.mcpserver.exceptions import ToolError
 
 
+class DeviceBusy(ToolError):
+    """Someone else is using the device."""
+
+
 @dataclass
 class Holder:
     agent: str
@@ -32,6 +36,7 @@ class _Held:
     fd: int
     holder: Holder
     timer: threading.Timer
+    job: object | None  # set if a background job took the lock for itself
 
 
 def process_start(pid: int) -> str | None:
@@ -87,10 +92,17 @@ class LockManager:
     def _mutex(self, name: str) -> threading.Lock:
         return self._mutexes.setdefault(name, threading.Lock())
 
-    def acquire(self, name: str, path: Path, agent: str, purpose: str, timeout_seconds: int) -> Holder:
-        """Lock a device, or extend the lock if this process already holds it."""
+    def acquire(
+        self, name: str, path: Path, agent: str, purpose: str, timeout_seconds: int, job: object | None = None
+    ) -> Holder:
+        """Lock a device, or extend the lock if this process already holds it.
+
+        A background job passes itself as job. An agent that locks the device meanwhile takes over the lock.
+        """
         with self._mutex(name):
             current = self._held.get(name)
+            if job and current:
+                raise DeviceBusy(f"{name} is locked by {current.holder.agent} for {current.holder.purpose!r}.")
             fd = current.fd if current else self._lock_file(name, path)
             now = datetime.now(UTC)
             holder = Holder(
@@ -110,7 +122,7 @@ class LockManager:
             timer.daemon = True
             if current:
                 current.timer.cancel()
-            self._held[name] = _Held(fd, holder, timer)
+            self._held[name] = _Held(fd, holder, timer, job)
             timer.start()
             return holder
 
@@ -119,6 +131,21 @@ class LockManager:
             if name not in self._held:
                 raise ToolError(f"{name} is not locked by this connection. The lock may have expired.")
             self._release(name)
+
+    def release_job(self, name: str, job: object) -> None:
+        """Release the lock of a background job, unless it has ended or an agent has taken it over."""
+        with self._mutex(name):
+            held = self._held.get(name)
+            if held and held.job is job:
+                self._release(name)
+
+    def held(self, name: str) -> bool:
+        """Return whether this process holds the lock, for an agent or for a background job."""
+        return name in self._held
+
+    def held_by_agent(self, name: str) -> bool:
+        held = self._held.get(name)
+        return held is not None and held.job is None
 
     @contextmanager
     def holding(self, name: str) -> Iterator[None]:
@@ -163,8 +190,8 @@ class LockManager:
             holder = _read_holder(fd)
             os.close(fd)
             if holder is None:
-                raise ToolError(f"{name} is in use by a process outside the MCP server.")
-            raise ToolError(
+                raise DeviceBusy(f"{name} is in use by a process outside the MCP server.")
+            raise DeviceBusy(
                 f"{name} is locked by {holder.agent} for {holder.purpose!r} until {holder.expires_at}."
             )
         return fd

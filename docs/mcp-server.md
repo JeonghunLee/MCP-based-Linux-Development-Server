@@ -54,3 +54,30 @@ Replace `dev-server` with a host from your `~/.ssh/config`. SSH must log in with
 | Tool | Description | Changes device state |
 | :--- | :--- | :--- |
 | `get_system_info` | OS, kernel, CPU, memory, root disk, and uptime | No |
+| `get_devices` | Shared devices and who has locked them | No |
+| `lock_device` | Lock a device for exclusive use, or extend the lock | No |
+| `unlock_device` | Release a device locked by this connection | No |
+
+## Device Locks
+
+List the shared devices in `~/.config/linux-dev-mcp/devices.toml` on the Linux development server:
+
+```bash
+mkdir -p ~/.config/linux-dev-mcp
+cp configs/devices.example.toml ~/.config/linux-dev-mcp/devices.toml
+```
+
+Changes to the file apply to the next tool call. Set `LINUX_DEV_MCP_CONFIG` to use another path.
+
+- Only one connection can hold a device. Other requests fail at once and report the holder.
+- Only the connection that locked a device can unlock it.
+- A lock ends with `unlock_device`, at its timeout (30 minutes by default, 24 hours at most), or when the connection closes.
+- A lock is cooperative. It does not stop programs that access the device without locking it.
+
+The lock is a `flock` on `<lock_dir>/<device>.lock`, so commands in a terminal can share it:
+
+```bash
+flock -w 600 /tmp/board-a.lock python -m pytest tests/hil
+```
+
+If several Linux accounts share the devices, set `lock_dir` to a directory that all of them can write to, instead of `/tmp`.

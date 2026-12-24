@@ -19,8 +19,13 @@ def test_get_system_info_over_stdio():
 
     tools, result = asyncio.run(scenario())
 
-    assert [tool.name for tool in tools] == ["get_system_info"]
-    assert tools[0].annotations.read_only_hint is True
+    read_only = {tool.name: bool(tool.annotations and tool.annotations.read_only_hint) for tool in tools}
+    assert read_only == {
+        "get_system_info": True,
+        "get_devices": True,
+        "lock_device": False,
+        "unlock_device": False,
+    }
     assert not result.is_error
 
     info = result.structured_content

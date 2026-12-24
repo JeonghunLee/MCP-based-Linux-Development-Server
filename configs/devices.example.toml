@@ -1,0 +1,12 @@
+# Copy to ~/.config/linux-dev-mcp/devices.toml on the Linux development server.
+# Do not commit the real file: it describes internal equipment.
+
+# Directory of the lock files. A device named board-a uses <lock_dir>/board-a.lock,
+# which `flock` commands in a terminal can share.
+lock_dir = "/tmp"
+
+[devices.board-a]
+description = "Example target board"
+
+[devices.scope-1]
+description = "Example oscilloscope"

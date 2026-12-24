@@ -8,7 +8,7 @@ Claude Code loads this file through `@AGENTS.md` in `CLAUDE.md`. Keep shared rul
 This project exposes the build, debug, test, and hardware control features of a Linux development server to AI agents over MCP.
 See `README.md` for the architecture and the MCP tool list.
 
-- The MCP server is in `src/linux_dev_mcp/` and its tests are in `tests/`. Only `get_system_info` is implemented; the other tools listed in the README are proposed.
+- The MCP server is in `src/linux_dev_mcp/` and its tests are in `tests/`. The implemented tools are listed in `docs/mcp-server.md`; the others in the README are proposed.
 - The server uses the STDIO transport. Never write to stdout in server code, because it carries protocol messages.
 - Assume Ubuntu / Linux for development, execution, and testing, even if the current host is Windows. Write commands, scripts, and paths for Linux (bash), and verify them on Linux.
 - The project uses Python 3.11 or later. Build commands are undecided; add them here once they are chosen.
@@ -50,7 +50,8 @@ Changes to the site on `main` are published to <https://jeonghunlee.github.io/MC
 
 - Get user approval before any operation that changes device state, such as `flash_firmware`, `reset_target`, or power control.
 - Lock shared devices (boards, JTAG, UART, test equipment) before use. Only one agent may use a device at a time.
-- Until `lock_device` and `unlock_device` are implemented, run device commands under `flock`, with one agreed lock file per device. The lock is released when the command exits, even on failure.
+- Agents lock a device with `lock_device` and release it with `unlock_device`, even on failure. The lock also ends at its timeout or when the connection closes, so extend it before a long operation.
+- Commands run without the MCP server must use `flock` on the same lock file. Do not use both for the same device at once: the `flock` command would wait for your own lock.
 
   ```bash
   flock -w 600 /tmp/board-a.lock python -m pytest tests/hil

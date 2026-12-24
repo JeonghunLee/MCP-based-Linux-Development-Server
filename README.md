@@ -95,7 +95,7 @@ Embedded Target / Test Equipment
 
 ## 4. MCP Tool Interface (Proposed)
 
-`get_system_info` is implemented. The other tools are proposed.
+`get_system_info`, `get_devices`, `lock_device`, and `unlock_device` are implemented. The other tools are proposed.
 
 | Category | MCP Tool |
 | :--- | :--- |

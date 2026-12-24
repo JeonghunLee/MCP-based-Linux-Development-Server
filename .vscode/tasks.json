@@ -16,6 +16,12 @@
             "problemMatcher": []
         },
         {
+            "label": "Firmware: Build Example",
+            "type": "shell",
+            "command": "make -C examples/firmware",
+            "problemMatcher": []
+        },
+        {
             "label": "Docs: Serve",
             "type": "shell",
             "command": ".venv/bin/python -m mkdocs serve -a 127.0.0.1:8000",

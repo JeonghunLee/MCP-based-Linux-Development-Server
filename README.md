@@ -95,7 +95,7 @@ Embedded Target / Test Equipment
 
 ## 4. MCP Tool Interface (Proposed)
 
-`get_system_info`, `get_devices`, `lock_device`, and `unlock_device` are implemented. The other tools are proposed.
+`get_system_info`, `get_devices`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, and `read_uart_log` are implemented. The other tools are proposed. Flash, reset, and UART currently support a virtual QEMU board only.
 
 | Category | MCP Tool |
 | :--- | :--- |
@@ -105,6 +105,7 @@ Embedded Target / Test Equipment
 | Build | `get_build_status` |
 | Target | `flash_firmware` |
 | Target | `reset_target` |
+| Target | `read_uart_log` |
 | Debug | `read_register` |
 | Debug | `get_crash_dump` |
 | Test | `get_test_list` |

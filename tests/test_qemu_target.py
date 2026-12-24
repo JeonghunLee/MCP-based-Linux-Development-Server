@@ -1,0 +1,180 @@
+"""Flash, reset, and read the virtual board through the MCP server."""
+
+import asyncio
+import json
+import os
+import shutil
+import signal
+import subprocess
+from pathlib import Path
+
+import pytest
+
+TOOLS = ("qemu-system-arm", "arm-none-eabi-as", "arm-none-eabi-ld", "make")
+MISSING = [tool for tool in TOOLS if not shutil.which(tool)]
+
+# CI installs the tools, so a missing tool there is a failure instead of a skip.
+pytestmark = pytest.mark.skipif(bool(MISSING) and "CI" not in os.environ, reason=f"not installed: {MISSING}")
+
+
+@pytest.fixture(scope="module")
+def firmware(tmp_path_factory):
+    source = Path(__file__).parent.parent / "examples" / "firmware"
+    build = tmp_path_factory.mktemp("firmware")
+    subprocess.run(["make", "-C", build, "-f", source / "Makefile", f"VPATH={source}"], check=True)
+    return str(build / "hello.elf")
+
+
+async def call(client, tool, device="sim-1", **kwargs):
+    return await client.call_tool(tool, {"device": device, **kwargs})
+
+
+async def ok(client, tool, **kwargs):
+    result = await call(client, tool, **kwargs)
+    assert not result.is_error, result.content
+    return result.structured_content
+
+
+async def error(client, tool, **kwargs):
+    result = await call(client, tool, **kwargs)
+    assert result.is_error
+    return result.content[0].text
+
+
+def qemu_processes(lock_file):
+    """Return the PIDs of the QEMU processes started by the server that holds the lock."""
+    server = json.loads(lock_file.read_text())["pid"]
+    children = [
+        int(pid) for task in Path(f"/proc/{server}/task").iterdir() for pid in (task / "children").read_text().split()
+    ]
+    return server, [pid for pid in children if Path(f"/proc/{pid}/comm").read_text().startswith("qemu")]
+
+
+def is_running(pid):
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[0] != "Z"
+    except OSError:
+        return False
+
+
+async def wait_until_stopped(pid):
+    async with asyncio.timeout(10):
+        while is_running(pid):
+            await asyncio.sleep(0.05)
+
+
+def test_flash_read_and_reset(connect, firmware):
+    async def scenario():
+        async with connect("codex") as codex:
+            await ok(codex, "lock_device", purpose="test")
+            assert "Call flash_firmware first" in await error(codex, "reset_target")
+
+            await ok(codex, "flash_firmware", firmware=firmware)
+            log = await ok(codex, "read_uart_log", wait_for="tick\ntick\n")
+            assert log["text"].startswith("boot\ntick\ntick\n")
+            assert log["running"] and not log["truncated"]
+
+            for _ in range(3):
+                await ok(codex, "reset_target")
+                log = await ok(codex, "read_uart_log", wait_for="tick\n")
+                assert log["text"].startswith("boot\ntick\n")
+                assert log["text"].count("boot") == 1
+
+            log = await ok(codex, "read_uart_log", wait_for="never printed", timeout_seconds=0.2)
+            assert "never printed" not in log["text"]
+
+    asyncio.run(scenario())
+
+
+def test_requires_the_lock(connect, firmware):
+    async def scenario():
+        async with connect("codex") as codex, connect("claude") as claude:
+            assert "Call lock_device first" in await error(codex, "flash_firmware", firmware=firmware)
+            await ok(codex, "lock_device", purpose="test")
+            await ok(codex, "flash_firmware", firmware=firmware)
+            for tool in ("reset_target", "read_uart_log"):
+                assert "Call lock_device first" in await error(claude, tool)
+
+    asyncio.run(scenario())
+
+
+def test_board_stops_with_the_lock(connect, firmware, tmp_path):
+    async def scenario():
+        async with connect("codex") as codex:
+            await ok(codex, "lock_device", purpose="test")
+            await ok(codex, "flash_firmware", firmware=firmware)
+            _, [first] = qemu_processes(tmp_path / "sim-1.lock")
+            await ok(codex, "flash_firmware", firmware=firmware)
+            _, [second] = qemu_processes(tmp_path / "sim-1.lock")
+            assert not is_running(first)
+
+            await ok(codex, "unlock_device")
+            assert not is_running(second)
+
+            await ok(codex, "lock_device", purpose="test")
+            await ok(codex, "flash_firmware", firmware=firmware)
+            _, [third] = qemu_processes(tmp_path / "sim-1.lock")
+            await asyncio.sleep(11)  # longer than an idle tool thread lives
+            assert is_running(third)
+            await ok(codex, "lock_device", purpose="test", timeout_seconds=1)
+            await wait_until_stopped(third)
+
+    asyncio.run(scenario())
+
+
+def test_board_stops_when_the_server_is_killed(connect, firmware, tmp_path):
+    async def scenario():
+        async with connect("codex") as codex:
+            await ok(codex, "lock_device", purpose="test")
+            await ok(codex, "flash_firmware", firmware=firmware)
+            server, [qemu] = qemu_processes(tmp_path / "sim-1.lock")
+            os.kill(server, signal.SIGKILL)
+            await wait_until_stopped(qemu)
+
+    asyncio.run(scenario())
+
+
+def test_reports_crashed_firmware(connect, firmware, tmp_path):
+    crashing = tmp_path / "crashing.elf"
+    data = Path(firmware).read_bytes()
+    vectors = (0x20010000).to_bytes(4, "little")
+    start = data.index(vectors)
+    crashing.write_bytes(data[: start + 4] + bytes(60) + data[start + 64 :])  # clear every vector
+
+    async def scenario():
+        async with connect("codex") as codex:
+            await ok(codex, "lock_device", purpose="test")
+            await ok(codex, "flash_firmware", firmware=str(crashing))
+            log = await ok(codex, "read_uart_log", wait_for="boot")
+            assert log == {"text": "", "truncated": False, "running": False}
+            assert "Lockup" in await error(codex, "reset_target")
+
+            await ok(codex, "flash_firmware", firmware=firmware)
+            assert (await ok(codex, "read_uart_log", wait_for="tick"))["running"]
+
+    asyncio.run(scenario())
+
+
+def test_rejects_bad_firmware_and_devices_without_a_target(connect, firmware, tmp_path):
+    text = tmp_path / "firmware.txt"
+    text.write_text("not firmware")
+    data = Path(firmware).read_bytes()
+    truncated = {}
+    for size in (30, 60, data.index(b"boot\n")):
+        truncated[size] = tmp_path / f"truncated-{size}.elf"
+        truncated[size].write_bytes(data[:size])
+    unlinked = Path(firmware).with_name("hello.o")
+
+    async def scenario():
+        async with connect("codex") as codex:
+            await ok(codex, "lock_device", purpose="test")
+            assert "absolute path" in await error(codex, "flash_firmware", firmware="hello.elf")
+            assert "No firmware file" in await error(codex, "flash_firmware", firmware="/nonexistent.elf")
+            assert "not a 32-bit" in await error(codex, "flash_firmware", firmware=str(text))
+            for path in truncated.values():
+                assert "is truncated" in await error(codex, "flash_firmware", firmware=str(path))
+            assert "nothing to load" in await error(codex, "flash_firmware", firmware=str(unlinked))
+            await ok(codex, "lock_device", device="board-a", purpose="test")
+            assert "no target" in await error(codex, "flash_firmware", device="board-a", firmware=firmware)
+
+    asyncio.run(scenario())

@@ -24,6 +24,7 @@ Connect with **Remote-SSH: Connect to Host**, open `~/workspace/project-main`, a
 | :--- | :--- |
 | Setup: Install | Run `scripts/setup.sh` |
 | Test: Pytest | Run the tests |
+| Firmware: Build Example | Build `examples/firmware/hello.elf` |
 | Docs: Serve | Serve this site on port 8000 |
 | Docs: Build Strict | Build this site and fail on warnings |
 
@@ -56,7 +57,10 @@ Replace `dev-server` with a host from your `~/.ssh/config`. SSH must log in with
 | `get_system_info` | OS, kernel, CPU, memory, root disk, and uptime | No |
 | `get_devices` | Shared devices and who has locked them | No |
 | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
-| `unlock_device` | Release a device locked by this connection | No |
+| `unlock_device` | Release a device locked by this connection | Stops a virtual board |
+| `flash_firmware` | Load an ELF file onto a device and start it | Yes |
+| `reset_target` | Reset a device and restart its firmware | Yes |
+| `read_uart_log` | UART output since the last flash or reset | No |
 
 ## Device Locks
 
@@ -81,3 +85,31 @@ flock -w 600 /tmp/board-a.lock python -m pytest tests/hil
 ```
 
 If several Linux accounts share the devices, set `lock_dir` to a directory that all of them can write to, instead of `/tmp`.
+
+## Virtual Board
+
+`flash_firmware`, `reset_target`, and `read_uart_log` work without hardware on a Cortex-M3 board (`mps2-an385`) emulated by QEMU. Real boards are not supported yet.
+
+Install QEMU and the ARM assembler, then build the example firmware:
+
+```bash
+sudo apt install qemu-system-arm binutils-arm-none-eabi make
+make -C examples/firmware
+```
+
+Add a virtual board to `~/.config/linux-dev-mcp/devices.toml`:
+
+```toml
+[devices.sim-1]
+description = "QEMU Cortex-M3 board"
+target = "qemu-mps2-an385"
+```
+
+Then ask the agent, for example:
+
+> Lock sim-1, flash /home/me/workspace/project-main/examples/firmware/hello.elf, and show the UART log until "tick" appears.
+
+- All three tools require `lock_device` first.
+- The board stops when its lock ends, so its firmware and log are gone after that.
+- The log keeps the last 32 KiB and starts again at every flash or reset.
+- QEMU does not reproduce exact timing, power behavior, or board-specific peripherals.

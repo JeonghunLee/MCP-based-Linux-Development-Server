@@ -10,6 +10,8 @@ import json
 import os
 import threading
 import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -77,7 +79,8 @@ def _write_holder(fd: int, holder: Holder) -> None:
 class LockManager:
     """Locks held by this server process."""
 
-    def __init__(self) -> None:
+    def __init__(self, on_release: Callable[[str], None]) -> None:
+        self._on_release = on_release  # called while the device is still locked
         self._mutex = threading.Lock()
         self._held: dict[str, _Held] = {}
 
@@ -113,6 +116,14 @@ class LockManager:
             if name not in self._held:
                 raise ToolError(f"{name} is not locked by this connection. The lock may have expired.")
             self._release(name)
+
+    @contextmanager
+    def holding(self, name: str) -> Iterator[None]:
+        """Require the lock and keep it from expiring during a short operation."""
+        with self._mutex:
+            if name not in self._held:
+                raise ToolError(f"{name} is not locked by this connection. Call lock_device first.")
+            yield
 
     def status(self, name: str, path: Path) -> tuple[bool, Holder | None]:
         """Return whether a device is locked, and by whom if known."""
@@ -167,6 +178,7 @@ class LockManager:
         held = self._held.pop(name)
         held.timer.cancel()
         try:
+            self._on_release(name)
             os.ftruncate(held.fd, 0)
         finally:
             os.close(held.fd)

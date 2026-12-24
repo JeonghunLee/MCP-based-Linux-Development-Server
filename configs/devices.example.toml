@@ -8,5 +8,10 @@ lock_dir = "/tmp"
 [devices.board-a]
 description = "Example target board"
 
+# A virtual board that needs no hardware. Requires qemu-system-arm.
+[devices.sim-1]
+description = "QEMU Cortex-M3 board"
+target = "qemu-mps2-an385"
+
 [devices.scope-1]
 description = "Example oscilloscope"

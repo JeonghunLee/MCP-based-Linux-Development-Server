@@ -25,6 +25,9 @@ def test_get_system_info_over_stdio():
         "get_devices": True,
         "lock_device": False,
         "unlock_device": False,
+        "flash_firmware": False,
+        "reset_target": False,
+        "read_uart_log": True,
     }
     assert not result.is_error
 

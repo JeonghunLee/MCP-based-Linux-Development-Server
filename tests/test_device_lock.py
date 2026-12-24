@@ -2,25 +2,6 @@
 
 import asyncio
 import subprocess
-import sys
-
-import pytest
-from mcp import Client, StdioServerParameters
-from mcp.types import Implementation
-
-
-@pytest.fixture
-def connect(tmp_path):
-    config = tmp_path / "devices.toml"
-    config.write_text(f'lock_dir = "{tmp_path}"\n[devices.board-a]\ndescription = "Board"\n[devices.board-b]\n')
-
-    def _connect(agent):
-        server = StdioServerParameters(
-            command=sys.executable, args=["-m", "linux_dev_mcp"], env={"LINUX_DEV_MCP_CONFIG": str(config)}
-        )
-        return Client(server, client_info=Implementation(name=agent, version="1"), read_timeout_seconds=20)
-
-    return _connect
 
 
 def lock(client, device="board-a", **kwargs):

@@ -23,6 +23,7 @@ source .venv/bin/activate
 python -m pytest
 ```
 
+- The virtual board tests need `qemu-system-arm` and `binutils-arm-none-eabi`. They are skipped when these are missing, except in CI.
 - Add server dependencies to `pyproject.toml` and development tools to `requirements.txt`, each with a version range. Do not paste `pip freeze` output into it.
 - Create a separate `.venv` in each Git worktree.
 
@@ -53,7 +54,7 @@ git push origin v0.1.0
 
 ## Hardware Safety
 
-- Get user approval before any operation that changes device state, such as `flash_firmware`, `reset_target`, or power control.
+- Get user approval before any operation that changes device state, such as `flash_firmware`, `reset_target`, or power control. Virtual QEMU boards do not need approval.
 - Lock shared devices (boards, JTAG, UART, test equipment) before use. Only one agent may use a device at a time.
 - Agents lock a device with `lock_device` and release it with `unlock_device`, even on failure. The lock also ends at its timeout or when the connection closes, so extend it before a long operation.
 - Commands run without the MCP server must use `flock` on the same lock file. Do not use both for the same device at once: the `flock` command would wait for your own lock.

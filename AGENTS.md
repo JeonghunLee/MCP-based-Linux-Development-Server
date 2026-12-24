@@ -8,7 +8,8 @@ Claude Code loads this file through `@AGENTS.md` in `CLAUDE.md`. Keep shared rul
 This project exposes the build, debug, test, and hardware control features of a Linux development server to AI agents over MCP.
 See `README.md` for the architecture and the MCP tool list.
 
-- The project is in the design stage. There is no MCP server code yet, and the tools listed in the README are proposed.
+- The MCP server is in `src/linux_dev_mcp/` and its tests are in `tests/`. Only `get_system_info` is implemented; the other tools listed in the README are proposed.
+- The server uses the STDIO transport. Never write to stdout in server code, because it carries protocol messages.
 - Assume Ubuntu / Linux for development, execution, and testing, even if the current host is Windows. Write commands, scripts, and paths for Linux (bash), and verify them on Linux.
 - The project uses Python 3.11 or later. Build commands are undecided; add them here once they are chosen.
 
@@ -23,14 +24,14 @@ python -m pip install -r requirements.txt
 python -m pytest
 ```
 
-- Add direct dependencies to `requirements.txt` with a version range. Do not paste `pip freeze` output into it.
+- Add server dependencies to `pyproject.toml` and development tools to `requirements.txt`, each with a version range. Do not paste `pip freeze` output into it.
 - Create a separate `.venv` in each Git worktree.
 
 ## Working Rules
 
 - Change only what was requested.
 - Use the Linux CLI directly for file management, Git, builds, and unit tests. Use MCP tools for hardware, test equipment, shared resources, and external services.
-- When adding or changing an MCP tool, update the tool list in the README as well.
+- When adding or changing an MCP tool, update the tool lists in `README.md` and `docs/mcp-server.md` as well.
 - Never report a build or test as passing unless it was run. State clearly what was not verified.
 
 ## Documentation

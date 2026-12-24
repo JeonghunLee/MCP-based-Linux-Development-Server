@@ -1,7 +1,7 @@
 # Requires Python 3.11 or later
 
-# MCP server
-mcp>=2.4,<3
+# MCP server (dependencies are in pyproject.toml)
+-e .
 
 # Test
 pytest>=9.2,<10

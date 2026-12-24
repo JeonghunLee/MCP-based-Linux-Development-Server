@@ -95,6 +95,8 @@ Embedded Target / Test Equipment
 
 ## 4. MCP Tool Interface (Proposed)
 
+`get_system_info` is implemented. The other tools are proposed.
+
 | Category | MCP Tool |
 | :--- | :--- |
 | System | `get_system_info` |

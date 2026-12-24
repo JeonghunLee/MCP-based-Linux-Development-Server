@@ -1,5 +1,5 @@
 @ Example firmware for the QEMU mps2-an385 board (Cortex-M3).
-@ Prints "boot" once after every reset and then "tick" repeatedly on UART0.
+@ Prints "boot" once after every reset and then "tick" repeatedly on UART0, and echoes its input.
 @ Assembled with CRASH defined, it causes a HardFault after the first "tick".
 
     .syntax unified
@@ -8,8 +8,8 @@
 
     .equ UART0, 0x40004000      @ CMSDK APB UART
     .equ UART_DATA, 0x00
-    .equ UART_STATE, 0x04       @ bit 0: transmit buffer full
-    .equ UART_CTRL, 0x08        @ bit 0: transmit enable
+    .equ UART_STATE, 0x04       @ bit 0: transmit buffer full, bit 1: receive buffer full
+    .equ UART_CTRL, 0x08        @ bit 0: transmit enable, bit 1: receive enable
     .equ UART_BAUDDIV, 0x10
 
     .text
@@ -25,7 +25,7 @@ reset:
     ldr r4, =UART0
     movs r0, #16
     str r0, [r4, #UART_BAUDDIV]
-    movs r0, #1
+    movs r0, #3
     str r0, [r4, #UART_CTRL]
     ldr r0, =boot_message
     bl print
@@ -37,11 +37,23 @@ loop:
 crash:
     ldr r6, [r7]
     .endif
-    ldr r1, =20000000
-delay:
-    subs r1, #1
-    bne delay
+    bl delay
     b loop
+
+@ Wait, echoing input in the meantime.
+    .thumb_func
+delay:
+    ldr r1, =5000000
+delay_loop:
+    ldr r2, [r4, #UART_STATE]
+    lsls r2, r2, #30            @ bit 1 is now the sign
+    bpl no_input
+    ldr r3, [r4, #UART_DATA]
+    str r3, [r4, #UART_DATA]
+no_input:
+    subs r1, #1
+    bne delay_loop
+    bx lr
 
     .thumb_func
 fault:

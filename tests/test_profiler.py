@@ -1,0 +1,50 @@
+import shutil
+import subprocess
+import sys
+
+import pytest
+from mcp.server.mcpserver.exceptions import ToolError
+
+from linux_dev_mcp.profiler import largest_processes, parse_perf_report, profile_process
+
+
+def test_parse_perf_report():
+    report = """
+# Overhead  Shared Object      Symbol
+# ........  .................  ......
+#
+    91.20%  python3.12         [.] _PyEval_EvalFrameDefault
+     8.80%  libc.so.6          [.] operator new(unsigned long)
+"""
+    entries = [(entry.percent, entry.module, entry.function) for entry in parse_perf_report(report)]
+    assert entries == [
+        (91.2, "python3.12", "_PyEval_EvalFrameDefault"),
+        (8.8, "libc.so.6", "operator new(unsigned long)"),
+    ]
+
+
+def test_largest_processes():
+    block = "x = bytearray(300_000_000); print(flush=True); input()"
+    with subprocess.Popen([sys.executable, "-c", block], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
+        process.stdout.readline()
+        [found] = [entry for entry in largest_processes(100) if entry.pid == process.pid]
+    assert found.resident_bytes > 300_000_000
+
+
+def perf_works():
+    return bool(shutil.which("perf")) and not subprocess.run(["perf", "stat", "true"], capture_output=True).returncode
+
+
+@pytest.mark.skipif(not perf_works(), reason="perf is not usable here")
+def test_profile_process():
+    with subprocess.Popen([sys.executable, "-c", "while True: pass"]) as process:
+        try:
+            entries = profile_process(process.pid, 1)
+        finally:
+            process.kill()
+    assert entries and sum(entry.percent for entry in entries) > 50
+
+
+def test_profile_unknown_process():
+    with pytest.raises(ToolError, match="No process"):
+        profile_process(2**22 + 1, 1)

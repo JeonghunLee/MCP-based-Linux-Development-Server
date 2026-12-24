@@ -115,6 +115,6 @@ def test_rejects_unknown_devices_and_bad_timeouts(connect, tmp_path):
             assert (await lock(codex, timeout_seconds=0)).is_error
             (tmp_path / "devices.toml").unlink()
             result = await codex.call_tool("get_devices", {})
-            assert "No device configuration" in result.content[0].text
+            assert "No configuration" in result.content[0].text
 
     asyncio.run(scenario())

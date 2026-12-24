@@ -26,10 +26,10 @@ jobs:
           .venv/bin/python -m pip install -r requirements.txt
           .venv/bin/python -m pip check
 
-      - name: Install QEMU and ARM binutils
+      - name: Install QEMU, ARM binutils, and GDB
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-arm binutils-arm-none-eabi
+          sudo apt-get install -y --no-install-recommends qemu-system-arm binutils-arm-none-eabi gdb-multiarch
 
       - name: Run tests
         run: .venv/bin/python -m pytest

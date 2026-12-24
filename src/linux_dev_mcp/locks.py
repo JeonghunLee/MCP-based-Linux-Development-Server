@@ -81,12 +81,15 @@ class LockManager:
 
     def __init__(self, on_release: Callable[[str], None]) -> None:
         self._on_release = on_release  # called while the device is still locked
-        self._mutex = threading.Lock()
+        self._mutexes: dict[str, threading.Lock] = {}  # one per device, so that devices do not wait for each other
         self._held: dict[str, _Held] = {}
+
+    def _mutex(self, name: str) -> threading.Lock:
+        return self._mutexes.setdefault(name, threading.Lock())
 
     def acquire(self, name: str, path: Path, agent: str, purpose: str, timeout_seconds: int) -> Holder:
         """Lock a device, or extend the lock if this process already holds it."""
-        with self._mutex:
+        with self._mutex(name):
             current = self._held.get(name)
             fd = current.fd if current else self._lock_file(name, path)
             now = datetime.now(UTC)
@@ -112,7 +115,7 @@ class LockManager:
             return holder
 
     def release(self, name: str) -> None:
-        with self._mutex:
+        with self._mutex(name):
             if name not in self._held:
                 raise ToolError(f"{name} is not locked by this connection. The lock may have expired.")
             self._release(name)
@@ -120,16 +123,15 @@ class LockManager:
     @contextmanager
     def holding(self, name: str) -> Iterator[None]:
         """Require the lock and keep it from expiring during a short operation."""
-        with self._mutex:
+        with self._mutex(name):
             if name not in self._held:
                 raise ToolError(f"{name} is not locked by this connection. Call lock_device first.")
             yield
 
     def status(self, name: str, path: Path) -> tuple[bool, Holder | None]:
         """Return whether a device is locked, and by whom if known."""
-        with self._mutex:
-            if name in self._held:
-                return True, self._held[name].holder
+        if held := self._held.get(name):  # without waiting for a running operation
+            return True, held.holder
         try:
             fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
         except FileNotFoundError:
@@ -168,7 +170,7 @@ class LockManager:
         return fd
 
     def _expire(self, name: str) -> None:
-        with self._mutex:
+        with self._mutex(name):
             held = self._held.get(name)
             # The lock may have been released or extended while this timer was firing.
             if held and held.timer is threading.current_thread():

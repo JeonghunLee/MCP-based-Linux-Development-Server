@@ -4,12 +4,12 @@ import json
 import re
 import resource
 import shutil
+import select
 import socket
-import struct
 import subprocess
 import tempfile
-import threading
 import time
+from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -19,42 +19,15 @@ from typing import Any
 from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp.cortex_m import CrashDump, decode, to_hex
+from linux_dev_mcp.elf import Functions, read_arm_firmware
+from linux_dev_mcp.uart import Uart
 
 QEMU = "qemu-system-arm"
-LOG_LIMIT = 32 * 1024
-EM_ARM = 40
-PT_LOAD = 1
 REGISTER_NAMES = {"R13": "sp", "R14": "lr", "R15": "pc"}
 
 # QEMU is killed when the thread that started it ends (setpriv --pdeathsig), so it
 # cannot outlive this server. Tool threads are short-lived; this one is not.
 _spawner = ThreadPoolExecutor(max_workers=1, thread_name_prefix="qemu-spawner")
-
-
-def _check_firmware(path: Path) -> None:
-    if not path.is_absolute():
-        raise ToolError("The firmware path must be an absolute path on the Linux development server.")
-    if not path.is_file():
-        raise ToolError(f"No firmware file at {path}.")
-    try:
-        data = path.read_bytes()
-    except OSError as exc:
-        raise ToolError(f"Cannot read {path}: {exc.strerror}") from exc
-    if data[:6] != b"\x7fELF\x01\x01" or int.from_bytes(data[18:20], "little") != EM_ARM:
-        raise ToolError(f"{path} is not a 32-bit little-endian ARM ELF file.")
-
-    # QEMU silently runs an ELF file it cannot load as a raw image, so check that it is complete.
-    try:
-        (table,) = struct.unpack_from("<I", data, 28)
-        entry_size, count = struct.unpack_from("<HH", data, 42)
-        segments = [struct.unpack_from("<IIIII", data, table + i * entry_size) for i in range(count)]
-    except struct.error:
-        raise ToolError(f"{path} is truncated.") from None
-    loads = [(offset, size) for kind, offset, _, _, size in segments if kind == PT_LOAD]
-    if not any(size for _, size in loads):
-        raise ToolError(f"{path} has nothing to load. Link the firmware before flashing it.")
-    if any(offset + size > len(data) for offset, size in loads):
-        raise ToolError(f"{path} is truncated.")
 
 
 def _parse_registers(text: str) -> dict[str, int]:
@@ -70,16 +43,14 @@ class QemuTarget:
     """A running virtual board."""
 
     def __init__(self, firmware: Path) -> None:
-        _check_firmware(firmware)
+        self._functions = Functions(read_arm_firmware(firmware))
         if not shutil.which(QEMU):
             raise ToolError(f"{QEMU} is not installed. On Ubuntu: sudo apt install qemu-system-arm")
 
-        self._log = bytearray()
-        self._truncated = False
-        self._closed = False
-        self._changed = threading.Condition()
         self._stderr = tempfile.TemporaryFile()
-        self._uart, uart = socket.socketpair()
+        self._directory = tempfile.TemporaryDirectory(prefix="linux-dev-mcp-")  # only this user can enter it
+        self.gdb_address = f"{self._directory.name}/gdb"
+        self._uart_socket, uart = socket.socketpair()
         self._qmp, qmp = socket.socketpair()
         # QEMU aborts when the firmware locks up. Writing its core dump can take 10 seconds, and a
         # limit of 1 is the only one that also stops dumps piped to a crash handler (see core(5)).
@@ -91,6 +62,7 @@ class QemuTarget:
                 "-machine", "mps2-an385", "-nodefaults", "-display", "none", "-nic", "none",
                 "-chardev", f"socket,id=uart,fd={uart.fileno()}", "-serial", "chardev:uart",
                 "-chardev", f"socket,id=qmp,fd={qmp.fileno()}", "-mon", "chardev=qmp,mode=control",
+                "-chardev", f"socket,id=gdb,path={self.gdb_address},server=on,wait=off", "-gdb", "chardev:gdb",
                 "-kernel", str(firmware),
             ]  # fmt: skip
             self._process = _spawner.submit(
@@ -102,10 +74,10 @@ class QemuTarget:
                 pass_fds=(uart.fileno(), qmp.fileno()),
             ).result()
 
-        self._uart.settimeout(0)
+        self._uart_socket.setblocking(False)
+        self.uart = Uart(lambda: self._uart_socket.recv(65536), self._send_uart, self._uart_socket.close)
         self._qmp.settimeout(10)
         self._qmp_reader = self._qmp.makefile("rb")
-        threading.Thread(target=self._read_uart, daemon=True).start()
         try:
             self._receive()  # greeting
             self._execute("qmp_capabilities")
@@ -116,26 +88,28 @@ class QemuTarget:
     @property
     def running(self) -> bool:
         # The UART closes just before the process can be reaped.
-        return not self._closed and self._process.poll() is None
+        return not self.uart.closed and self._process.poll() is None
 
     def reset(self) -> None:
         """Reset the board and start a new UART log."""
         self._execute("stop")
-        with self._changed:
-            # The board is paused, so everything still in the socket is from before the reset.
-            self._drain()
-            self._log.clear()
-            self._truncated = False
+        # The board is paused, so everything still in the socket is from before the reset.
+        self.uart.clear()
         self._execute("system_reset", until_event="RESET")
         self._execute("cont")
 
-    def read_log(self, wait_for: str | None, timeout_seconds: float) -> tuple[str, bool]:
-        """Return the UART log since the last flash or reset, and whether its start was dropped."""
-        with self._changed:
-            if wait_for:
-                needle = wait_for.encode()
-                self._changed.wait_for(lambda: needle in self._log or self._closed, timeout_seconds)
-            return self._log.decode(errors="replace"), self._truncated
+    def resume(self) -> None:
+        """Run again, in case a debugger left the board paused."""
+        self._execute("cont")
+
+    def profile(self, seconds: float) -> Counter[str]:
+        """Count how often each function is running when the board is sampled."""
+        samples: Counter[str] = Counter()
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            samples[self._functions.name_at(self.read_registers()["pc"])] += 1
+            time.sleep(0.005)
+        return samples
 
     def read_registers(self) -> dict[str, int]:
         with self._paused():
@@ -193,32 +167,16 @@ class QemuTarget:
         self._process.wait()
         self._qmp_reader.close()
         self._qmp.close()
+        self.uart.close()
+        self._directory.cleanup()
 
-    def _read_uart(self) -> None:
-        while not self._closed:
-            with self._changed:
-                self._drain()
-            time.sleep(0.02)
-        self._uart.close()
-
-    def _drain(self) -> None:
-        """Move pending UART output to the log. The caller holds self._changed."""
-        for _ in range(64):  # let other threads in while the board floods the UART
-            try:
-                data = self._uart.recv(65536)
-            except BlockingIOError:
-                return
-            except OSError:
-                data = b""
-            if not data:
-                self._closed = True
-                self._changed.notify_all()
-                return
-            self._log += data
-            if len(self._log) > LOG_LIMIT:
-                del self._log[:-LOG_LIMIT]
-                self._truncated = True
-            self._changed.notify_all()
+    def _send_uart(self, data: bytes) -> None:
+        while data:
+            if not select.select([], [self._uart_socket], [], 5)[1]:
+                raise TimeoutError("the firmware is not reading its input")
+            data = data[self._uart_socket.send(data) :]
+        # An idle QEMU does not notice that the firmware has enabled its receiver. Any command wakes it.
+        self._execute("query-status")
 
     def _execute(self, command: str, arguments: dict | None = None, until_event: str | None = None) -> Any:
         request = {"execute": command, "arguments": arguments or {}}

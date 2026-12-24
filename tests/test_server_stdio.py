@@ -15,6 +15,7 @@ def test_get_system_info_over_stdio():
         async with Client(SERVER, read_timeout_seconds=20) as client:
             tools = await client.list_tools()
             result = await client.call_tool("get_system_info", {})
+            assert "ask_local_llm" in client.instructions
             return tools.tools, result
 
     tools, result = asyncio.run(scenario())
@@ -30,6 +31,17 @@ def test_get_system_info_over_stdio():
         "read_uart_log": True,
         "read_register": False,
         "get_crash_dump": True,
+        "write_uart": False,
+        "run_gdb": False,
+        "profile_firmware": True,
+        "get_cpu_profile": True,
+        "get_memory_usage": True,
+        "get_local_llm": True,
+        "ask_local_llm": False,
+        "get_local_llm_result": True,
+        "get_pipelines": True,
+        "run_pipeline": False,
+        "get_pipeline_result": True,
     }
     assert not result.is_error
 

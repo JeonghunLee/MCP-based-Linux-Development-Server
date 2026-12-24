@@ -5,8 +5,15 @@
 # which `flock` commands in a terminal can share.
 lock_dir = "/tmp"
 
+# Where pipelines keep logs and reports. Without it, they are deleted when the agent disconnects.
+# artifacts_dir = "~/workspace/artifacts"
+
+# A real board. serial and gdb are optional: gdb is the address of a GDB server such as OpenOCD.
 [devices.board-a]
 description = "Example target board"
+# serial = "/dev/ttyUSB0"
+# baudrate = 115200
+# gdb = "localhost:3333"
 
 # A virtual board that needs no hardware. Requires qemu-system-arm.
 [devices.sim-1]
@@ -15,3 +22,30 @@ target = "qemu-mps2-an385"
 
 [devices.scope-1]
 description = "Example oscilloscope"
+
+# The local LLM (Ollama) that agents give all easy work to. Changes apply to the next call.
+[local_llm]
+url = "http://127.0.0.1:11434"
+model = "deepseek-r1:7b"
+context_tokens = 8192   # input and answer together; more needs more GPU memory
+timeout_seconds = 300   # for one job
+parallel_jobs = 1       # Ollama also needs OLLAMA_NUM_PARALLEL and enough GPU memory
+think = false           # some models reason anyway
+# The only directory that the local LLM may write files to
+# output_dir = "~/workspace/project-ollama"
+
+# Build (CI), deploy and flash (CD), and test (CT). Steps of a stage run in parallel.
+[pipelines.hello]
+# run_pipeline replaces {worktree}, for example with project-claude
+directory = "~/workspace/{worktree}/examples/firmware"
+device = "sim-1"
+firmware = "hello.elf"
+
+[pipelines.hello.build]
+firmware = { command = ["make"] }
+
+[pipelines.hello.test]
+boot = { expect = "tick" }
+echo = { send = "#", expect = "#" }
+print = { gdb = ["break print", "continue", "bt"], expect = "print" }
+hot-spots = { profile_seconds = 3 }

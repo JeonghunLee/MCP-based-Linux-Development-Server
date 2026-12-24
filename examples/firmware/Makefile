@@ -7,10 +7,10 @@ all: hello.elf crash.elf
 	$(CROSS)ld -Ttext=0 -e reset -o $@ $<
 
 hello.o: hello.s
-	$(CROSS)as -o $@ $<
+	$(CROSS)as -g -o $@ $<
 
 crash.o: hello.s
-	$(CROSS)as --defsym CRASH=1 -o $@ $<
+	$(CROSS)as -g --defsym CRASH=1 -o $@ $<
 
 clean:
 	rm -f hello.o hello.elf crash.o crash.elf

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-TOOLS = ("qemu-system-arm", "arm-none-eabi-as", "arm-none-eabi-ld", "make")
+TOOLS = ("qemu-system-arm", "arm-none-eabi-as", "arm-none-eabi-ld", "make", "gdb-multiarch")
 MISSING = [tool for tool in TOOLS if not shutil.which(tool)]
 
 # CI installs the tools, so a missing tool there is a failure instead of a skip.
@@ -194,6 +194,58 @@ def test_crash_dump(connect, crash_firmware):
     asyncio.run(scenario())
 
 
+def test_write_uart(connect, firmware):
+    async def scenario():
+        async with connect("codex") as codex:
+            await ok(codex, "lock_device", purpose="test")
+            await ok(codex, "flash_firmware", firmware=firmware)
+            await ok(codex, "read_uart_log", wait_for="boot")
+            await ok(codex, "write_uart", text="#%")
+            log = (await ok(codex, "read_uart_log", wait_for="%"))["text"]
+            assert "#" in log and "%" in log
+
+    asyncio.run(scenario())
+
+
+def test_gdb(connect, firmware):
+    async def scenario():
+        async with connect("codex") as codex:
+            await ok(codex, "lock_device", purpose="test")
+            await ok(codex, "flash_firmware", firmware=firmware)
+
+            async def gdb(*commands, **kwargs):
+                return await ok(codex, "run_gdb", firmware=firmware, commands=list(commands), **kwargs)
+
+            result = await gdb("break print", "continue", "info registers pc", "x/s $r0")
+            assert not result["timed_out"]
+            assert "Breakpoint 1, print ()" in result["output"]
+            assert 'tick\\n"' in result["output"]
+
+            # The board runs on, without the breakpoint.
+            await ok(codex, "reset_target")
+            await ok(codex, "read_uart_log", wait_for="tick\ntick\n")
+
+            result = await gdb("continue", "info registers pc", timeout_seconds=1)
+            assert result["timed_out"]
+            assert "SIGINT" in result["output"] and "pc " in result["output"]
+            await ok(codex, "reset_target")
+            await ok(codex, "read_uart_log", wait_for="tick\ntick\n")
+
+    asyncio.run(scenario())
+
+
+def test_profile_firmware(connect, firmware):
+    async def scenario():
+        async with connect("codex") as codex:
+            await ok(codex, "lock_device", purpose="test")
+            await ok(codex, "flash_firmware", firmware=firmware)
+            [top, *_] = (await ok(codex, "profile_firmware", seconds=1))["result"]
+            assert top["function"] == "delay"
+            assert top["percent"] > 80
+
+    asyncio.run(scenario())
+
+
 def test_reports_crashed_firmware(connect, firmware, tmp_path):
     crashing = tmp_path / "crashing.elf"
     data = Path(firmware).read_bytes()
@@ -234,7 +286,8 @@ def test_rejects_bad_firmware_and_devices_without_a_target(connect, firmware, tm
             await ok(codex, "lock_device", purpose="test")
             assert "absolute path" in await error(codex, "flash_firmware", firmware="hello.elf")
             assert "No firmware file" in await error(codex, "flash_firmware", firmware="/nonexistent.elf")
-            assert "not a 32-bit" in await error(codex, "flash_firmware", firmware=str(text))
+            assert "not an ELF file" in await error(codex, "flash_firmware", firmware=str(text))
+            assert "not a 32-bit" in await error(codex, "flash_firmware", firmware="/bin/sh")
             for path in truncated.values():
                 assert "is truncated" in await error(codex, "flash_firmware", firmware=str(path))
             assert "nothing to load" in await error(codex, "flash_firmware", firmware=str(unlinked))

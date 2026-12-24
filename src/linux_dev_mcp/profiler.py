@@ -48,12 +48,16 @@ def profile_process(pid: int, seconds: int) -> list[ProfileEntry]:
         except subprocess.TimeoutExpired:
             raise ToolError("perf did not finish in time.") from None
         if result.returncode:
-            raise ToolError(f"perf failed: {result.stderr.strip()[-1000:]}")
+            raise ToolError(f"perf failed: {' '.join(result.stderr.split())[-1000:]}")
         return result.stdout
 
     with tempfile.TemporaryDirectory() as directory:
         data = f"{directory}/perf.data"
-        run("record", "-q", "-N", "-F", "199", "-p", str(pid), "-o", data, "--", "sleep", str(seconds))
+        target = ("-F", "199", "-p", str(pid), "-o", data, "--", "sleep", str(seconds))
+        try:
+            run("record", "-q", "-N", *target)
+        except ToolError:  # virtual machines often have no CPU cycle counter, but always a clock
+            run("record", "-q", "-N", "-e", "cpu-clock", *target)
         report = run("report", "--stdio", "-i", data, "--sort", "dso,symbol", "--percent-limit", "0.5")
     return parse_perf_report(report)
 

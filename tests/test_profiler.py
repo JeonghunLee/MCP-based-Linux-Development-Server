@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import sys
@@ -32,7 +33,8 @@ def test_largest_processes():
 
 
 def perf_works():
-    return bool(shutil.which("perf")) and not subprocess.run(["perf", "stat", "true"], capture_output=True).returncode
+    command = ["perf", "record", "-q", "-e", "cpu-clock", "-o", "/dev/null", "true"]
+    return bool(shutil.which("perf")) and not subprocess.run(command, capture_output=True).returncode
 
 
 @pytest.mark.skipif(not perf_works(), reason="perf is not usable here")
@@ -43,6 +45,21 @@ def test_profile_process():
         finally:
             process.kill()
     assert entries and sum(entry.percent for entry in entries) > 50
+
+
+def test_profile_without_cycle_counter(tmp_path, monkeypatch):
+    perf = tmp_path / "perf"
+    perf.write_text("""#!/bin/sh
+case "$*" in
+    report*) echo "    99.00%  app  [.] main" ;;
+    *cpu-clock*) ;;
+    *) printf 'Error:\\nThe cycles event is not supported.\\n' >&2; exit 1 ;;
+esac
+""")
+    perf.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=":")
+    [entry] = profile_process(os.getpid(), 1)
+    assert (entry.percent, entry.function) == (99.0, "main")
 
 
 def test_profile_unknown_process():

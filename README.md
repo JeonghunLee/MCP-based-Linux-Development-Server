@@ -8,7 +8,6 @@ flowchart TD
     subgraph Agent["AI Agent"]
         A1[Codex]
         A2[Claude Code]
-        A3[Local LLM Agent]
     end
 
     subgraph Network["Remote Connection"]
@@ -32,23 +31,44 @@ flowchart TD
         B1 & B2 & B3 & B4 & B5 & B6 --> CLI
     end
 
-    subgraph Target["Embedded Target & Equipment"]
+    subgraph LLM["Local LLM"]
+        L1[Ollama]
+    end
+
+    subgraph Interface["Test Interface"]
+        I1[Ethernet / USB / UART]
+        I2[JTAG / SWD]
+        I3[SPI / I2C / GPIO]
+        I4[VISA / SCPI]
+    end
+
+    subgraph Target["Embedded Target"]
         T1[Embedded SoC]
         T2[MCU / RTOS]
         T3[FPGA]
-        T4[Test Equipment]
     end
 
-    A1 & A2 & A3 --> N1 & N2
+    subgraph Equipment["Test Equipment"]
+        E1[Oscilloscope]
+        E2[Logic Analyzer]
+        E3[Power Supply]
+        E4[Digital Multimeter]
+    end
+
+    A1 & A2 --> N1 & N2
     N1 & N2 --> MCP
-    CLI --> T1 & T2 & T3 & T4
+    MCP -->|all easy work| L1
+    CLI --> I1 & I2 & I3 & I4
+    I1 & I2 & I3 --> Target
+    I4 --> Equipment
+    Equipment -.->|power / measure| Target
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    class A1,A2,A3 entry
+    class A1,A2 entry
     class MCP focus
-    class T1,T2,T3,T4 result
+    class L1,T1,T2,T3,E1,E2,E3,E4 result
 ```
 <!-- --8<-- [end:architecture] -->
 
@@ -58,7 +78,8 @@ flowchart TD
 | Category | Tools |
 | :--- | :--- |
 | OS | Ubuntu / Linux |
-| AI Agent | Codex / Claude Code / Local LLM Agent |
+| AI Agent | Codex / Claude Code |
+| Local LLM | Ollama (controlled by the AI agent) |
 | Remote Access | SSH / VPN / Tailscale |
 | IDE | VS Code Remote SSH |
 | Session Management | tmux |
@@ -103,12 +124,14 @@ MCP Server
     |
 Linux Native Tools
     |
+Test Interface
+    |
 Embedded Target / Test Equipment
 ```
 
 ## 4. MCP Tool Interface (Proposed)
 
-`get_system_info`, `get_devices`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `read_register`, and `get_crash_dump` are implemented. The other tools are proposed. The target and debug tools currently support a virtual QEMU board only.
+`get_system_info`, `get_devices`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `get_pipelines`, `run_pipeline`, and `get_pipeline_result` are implemented. The other tools are proposed. The UART tools and `run_gdb` also support real boards; the other target and debug tools and `profile_firmware` support a virtual QEMU board only.
 
 | Category | MCP Tool |
 | :--- | :--- |
@@ -119,20 +142,29 @@ Embedded Target / Test Equipment
 | Target | `flash_firmware` |
 | Target | `reset_target` |
 | Target | `read_uart_log` |
+| Target | `write_uart` |
 | Debug | `read_register` |
 | Debug | `get_crash_dump` |
+| Debug | `run_gdb` |
 | Test | `get_test_list` |
 | Test | `run_test` |
 | Test | `get_test_result` |
 | Equipment | `measure_voltage` |
 | Equipment | `measure_current` |
 | Equipment | `capture_waveform` |
+| Profiling | `profile_firmware` |
 | Profiling | `get_cpu_profile` |
 | Profiling | `get_memory_usage` |
 | FPGA | `run_rtl_simulation` |
 | FPGA | `get_waveform` |
 | Resource | `lock_device` |
 | Resource | `unlock_device` |
+| Pipeline (CI / CD / CT) | `get_pipelines` |
+| Pipeline (CI / CD / CT) | `run_pipeline` |
+| Pipeline (CI / CD / CT) | `get_pipeline_result` |
+| Local LLM | `get_local_llm` |
+| Local LLM | `ask_local_llm` |
+| Local LLM | `get_local_llm_result` |
 
 ## 5. Linux Native Tool vs MCP Tool
 
@@ -141,6 +173,7 @@ Embedded Target / Test Equipment
 | :--- | :--- |
 | Source Code Analysis | AI Agent |
 | Source Code Modification | AI Agent |
+| Easy Tasks (Summaries / Drafts / Simple Code) | Local LLM through MCP |
 | File Management | Linux CLI |
 | Git Management | Git CLI |
 | Build | Make / CMake / CLI |
@@ -220,6 +253,41 @@ project/
 @AGENTS.md
 ```
 
+### Workspace
+
+<!-- --8<-- [start:workspace] -->
+```text
+~/workspace/
+├── project-main/          # integration and release, kept clean
+├── project-codex/         # Codex worktree
+├── project-claude/        # Claude Code worktree
+├── project-ollama/        # worktree for work done by the local LLM
+├── common/
+│   ├── mcp_server/        # the installed MCP server that all agents use
+│   ├── toolchains/
+│   ├── test_interfaces/   # for example OpenOCD configurations
+│   ├── test_equipment/    # for example instrument drivers and scripts
+│   └── resource_manager/  # devices.toml and the lock files
+└── artifacts/             # written by run_pipeline
+    ├── build/
+    ├── deploy/
+    ├── test/
+    ├── debug/             # GDB output and crash dumps
+    ├── profiling/
+    ├── logs/              # UART output
+    └── reports/           # result of each run as JSON
+```
+
+| Workspace | AI Agent | Role |
+| :--- | :--- | :--- |
+| `project-main` | - | Integration / Release |
+| `project-codex` | Codex | Development / CI/CD/CT |
+| `project-claude` | Claude Code | Development / CI/CD/CT |
+| `project-ollama` | Local LLM Agent (Ollama) | Development / CI/CD/CT / Analysis |
+
+The local LLM does not act on its own. Claude Code or Codex gives it all easy work through `ask_local_llm`. It writes its drafts in `project-ollama`, where the agent reviews them, commits them, and runs the pipeline.
+<!-- --8<-- [end:workspace] -->
+
 ## 9. Security & Resource Management
 
 - SSH Key Authentication
@@ -245,9 +313,12 @@ project/
 <!-- --8<-- [start:roles] -->
 | Component | Role |
 | :--- | :--- |
-| AI Agent | Development / Planning / Analysis |
+| AI Agent | Development / Planning / Analysis / Review |
+| Local LLM | All easy work, given and reviewed by the AI agent |
 | Linux Native Tools | Execution |
 | MCP | Integration / Remote Control |
 | Test Framework | Test / Validation |
-| Hardware Interface | Target / Equipment Control |
+| Test Interface | Connection to targets and equipment |
+| Embedded Target | Device under test |
+| Test Equipment | Power / Measurement |
 <!-- --8<-- [end:roles] -->

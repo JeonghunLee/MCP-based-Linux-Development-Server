@@ -35,12 +35,28 @@ flowchart LR
 | Device | `unlock_device` | Release a device; a virtual board stops | Yes |
 | Target | `flash_firmware` | Load an ELF file onto a device and start it | Yes |
 | Target | `reset_target` | Reset a device and restart its firmware | Yes |
-| Target | `read_uart_log` | UART output since the last flash or reset | Yes |
+| Target | `read_uart_log` | UART output since the last flash or reset, or since a serial port was locked | Yes |
+| Target | `write_uart` | Send text over the UART | Yes |
 | Debug | `read_register` | A core register, peripheral register, or memory word | Yes |
 | Debug | `get_crash_dump` | Fault type, cause, failing instruction, registers, and stack | Yes |
+| Debug | `run_gdb` | Run GDB commands such as breakpoints and backtraces | Yes |
+| Profiling | `profile_firmware` | Functions in which firmware spends its time | Yes |
+| Profiling | `get_cpu_profile` | Functions in which a Linux process spends its CPU time | No |
+| Profiling | `get_memory_usage` | Linux processes that use the most memory | No |
+| Pipeline | `get_pipelines` | Configured pipelines and their steps | No |
+| Pipeline | `run_pipeline` | Build, deploy, flash, and test in the background | If it uses a device |
+| Pipeline | `get_pipeline_result` | State of a run, with the errors and warnings of each step | No |
+| Local LLM | `get_local_llm` | Configured model and installed models | No |
+| Local LLM | `ask_local_llm` | Start an easy task; the answer is returned or written to a file | No |
+| Local LLM | `get_local_llm_result` | Collect the answers of a started job | No |
+
+!!! info "Real and virtual boards"
+    `read_uart_log`, `write_uart`, and `run_gdb` work on both. The other Target and Debug tools and `profile_firmware` need a [Virtual Board](virtual-board.md).
 
 !!! danger "Tools that change device state"
     `flash_firmware` and `reset_target` replace or restart the running firmware.
+    `write_uart` can run commands on the board, and `run_gdb` can stop it and write to its memory.
+    `run_pipeline` can do all of this.
     On real hardware, agents must ask for approval first.
 
 !!! note "Reading can have side effects"

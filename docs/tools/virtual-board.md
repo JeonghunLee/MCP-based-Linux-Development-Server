@@ -24,10 +24,10 @@ flowchart LR
 
 <br/>
 
-1. Install QEMU and the ARM assembler.
+1. Install QEMU, the ARM assembler, and GDB.
 
     ```bash
-    sudo apt install qemu-system-arm binutils-arm-none-eabi make
+    sudo apt install qemu-system-arm binutils-arm-none-eabi gdb-multiarch make
     ```
 
 2. Build the example firmware.
@@ -57,10 +57,11 @@ Ask the agent, for example:
 |---|---|
 | Firmware file | An absolute path to a 32-bit ARM ELF file on the Linux development server |
 | UART log | Keeps the last 32 KiB and starts again at every flash or reset |
+| UART input | `hello.elf` echoes what `write_uart` sends |
 | End of the lock | Stops the board; its firmware and log are gone |
 
 !!! note "Limits of emulation"
     QEMU does not reproduce exact timing, power behavior, or board-specific peripherals.
 
 !!! success "Next"
-    Find out why firmware fails with [Crash Analysis](crash-analysis.md).
+    Debug with [Serial and GDB](serial-and-gdb.md), or find out why firmware fails with [Crash Analysis](crash-analysis.md).

@@ -3,7 +3,8 @@
 <br/>
 
 !!! abstract "System Architecture"
-    AI agents reach the **MCP server** through SSH or HTTP. The server uses native Linux tools to control targets and test equipment.
+    AI agents reach the **MCP server** through SSH or HTTP. The server uses native Linux tools to control targets and test equipment through test interfaces.
+    It also gives all easy work to a [Local LLM](tools/local-llm.md).
     This page describes the planned system. For what works today, see [Tool Overview](tools/overview.md).
 
 --8<-- "README.md:architecture"

@@ -44,7 +44,12 @@ python -m mkdocs build --strict
 
 Add new pages to `nav` in `mkdocs.yml`.
 
-Changes to the site on `main` are published to <https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/> by `.github/workflows/github_pages.yaml`. The site is public.
+The site is public at <https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/>. It is published by `.github/workflows/github_pages.yaml` only when a `v*` tag is pushed, not on merges to `main`. Create and push tags only when the user asks.
+
+```bash
+git tag -a v0.1.0 -m "v0.1.0" origin/main
+git push origin v0.1.0
+```
 
 ## Hardware Safety
 

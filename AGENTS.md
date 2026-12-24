@@ -9,7 +9,7 @@ This project exposes the build, debug, test, and hardware control features of a 
 See `README.md` for the architecture and the MCP tool list.
 
 - The project is in the design stage. There is no MCP server code yet, and the tools listed in the README are proposed.
-- The runtime environment is Ubuntu / Linux. Files may be edited on Windows but must work on Linux.
+- Assume Ubuntu / Linux for development, execution, and testing, even if the current host is Windows. Write commands, scripts, and paths for Linux (bash), and verify them on Linux.
 - The project uses Python 3.11 or later. Build commands are undecided; add them here once they are chosen.
 
 ## Python Environment
@@ -18,7 +18,7 @@ Always work in the `.venv` virtual environment. Never install packages into the 
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pytest
 ```

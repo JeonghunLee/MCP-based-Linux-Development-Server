@@ -18,9 +18,8 @@ See `README.md` for the architecture and the MCP tool list.
 Always work in the `.venv` virtual environment. Never install packages into the system Python.
 
 ```bash
-python3 -m venv .venv
+bash scripts/setup.sh              # create .venv, install, and run the tests
 source .venv/bin/activate
-python -m pip install -r requirements.txt
 python -m pytest
 ```
 

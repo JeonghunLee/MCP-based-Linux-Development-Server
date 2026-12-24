@@ -1,0 +1,33 @@
+{
+    // Run these tasks on Linux, for example in a VS Code Remote SSH window.
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Setup: Install",
+            "type": "shell",
+            "command": "bash scripts/setup.sh",
+            "problemMatcher": []
+        },
+        {
+            "label": "Test: Pytest",
+            "type": "shell",
+            "command": ".venv/bin/python -m pytest",
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docs: Serve",
+            "type": "shell",
+            "command": ".venv/bin/python -m mkdocs serve -a 127.0.0.1:8000",
+            "isBackground": true,
+            "problemMatcher": []
+        },
+        {
+            "label": "Docs: Build Strict",
+            "type": "shell",
+            "command": ".venv/bin/python -m mkdocs build --strict",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": []
+        }
+    ]
+}

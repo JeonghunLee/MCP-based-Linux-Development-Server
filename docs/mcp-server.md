@@ -2,16 +2,30 @@
 
 The server runs on Linux and talks to AI agents over STDIO, either locally or through SSH.
 
-## Install
+## Install over SSH
 
-On the Linux development server:
+Log in to the Linux development server, clone the repository, and run the setup script:
 
 ```bash
-cd ~/workspace/project-main
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+ssh dev-server
+mkdir -p ~/workspace && cd ~/workspace
+git clone https://github.com/JeonghunLee/MCP-based-Linux-Development-Server.git project-main
+cd project-main
+bash scripts/setup.sh
 ```
+
+The script creates `.venv`, installs the project, runs the tests, and prints the commands that connect an agent. Run it again after pulling changes.
+
+### VS Code
+
+Connect with **Remote-SSH: Connect to Host**, open `~/workspace/project-main`, and choose **Tasks: Run Task**.
+
+| Task | Action |
+| :--- | :--- |
+| Setup: Install | Run `scripts/setup.sh` |
+| Test: Pytest | Run the tests |
+| Docs: Serve | Serve this site on port 8000 |
+| Docs: Build Strict | Build this site and fail on warnings |
 
 ## Connect an Agent
 

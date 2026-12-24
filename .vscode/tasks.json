@@ -16,7 +16,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Firmware: Build Example",
+            "label": "Firmware: Build Examples",
             "type": "shell",
             "command": "make -C examples/firmware",
             "problemMatcher": []

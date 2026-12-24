@@ -1,5 +1,6 @@
 @ Example firmware for the QEMU mps2-an385 board (Cortex-M3).
 @ Prints "boot" once after every reset and then "tick" repeatedly on UART0.
+@ Assembled with CRASH defined, it causes a HardFault after the first "tick".
 
     .syntax unified
     .cpu cortex-m3
@@ -31,6 +32,11 @@ reset:
 loop:
     ldr r0, =tick_message
     bl print
+    .ifdef CRASH
+    ldr r7, =0x90000000         @ nothing is mapped here
+crash:
+    ldr r6, [r7]
+    .endif
     ldr r1, =20000000
 delay:
     subs r1, #1

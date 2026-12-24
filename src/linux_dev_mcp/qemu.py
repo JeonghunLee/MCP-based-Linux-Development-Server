@@ -1,6 +1,7 @@
 """Virtual target board: a Cortex-M3 (mps2-an385) emulated by QEMU."""
 
 import json
+import re
 import resource
 import shutil
 import socket
@@ -9,15 +10,21 @@ import subprocess
 import tempfile
 import threading
 import time
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
+
+from linux_dev_mcp.cortex_m import CrashDump, decode, to_hex
 
 QEMU = "qemu-system-arm"
 LOG_LIMIT = 32 * 1024
 EM_ARM = 40
 PT_LOAD = 1
+REGISTER_NAMES = {"R13": "sp", "R14": "lr", "R15": "pc"}
 
 # QEMU is killed when the thread that started it ends (setpriv --pdeathsig), so it
 # cannot outlive this server. Tool threads are short-lived; this one is not.
@@ -48,6 +55,15 @@ def _check_firmware(path: Path) -> None:
         raise ToolError(f"{path} has nothing to load. Link the firmware before flashing it.")
     if any(offset + size > len(data) for offset, size in loads):
         raise ToolError(f"{path} is truncated.")
+
+
+def _parse_registers(text: str) -> dict[str, int]:
+    """Parse the CPU state that QEMU prints for `info registers` and when it aborts."""
+    pairs = re.findall(r"\b(R\d\d|XPSR)=([0-9a-f]{8})", text)
+    return {
+        REGISTER_NAMES.get(name) or (name.lower() if name == "XPSR" else f"r{int(name[1:])}"): int(value, 16)
+        for name, value in pairs
+    }
 
 
 class QemuTarget:
@@ -121,6 +137,57 @@ class QemuTarget:
                 self._changed.wait_for(lambda: needle in self._log or self._closed, timeout_seconds)
             return self._log.decode(errors="replace"), self._truncated
 
+    def read_registers(self) -> dict[str, int]:
+        with self._paused():
+            return self._read_registers()
+
+    def read_word(self, address: int) -> int:
+        with self._paused():
+            words = self._read_words(address, 1)
+        if not words:
+            raise ToolError(f"Nothing is mapped at {to_hex(address)}.")
+        return words[0]
+
+    def crash_dump(self) -> CrashDump:
+        try:
+            with self._paused():
+                return decode(self._read_registers(), self._read_words)
+        except ToolError:
+            if self._process.poll() is None:
+                raise
+        # A lockup aborts QEMU, which leaves only the registers in its error output.
+        output = self._error_output()
+        lockup = re.search(r"Lockup: .*", output)
+        return CrashDump(
+            crashed=lockup is not None,
+            running=False,
+            summary=f"{lockup[0]}. The virtual board has stopped." if lockup else f"QEMU has stopped. {output}",
+            fault_flags=[],
+            fault_address=None,
+            fault_frame=None,
+            registers={name: to_hex(value) for name, value in _parse_registers(output).items()},
+            stack=[],
+        )
+
+    @contextmanager
+    def _paused(self) -> Iterator[None]:
+        self._execute("stop")
+        try:
+            yield
+        finally:
+            self._execute("cont")
+
+    def _read_registers(self) -> dict[str, int]:
+        return _parse_registers(self._monitor("info registers"))
+
+    def _read_words(self, address: int, count: int) -> list[int]:
+        """Read 32-bit words, up to the first one that is not mapped."""
+        lines = self._monitor(f"xp /{count}wx {address:#x}").splitlines()
+        return [int(word, 16) for line in lines for word in re.findall(r" 0x([0-9a-f]{8})", line)]
+
+    def _monitor(self, line: str) -> str:
+        return self._execute("human-monitor-command", arguments={"command-line": line})
+
     def stop(self) -> None:
         self._process.kill()
         self._process.wait()
@@ -153,18 +220,21 @@ class QemuTarget:
                 self._truncated = True
             self._changed.notify_all()
 
-    def _execute(self, command: str, until_event: str | None = None) -> None:
+    def _execute(self, command: str, arguments: dict | None = None, until_event: str | None = None) -> Any:
+        request = {"execute": command, "arguments": arguments or {}}
         try:
-            self._qmp.sendall(json.dumps({"execute": command}).encode() + b"\n")
+            self._qmp.sendall(json.dumps(request).encode() + b"\n")
         except OSError:
             raise self._failure() from None
-        returned, event_seen = False, until_event is None
+        result, returned, event_seen = None, False, until_event is None
         while not (returned and event_seen):
             message = self._receive()
             if "error" in message:
                 raise ToolError(f"QEMU rejected {command}: {message['error'].get('desc')}")
-            returned = returned or "return" in message
+            if "return" in message:
+                result, returned = message["return"], True
             event_seen = event_seen or message.get("event") == until_event
+        return result
 
     def _receive(self) -> dict:
         try:
@@ -182,6 +252,8 @@ class QemuTarget:
             self._process.wait(5)
         except subprocess.TimeoutExpired:
             pass
+        return ToolError(f"The virtual board is not running. Flash it again. {self._error_output()}".strip())
+
+    def _error_output(self) -> str:
         self._stderr.seek(0)
-        detail = self._stderr.read(2000).decode(errors="replace").strip()
-        return ToolError(f"The virtual board is not running. Flash it again. {detail}".strip())
+        return self._stderr.read(4000).decode(errors="replace").strip()

@@ -14,11 +14,12 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from linux_dev_mcp.config import DeviceEntry, load_config
+from linux_dev_mcp.cortex_m import CrashDump, to_hex
 from linux_dev_mcp.locks import Holder, LockManager
 from linux_dev_mcp.qemu import QemuTarget
 from linux_dev_mcp.system import SystemInfo, read_system_info
 
-mcp = MCPServer("linux-dev-mcp", version="0.1.0")
+mcp = MCPServer("linux-dev-mcp", version="0.2.0")
 boards: dict[str, QemuTarget] = {}  # running virtual boards, guarded by the device locks
 
 
@@ -143,6 +144,45 @@ def read_uart_log(
         board = _running_board(device)
     text, truncated = board.read_log(wait_for, timeout_seconds)
     return UartLog(text, truncated, board.running)
+
+
+def _parse_address(text: str) -> int:
+    try:
+        address = int(text, 16) if text.startswith("0x") else -1
+    except ValueError:
+        address = -1
+    if not 0 <= address <= 0xFFFFFFFC or address % 4:
+        raise ToolError(f"{text!r} is neither a core register nor a word-aligned address such as 0x40004004.")
+    return address
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
+def read_register(
+    device: str,
+    register: Annotated[
+        str, Field(description="r0 to r12, sp, lr, pc, xpsr, or the hex address of a 32-bit register or memory word")
+    ],
+) -> str:
+    """Read a core register, peripheral register, or memory word as hex. Requires lock_device.
+
+    The processor is paused for an instant. Reading some peripheral registers changes their state.
+    """
+    name = register.strip().lower()
+    with locks.holding(device):
+        board = _running_board(device)
+        registers = board.read_registers()
+        value = registers[name] if name in registers else board.read_word(_parse_address(name))
+    return to_hex(value)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_crash_dump(device: str) -> CrashDump:
+    """Explain why firmware crashed: fault type, cause, faulting pc, registers, and stack. Requires lock_device.
+
+    Look up the source of an address with: arm-none-eabi-addr2line -f -e <firmware.elf> <pc>
+    """
+    with locks.holding(device):
+        return _running_board(device).crash_dump()
 
 
 def main() -> None:

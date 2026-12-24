@@ -25,6 +25,15 @@ def firmware(tmp_path_factory):
     return str(build / "hello.elf")
 
 
+@pytest.fixture(scope="module")
+def crash_firmware(firmware):
+    """Return the crashing example and the address of the instruction that faults."""
+    path = Path(firmware).with_name("crash.elf")
+    symbols = subprocess.run(["arm-none-eabi-nm", path], check=True, capture_output=True, text=True).stdout
+    [address] = [line.split()[0] for line in symbols.splitlines() if line.endswith(" crash")]
+    return str(path), f"0x{address}"
+
+
 async def call(client, tool, device="sim-1", **kwargs):
     return await client.call_tool(tool, {"device": device, **kwargs})
 
@@ -134,6 +143,57 @@ def test_board_stops_when_the_server_is_killed(connect, firmware, tmp_path):
     asyncio.run(scenario())
 
 
+def test_read_register(connect, firmware):
+    async def scenario():
+        async with connect("codex") as codex:
+            await ok(codex, "lock_device", purpose="test")
+            await ok(codex, "flash_firmware", firmware=firmware)
+            await ok(codex, "read_uart_log", wait_for="tick")
+
+            async def read(register):
+                return (await ok(codex, "read_register", register=register))["result"]
+
+            assert await read("r4") == "0x40004000"  # UART0, set by the firmware
+            assert await read("SP") == "0x20010000"
+            assert await read("0x40004010") == "0x00000010"  # BAUDDIV, set by the firmware
+            assert await read("0x0") == "0x20010000"  # first vector
+
+            for register in ("r16", "0x40004001", "0x100000000", "0x0; quit", "-4"):
+                assert "neither a core register" in await error(codex, "read_register", register=register)
+            assert "Nothing is mapped" in await error(codex, "read_register", register="0x90000000")
+
+            dump = await ok(codex, "get_crash_dump")
+            assert not dump["crashed"] and dump["running"] and dump["fault_flags"] == []
+
+            # The board still runs after being paused.
+            await ok(codex, "reset_target")
+            await ok(codex, "read_uart_log", wait_for="tick\ntick\n")
+
+    asyncio.run(scenario())
+
+
+def test_crash_dump(connect, crash_firmware):
+    path, pc = crash_firmware
+
+    async def scenario():
+        async with connect("codex") as codex:
+            await ok(codex, "lock_device", purpose="test")
+            await ok(codex, "flash_firmware", firmware=path)
+            assert (await ok(codex, "read_uart_log", wait_for="tick\n"))["text"] == "boot\ntick\n"
+
+            async with asyncio.timeout(10):
+                while not (dump := await ok(codex, "get_crash_dump"))["crashed"]:
+                    await asyncio.sleep(0.05)
+            assert dump["running"]
+            assert dump["summary"] == f"HardFault at pc {pc}."
+            assert dump["fault_address"] == "0x90000000"
+            assert [flag.split(":")[0] for flag in dump["fault_flags"]] == ["PRECISERR", "FORCED"]
+            assert dump["fault_frame"]["pc"] == pc
+            assert dump["registers"]["r7"] == "0x90000000"
+
+    asyncio.run(scenario())
+
+
 def test_reports_crashed_firmware(connect, firmware, tmp_path):
     crashing = tmp_path / "crashing.elf"
     data = Path(firmware).read_bytes()
@@ -148,6 +208,10 @@ def test_reports_crashed_firmware(connect, firmware, tmp_path):
             log = await ok(codex, "read_uart_log", wait_for="boot")
             assert log == {"text": "", "truncated": False, "running": False}
             assert "Lockup" in await error(codex, "reset_target")
+            dump = await ok(codex, "get_crash_dump")
+            assert dump["crashed"] and not dump["running"]
+            assert "Lockup" in dump["summary"]
+            assert len(dump["registers"]) == 17
 
             await ok(codex, "flash_firmware", firmware=firmware)
             assert (await ok(codex, "read_uart_log", wait_for="tick"))["running"]

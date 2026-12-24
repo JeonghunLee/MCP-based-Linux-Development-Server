@@ -28,6 +28,8 @@ def test_get_system_info_over_stdio():
         "flash_firmware": False,
         "reset_target": False,
         "read_uart_log": True,
+        "read_register": False,
+        "get_crash_dump": True,
     }
     assert not result.is_error
 

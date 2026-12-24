@@ -64,6 +64,7 @@ class QemuTarget:
                 "-chardev", f"socket,id=qmp,fd={qmp.fileno()}", "-mon", "chardev=qmp,mode=control",
                 "-chardev", f"socket,id=gdb,path={self.gdb_address},server=on,wait=off", "-gdb", "chardev:gdb",
                 "-kernel", str(firmware),
+                "-S",  # wait for "cont", because firmware that locks up at once ends QEMU
             ]  # fmt: skip
             self._process = _spawner.submit(
                 subprocess.Popen,
@@ -81,6 +82,7 @@ class QemuTarget:
         try:
             self._receive()  # greeting
             self._execute("qmp_capabilities")
+            self._execute("cont")
         except ToolError:
             self.stop()
             raise

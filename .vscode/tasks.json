@@ -1,5 +1,5 @@
 {
-    // Run these tasks on Linux, for example in a VS Code Remote SSH window.
+    // Run these tasks on Linux, for example in a VS Code Remote SSH window. Only the Docs tasks also run on Windows.
     "version": "2.0.0",
     "tasks": [
         {
@@ -25,6 +25,7 @@
             "label": "Docs: Serve",
             "type": "shell",
             "command": ".venv/bin/python -m mkdocs serve -a 127.0.0.1:8000",
+            "windows": { "command": ".venv/Scripts/python.exe -m mkdocs serve -a 127.0.0.1:8000" },
             "isBackground": true,
             "problemMatcher": []
         },
@@ -32,6 +33,7 @@
             "label": "Docs: Build Strict",
             "type": "shell",
             "command": ".venv/bin/python -m mkdocs build --strict",
+            "windows": { "command": ".venv/Scripts/python.exe -m mkdocs build --strict" },
             "group": { "kind": "build", "isDefault": true },
             "problemMatcher": []
         }

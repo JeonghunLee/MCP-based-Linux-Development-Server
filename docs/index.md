@@ -52,6 +52,7 @@ flowchart LR
 | **Install the server and connect an agent** | [Install and Connect](mcp-server.md) |
 | Understand AI Agents, the Sub Agent, and the queue | [Agents and Queue](agents.md) |
 | Let several agents work in parallel | [Workspace](workspace.md) |
+| Find your way in the source code | [Source Structure](source-structure.md) |
 | See every tool | [Tool Overview](tools/overview.md) |
 | Share boards between agents | [Device Locks](tools/device-locks.md) |
 | Run firmware without hardware | [Virtual Board](tools/virtual-board.md) |

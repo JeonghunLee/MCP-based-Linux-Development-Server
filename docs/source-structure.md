@@ -1,0 +1,108 @@
+# Source Structure
+
+<br/>
+
+!!! abstract "Source Structure"
+    Where to find what in the repository, and how a tool call passes through the code.
+    [Tool Overview](tools/overview.md) · [System Architecture](architecture.md)
+
+```mermaid
+flowchart LR
+    AGENT["AI Agent"] -->|MCP| SERVER["server.py <br/> all MCP tools"]
+    SERVER --> LOCKS["Devices <br/> locks, uart, gdb, qemu"]
+    SERVER --> PIPE["CI / CD / CT <br/> pipeline.py"]
+    SERVER --> LLM["Sub Agent <br/> work_queue, work, local_llm"]
+    CONFIG["config.py <br/> devices.toml"] --> SERVER
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class AGENT,CONFIG entry
+    class LOCKS,PIPE,LLM result
+    class SERVER focus
+```
+
+## Repository
+
+<br/>
+
+```text
+MCP-based-Linux-Development-Server/
+├── src/linux_dev_mcp/     # the MCP server
+├── tests/                 # one test file for each part of the server
+├── configs/               # example of devices.toml
+├── examples/firmware/     # small firmware for the virtual board
+├── scripts/               # installation and SSH keys
+├── docs/                  # this site, with mkdocs.yml
+├── .vscode/tasks.json     # VS Code Tasks
+├── .github/               # CI, site and release, issue and pull request templates
+├── AGENTS.md              # rules for all AI agents; CLAUDE.md loads it
+└── pyproject.toml         # version, dependencies, and commands
+```
+
+## Server Modules
+
+<br/>
+
+All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it defines every MCP tool in one short function and leaves the work to the other modules.
+
+| Group | Module | Task |
+|---|---|---|
+| **Entry** | **`server.py`** | Defines the MCP tools and checks the device lock before each use |
+| | `config.py` | Reads `devices.toml` again for every call |
+| Devices | `locks.py` | Exclusive device locks with `flock` |
+| | `uart.py` | Collects UART output of a serial port or virtual board |
+| | `gdb.py` | Runs a limited set of GDB commands |
+| | `qemu.py` | Virtual Cortex-M3 board |
+| | `elf.py` | Checks firmware files and finds function names |
+| | `cortex_m.py` | Explains the fault registers after a crash |
+| Linux | `system.py` | CPU, memory, and system information |
+| | `profiler.py` | CPU and memory use of processes |
+| CI / CD / CT | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
+| Sub Agent | `work_queue.py` | The shared queue and the reports |
+| | `work.py` | Delegated work: repeats, failure rate, summary, commit, push |
+| | `local_llm.py` | Talks to Ollama; the model gets and returns only text |
+| | `pull_request.py` | Writes pull requests |
+| | `issues.py` | Repeats pipelines for labeled GitHub issues |
+
+## Commands
+
+<br/>
+
+`pyproject.toml` installs three commands into `.venv/bin`.
+
+| Command | Module | Started by |
+|---|---|---|
+| **`linux-dev-mcp`** | `server.py` | The AI agent, one process for each connection |
+| `linux-dev-mcp-pr` | `pull_request.py` | An agent or you, see [Local LLM](tools/local-llm.md) |
+| `linux-dev-mcp-issues` | `issues.py` | cron, see [Repeat Tests](tools/repeat-tests.md) |
+
+## Example: Delegated Work
+
+<br/>
+
+What happens when an agent calls `delegate_work`:
+
+1. `server.py` starts the pipeline and records the request in `work_queue.py`. The agent is free again.
+2. `pipeline.py` builds, flashes, and tests, as often as requested.
+3. `work.py` calculates the failure rate, and `local_llm.py` lets the model summarize the errors and warnings when its turn in the queue comes.
+4. `work.py` commits and pushes, if the agent asked for it and every run passed.
+5. `work_queue.py` keeps every result with its time for the report.
+
+!!! info "State between processes"
+    Every connection has its own server process. They share only files: the locks and the queue in `lock_dir`, and the results in `artifacts_dir`.
+
+## Add an MCP Tool
+
+<br/>
+
+1. Write the work in the module that fits. Raise `ToolError` for problems that the agent should read.
+2. Add a short function with `@mcp.tool` in `server.py`. Its docstring tells the agents when to use it.
+3. Test it in `tests/`.
+4. Add it to `README.md` and the [Tool Overview](tools/overview.md).
+
+!!! warning "Never print to stdout"
+    STDIO carries the MCP messages, so a `print` in the server breaks the connection.
+
+!!! success "Next"
+    Run the tests with the Task `Test: Pytest`, or see every tool in the [Tool Overview](tools/overview.md).

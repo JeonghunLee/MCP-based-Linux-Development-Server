@@ -1,11 +1,17 @@
 name: Deploy (mkdocs) to GitHub Pages
 
-# Requires:
-# - Settings > Pages > Source: GitHub Actions
-# - Settings > Environments > github-pages: a deployment rule that allows the tag pattern v*
+# Requires Settings > Pages > Source: GitHub Actions
+#
+# The github-pages environment accepts deployments from main only. A pushed v* tag
+# therefore starts this workflow again on main, which builds and deploys that tag.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing v* tag to deploy
+        required: true
 
 permissions:
   contents: read
@@ -14,11 +20,28 @@ concurrency:
   group: github-pages
 
 jobs:
+  start:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the deployment on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh workflow run github_pages.yaml --ref main -f tag="$TAG"
+
   build:
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.tag, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
 
       - uses: actions/setup-python@v5
         with:

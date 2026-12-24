@@ -26,6 +26,9 @@ jobs:
           .venv/bin/python -m pip install -r requirements.txt
           .venv/bin/python -m pip check
 
+      - name: Build documentation
+        run: .venv/bin/python -m mkdocs build --strict
+
       - name: Check agent instruction files
         run: |
           test -s AGENTS.md

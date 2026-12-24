@@ -33,10 +33,27 @@ python -m pytest
 - When adding or changing an MCP tool, update the tool list in the README as well.
 - Never report a build or test as passing unless it was run. State clearly what was not verified.
 
+## Documentation
+
+The MkDocs site is configured in `mkdocs.yml`, with pages in `docs/`. The home page includes `README.md`, so edit the README rather than `docs/index.md`.
+
+```bash
+python -m mkdocs serve -a 127.0.0.1:8000
+python -m mkdocs build --strict
+```
+
+Add new pages to `nav` in `mkdocs.yml`.
+
 ## Hardware Safety
 
 - Get user approval before any operation that changes device state, such as `flash_firmware`, `reset_target`, or power control.
-- Acquire shared devices with `lock_device` before use, and release them with `unlock_device` even on failure.
+- Lock shared devices (boards, JTAG, UART, test equipment) before use. Only one agent may use a device at a time.
+- Until `lock_device` and `unlock_device` are implemented, run device commands under `flock`, with one agreed lock file per device. The lock is released when the command exits, even on failure.
+
+  ```bash
+  flock -w 600 /tmp/board-a.lock python -m pytest tests/hil
+  ```
+
 - Never force-release a lock held by another user.
 
 ## Git
@@ -58,13 +75,31 @@ Name branches `<type>/<short-description>`, for example `feat/build-tool` or `fi
 
 Write commit messages in English as `<type>: <summary>`, for example `feat: add build_project tool`.
 
+### Parallel Development
+
 When several agents work at the same time, give each one its own worktree and branch.
 
-```bash
-git fetch origin
-git worktree add ../mcp-build-tool -b feat/build-tool origin/main
-git worktree remove ../mcp-build-tool   # clean up after merge
+```text
+~/workspace/
+├── project-main/      # main, kept clean
+├── project-codex/     # Codex branch
+├── project-claude/    # Claude Code branch
+└── project-test/      # detached checkout for integration tests
 ```
+
+```bash
+cd ~/workspace/project-main
+git fetch origin
+git worktree add ../project-codex  -b feat/codex-task  origin/main
+git worktree add ../project-claude -b feat/claude-task origin/main
+git worktree add --detach ../project-test origin/main
+
+git worktree remove ../project-codex   # clean up after merge
+```
+
+- Work only inside your own worktree. Never edit another agent's worktree.
+- Split tasks so that agents do not edit the same files. Worktrees isolate files but do not prevent merge conflicts.
+- `git worktree lock` only protects a worktree from being pruned, moved, or removed. It does not stop concurrent work.
 
 ## GitHub
 

@@ -1,0 +1,87 @@
+site_name: MCP-based Linux Development Server
+site_description: Linux development server for AI agents over MCP
+site_author: Jeonghun Lee
+docs_dir: docs
+
+repo_url: https://github.com/JeonghunLee/MCP-based-Linux-Development-Server
+repo_name: JeonghunLee/MCP-based-Linux-Development-Server
+
+# docs/index.md includes README.md, so reload when it changes
+watch:
+  - README.md
+
+nav:
+  - Home: index.md
+
+plugins:
+  - search
+  - offline
+
+theme:
+  name: material
+  language: en
+  logo: imgs/logo.jpg
+  favicon: imgs/logo.jpg
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+  features:
+    - toc.follow
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.path
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.tabs.link
+    - content.code.annotation
+    - content.tooltips
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - md_in_html
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.inlinehilite
+  - pymdownx.magiclink
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  # Material renders mermaid fences itself; adding mermaid2 breaks the diagrams
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+# README.md numbers its own headings, so the template's 4_numbering.css is not used
+extra_css:
+  - stylesheets/1_basic.css
+  - stylesheets/2_toc.css
+  - stylesheets/3_admonition.css
+
+copyright: >
+  © 2026 Jeonghun Lee. <br>
+  All rights reserved.

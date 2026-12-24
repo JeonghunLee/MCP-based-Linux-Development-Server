@@ -26,19 +26,16 @@ from linux_dev_mcp.config import (
     load_pipelines,
     select_worktree,
 )
-from linux_dev_mcp.local_llm import run_task
 from linux_dev_mcp.pipeline import PipelineReport
 from linux_dev_mcp.server import lock_for, locks, pipeline_runs
+from linux_dev_mcp.work import describe_problems, describe_statistics, measure, summarize
+from linux_dev_mcp.work_queue import ticket
 
 AGENT = "issue-runner"
 REPEAT, RUNNING, PASSED, NEEDS_AGENT = "test:repeat", "test:running", "test:passed", "needs-agent"
 PIPELINE_PREFIX = "pipeline:"
 LOCAL_LLM = "local-llm"
 LOCK_SECONDS = 3600
-SUMMARY_TASK = (
-    "Group these test failures by likely cause. For each group give the number of failures, "
-    "the failing step, and the most telling line. At most 10 lines."
-)
 
 
 def gh(config: IssuesConfig, *arguments: str, text: str | None = None) -> str:
@@ -78,21 +75,13 @@ def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str) -> list[
     return reports
 
 
-def describe_failures(reports: list[PipelineReport]) -> str:
-    failures: Counter[str] = Counter()
-    for report in reports:
-        for step in report.steps:
-            if step.status == "failed":
-                errors = [issue.text for issue in step.issues if issue.level == "error"][:5]
-                failures[" | ".join([f"{step.stage}.{step.name}: {step.failure}", *errors])] += 1
-    return "\n".join(f"{count}x {text}" for text, count in failures.most_common(30))
-
-
-def summarize(failures: str) -> str:
+def summarize_issue(number: int, failures: str) -> str:
     try:
         config = load_local_llm_config()
-        answers = run_task(config, config.model, SUMMARY_TASK, [("failures", failures)]).answers
-        return "\n\n".join(answer.answer for answer in answers)
+        with ticket(config, AGENT, f"Summarize the failures of issue #{number}", "low") as job:
+            summary = summarize(job, config, failures)
+            job.add("Summary", summary)
+            return summary
     except ToolError as exc:
         return f"The local LLM gave no summary: {exc}"
 
@@ -106,14 +95,12 @@ def redact(text: str) -> str:
 
 
 def write_comment(pipeline: str, reports: list[PipelineReport]) -> str:
-    failed = sum(not report.passed for report in reports)
     counts: dict[str, Counter[str]] = {}
     for report in reports:
         for step in report.steps:
             counts.setdefault(f"{step.stage}.{step.name}", Counter())[step.status] += 1
     lines = [
-        f"Pipeline `{pipeline}`: {len(reports) - failed} of {len(reports)} runs passed "
-        f"(failure rate {100 * failed / len(reports):.0f}%).",
+        f"Pipeline `{pipeline}`: {describe_statistics(measure(reports))}.",
         "",
         "| Step | Passed | Failed | Skipped |",
         "|---|---|---|---|",
@@ -143,10 +130,11 @@ def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
             reports = repeat_pipeline(pipeline, config.repeat, purpose)
             comment = write_comment(pipeline.name, reports)
             details = ""
-            if failures := describe_failures(reports):
+            if failures := describe_problems(reports):
                 details = f"\n## Failures\n\n```text\n{failures}\n```\n"
                 if LOCAL_LLM in labels:
-                    details += f"\n## Summary by the local LLM (unverified)\n\n```text\n{summarize(failures)}\n```\n"
+                    summary = summarize_issue(number, failures)
+                    details += f"\n## Summary by the local LLM (unverified)\n\n```text\n{summary}\n```\n"
             if artifacts := load_artifacts_dir():
                 folder = artifacts / "reports"
                 folder.mkdir(parents=True, exist_ok=True)

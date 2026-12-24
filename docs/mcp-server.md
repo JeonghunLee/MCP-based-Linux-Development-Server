@@ -92,4 +92,4 @@ Connect with **Remote-SSH: Connect to Host**, open `~/workspace/project-main`, a
 | `Docs: Build Strict` | Build this site and fail on warnings |
 
 !!! success "Next"
-    Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).
+    Learn who does what in [Agents and Queue](agents.md). Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).

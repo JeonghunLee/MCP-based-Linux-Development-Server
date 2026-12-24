@@ -5,25 +5,25 @@
 !!! abstract "MCP-based Linux Development Server"
     Give AI agents such as **Claude Code** and **Codex** controlled access to a Linux development server over **MCP**.
     Agents share boards through **device locks**, flash and reset firmware, use UART and GDB, profile code, and explain crashes.
-    All easy work goes to a **local LLM** that the agent controls.
+    The agents give commands and analyze; a **Sub Agent**, the local LLM Ollama, does the easy work.
     A **virtual QEMU board** makes all of this work without hardware.
 
 ```mermaid
 flowchart LR
-    AGENT["AI Agent <br/> Claude Code / Codex"] --> MCP["MCP Server"]
-    MCP -->|easy work| LLM["Local LLM <br/> Ollama"]
-    MCP --> CI["CI <br/> Build"]
-    CI --> CD["CD <br/> Deploy, flash"]
-    CD --> CT["CT <br/> Parallel tests"]
-    CT --> ISSUES["Errors and <br/> warnings"]
-    ISSUES -.->|analyze and fix| AGENT
+    AGENT["AI Agent <br/> Claude Code / Codex"] -->|command| MCP["MCP Server"]
+    MCP --> LLM["Sub Agent <br/> Local LLM, queue"]
+    LLM --> CI["CI / CD / CT <br/> build, flash, test"]
+    LLM --> GIT["Git <br/> commit, pull request"]
+    LLM --> LOGS["Logs <br/> UART, /proc, /sys"]
+    CI & GIT & LOGS --> REPORT["Report"]
+    REPORT -.->|analysis| AGENT
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    class AGENT,LLM entry
-    class CI,CD,CT result
-    class MCP,ISSUES focus
+    class AGENT entry
+    class LLM,CI,GIT,LOGS result
+    class MCP,REPORT focus
 ```
 
 <br/>
@@ -37,7 +37,7 @@ flowchart LR
 | Serial and GDB | Connect to real and virtual boards |
 | Profiling | Shows where firmware and Linux processes spend their time |
 | Pipeline | Builds, deploys, flashes, and tests in parallel, and reports errors and warnings |
-| Local LLM | Does the easy work for the agent, using Ollama |
+| Local LLM | Runs pipelines, collects logs, commits, and writes pull requests on command of an agent |
 
 !!! note "Current state"
     Real boards support locks, UART, and GDB. Flash, reset, crash dumps, and firmware profiling need the virtual board.
@@ -49,6 +49,7 @@ flowchart LR
 | Goal | Documentation |
 |---|---|
 | **Install the server and connect an agent** | [Install and Connect](mcp-server.md) |
+| Understand AI Agents, the Sub Agent, and the queue | [Agents and Queue](agents.md) |
 | Let several agents work in parallel | [Workspace](workspace.md) |
 | See every tool | [Tool Overview](tools/overview.md) |
 | Share boards between agents | [Device Locks](tools/device-locks.md) |

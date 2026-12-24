@@ -34,7 +34,7 @@ class _Held:
     timer: threading.Timer
 
 
-def _process_start(pid: int) -> str | None:
+def process_start(pid: int) -> str | None:
     """Return the start time of a process, which tells apart reused PIDs."""
     try:
         stat = Path(f"/proc/{pid}/stat").read_text()
@@ -62,7 +62,7 @@ def _read_holder(fd: int) -> Holder | None:
     """Return who holds the lock, or None if it was taken outside this server."""
     try:
         data = json.loads(os.pread(fd, 65536, 0))
-        if _process_start(data["pid"]) != data["process_start"]:
+        if process_start(data["pid"]) != data["process_start"]:
             return None  # left behind by a process that has exited
         return Holder(**data["holder"])
     except (ValueError, KeyError, TypeError):
@@ -71,7 +71,7 @@ def _read_holder(fd: int) -> Holder | None:
 
 def _write_holder(fd: int, holder: Holder) -> None:
     pid = os.getpid()
-    data = {"pid": pid, "process_start": _process_start(pid), "holder": asdict(holder)}
+    data = {"pid": pid, "process_start": process_start(pid), "holder": asdict(holder)}
     os.ftruncate(fd, 0)
     os.pwrite(fd, json.dumps(data).encode(), 0)
 

@@ -75,7 +75,7 @@ def test_failures_are_counted(run, tmp_path):
         ["--remove-label", "test:repeat", "--add-label", "test:running"],
         ["--remove-label", "test:running", "--add-label", "needs-agent"],
     ]
-    assert "4 of 6 runs passed (failure rate 33%)" in comment
+    assert "2 of 6 runs failed: 33.3% (95% confidence: 9.7% to 70%)" in comment
     assert "| `test.unit` | 4 | 2 | 0 |" in comment
     assert "10.1.2.3" not in comment and "ERROR" not in comment  # details stay on the server
     [report] = (tmp_path / "artifacts" / "reports").glob("*-issue-7.md")
@@ -91,7 +91,7 @@ def test_published_details_are_redacted(run):
 def test_success_and_busy_device(run, tmp_path):
     output, edits, [comment] = run(["pipeline:good"])
     assert output == "#7: test:passed\n" and edits[-1][-1] == "test:passed"
-    assert "6 of 6 runs passed" in comment
+    assert "0 of 6 runs failed: 0%" in comment
 
     with (tmp_path / "board-a.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

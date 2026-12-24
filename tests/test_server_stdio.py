@@ -42,6 +42,11 @@ def test_get_system_info_over_stdio():
         "get_pipelines": True,
         "run_pipeline": False,
         "get_pipeline_result": True,
+        "delegate_work": False,
+        "get_delegated_work": True,
+        "get_local_llm_jobs": True,
+        "get_local_llm_report": True,
+        "collect_logs": True,
     }
     assert not result.is_error
 

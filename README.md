@@ -11,32 +11,27 @@ config:
     curve: step
 ---
 flowchart TD
-    subgraph Agent["AI Agent: plan, difficult work, review"]
+    subgraph Agent["AI Agent: command"]
         A1["Claude Code"]
         A2["Codex"]
     end
 
-    MCP["MCP Server <br/> device locks, background jobs"]
+    MCP["MCP Server <br/> device locks"]
 
-    subgraph LLM["Local LLM: all easy work"]
-        L1["Ollama"]
-    end
-
-    subgraph Workspace["Workspace: one Git worktree each, in parallel"]
-        W1["project-claude"]
-        W2["project-codex"]
-        W3["project-ollama"]
-    end
-
-    subgraph Pipeline["Pipeline: run_pipeline"]
-        CI["CI <br/> Build"]
-        CD["CD <br/> Deploy, then flash"]
-        subgraph CT["CT: tests in parallel"]
-            C1["Target test"]
-            C2["Equipment test"]
-            C3["Linux debug <br/> and profiler"]
+    subgraph LLM["Sub Agent, Local LLM (Ollama): all easy work"]
+        QUEUE["Queue <br/> FIFO or priority"]
+        LOGS["Collect logs <br/> UART, /proc, /sys"]
+        GIT["Git <br/> commit, push, pull request"]
+        subgraph Pipeline["CI / CD / CT"]
+            CI["CI <br/> Build"]
+            CD["CD <br/> Deploy, then flash"]
+            C1["CT <br/> Target test"]
+            C2["CT <br/> Equipment test"]
+            C3["CT <br/> Linux debug, profiler"]
+            RATE["Repeat <br/> failure rate"]
+            CI --> CD --> C1 & C2 & C3 --> RATE
         end
-        CI --> CD --> C1 & C2 & C3
+        QUEUE --> LOGS & CI & GIT
     end
 
     subgraph Interface["Test Interface"]
@@ -57,28 +52,25 @@ flowchart TD
         E2["Power Supply <br/> Multimeter"]
     end
 
-    ISSUES["Artifacts <br/> errors and warnings"]
+    REPORT["Report <br/> who, when, request, results"]
+    ANALYSIS["AI Agent <br/> analysis, review, next command"]
 
-    A1 & A2 -->|SSH + STDIO| MCP
-    MCP -->|ask_local_llm| L1
-    A1 --> W1
-    A2 --> W2
-    L1 -->|drafts| W3
-    W1 & W2 & W3 --> CI
+    A1 & A2 -->|command| MCP
+    MCP --> QUEUE
     C1 --> I1 & I2 & I3
     C2 --> I4
     I1 & I2 & I3 --> Target
     I4 --> Equipment
     Equipment -.->|power / measure| Target
-    C1 & C2 & C3 --> ISSUES
-    ISSUES -.->|analyze and fix| Agent
+    LOGS & GIT & RATE --> REPORT
+    REPORT --> ANALYSIS
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    class A1,A2,L1 entry
-    class MCP,ISSUES focus
-    class W1,W2,W3,CI,CD,C1,C2,C3,T1,T2,T3,E1,E2 result
+    class A1,A2,ANALYSIS entry
+    class MCP,REPORT focus
+    class QUEUE,LOGS,GIT,CI,CD,C1,C2,C3,RATE,T1,T2,T3,E1,E2 result
 ```
 <!-- --8<-- [end:architecture] -->
 
@@ -89,7 +81,7 @@ flowchart TD
 | :--- | :--- |
 | OS | Ubuntu / Linux |
 | AI Agent | Codex / Claude Code |
-| Local LLM | Ollama (controlled by the AI agent) |
+| Sub Agent | Local LLM (Ollama) |
 | Remote Access | SSH / VPN / Tailscale |
 | IDE | VS Code Remote SSH |
 | Session Management | tmux |
@@ -141,7 +133,7 @@ Embedded Target / Test Equipment
 
 ## 4. MCP Tool Interface (Proposed)
 
-`get_system_info`, `get_devices`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `get_pipelines`, `run_pipeline`, and `get_pipeline_result` are implemented. The other tools are proposed. The UART tools and `run_gdb` also support real boards; the other target and debug tools and `profile_firmware` support a virtual QEMU board only.
+`get_system_info`, `get_devices`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `delegate_work`, `get_delegated_work`, `collect_logs`, `get_local_llm_jobs`, `get_local_llm_report`, `get_pipelines`, `run_pipeline`, and `get_pipeline_result` are implemented. The other tools are proposed. The UART tools and `run_gdb` also support real boards; the other target and debug tools and `profile_firmware` support a virtual QEMU board only.
 
 | Category | MCP Tool |
 | :--- | :--- |
@@ -175,6 +167,11 @@ Embedded Target / Test Equipment
 | Local LLM | `get_local_llm` |
 | Local LLM | `ask_local_llm` |
 | Local LLM | `get_local_llm_result` |
+| Local LLM | `delegate_work` |
+| Local LLM | `get_delegated_work` |
+| Local LLM | `collect_logs` |
+| Local LLM | `get_local_llm_jobs` |
+| Local LLM | `get_local_llm_report` |
 
 ## 5. Linux Native Tool vs MCP Tool
 
@@ -183,7 +180,11 @@ Embedded Target / Test Equipment
 | :--- | :--- |
 | Source Code Analysis | AI Agent |
 | Source Code Modification | AI Agent |
-| Easy Tasks (Summaries / Drafts / Simple Code) | Local LLM through MCP |
+| Command / Analysis | AI Agent |
+| Easy Tasks (Summaries / Drafts / Simple Code) | Local LLM |
+| CI / CD / CT Execution | Local LLM / MCP |
+| Commit / Push / Pull Request | Local LLM / Git CLI / GitHub CLI |
+| Log Collection (UART / proc / sys) | Local LLM / MCP |
 | File Management | Linux CLI |
 | Git Management | Git CLI |
 | Build | Make / CMake / CLI |
@@ -293,9 +294,9 @@ project/
 | `project-main` | - | Integration / Release |
 | `project-codex` | Codex | Development / CI/CD/CT |
 | `project-claude` | Claude Code | Development / CI/CD/CT |
-| `project-ollama` | Local LLM Agent (Ollama) | Development / CI/CD/CT / Analysis |
+| `project-ollama` | Sub Agent (Local LLM, Ollama) | Development / CI/CD/CT / Analysis |
 
-The local LLM does not act on its own. Claude Code or Codex gives it all easy work through `ask_local_llm`. It writes its drafts in `project-ollama`, where the agent reviews them, commits them, and runs the pipeline.
+The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `project-ollama`. The agents analyze its reports.
 <!-- --8<-- [end:workspace] -->
 
 ## 9. Security & Resource Management
@@ -323,8 +324,8 @@ The local LLM does not act on its own. Claude Code or Codex gives it all easy wo
 <!-- --8<-- [start:roles] -->
 | Component | Role |
 | :--- | :--- |
-| AI Agent | Development / Planning / Analysis / Review |
-| Local LLM | All easy work, given and reviewed by the AI agent |
+| AI Agent (Codex / Claude Code) | Command / Analysis / Difficult development / Review |
+| Sub Agent (Local LLM, Ollama) | All easy work: CI / CD / CT, repeated tests, Git, and logs |
 | Linux Native Tools | Execution |
 | MCP | Integration / Remote Control |
 | Test Framework | Test / Validation |

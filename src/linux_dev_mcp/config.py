@@ -36,6 +36,8 @@ class LocalLlmConfig:
     context_tokens: int
     timeout_seconds: int
     parallel_jobs: int
+    queue: str  # "fifo" or "priority"
+    queue_limit: int  # with this many waiting jobs, agents do the work themselves
     think: bool
     output_dir: str  # the only directory that the model's files are written to; empty to refuse them
 
@@ -94,6 +96,8 @@ def load_local_llm_config() -> LocalLlmConfig:
         "context_tokens": 8192,
         "timeout_seconds": 300,
         "parallel_jobs": 1,
+        "queue": "fifo",
+        "queue_limit": 3,
         "think": False,
         "output_dir": "",
     }
@@ -104,15 +108,18 @@ def load_local_llm_config() -> LocalLlmConfig:
             raise ToolError(f"{name} of [local_llm] in {path} must be of type {type(default).__name__}.")
     config = LocalLlmConfig(**{**defaults, **entry})
     config.url = config.url.rstrip("/")
+    if config.queue not in ("fifo", "priority"):
+        raise ToolError(f'queue of [local_llm] in {path} must be "fifo" or "priority".')
     if config.output_dir and not Path(config.output_dir).expanduser().is_absolute():
         raise ToolError(f"output_dir of [local_llm] in {path} must be an absolute path.")
     if not re.fullmatch(r"https?://[^\s/?#]+", config.url):
         raise ToolError(f"url of [local_llm] in {path} must look like http://127.0.0.1:11434.")
     if not config.model:
         raise ToolError(f"[local_llm] in {path} needs a model, such as deepseek-r1:7b.")
-    if config.context_tokens < 1024 or config.timeout_seconds < 1 or config.parallel_jobs < 1:
+    if config.context_tokens < 1024 or config.timeout_seconds < 1 or config.parallel_jobs < 1 or config.queue_limit < 1:
         raise ToolError(
-            f"[local_llm] in {path} needs context_tokens >= 1024, timeout_seconds >= 1, and parallel_jobs >= 1."
+            f"[local_llm] in {path} needs context_tokens >= 1024, timeout_seconds >= 1, parallel_jobs >= 1, "
+            "and queue_limit >= 1."
         )
     return config
 

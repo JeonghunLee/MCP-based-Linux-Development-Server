@@ -82,10 +82,16 @@ class QemuTarget:
         try:
             self._receive()  # greeting
             self._execute("qmp_capabilities")
-            self._execute("cont")
         except ToolError:
             self.stop()
             raise
+        try:
+            self._execute("cont")
+        except ToolError:
+            # Firmware that locks up at once can end QEMU before it answers. crash_dump() explains that.
+            if self._process.poll() is None:
+                self.stop()
+                raise
 
     @property
     def running(self) -> bool:

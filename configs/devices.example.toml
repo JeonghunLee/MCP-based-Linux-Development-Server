@@ -30,6 +30,8 @@ model = "deepseek-r1:7b"
 context_tokens = 8192   # input and answer together; more needs more GPU memory
 timeout_seconds = 300   # for one job
 parallel_jobs = 1       # Ollama also needs OLLAMA_NUM_PARALLEL and enough GPU memory
+queue = "fifo"          # or "priority": high before normal before low
+queue_limit = 3         # with this many waiting jobs, agents do the work themselves
 think = false           # some models reason anyway
 # The only directory that the local LLM may write files to
 # output_dir = "~/workspace/project-ollama"

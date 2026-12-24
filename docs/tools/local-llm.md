@@ -3,24 +3,23 @@
 <br/>
 
 !!! abstract "Local LLM"
-    **All easy work** goes to a local LLM served by [Ollama](https://ollama.com): summaries, extraction, drafts, simple code, and tests.
-    The local LLM is a **tool that the agent controls**, not an agent. It cannot call tools or reach a device.
+    Claude Code and Codex **command and analyze**. A local LLM served by [Ollama](https://ollama.com) does **all easy work** in parallel: CI/CD/CT, Git, and logs.
+    All agents share its queue, and it reports who asked, when, what, and every result.
 
 ```mermaid
 flowchart LR
-    AGENT["AI Agent <br/> plans and reviews"] -->|ask_local_llm| MCP["MCP Server"]
-    AGENT -->|meanwhile| WORK["Other work <br/> code, build, boards"]
-    FILES["Logs and files"] --> MCP
-    MCP -->|one part at a time| LLM["Local LLM <br/> Ollama"]
-    LLM -->|get_local_llm_result| AGENT
-    LLM -->|output_file| WT["project-ollama"]
-    WT -->|review the diff| AGENT
+    CL["Claude Code"] --> QUEUE["Queue <br/> FIFO or priority"]
+    CX["Codex"] --> QUEUE
+    QUEUE --> LLM["Local LLM <br/> Ollama"]
+    LLM --> REPORT["Report <br/> request, results, times"]
+    REPORT -.->|analysis| CL
+    REPORT -.->|analysis| CX
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    class AGENT,FILES entry
-    class MCP,WORK,WT result
+    class CL,CX entry
+    class QUEUE,REPORT result
     class LLM focus
 ```
 
@@ -43,6 +42,8 @@ flowchart LR
     context_tokens = 8192
     timeout_seconds = 300
     parallel_jobs = 1
+    queue = "fifo"
+    queue_limit = 3
     think = false
     output_dir = "~/workspace/project-ollama"
     ```
@@ -54,6 +55,8 @@ flowchart LR
 | `context_tokens` | `8192` | Input and answer together; more needs more GPU memory |
 | `timeout_seconds` | `300` | Longest time for one job |
 | `parallel_jobs` | `1` | Jobs that run at the same time; Ollama also needs `OLLAMA_NUM_PARALLEL` and enough GPU memory |
+| `queue` | `"fifo"` | `"fifo"`: in the order of the requests. `"priority"`: high, then normal, then low |
+| `queue_limit` | `3` | With this many waiting jobs, new ones are refused and the agent does the work itself |
 | `think` | `false` | Let the model reason first: slower, sometimes better |
 | `output_dir` | none | The only directory that it may write files to, such as the `project-ollama` worktree |
 
@@ -67,19 +70,73 @@ flowchart LR
 
 <br/>
 
-| Local LLM | AI agent |
+| Local LLM (Ollama) | AI agent (Claude Code / Codex) |
 |---|---|
-| Summarize, extract, and classify logs | Find the root cause and decide on the fix |
-| Draft comments, documentation, and commit messages | Architecture and changes that span several files |
-| Write simple functions, tests, and repetitive code | Difficult code, and review of every draft |
-| Convert and reformat text | Hardware operations, Git, and pull requests |
+| Run and repeat pipelines: build, deploy, flash, test | Decide what to run, and find the root cause of failures |
+| Collect UART logs, `/proc`, and `/sys` | Analyze what the errors and warnings point to |
+| Commit, push, and write pull requests | Decide when to commit, and check every pull request |
+| Summaries, documentation, simple code and tests | Architecture, difficult code, and review |
 
-!!! info "Agents know this rule"
-    The MCP server sends it to every agent that connects, and `AGENTS.md` describes it in detail.
+!!! info "Agents know these rules"
+    The MCP server sends them to every agent that connects, and `AGENTS.md` describes them in detail.
+
+!!! note "The model never chooses a command"
+    Programs run the pipeline, Git, and the log collection. The model writes only texts, such as summaries and commit messages, so a wrong answer cannot start a wrong command.
+
+## Queue
+
+<br/>
+
+| Queue | What happens |
+|---|---|
+| Short | The job waits for its turn, and the agent does other work in parallel |
+| Long (`queue_limit` jobs waiting) | The call fails at once, and the agent does the task itself |
+| Agent disconnects | Its open jobs are recorded as interrupted and leave the queue |
+
+Pipelines do not wait in the queue. Only the texts that the model writes do.
+
+## Reports
+
+<br/>
+
+`get_local_llm_report` returns the request and every result with its time. The logs in it are unchanged.
+
+```text
+A. AI Agent: codex
+B. Date and Time: 2026-01-15 10:00:01 +0900
+C. Request
+   1. Request: check the serial log and the memory of the server
+   1. Request Time: 2026-01-15 10:00:00 +0900
+D. Result (finished)
+   1. Result: UART log of board-a
+      boot
+      ERROR i2c timeout
+   1. Result Time: 2026-01-15 10:00:01 +0900
+   2. Result: /proc/meminfo
+      MemTotal:       16314232 kB
+   2. Result Time: 2026-01-15 10:00:01 +0900
+```
+
+With `artifacts_dir`, reports are also saved in `artifacts/reports`. A result keeps its last 4000 characters.
+
+!!! example "Prompt"
+    Lock board-a, and let the local LLM check its serial log, /proc/meminfo, and /proc/interrupts for problems.
+
+!!! warning "Check the answers"
+    Results named "Answer about ..." are written by the model and can be wrong. In a test it took a process ID in `/proc/loadavg` for the available memory. Compare important values with the unchanged log above the answer.
 
 ## Delegate Work
 
 <br/>
+
+| Tool | Work |
+|---|---|
+| `delegate_work` | Run a [Pipeline](pipeline.md) once or many times, summarize its logs, and optionally commit and push |
+| `collect_logs` | Read UART logs, `/proc`, `/sys`, and log files, and check them |
+| `ask_local_llm` | Any other easy task on text or files |
+
+!!! example "Prompt"
+    Let the local LLM test project-claude with the hello pipeline, and commit it if everything passes.
 
 !!! example "Prompt"
     Let the local LLM list every warning and error in /home/me/logs/build.log, then check the important ones yourself.
@@ -87,7 +144,6 @@ flowchart LR
 | Behavior | Detail |
 |---|---|
 | Background | `ask_local_llm` returns a job number at once; the agent works on and collects the answers later |
-| Several jobs | Wait for their turn; `parallel_jobs` sets how many run at the same time |
 | End | Jobs end when the agent disconnects |
 | Files | The server reads them, so the agent does not spend its own context on them |
 | Files to write | `output_file` replaces a file in `output_dir`; the agent reviews the diff instead of retyping the text |
@@ -95,11 +151,41 @@ flowchart LR
 | Time limit | Finished answers are kept, and `unprocessed` lists the parts that are left |
 | Limits | Text files up to 1 MiB and 50 parts per job |
 
+!!! tip "Find failures that happen only sometimes"
+    Ask for repeated runs, for example 50. The result has the failure rate, its likely range (95 % confidence), and the failures of each step.
+    No failure in 50 runs still means a rate of up to about 7 %. Lock the device long enough for all runs.
+
+!!! warning "Commits"
+    `delegate_work` commits the changes that were there when it started, only if every run passed, and never on `main`. It refuses files that look like secrets, such as `.env` and private keys.
+
 !!! warning "Answers are drafts"
     A small model can miss lines or invent details. The agent checks important facts at the source.
 
 !!! danger "Files are sent to the configured address"
     Use an Ollama server that you trust. Hidden files and directories, such as `.env` and `.ssh`, are refused.
+
+## Write Pull Requests
+
+<br/>
+
+`linux-dev-mcp-pr` gives the commits and the diff of the current branch to Ollama, which writes the title and the summary.
+
+1. Write a draft. The first line of the file is the title.
+
+    ```bash
+    linux-dev-mcp-pr --issue 12 --output /tmp/pr.md
+    ```
+
+2. Review it. Correct mistakes and fill in the verification.
+
+3. Push the branch and open a draft pull request. This needs the GitHub CLI and `gh auth login`.
+
+    ```bash
+    linux-dev-mcp-pr --create --from-file /tmp/pr.md
+    ```
+
+!!! note "Large changes"
+    Only the start of a long diff fits into the context, so the summary relies on the commit messages.
 
 ## Ollama on Windows, Server in WSL
 

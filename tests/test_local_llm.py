@@ -138,7 +138,9 @@ def test_agent_works_while_the_local_llm_is_busy(connect, ollama):
             start = time.monotonic()
             first = await call("ask_local_llm", task="Count", text="slow-ish ERROR")
             second = await call("ask_local_llm", task="Count", text="ERROR ERROR")
+            record = first.pop("record")
             assert first == {"job_id": 1, "finished": False, "result": None}
+            assert (record["who"], record["what"], record["finished_at"]) == ("claude", "Count", None)
             assert not second["finished"]
 
             # Even while one call waits for the answer, other tools respond.

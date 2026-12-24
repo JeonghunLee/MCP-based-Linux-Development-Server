@@ -73,7 +73,7 @@ To repeat the tests, add `test:repeat` again.
 
 | Behavior | Detail |
 |---|---|
-| Result | A comment with the failure rate and the counts of each step |
+| Result | A comment with the failure rate, its likely range (95 % confidence), and the counts of each step |
 | Full report | `artifacts/reports`, with the failures and the summary, if `artifacts_dir` is set |
 | Device in use | The issue keeps its label and waits for the next start |
 

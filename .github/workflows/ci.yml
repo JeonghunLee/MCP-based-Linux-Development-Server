@@ -32,7 +32,14 @@ jobs:
           sudo apt-get install -y --no-install-recommends qemu-system-arm binutils-arm-none-eabi gdb-multiarch
 
       - name: Run tests
-        run: .venv/bin/python -m pytest
+        shell: bash
+        run: .venv/bin/python -m pytest -rf | tee pytest.log
+
+      - name: Show failed tests as annotations
+        if: failure()
+        run: |
+          [ -f pytest.log ] || exit 0
+          grep -E '^FAILED|^ERROR' pytest.log | cut -c1-500 | sed 's/^/::error::/'
 
       - name: Build documentation
         run: .venv/bin/python -m mkdocs build --strict

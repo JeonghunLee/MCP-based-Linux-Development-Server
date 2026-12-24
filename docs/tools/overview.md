@@ -49,6 +49,11 @@ flowchart LR
 | Local LLM | `get_local_llm` | Configured model and installed models | No |
 | Local LLM | `ask_local_llm` | Start an easy task; the answer is returned or written to a file | No |
 | Local LLM | `get_local_llm_result` | Collect the answers of a started job | No |
+| Local LLM | `delegate_work` | Run a pipeline, summarize its logs, commit, and push | If it uses a device |
+| Local LLM | `get_delegated_work` | Result of the delegated work | No |
+| Local LLM | `collect_logs` | Collect and check UART logs and files from `/proc` and `/sys` | For the UART |
+| Local LLM | `get_local_llm_jobs` | The shared queue and the finished jobs of all agents | No |
+| Local LLM | `get_local_llm_report` | Report of one job: who, when, request, and results | No |
 
 !!! info "Real and virtual boards"
     `read_uart_log`, `write_uart`, and `run_gdb` work on both. The other Target and Debug tools and `profile_firmware` need a [Virtual Board](virtual-board.md).
@@ -56,7 +61,7 @@ flowchart LR
 !!! danger "Tools that change device state"
     `flash_firmware` and `reset_target` replace or restart the running firmware.
     `write_uart` can run commands on the board, and `run_gdb` can stop it and write to its memory.
-    `run_pipeline` can do all of this.
+    `run_pipeline` and `delegate_work` can do all of this.
     On real hardware, agents must ask for approval first.
 
 !!! note "Reading can have side effects"

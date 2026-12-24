@@ -4,7 +4,7 @@
 
 !!! abstract "System Architecture"
     AI agents reach the **MCP server** through SSH or HTTP. The server uses native Linux tools to control targets and test equipment through test interfaces.
-    It also gives all easy work to a [Local LLM](tools/local-llm.md).
+    The agents give commands and analyze. The [Local LLM](tools/local-llm.md) does the easy work: CI/CD/CT, Git, and logs.
     This page describes the planned system. For what works today, see [Tool Overview](tools/overview.md).
 
 --8<-- "README.md:architecture"

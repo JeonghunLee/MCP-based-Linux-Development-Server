@@ -4,6 +4,7 @@ The STDIO transport uses stdout for protocol messages, so never print to stdout.
 """
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Annotated
@@ -25,27 +26,34 @@ from linux_dev_mcp.config import (
 )
 from linux_dev_mcp.cortex_m import CrashDump, to_hex
 from linux_dev_mcp.gdb import run_gdb as run_gdb_commands
-from linux_dev_mcp.local_llm import JobList, LocalLlmResult, check_output_file, list_models, read_text_file
+from linux_dev_mcp.local_llm import JobList, LocalLlmResult, check_output_file, list_models, read_system_file, read_text_file, run_task
 from linux_dev_mcp.locks import Holder, LockManager
 from linux_dev_mcp.pipeline import PipelineReport, PipelineRuns
 from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry, largest_processes, profile_process
 from linux_dev_mcp.qemu import QemuTarget
 from linux_dev_mcp.system import SystemInfo, read_system_info
 from linux_dev_mcp.uart import Uart, open_serial
+from linux_dev_mcp.work import GitWork, WorkResult, finish_work
+from linux_dev_mcp.work_queue import JobRecord, Priority, Queue, Ticket, format_report
 
 INSTRUCTIONS = """\
-Give every easy task to the local LLM with ask_local_llm: summaries, extraction, classification, \
-comments, documentation drafts, simple code and tests. Use output_file for files, so that you only review them. \
-Keep planning, difficult work, review, and every decision about hardware for yourself.
-Run builds, deployment, and tests with run_pipeline, and analyze only what its errors and warnings point to.
-Both run in the background: do other work meanwhile.\
+You give commands and analyze. The local LLM does the easy work, in parallel with you.
+Use delegate_work to run builds, deployment, and tests, to collect and summarize the logs, and to commit and push. \
+With repeat it measures how likely a failure is. \
+Use collect_logs to read UART logs, /proc, and /sys. Then analyze only what the errors and warnings point to.
+Use ask_local_llm for other easy tasks: summaries, extraction, comments, documentation drafts, simple code and tests. \
+Use output_file for files, so that you only review them. linux-dev-mcp-pr writes pull requests.
+All agents share the queue of the local LLM. If it is busy, do the task yourself instead of waiting.
+Pass on reports of the local LLM as they are. Keep every decision about hardware for yourself.\
 """
 
-mcp = MCPServer("linux-dev-mcp", version="0.4.0", instructions=INSTRUCTIONS)
+mcp = MCPServer("linux-dev-mcp", version="0.5.0", instructions=INSTRUCTIONS)
 # Running virtual boards and open serial ports, guarded by the device locks.
 boards: dict[str, QemuTarget] = {}
 ports: dict[str, Uart] = {}
-llm_jobs = JobList()
+llm_jobs: JobList[LocalLlmResult] = JobList()
+work_jobs: JobList[WorkResult] = JobList()
+tickets: dict[tuple[str, int], Ticket] = {}  # by kind and number of the job
 
 
 def _stop_board(device: str) -> None:
@@ -102,6 +110,11 @@ def _running_board(device: str) -> QemuTarget:
             raise ToolError(f"{device} does not support this. Only virtual boards do.")
         raise ToolError(f"{device} has no firmware. Call flash_firmware first.")
     return boards[device]
+
+
+def _agent(ctx: Context) -> str:
+    client = ctx.session.client_params
+    return client.client_info.name if client else "unknown"
 
 
 def lock_for(device: str, agent: str, purpose: str, timeout_seconds: int) -> Holder:
@@ -163,9 +176,7 @@ def lock_device(
     The lock is released by unlock_device, at the timeout, or when this connection closes.
     While holding it, do not wrap commands for the same device in flock: they would block.
     """
-    client = ctx.session.client_params
-    agent = client.client_info.name if client else "unknown"
-    return lock_for(device, agent, purpose, timeout_seconds)
+    return lock_for(device, _agent(ctx), purpose, timeout_seconds)
 
 
 @mcp.tool()
@@ -334,19 +345,23 @@ class LocalLlm:
     url: str
     model: str  # used unless a call names another one
     installed_models: list[str]
+    waiting_jobs: int
+    accepts_jobs: bool  # False: the queue is long, so do the work yourself
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def get_local_llm() -> LocalLlm:
     """Show the local LLM (Ollama) that ask_local_llm uses and which models are installed."""
     config = load_local_llm_config()
-    return LocalLlm(config.url, config.model, list_models(config))
+    waiting = Queue().waiting()
+    return LocalLlm(config.url, config.model, list_models(config), waiting, waiting < config.queue_limit)
 
 
 @dataclass
 class LocalLlmJob:
     job_id: int
     finished: bool
+    record: JobRecord  # who asked, when, what, and the results
     result: LocalLlmResult | None  # None until the job has finished
 
 
@@ -355,6 +370,7 @@ def ask_local_llm(
     task: Annotated[
         str, Field(min_length=1, max_length=2000, description="One specific instruction, including the output format")
     ],
+    ctx: Context,
     files: Annotated[
         list[str], Field(max_length=20, description="Absolute paths of text files on the Linux development server")
     ] = [],
@@ -364,12 +380,13 @@ def ask_local_llm(
         Field(description="Write the answer to this absolute path, replacing the file. Only in the configured output_dir"),
     ] = None,
     model: Annotated[str | None, Field(description="An installed model to use instead of the configured one")] = None,
+    priority: Annotated[Priority, Field(description="Used if the queue is configured as a priority queue")] = "normal",
     wait_seconds: Annotated[float, Field(ge=0, le=50, description="Wait this long for a quick answer")] = 0,
 ) -> LocalLlmJob:
     """Give an easy task to the local LLM: summarize, extract, classify, or draft comments, simple code, and tests.
 
     The job runs in the background. Continue with other work and collect the answers with get_local_llm_result.
-    The configuration limits how many run at the same time. They end when this connection closes.
+    All agents share one queue. If it is long, this call fails at once: then do the task yourself. Jobs end when this connection closes.
     Prefer files to text, so that you do not have to read the content yourself. Long input is split,
     and each part gets its own answer; combine them yourself.
     With output_file, the input must fit at once. Review the file, for example with git diff, before using it.
@@ -380,7 +397,14 @@ def ask_local_llm(
     if text or not inputs:
         inputs.append(("text", text))
     output = check_output_file(config, output_file) if output_file else None
-    job_id = llm_jobs.start(config, model or config.model, task, inputs, output)
+    ticket = Ticket(config, _agent(ctx), task, priority)
+
+    def run() -> LocalLlmResult:
+        result = run_task(ticket, config, model or config.model, task, inputs, output)
+        _add_answers(ticket, result)
+        return result
+
+    job_id = _start("llm", llm_jobs, ticket, run)
     return _llm_job(job_id, wait_seconds)
 
 
@@ -395,7 +419,7 @@ def get_local_llm_result(
 
 def _llm_job(job_id: int, wait_seconds: float) -> LocalLlmJob:
     result = llm_jobs.result(job_id, wait_seconds)
-    return LocalLlmJob(job_id, result is not None, result)
+    return LocalLlmJob(job_id, result is not None, tickets["llm", job_id].record, result)
 
 
 class _PipelineActions:
@@ -499,6 +523,173 @@ def get_pipeline_result(
     only where these point. Hand a long log to ask_local_llm by its path.
     """
     return pipeline_runs.report(run_id, wait_seconds)
+
+
+def _add_answers(ticket: Ticket, result: LocalLlmResult) -> None:
+    if result.written_file:
+        ticket.add("File", result.written_file)
+    for answer in result.answers:
+        ticket.add(f"Answer about {answer.source}", answer.answer)
+    if result.unprocessed:
+        ticket.add("Not processed in time", "\n".join(result.unprocessed))
+
+
+def _start(kind: str, jobs: JobList, ticket: Ticket, function: Callable) -> int:
+    """Run a job in the background and close its record."""
+
+    def run():
+        try:
+            result = function()
+        except Exception as exc:
+            ticket.finish(str(exc) or type(exc).__name__)
+            raise
+        ticket.finish()
+        return result
+
+    try:
+        job_id = jobs.start(run)
+    except ToolError as exc:
+        ticket.finish(str(exc))
+        raise
+    tickets[kind, job_id] = ticket
+    return job_id
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_local_llm_jobs(limit: Annotated[int, Field(ge=1, le=100)] = 20) -> list[JobRecord]:
+    """List the jobs of the local LLM from all agents: who asked, when, what, and the results.
+
+    Open jobs come first, then the latest finished ones.
+    """
+    return Queue().records(limit)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_local_llm_report(id: Annotated[str, Field(description="The id in the record of the job")]) -> str:
+    """Get the report of a local LLM job: the agent, the request, and every result with its time.
+
+    Pass it on as it is, without rewording it.
+    """
+    return format_report(Queue().find(id))
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def collect_logs(
+    request: Annotated[
+        str, Field(min_length=1, max_length=2000, description="What to check, such as: find errors in the boot log")
+    ],
+    ctx: Context,
+    uart_device: Annotated[str | None, Field(description="Read the UART log of this device. Requires lock_device")] = None,
+    files: Annotated[
+        list[str], Field(max_length=20, description="Absolute paths, such as /proc/meminfo, /sys/class/thermal/..., or a log")
+    ] = [],
+    analyze: Annotated[bool, Field(description="Also let the local LLM answer the request from what was read")] = True,
+    priority: Annotated[Priority, Field(description="Used if the queue is configured as a priority queue")] = "normal",
+    wait_seconds: Annotated[float, Field(ge=0, le=50, description="Wait this long for a quick answer")] = 0,
+) -> LocalLlmJob:
+    """Let the local LLM collect the UART log and files from /proc, /sys, or logs, and check them for the request.
+
+    Every source becomes its own result with its time, unchanged. Runs in the background: call get_local_llm_result
+    later, and get_local_llm_report for the full report. If the queue is long, this call fails at once.
+    """
+    if not uart_device and not files:
+        raise ToolError("Name a uart_device or files to read.")
+    config = load_local_llm_config()
+    if uart_device:
+        with locks.holding(uart_device):
+            _connected_uart(uart_device)
+    ticket = Ticket(config, _agent(ctx), request, priority, waits=analyze)
+
+    def run() -> LocalLlmResult:
+        inputs = []
+        if uart_device:
+            with locks.holding(uart_device):
+                uart = _connected_uart(uart_device)
+            inputs.append((f"UART log of {uart_device}", uart.read_log(None, 0)[0]))
+            ticket.add(*inputs[-1])
+        for name in files:
+            try:
+                inputs.append((name, read_system_file(name)))
+                ticket.add(*inputs[-1])
+            except ToolError as exc:  # report it and read the others
+                ticket.add(name, f"Not read: {exc}")
+        if not analyze or not inputs:
+            return LocalLlmResult(config.model, None, [], [])
+        result = run_task(ticket, config, config.model, request, inputs)
+        _add_answers(ticket, result)
+        return result
+
+    return _llm_job(_start("llm", llm_jobs, ticket, run), wait_seconds)
+
+
+@dataclass
+class DelegatedWork:
+    job_id: int
+    finished: bool
+    record: JobRecord  # who asked, when, what, and the results
+    result: WorkResult | None  # None until the work is finished
+
+
+@mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
+def delegate_work(
+    pipeline: str,
+    ctx: Context,
+    worktree: Annotated[
+        str | None, Field(description="Directory name of the Git worktree, if the pipeline directory has {worktree}")
+    ] = None,
+    repeat: Annotated[
+        int, Field(ge=1, le=1000, description="Repeat the pipeline to measure how likely it fails")
+    ] = 1,
+    commit: Annotated[bool, Field(description="Commit the current changes of the worktree if every run passes")] = False,
+    push: Annotated[bool, Field(description="Also push the branch. Needs commit")] = False,
+    priority: Annotated[Priority, Field(description="For the summary and the commit message, in a priority queue")] = "normal",
+    wait_seconds: Annotated[float, Field(ge=0, le=50, description="Wait this long for the result")] = 0,
+) -> DelegatedWork:
+    """Hand the routine work to the local LLM: run a pipeline, collect and summarize its logs, commit, and push.
+
+    Use repeat to find failures that happen only sometimes: the result has the failure rate and its likely range.
+    Runs in the background. Collect the result with get_delegated_work and do only the analysis yourself.
+    Call lock_device first if the pipeline uses a device. Set commit and push only if the user asked for it.
+    Never commits on main, and never commits if a step failed. The local LLM writes the commit message.
+    """
+    if push and not commit:
+        raise ToolError("push needs commit.")
+    pipelines = load_pipelines()
+    if pipeline not in pipelines:
+        raise ToolError(f"Unknown pipeline {pipeline!r}. Use get_pipelines to list the pipelines.")
+    config = select_worktree(pipelines[pipeline], worktree)
+    llm = load_local_llm_config()
+    changes = GitWork(config.directory) if commit else None
+    run_id = pipeline_runs.start(config, load_artifacts_dir())
+
+    def run(number: int) -> PipelineReport:
+        current = pipeline_runs.start(config, load_artifacts_dir()) if number else run_id
+        while not (report := pipeline_runs.report(current, 60)).finished:
+            pass
+        return report
+
+    times = f" {repeat} times" if repeat > 1 else ""
+    what = f"Run pipeline {pipeline}{times} in {config.directory}{', commit' * commit}{', push' * push}"
+    ticket = Ticket(llm, _agent(ctx), what, priority, waits=False)
+    job_id = _start("work", work_jobs, ticket, lambda: finish_work(ticket, run, repeat, llm, changes, push))
+    return _work(job_id, wait_seconds)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_delegated_work(
+    job_id: int,
+    wait_seconds: Annotated[float, Field(ge=0, le=50, description="Wait this long for the work to finish")] = 0,
+) -> DelegatedWork:
+    """Get the result of delegate_work: the pipeline report, a summary of the problems, and the commit.
+
+    Analyze from the errors and warnings in the report. The summary is unverified.
+    """
+    return _work(job_id, wait_seconds)
+
+
+def _work(job_id: int, wait_seconds: float) -> DelegatedWork:
+    result = work_jobs.result(job_id, wait_seconds)
+    return DelegatedWork(job_id, result is not None, tickets["work", job_id].record, result)
 
 
 def main() -> None:

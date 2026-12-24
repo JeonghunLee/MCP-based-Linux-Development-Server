@@ -48,3 +48,12 @@ flowchart LR
 | Run firmware without hardware | [Virtual Board](tools/virtual-board.md) |
 | Find out why firmware crashed | [Crash Analysis](tools/crash-analysis.md) |
 | Understand the system | [System Architecture](architecture.md) |
+
+## Links
+
+<br/>
+
+| Link | Address |
+|---|---|
+| :fontawesome-brands-github: **GitHub** | <https://github.com/JeonghunLee/MCP-based-Linux-Development-Server> |
+| :fontawesome-solid-user: **My Profile** | <https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server> |

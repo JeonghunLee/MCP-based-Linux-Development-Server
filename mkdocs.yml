@@ -91,6 +91,17 @@ extra_css:
   - stylesheets/2_toc.css
   - stylesheets/3_admonition.css
   - stylesheets/4_numbering.css
+  - stylesheets/5_header.css
+
+# Icon links at the bottom right of every page
+extra:
+  social:
+    - icon: fontawesome/solid/user
+      link: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
+      name: My Profile
+    - icon: fontawesome/brands/github
+      link: https://github.com/JeonghunLee/MCP-based-Linux-Development-Server
+      name: GitHub
 
 copyright: >
   © 2026 Jeonghun Lee. <br>

@@ -19,7 +19,7 @@ from linux_dev_mcp.locks import Holder, LockManager
 from linux_dev_mcp.qemu import QemuTarget
 from linux_dev_mcp.system import SystemInfo, read_system_info
 
-mcp = MCPServer("linux-dev-mcp", version="0.2.0")
+mcp = MCPServer("linux-dev-mcp", version="0.2.1")
 boards: dict[str, QemuTarget] = {}  # running virtual boards, guarded by the device locks
 
 

@@ -1,5 +1,6 @@
 name: Deploy (mkdocs) to GitHub Pages
 
+# Requires Settings > Pages > Source: GitHub Actions
 on:
   push:
     branches: [main]
@@ -12,20 +13,18 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # push the built site to the gh-pages branch
+  contents: read
 
 concurrency:
   group: github-pages
 
 jobs:
-  deploy:
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -37,10 +36,23 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install -r requirements.txt
 
-      - name: Configure Git user
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Build documentation
+        run: .venv/bin/python -m mkdocs build --strict
 
-      - name: Deploy to the gh-pages branch
-        run: .venv/bin/python -m mkdocs gh-deploy --strict --force
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

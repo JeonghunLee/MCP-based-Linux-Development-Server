@@ -47,7 +47,7 @@ All agents share the queue of the local LLM. If it is busy, do the task yourself
 Pass on reports of the local LLM as they are. Keep every decision about hardware for yourself.\
 """
 
-mcp = MCPServer("linux-dev-mcp", version="0.5.0", instructions=INSTRUCTIONS)
+mcp = MCPServer("linux-dev-mcp", version="0.5.1", instructions=INSTRUCTIONS)
 # Running virtual boards and open serial ports, guarded by the device locks.
 boards: dict[str, QemuTarget] = {}
 ports: dict[str, Uart] = {}

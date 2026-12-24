@@ -48,6 +48,7 @@ flowchart LR
 
 | Goal | Documentation |
 |---|---|
+| Install Claude Code or Codex | [Set Up AI Agents](agent-setup.md) |
 | **Install the server and connect an agent** | [Install and Connect](mcp-server.md) |
 | Understand AI Agents, the Sub Agent, and the queue | [Agents and Queue](agents.md) |
 | Let several agents work in parallel | [Workspace](workspace.md) |

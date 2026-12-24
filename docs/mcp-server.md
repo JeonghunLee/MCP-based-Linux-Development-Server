@@ -54,7 +54,7 @@ flowchart LR
 
 <br/>
 
-Replace `dev-server` with a host from your `~/.ssh/config`.
+Install the agent first, as in [Set Up AI Agents](agent-setup.md). Replace `dev-server` with a host from your `~/.ssh/config`.
 
 === "Claude Code (SSH)"
 
@@ -72,6 +72,20 @@ Replace `dev-server` with a host from your `~/.ssh/config`.
 
     ```bash
     codex mcp add linux-dev -- ssh -T dev-server workspace/project-main/.venv/bin/linux-dev-mcp
+    ```
+
+=== "Codex (local)"
+
+    ```bash
+    codex mcp add linux-dev -- ~/workspace/project-main/.venv/bin/linux-dev-mcp
+    ```
+
+=== "Windows to WSL"
+
+    Run it in Windows, with your WSL user name and distribution. For Codex, write `codex` instead of `claude`.
+
+    ```powershell
+    claude mcp add linux-dev -- wsl.exe -d Ubuntu -- /home/USER/workspace/project-main/.venv/bin/linux-dev-mcp
     ```
 
 !!! warning "SSH key login"

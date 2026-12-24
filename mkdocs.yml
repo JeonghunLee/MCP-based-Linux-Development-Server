@@ -15,6 +15,7 @@ nav:
       - Introduction: index.md
       - System Architecture: architecture.md
   - Getting Started:
+      - Set Up AI Agents: agent-setup.md
       - Install and Connect: mcp-server.md
       - Agents and Queue: agents.md
       - Workspace: workspace.md

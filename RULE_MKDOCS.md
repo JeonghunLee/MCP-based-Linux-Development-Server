@@ -145,6 +145,7 @@ Draw flows with Mermaid, not with `↓` text arrows.
 | Color nodes with the three shared classes below | — |
 | Keep the fills transparent and set no text color, so labels stay readable in light and dark mode | `fill:#1c7ed633` |
 | Do not add the `mermaid2` plugin; Material renders the diagrams | — |
+| Start large diagrams with the ELK header, which draws straight lines; `docs/javascripts/mermaid-elk.mjs` adds ELK to the site | See the README diagram |
 
 | Class | Color | Use for |
 |---|---|---|

@@ -4,6 +4,12 @@
 
 <!-- --8<-- [start:architecture] -->
 ```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
 flowchart TD
     subgraph Agent["AI Agent: plan, difficult work, review"]
         A1["Claude Code"]

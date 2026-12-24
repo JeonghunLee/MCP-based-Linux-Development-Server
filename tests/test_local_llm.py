@@ -232,7 +232,7 @@ def test_errors(connect, ollama, tmp_path):
         ('[local_llm]\nmodel = "a"\nurl = "file:///etc/passwd"', "must look like"),
         ('[local_llm]\nmodel = "a"\ntimeout_seconds = "5"', "type int"),
         ('[local_llm]\nmodle = "a"', "Unknown"),
-        ('[local_llm]\nmodel = "a"\nurl = "http://127.0.0.1:9"', "Cannot use Ollama"),
+        ('[local_llm]\nmodel = "a"\nurl = "http://127.0.0.1:9"', "Ollama at http://127.0.0.1:9"),
     ],
 )
 def test_bad_configuration(connect, tmp_path, settings, message):

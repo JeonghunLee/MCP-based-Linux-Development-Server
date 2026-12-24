@@ -25,6 +25,7 @@ nav:
       - Crash Analysis: tools/crash-analysis.md
       - Profiling: tools/profiling.md
       - Pipeline: tools/pipeline.md
+      - Repeat Tests: tools/repeat-tests.md
       - Local LLM: tools/local-llm.md
   - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
 
@@ -90,6 +91,10 @@ markdown_extensions:
       alternate_style: true
   - pymdownx.tasklist:
       custom_checkbox: true
+
+# Adds the ELK layout to Mermaid
+extra_javascript:
+  - javascripts/mermaid-elk.mjs
 
 extra_css:
   - stylesheets/1_basic.css

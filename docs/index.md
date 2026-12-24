@@ -57,6 +57,7 @@ flowchart LR
 | Find out why firmware crashed | [Crash Analysis](tools/crash-analysis.md) |
 | Find slow code | [Profiling](tools/profiling.md) |
 | Build, flash, and test in one go | [Pipeline](tools/pipeline.md) |
+| Repeat tests from a GitHub issue | [Repeat Tests](tools/repeat-tests.md) |
 | Hand work to a local LLM | [Local LLM](tools/local-llm.md) |
 | Understand the system | [System Architecture](architecture.md) |
 

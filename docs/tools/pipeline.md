@@ -108,4 +108,4 @@ Every step can set `timeout_seconds`. The default is 600 for commands and 10 for
     On real hardware, agents must ask for approval before `run_pipeline`. Do not use `flock` for the same device inside a step: it would wait for the agent's own lock.
 
 !!! success "Next"
-    Explain a crash with [Crash Analysis](crash-analysis.md), or look closer with [Serial and GDB](serial-and-gdb.md) and [Profiling](profiling.md).
+    Repeat a pipeline from a GitHub issue with [Repeat Tests](repeat-tests.md). Explain a crash with [Crash Analysis](crash-analysis.md), or look closer with [Serial and GDB](serial-and-gdb.md) and [Profiling](profiling.md).

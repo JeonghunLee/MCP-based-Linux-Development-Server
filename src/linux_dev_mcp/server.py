@@ -41,7 +41,7 @@ Run builds, deployment, and tests with run_pipeline, and analyze only what its e
 Both run in the background: do other work meanwhile.\
 """
 
-mcp = MCPServer("linux-dev-mcp", version="0.3.1", instructions=INSTRUCTIONS)
+mcp = MCPServer("linux-dev-mcp", version="0.4.0", instructions=INSTRUCTIONS)
 # Running virtual boards and open serial ports, guarded by the device locks.
 boards: dict[str, QemuTarget] = {}
 ports: dict[str, Uart] = {}
@@ -104,6 +104,23 @@ def _running_board(device: str) -> QemuTarget:
     return boards[device]
 
 
+def lock_for(device: str, agent: str, purpose: str, timeout_seconds: int) -> Holder:
+    """Lock a device or extend its lock, and open its serial port."""
+    entry, lock_path = _find_device(device)
+    holder = locks.acquire(device, lock_path, agent, purpose, timeout_seconds)
+    if entry.serial:
+        try:
+            with locks.holding(device):
+                if device in ports and ports[device].closed:
+                    _close_port(device)  # it was unplugged
+                if device not in ports:
+                    ports[device] = open_serial(entry.serial, entry.baudrate)
+        except ToolError:
+            locks.release(device)
+            raise
+    return holder
+
+
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def get_system_info() -> SystemInfo:
     """Get the OS, kernel, CPU, memory, root disk, and uptime of the Linux development server."""
@@ -146,21 +163,9 @@ def lock_device(
     The lock is released by unlock_device, at the timeout, or when this connection closes.
     While holding it, do not wrap commands for the same device in flock: they would block.
     """
-    entry, lock_path = _find_device(device)
     client = ctx.session.client_params
     agent = client.client_info.name if client else "unknown"
-    holder = locks.acquire(device, lock_path, agent, purpose, timeout_seconds)
-    if entry.serial:
-        try:
-            with locks.holding(device):
-                if device in ports and ports[device].closed:
-                    _close_port(device)  # it was unplugged
-                if device not in ports:
-                    ports[device] = open_serial(entry.serial, entry.baudrate)
-        except ToolError:
-            locks.release(device)
-            raise
-    return holder
+    return lock_for(device, agent, purpose, timeout_seconds)
 
 
 @mcp.tool()

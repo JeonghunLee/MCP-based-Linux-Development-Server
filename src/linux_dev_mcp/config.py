@@ -64,6 +64,15 @@ class PipelineConfig:
     test: list[PipelineStep]
 
 
+@dataclass
+class IssuesConfig:
+    repository: str
+    pipelines: list[str]  # the only ones that labels can start
+    repeat: int
+    worktree: str
+    publish_details: bool  # post error lines and the summary, not only the counts
+
+
 def _read_config() -> tuple[Path, dict]:
     path = Path(os.environ.get("LINUX_DEV_MCP_CONFIG", DEFAULT_PATH)).expanduser()
     try:
@@ -129,6 +138,25 @@ def select_worktree(config: PipelineConfig, worktree: str | None) -> PipelineCon
     if not worktree or not DEVICE_NAME.fullmatch(worktree):
         raise ToolError(f"Pipeline {config.name} needs the directory name of a worktree, such as project-claude.")
     return replace(config, directory=Path(template.replace("{worktree}", worktree)))
+
+
+def load_issues_config() -> IssuesConfig:
+    path, data = _read_config()
+    entry = data.get("issues")
+    if not isinstance(entry, dict):
+        raise ToolError(f"No [issues] table in {path}. See configs/devices.example.toml.")
+    defaults = {"repository": "", "pipelines": [], "repeat": 10, "worktree": "", "publish_details": False}
+    if unknown := entry.keys() - defaults.keys():
+        raise ToolError(f"Unknown [issues] setting in {path}: {', '.join(sorted(unknown))}.")
+    for name, default in defaults.items():
+        if type(entry.get(name, default)) is not type(default):
+            raise ToolError(f"{name} of [issues] in {path} must be of type {type(default).__name__}.")
+    config = IssuesConfig(**{**defaults, **entry})
+    if not re.fullmatch(r"[A-Za-z0-9][\w.-]*/[\w.-]+", config.repository):
+        raise ToolError(f"repository of [issues] in {path} must look like owner/name.")
+    if not 1 <= config.repeat <= 1000:
+        raise ToolError(f"repeat of [issues] in {path} must be from 1 to 1000.")
+    return config
 
 
 def load_pipelines() -> dict[str, PipelineConfig]:

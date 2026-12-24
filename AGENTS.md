@@ -8,7 +8,7 @@ Claude Code loads this file through `@AGENTS.md` in `CLAUDE.md`. Keep shared rul
 This project exposes the build, debug, test, and hardware control features of a Linux development server to AI agents over MCP.
 See `README.md` for the architecture and the MCP tool list.
 
-- The MCP server is in `src/linux_dev_mcp/` and its tests are in `tests/`. The implemented tools are listed in `docs/mcp-server.md`; the others in the README are proposed.
+- The MCP server is in `src/linux_dev_mcp/` and its tests are in `tests/`. The implemented tools are listed in `docs/tools/overview.md`; the others in the README are proposed.
 - The server uses the STDIO transport. Never write to stdout in server code, because it carries protocol messages.
 - Assume Ubuntu / Linux for development, execution, and testing, even if the current host is Windows. Write commands, scripts, and paths for Linux (bash), and verify them on Linux.
 - The project uses Python 3.11 or later. Build commands are undecided; add them here once they are chosen.
@@ -31,19 +31,23 @@ python -m pytest
 
 - Change only what was requested.
 - Use the Linux CLI directly for file management, Git, builds, and unit tests. Use MCP tools for hardware, test equipment, shared resources, and external services.
-- When adding or changing an MCP tool, update the tool lists in `README.md` and `docs/mcp-server.md` as well.
+- When adding or changing an MCP tool, update the tool lists in `README.md` and `docs/tools/overview.md` as well.
 - Never report a build or test as passing unless it was run. State clearly what was not verified.
 
 ## Documentation
 
-The MkDocs site is configured in `mkdocs.yml`, with pages in `docs/`. The home page includes `README.md`, so edit the README rather than `docs/index.md`.
+The MkDocs site is configured in `mkdocs.yml`, with pages in `docs/`. `docs/architecture.md` includes the README sections between `--8<--` markers, so edit those in `README.md` and keep the markers.
 
 ```bash
 python -m mkdocs serve -a 127.0.0.1:8000
 python -m mkdocs build --strict
 ```
 
-Add new pages to `nav` in `mkdocs.yml`.
+- Start every page with `# Title`, `<br/>`, and one `!!! abstract` box. Put `<br/>` after each `##` heading.
+- Never number headings; the site numbers them.
+- Draw flows with Mermaid. Reuse the `entry`, `result`, and `focus` classes, whose transparent fills stay readable in light and dark mode.
+- Use titled admonitions for anything the reader must notice, and prefer tables to lists of commands.
+- Add new pages to `nav` in `mkdocs.yml`.
 
 The site is public at <https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/>. It is published by `.github/workflows/github_pages.yaml` only when a `v*` tag is pushed, not on merges to `main`. Create and push tags only when the user asks.
 

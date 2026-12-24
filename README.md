@@ -2,6 +2,7 @@
 
 ## 1. System Architecture
 
+<!-- --8<-- [start:architecture] -->
 ```mermaid
 flowchart TD
     subgraph Agent["AI Agent"]
@@ -41,10 +42,19 @@ flowchart TD
     A1 & A2 & A3 --> N1 & N2
     N1 & N2 --> MCP
     CLI --> T1 & T2 & T3 & T4
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class A1,A2,A3 entry
+    class MCP focus
+    class T1,T2,T3,T4 result
 ```
+<!-- --8<-- [end:architecture] -->
 
 ## 2. Development Environment
 
+<!-- --8<-- [start:environment] -->
 | Category | Tools |
 | :--- | :--- |
 | OS | Ubuntu / Linux |
@@ -62,14 +72,17 @@ flowchart TD
 | Waveform Analysis | GTKWave / Python |
 | Container | Docker / Dev Container |
 | Automation | systemd / cron / GitHub Actions |
+<!-- --8<-- [end:environment] -->
 
 ## 3. MCP Transport
 
+<!-- --8<-- [start:transport] -->
 | Transport | Interface |
 | :--- | :--- |
 | STDIO | Local Process |
 | SSH + STDIO | Remote Process |
 | Streamable HTTP | HTTP / HTTPS |
+<!-- --8<-- [end:transport] -->
 
 ### 3.1 Remote MCP (SSH + STDIO)
 
@@ -95,7 +108,7 @@ Embedded Target / Test Equipment
 
 ## 4. MCP Tool Interface (Proposed)
 
-`get_system_info`, `get_devices`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, and `read_uart_log` are implemented. The other tools are proposed. Flash, reset, and UART currently support a virtual QEMU board only.
+`get_system_info`, `get_devices`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `read_register`, and `get_crash_dump` are implemented. The other tools are proposed. The target and debug tools currently support a virtual QEMU board only.
 
 | Category | MCP Tool |
 | :--- | :--- |
@@ -123,6 +136,7 @@ Embedded Target / Test Equipment
 
 ## 5. Linux Native Tool vs MCP Tool
 
+<!-- --8<-- [start:native-tools] -->
 | Function | Interface |
 | :--- | :--- |
 | Source Code Analysis | AI Agent |
@@ -138,9 +152,11 @@ Embedded Target / Test Equipment
 | Hardware Validation | Test Framework / MCP |
 | Shared Resource Management | MCP / Resource Lock |
 | External Service Integration | MCP |
+<!-- --8<-- [end:native-tools] -->
 
 ## 6. Embedded Target Interface
 
+<!-- --8<-- [start:interfaces] -->
 | Interface | Function |
 | :--- | :--- |
 | Ethernet | TCP/IP / SSH / Network Test |
@@ -152,6 +168,7 @@ Embedded Target / Test Equipment
 | I2C | Sensor / PMIC / Peripheral Control |
 | GPIO | Hardware Control / Signal Monitoring |
 | VISA / SCPI | Test Equipment Control |
+<!-- --8<-- [end:interfaces] -->
 
 ## 7. Test Framework
 
@@ -225,6 +242,7 @@ project/
 
 ## 11. Component Roles
 
+<!-- --8<-- [start:roles] -->
 | Component | Role |
 | :--- | :--- |
 | AI Agent | Development / Planning / Analysis |
@@ -232,3 +250,4 @@ project/
 | MCP | Integration / Remote Control |
 | Test Framework | Test / Validation |
 | Hardware Interface | Target / Equipment Control |
+<!-- --8<-- [end:roles] -->

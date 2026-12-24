@@ -6,13 +6,22 @@ docs_dir: docs
 repo_url: https://github.com/JeonghunLee/MCP-based-Linux-Development-Server
 repo_name: JeonghunLee/MCP-based-Linux-Development-Server
 
-# docs/index.md includes README.md, so reload when it changes
+# docs/architecture.md includes sections of README.md, so reload when it changes
 watch:
   - README.md
 
 nav:
-  - Home: index.md
-  - MCP Server: mcp-server.md
+  - Overview:
+      - Introduction: index.md
+      - System Architecture: architecture.md
+  - Getting Started:
+      - Install and Connect: mcp-server.md
+  - MCP Tools:
+      - Tool Overview: tools/overview.md
+      - Device Locks: tools/device-locks.md
+      - Virtual Board: tools/virtual-board.md
+      - Crash Analysis: tools/crash-analysis.md
+  - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
 
 plugins:
   - search
@@ -77,11 +86,11 @@ markdown_extensions:
   - pymdownx.tasklist:
       custom_checkbox: true
 
-# README.md numbers its own headings, so the template's 4_numbering.css is not used
 extra_css:
   - stylesheets/1_basic.css
   - stylesheets/2_toc.css
   - stylesheets/3_admonition.css
+  - stylesheets/4_numbering.css
 
 copyright: >
   © 2026 Jeonghun Lee. <br>

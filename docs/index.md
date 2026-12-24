@@ -1,1 +1,50 @@
---8<-- "README.md"
+# Introduction
+
+<br/>
+
+!!! abstract "MCP-based Linux Development Server"
+    Give AI agents such as **Claude Code** and **Codex** controlled access to a Linux development server over **MCP**.
+    Agents share boards through **device locks**, flash and reset firmware, read UART logs, and explain crashes.
+    A **virtual QEMU board** makes all of this work without hardware.
+
+```mermaid
+flowchart LR
+    CC["Claude Code"] --> MCP["MCP Server"]
+    CX["Codex"] --> MCP
+    MCP --> LOCK["Device Lock"]
+    LOCK --> FW["Flash / Reset"]
+    FW --> LOG["UART Log"]
+    LOG --> DUMP["Crash Dump"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class CC,CX entry
+    class LOCK,FW,LOG result
+    class MCP,DUMP focus
+```
+
+<br/>
+
+| Area | Role |
+|---|---|
+| MCP server | Runs on Linux and serves agents over STDIO, locally or through SSH |
+| Device locks | Give one agent at a time exclusive use of a board or instrument |
+| Virtual board | Runs Cortex-M3 firmware in QEMU, with flash, reset, and UART |
+| Crash analysis | Reports the fault type, its cause, and the instruction that failed |
+
+!!! note "Current state"
+    The target and debug tools support the virtual board only. Real boards can be listed and locked.
+
+## Where to Start
+
+<br/>
+
+| Goal | Documentation |
+|---|---|
+| **Install the server and connect an agent** | [Install and Connect](mcp-server.md) |
+| See every tool | [Tool Overview](tools/overview.md) |
+| Share boards between agents | [Device Locks](tools/device-locks.md) |
+| Run firmware without hardware | [Virtual Board](tools/virtual-board.md) |
+| Find out why firmware crashed | [Crash Analysis](tools/crash-analysis.md) |
+| Understand the system | [System Architecture](architecture.md) |

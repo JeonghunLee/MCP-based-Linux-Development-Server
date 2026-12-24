@@ -44,6 +44,8 @@ python -m mkdocs build --strict
 
 Add new pages to `nav` in `mkdocs.yml`.
 
+Changes to the site on `main` are published to <https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/> by `.github/workflows/github_pages.yaml`. The site is public. Never edit the generated `gh-pages` branch by hand.
+
 ## Hardware Safety
 
 - Get user approval before any operation that changes device state, such as `flash_firmware`, `reset_target`, or power control.

@@ -74,3 +74,6 @@ flock -w 600 /tmp/board-a.lock python -m pytest tests/hil
 
 !!! note "Several Linux accounts"
     Set `lock_dir` to a directory that all of them can write to, instead of `/tmp`.
+
+!!! success "Next"
+    Try the lock without hardware on the [Virtual Board](virtual-board.md).

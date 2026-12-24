@@ -43,13 +43,9 @@ python -m mkdocs serve -a 127.0.0.1:8000
 python -m mkdocs build --strict
 ```
 
-- Start every page with `# Title`, `<br/>`, and one `!!! abstract` box. Put `<br/>` after each `##` heading.
-- Never number headings; the site numbers them.
-- Draw flows with Mermaid. Reuse the `entry`, `result`, and `focus` classes, whose transparent fills stay readable in light and dark mode.
-- Use titled admonitions for anything the reader must notice, and prefer tables to lists of commands.
-- Add new pages to `nav` in `mkdocs.yml`.
+Follow `RULE_MKDOCS.md` when adding or editing a page.
 
-The site is public at <https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/>. It is published by `.github/workflows/github_pages.yaml` only when a `v*` tag is pushed, not on merges to `main`. Create and push tags only when the user asks.
+The site is public at <https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/>. It is published by `.github/workflows/github_pages.yaml` only when a `v*` tag is pushed, not on merges to `main`. The same workflow then creates the GitHub release, whose version the site header shows. Create and push tags only when the user asks.
 
 ```bash
 git tag -a v0.1.0 -m "v0.1.0" origin/main

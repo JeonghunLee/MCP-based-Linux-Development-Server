@@ -61,3 +61,6 @@ Ask the agent, for example:
 
 !!! note "Limits of emulation"
     QEMU does not reproduce exact timing, power behavior, or board-specific peripherals.
+
+!!! success "Next"
+    Find out why firmware fails with [Crash Analysis](crash-analysis.md).

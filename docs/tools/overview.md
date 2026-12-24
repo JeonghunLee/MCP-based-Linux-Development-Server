@@ -45,3 +45,6 @@ flowchart LR
 
 !!! note "Reading can have side effects"
     Some peripheral registers change when `read_register` reads them, for example flags that clear on read.
+
+!!! success "Next"
+    Register your boards in [Device Locks](device-locks.md), or start without hardware on the [Virtual Board](virtual-board.md).

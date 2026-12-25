@@ -47,6 +47,24 @@ flowchart LR
 !!! note "Virtual boards need no settings"
     Their UART and GDB connections are built in.
 
+## Which Adapter Is It
+
+<br/>
+
+`get_usb_adapters` lists the FTDI chips and other USB adapters of the server. It only reads what Linux already knows, so it **opens nothing** and does not disturb a running test.
+
+| What it shows | Tells apart | Not enough when |
+|---|---|---|
+| **`id`**, for example `0403:6014` | Chips: FT232R, FT2232, FT4232H, FT232H | Two devices have the same chip: an Analog Discovery 2 and an FT232H adapter are both `0403:6014` |
+| **`maker`**, `product` | A Digilent device from an FTDI adapter | Two adapters are of the same model |
+| **`serial_number`** | Two adapters of the same model | It is missing or used twice, as with some cheap adapters; then `unique` is `false` |
+| `ports` | The channels of one chip, in their order | - |
+
+Copy the entry of `ports` to `serial` in `devices.toml`. If an adapter is not `unique`, a name in `/dev/serial/by-path/` stays the same as long as it is in the same USB socket.
+
+!!! warning "Digilent devices also have an FTDI chip"
+    Never use a device of the kind `digilent` as an FTDI adapter. It belongs to the [Equipment MCP](sub-mcp.md#equipment-mcp).
+
 ## Serial Port
 
 <br/>

@@ -35,6 +35,7 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
 | **Main MCP** | `get_job_status` | What runs now for all agents: pipelines with their current step and the expected end, and devices in use | No |
 | **Main MCP** | `get_mcp_status` | Which areas are free: build, profiling, debug, the local LLM, and each board and instrument | No |
 | **Main MCP** | `get_devices` | Shared devices and who has locked them | No |
+| **Main MCP** | `get_usb_adapters` | FTDI chips, Digilent devices, and UART adapters on the USB, with id and serial number; opens nothing | No |
 | **Main MCP** | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
 | **Main MCP** | `unlock_device` | Release a device; a virtual board stops | Yes |
 | Build MCP | `build_project` | Run only the build steps of a pipeline, in the background | No |

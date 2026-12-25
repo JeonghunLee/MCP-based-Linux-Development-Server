@@ -82,5 +82,13 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
 !!! note "Reading can have side effects"
     Some peripheral registers change when `read_register` reads them, for example flags that clear on read.
 
+## Native Tools and MCP Tools
+
+<br/>
+
+MCP is not needed for everything. This table shows what is used for which work:
+
+--8<-- "README.md:native-tools"
+
 !!! success "Next"
     Register your boards in [Device Locks](device-locks.md), or start without hardware on the [Virtual Board](virtual-board.md).

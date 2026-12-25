@@ -3,10 +3,12 @@
 import json
 import math
 import os
+import re
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+from statistics import median
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -14,6 +16,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 if TYPE_CHECKING:
     from linux_dev_mcp.pipeline import PipelineReport
+
+MIN_RUNS = 5  # with fewer runs, an estimate would be a guess
+MAX_RUNS = 30  # only the latest ones, because the build time changes with the code
 
 
 @dataclass
@@ -59,11 +64,61 @@ def describe_statistics(statistics: Statistics) -> str:
     )
 
 
+@dataclass
+class TimeEstimate:
+    runs: int  # number of earlier runs behind it
+    usual_seconds: float  # median
+    slow_seconds: float  # 90 % of the runs are faster
+    usual_end: str
+    slow_end: str
+
+
+def estimate_end(results: Path | None, pipeline: str, directory: str, device: str | None, since: str) -> TimeEstimate | None:
+    """Estimate when a run ends, from the latest passed runs of the same steps on the same device."""
+    durations = _durations(results, pipeline, directory, device) if results else []
+    if len(durations) < MIN_RUNS:
+        return None
+    usual, slow = median(durations), sorted(durations)[math.ceil(0.9 * len(durations)) - 1]
+    start = datetime.fromisoformat(since)
+    ends = [(start + timedelta(seconds=seconds)).isoformat(timespec="seconds") for seconds in (usual, slow)]
+    return TimeEstimate(len(durations), round(usual, 1), round(slow, 1), *ends)
+
+
+def _durations(results: Path, pipeline: str, directory: str, device: str | None) -> list[float]:
+    durations: list[float] = []
+    steps = None  # of the latest run; older runs count only if the pipeline was the same
+    # The names start with the time, so the latest jobs come first.
+    for job in sorted(results.glob("[0-9]*-*/report.json"), reverse=True):
+        if not re.fullmatch(rf"\d{{8}}-\d{{6}}-{re.escape(pipeline)}(-\d+)?", job.parent.name):
+            continue
+        summary = _read(job)
+        if [summary.get(key, "") for key in ("pipeline", "directory", "device")] != [pipeline, directory, device]:
+            continue
+        for path in sorted(job.parent.glob("run-*/reports/report.json"), key=lambda path: (len(path.parts[-3]), path), reverse=True):
+            report = _read(path)
+            if not report.get("passed"):
+                continue
+            names = [(step["stage"], step["name"], step["status"]) for step in report["steps"]]
+            steps = steps or names
+            if names == steps:
+                durations.append(sum(step["seconds"] for step in report["steps"]))
+            if len(durations) == MAX_RUNS:
+                return durations
+    return durations
+
+
+def _read(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}  # deleted meanwhile, or damaged
+
+
 class ResultFolder:
     """<results>/<job_id> with one folder for each run, and the statistics of all of them in report.json."""
 
-    def __init__(self, pipeline: str, results: Path) -> None:
-        self._pipeline, self._results = pipeline, results
+    def __init__(self, pipeline: str, results: Path, device: str | None = None) -> None:
+        self._pipeline, self._results, self._device = pipeline, results, device
         self._started = 0
         self._finished = 0
         self._failed: list[str] = []
@@ -94,7 +149,12 @@ class ResultFolder:
                 number += 1
 
     def finish_run(self, folder: Path, report: "PipelineReport") -> None:
-        """Save the report of a run and update the statistics."""
+        """Save the report of a run and update the statistics. A stopped run says nothing about the board."""
+        reports = folder / "reports"
+        reports.mkdir(exist_ok=True)
+        _write(reports / "report.json", asdict(report))
+        if report.stopped:
+            return
         self._finished += 1
         self._steps.update(failed_steps(report))
         if not report.passed:
@@ -103,12 +163,10 @@ class ResultFolder:
             "job_id": self.path.name,
             "pipeline": self._pipeline,
             "directory": report.directory,
+            "device": self._device,
             "statistics": asdict(estimate(self._finished, len(self._failed), self._steps)),
             "failed_runs": self._failed,
         }
-        reports = folder / "reports"
-        reports.mkdir(exist_ok=True)
-        _write(reports / "report.json", asdict(report))
         _write(self.path / "report.json", summary)
 
 

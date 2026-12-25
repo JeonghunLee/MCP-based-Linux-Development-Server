@@ -38,9 +38,10 @@ from linux_dev_mcp.devices import (
 )
 from linux_dev_mcp.local_llm import JobList, LocalLlmResult, check_output_file, list_models, read_system_file, read_text_file, run_task
 from linux_dev_mcp.locks import DeviceBusy, Holder, main_client
-from linux_dev_mcp.mcp_status import McpStatus, read_mcp_status
+from linux_dev_mcp.mcp_status import McpStatus, read_mcp_status, run_estimate
 from linux_dev_mcp.pipeline import PipelineReport
 from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry, largest_processes, profile_process
+from linux_dev_mcp.results import TimeEstimate
 from linux_dev_mcp.system import SystemInfo, read_system_info
 from linux_dev_mcp.work import GitWork, WorkResult, finish_work
 from linux_dev_mcp.work_queue import JobRecord, Priority, Queue, Ticket, format_report
@@ -148,13 +149,14 @@ class JobStatus:
     purpose: str
     progress: str  # the run and step of a pipeline
     since: str
+    estimate: TimeEstimate | None  # when this run ends; None for devices and with fewer than 5 passed runs
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def get_job_status() -> list[JobStatus]:
     """Show what is running now for all agents: pipelines with their current step, and devices in use."""
     return [
-        JobStatus(claim.resource, claim.agent, claim.purpose, claim.progress, claim.since)
+        JobStatus(claim.resource, claim.agent, claim.purpose, claim.progress, claim.since, run_estimate(claim))
         for claim in main_client().status()
     ]
 
@@ -481,6 +483,16 @@ def get_pipeline_result(
     only where these point. Hand a long log to ask_local_llm by its path.
     """
     return pipeline_runs.report(run_id, wait_seconds)
+
+
+@mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
+def stop_pipeline(run_id: int) -> PipelineReport:
+    """Stop a run that run_pipeline has started. Build and test commands end at once, other steps are finished first.
+
+    Deploying and flashing are never cut off, because that could leave a board that does not start.
+    The run does not count in the statistics. Its device stays locked by you.
+    """
+    return pipeline_runs.stop(run_id)
 
 
 def _add_answers(ticket: Ticket, result: LocalLlmResult) -> None:

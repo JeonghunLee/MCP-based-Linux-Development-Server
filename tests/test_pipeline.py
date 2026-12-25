@@ -301,6 +301,57 @@ def test_bad_configuration(connect, configure, settings, message):
     asyncio.run(scenario())
 
 
+def test_stop(connect, configure, tmp_path):
+    wait = "echo started; touch NAME; until [ -e go-NAME ]; do sleep 0.05; done"
+    configure(f"""
+[pipelines.tested]
+directory = "DIR"
+test = {{ first = {shell(wait.replace("NAME", "test"))}, second = {shell("true")} }}
+
+[pipelines.deployed]
+directory = "DIR"
+deploy = {{ copy = {shell(wait.replace("NAME", "deploy"))} }}
+test = {{ second = {shell("true")} }}
+
+[pipelines.last]
+directory = "DIR"
+deploy = {{ copy = {shell(wait.replace("NAME", "last"))} }}
+""")
+
+    async def started(name):
+        async with asyncio.timeout(10):
+            while not (tmp_path / name).exists():
+                await asyncio.sleep(0.05)
+
+    async def scenario():
+        async with connect("claude") as claude:
+            await ok(claude, "run_pipeline", pipeline="tested")
+            await started("test")
+            report = await ok(claude, "stop_pipeline", run_id=1)
+            assert report["finished"] and report["stopped"] and not report["passed"]
+            assert [step["status"] for step in report["steps"]] == ["skipped", "skipped"]
+            assert report["steps"][0]["failure"] == "Stopped by stop_pipeline."
+            assert Path(report["steps"][0]["log"]).read_text() == "started\n"
+            assert not Path(report["folder"]).parent.joinpath("report.json").exists()  # no statistics
+            assert (await ok(claude, "get_job_status"))["result"] == []
+
+            for run_id, pipeline, file in ((2, "deployed", "deploy"), (3, "last", "last")):
+                await ok(claude, "run_pipeline", pipeline=pipeline)
+                await started(file)
+                stopping = asyncio.create_task(ok(claude, "stop_pipeline", run_id=run_id))
+                await asyncio.sleep(0.5)
+                assert not stopping.done()  # a deployment is not cut off
+                (tmp_path / f"go-{file}").touch()
+                report = await stopping
+                assert report["finished"] and report["steps"][0]["status"] == "passed"
+                assert (report["stopped"], report["passed"]) == ((True, False) if pipeline == "deployed" else (False, True))
+
+            assert (await ok(claude, "stop_pipeline", run_id=3))["passed"]  # stopping it again changes nothing
+            assert "No pipeline run 9" in await error(claude, "stop_pipeline", run_id=9)
+
+    asyncio.run(scenario())
+
+
 def test_find_issues():
     log = "\n".join(
         [

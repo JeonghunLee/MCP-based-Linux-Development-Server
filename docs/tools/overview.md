@@ -30,7 +30,7 @@ flowchart LR
 | Group | Tool | Purpose | Needs lock |
 |---|---|---|---|
 | System | `get_system_info` | OS, kernel, CPU, memory, root disk, and uptime | No |
-| System | `get_job_status` | What runs now for all agents: pipelines with their current step, and devices in use | No |
+| System | `get_job_status` | What runs now for all agents: pipelines with their current step and the expected end, and devices in use | No |
 | System | `get_mcp_status` | Which areas are free: build, profiling, debug, and each board and instrument | No |
 | Device | `get_devices` | Shared devices and who has locked them | No |
 | Device | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
@@ -48,6 +48,7 @@ flowchart LR
 | Pipeline | `get_pipelines` | Configured pipelines and their steps | No |
 | Pipeline | `run_pipeline` | Build, deploy, flash, and test in the background, one step after another | If it uses a device |
 | Pipeline | `get_pipeline_result` | State of a run, with the errors and warnings of each step | No |
+| Pipeline | `stop_pipeline` | Stop a run of this connection; deploying and flashing are finished first | No |
 | Local LLM | `get_local_llm` | Configured model and installed models | No |
 | Local LLM | `ask_local_llm` | Start an easy task; the answer is returned or written to a file | No |
 | Local LLM | `get_local_llm_result` | Collect the answers of a started job | No |

@@ -229,12 +229,17 @@ def _serve(directory: Path) -> int:
 
 def _print_status() -> int:
     from linux_dev_mcp.locks import main_client
-    from linux_dev_mcp.mcp_status import read_mcp_status
+    from linux_dev_mcp.mcp_status import read_mcp_status, run_estimate
 
     claims = main_client().status()
     print("The Main MCP is running." + ("" if claims else " Nothing is in use."))
     for claim in claims:
-        print(f"{claim.resource}: {claim.agent}, {claim.purpose}, since {claim.since}" + (f", {claim.progress}" * bool(claim.progress)))
+        text = f"{claim.resource}: {claim.agent}, {claim.purpose}, since {claim.since}"
+        if claim.progress:
+            text += f", {claim.progress}"
+        if time_estimate := run_estimate(claim):
+            text += f", usually {time_estimate.usual_seconds:g} s, slow {time_estimate.slow_seconds:g} s"
+        print(text)
     print("\nSub MCPs:")
     for entry in read_mcp_status():
         print(f"  {entry.status:<9} {entry.name}")

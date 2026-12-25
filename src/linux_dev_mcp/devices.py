@@ -17,7 +17,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, load_config
 from linux_dev_mcp.gdb import run_gdb
 from linux_dev_mcp.locks import Holder, LockManager
-from linux_dev_mcp.mcp_status import BUILD, DEBUG, PROFILING, device_mcp
+from linux_dev_mcp.mcp_status import BUILD, DEBUG, NO_BOARD, PROFILING, device_mcp
 from linux_dev_mcp.pipeline import NotAvailable, PipelineRuns
 from linux_dev_mcp.qemu import QemuTarget
 from linux_dev_mcp.scpi import PowerSupply, Scpi
@@ -266,7 +266,7 @@ class PipelineActions:
                 locks.release_job(name, job)
 
         try:
-            board = str(config.device or "no board")
+            board = config.device or NO_BOARD
             locks.acquire(run_name(config), "pipeline", board, JOB_LOCK_SECONDS, job, used_mcps(config))
             taken.append(run_name(config))
             for name in _other_devices(config):

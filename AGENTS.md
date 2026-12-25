@@ -154,6 +154,7 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
     │       └── reports/       # result of the run as JSON
     ├── reports/               # reports of the local LLM and of GitHub issues
     ├── reviews/               # reviews by the AI agents
+    ├── captures/              # waveforms recorded with test equipment
     └── drafts/                # files written by the local LLM
 ```
 

@@ -434,6 +434,15 @@ class PipelineRuns:
         run.stop()
         return run.report(STOP_SECONDS)
 
+    def request_stop(self, run_id: int) -> None:
+        self._find(run_id).stop()
+
+    def close(self) -> None:
+        """End all commands and delete the temporary results, before this process ends without cleaning up."""
+        _kill_all()
+        if self._temporary:
+            self._temporary.cleanup()
+
     def _find(self, run_id: int) -> Run:
         with self._mutex:
             if run_id not in self._runs:

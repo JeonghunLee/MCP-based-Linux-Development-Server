@@ -1,7 +1,6 @@
 """The status of each Sub MCP area, from what is registered with the Main MCP.
 
-The Sub MCPs are not processes of their own yet. Therefore a missing tool or cable is noticed here, but not whether
-a board or a tool that is present also works.
+A missing tool or cable is noticed here, but not whether a board or a tool that is present also works.
 """
 
 from dataclasses import dataclass
@@ -21,13 +20,14 @@ BUILD = "Build MCP"
 PROFILING = "Profiling MCP"
 DEBUG = "Debug MCP"
 LOCAL_LLM = "Local LLM MCP"
+SINGLE_BUILD = "build"  # the purpose of a job of build_project
 NO_BOARD = "no board"  # the purpose of a run without a device
 
 
 @dataclass
 class McpStatus:
     name: str
-    status: str  # "idle", "pipeline" (a run uses it), "error" (a tool or a cable is missing, or Ollama does not answer), or "busy" (someone holds its device, or the local LLM has jobs)
+    status: str  # "idle", "pipeline" (a run uses it), "error" (a tool or a cable is missing, or Ollama does not answer), or "busy" (someone holds its device, or it has single jobs)
     used_by: list[str]  # several pipelines can use the same tools at the same time
     error: str = ""  # what is missing, also while it is in use
 
@@ -58,6 +58,9 @@ def _missing(entry: DeviceEntry) -> str:
     for port in (entry.serial, entry.scpi):
         if port and port.startswith("/") and not Path(port).exists():
             return f"{port} does not exist. Is the cable connected?"
+    if entry.digilent:  # looks only for the SDK: the device itself must not be disturbed
+        found = any(any(Path(folder).glob("libdwf.so*")) for folder in ("/usr/lib", "/usr/local/lib"))
+        return "" if found else "The Digilent WaveForms SDK is not installed."
     return _missing_tool("ssh") if entry.ssh else ""
 
 
@@ -82,9 +85,12 @@ def read_mcp_status() -> list[McpStatus]:
         runs = [claim for claim in claims if mcp in claim.mcps]
         if runs:
             used_by = [f"{run.resource}" + (f", {run.progress}" if run.progress else "") for run in runs]
-            result.append(McpStatus(mcp, "pipeline", used_by, errors.get(mcp, "")))
+            in_pipeline = any(run.purpose != SINGLE_BUILD for run in runs)
+            result.append(McpStatus(mcp, "pipeline" if in_pipeline else "busy", used_by, errors.get(mcp, "")))
             continue
         holders = [f"{claim.agent}: {claim.purpose}" for claim in claims if claim.resource == devices.get(mcp)]
+        if mcp == PROFILING and (jobs := main_client().request("jobs")["areas"].get("profiling")):
+            holders = [f"{jobs} single job{'s' if jobs > 1 else ''}"]
         error = errors.get(mcp, "")
         result.append(McpStatus(mcp, "busy" if holders else "error" if error else "idle", holders, error))
     if has_local_llm():

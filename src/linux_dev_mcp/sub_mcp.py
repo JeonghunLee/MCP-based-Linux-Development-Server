@@ -1,15 +1,46 @@
-"""The loop of a Sub MCP that is a process of its own: take a request from the Main MCP, work on it, and respond."""
+"""Both ends of the queues of a Sub MCP that is a process of its own.
+
+serve() is the loop of the Sub MCP: take a request from the Main MCP, work on it, and respond.
+ask() is the side of the client: submit a request and wait for its response.
+"""
 
 import os
 import sys
 import threading
 import time
+import uuid
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.locks import MainClient
+from linux_dev_mcp.config import config_path
+from linux_dev_mcp.locks import MainClient, main_client
+
+PARALLEL_JOBS = 8
+
+
+def ask(sub_mcp: dict[str, str], body: dict) -> dict | None:
+    """Send one job to a Sub MCP and return its response, or None if the job was lost. It is never repeated."""
+    client, request_id = main_client(), uuid.uuid4().hex
+    address = {**sub_mcp, "config": str(config_path().absolute())}
+    request = {
+        "id": request_id, "priority": "normal", "requested": time.time_ns(), "limit": None,
+        "by_priority": False, "parallel": PARALLEL_JOBS, "body": body,
+    }  # fmt: skip
+    client.request("submit", **address, request=request)
+    pause = 0.01
+    try:
+        while (answer := client.request("response", **address, id=request_id))["state"] != "answered":
+            if answer["state"] == "unknown":
+                return None
+            time.sleep(pause)
+            pause = min(0.1, pause * 1.5)
+    finally:
+        with suppress(ToolError):
+            client.request("forget", **address, id=request_id)
+    return answer["response"]
 
 
 def serve(

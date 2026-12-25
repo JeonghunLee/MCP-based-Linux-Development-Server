@@ -24,6 +24,11 @@ description = "Example target board"
 # [devices.psu-1]
 # scpi = "psu.example:5025"
 
+# A Digilent device such as the Analog Discovery 2. It needs the Digilent Adept Runtime and WaveForms for Linux.
+# "auto" is enough for one device; otherwise use its serial number.
+# [devices.scope-2]
+# digilent = "auto"
+
 # A virtual board that needs no hardware. Requires qemu-system-arm.
 [devices.sim-1]
 description = "QEMU Cortex-M3 board"

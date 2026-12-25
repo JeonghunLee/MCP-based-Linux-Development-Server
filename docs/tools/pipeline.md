@@ -252,7 +252,7 @@ A real board is flashed by a `deploy` command, so leave out `firmware`.
     `max_current` in ampere is required. If two measurements in a row are above it, the run switches the output off and fails. This check is slow, so also set the limit on the power supply itself.
 
 !!! note "Digilent and Saleae"
-    There is no step of its own for them yet. `tests/measure_rail.py` is your script, for example with the Digilent WaveForms SDK. It prints lines such as `rail 3.31`, and `values` checks them.
+    There is no step of its own for them yet; for a single measurement with a Digilent device see [Equipment MCP](sub-mcp.md#equipment-mcp). `tests/measure_rail.py` is your script, for example with the Digilent WaveForms SDK. It prints lines such as `rail 3.31`, and `values` checks them.
 
 ## Run Without MCP
 

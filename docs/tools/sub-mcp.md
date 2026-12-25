@@ -76,17 +76,17 @@ flowchart LR
 
 | Sub MCP | Area | Tools today | Shown in `get_mcp_status` |
 |---|---|---|---|
-| [Build MCP](#build-mcp) | CI | In pipelines | Yes |
+| [Build MCP](#build-mcp) | CI | Yes | Yes |
 | **[Target Board MCP](#target-board-mcp)** | CD, CT, logs | Yes | Yes, one for each board |
 | [Debug MCP](#debug-mcp) | GDB, registers, crash dump | Yes | Yes |
 | [Profiling MCP](#profiling-mcp) | CPU, memory, packets | Yes | Yes |
-| [Equipment MCP](#equipment-mcp) | Instruments | In pipelines | Yes, one for each instrument |
+| [Equipment MCP](#equipment-mcp) | Instruments | Yes | Yes, one for each instrument |
 | [Git MCP](#git-mcp) | Commit, push, pull request | Through the local LLM | No |
 | Local LLM MCP, see [Local LLM](local-llm.md) | Connects the local LLM | Yes | Yes |
 
-!!! info "Areas today, processes later"
-    The **Local LLM MCP** and the **Target Board MCPs**, one for each reserved board, are processes of their own, with their request and response queues in the Main MCP. The process of a board also does its debug and firmware profiling jobs.
-    The tools of all other areas run in the server of the agent, `linux-dev-mcp`, and their status comes from what is registered with the Main MCP. Later each of them is a process of its own, too.
+!!! info "Processes of their own"
+    The **Build MCP**, the **Profiling MCP**, the **Local LLM MCP**, and the **Target Board MCPs** and **Equipment MCPs**, one for each reserved board or instrument, are processes of their own, with their request and response queues in the Main MCP. Each one starts with its first job. The process of a board also does its debug and firmware profiling jobs.
+    The Debug MCP has no process of its own, because only one process can hold the connection to a board. The Git MCP follows when it gets single tools.
 
 ## Build MCP
 
@@ -136,8 +136,15 @@ flowchart LR
 
 | | Tools |
 |---|---|
-| **Today** | No single tools yet. Builds run as `build` steps of a [Pipeline](pipeline.md). |
-| Planned | `build_project`, `get_build_status`, `run_rtl_simulation`, `get_waveform` |
+| **Today** | `build_project`, `get_build_status` |
+| Planned | `run_rtl_simulation`, `get_waveform` |
+
+`build_project` runs only the `build` steps of a [Pipeline](pipeline.md), for example to check whether a change compiles. It needs no board and no lock.
+
+- The same pipeline never builds twice in one directory at the same time, also not while a pipeline run uses it.
+- The logs are in `result/<time>-<pipeline>-build`. These builds do not count in the failure rate of the pipeline.
+- The commands get the search path (`PATH`) of the agent, but none of its other environment variables.
+- A build ends when the agent disconnects. If the Build MCP ends during a build, the build fails with the reason and is not repeated.
 
 ## Target Board MCP
 
@@ -344,8 +351,27 @@ flowchart LR
 
 | | Tools |
 |---|---|
-| **Today** | No single tools yet. Pipelines switch and measure an SCPI power supply with `power`, and use other instruments with your scripts, see [Test Equipment](pipeline.md#test-equipment). |
-| Planned | `measure_voltage`, `measure_current`, `capture_waveform` |
+| **Today** | `measure_voltage`, `measure_current`, `capture_waveform`. Pipelines also switch an SCPI power supply, and use other instruments with your scripts, see [Test Equipment](pipeline.md#test-equipment). |
+| Planned | Logic signals, Saleae, multimeters |
+
+| Instrument | Setting in `devices.toml` | Voltage | Current | Waveform |
+|---|---|---|---|---|
+| **Digilent**, for example Analog Discovery 2 | `digilent = "auto"`, or the serial number if there are several | Yes | No | Yes |
+| Power supply with SCPI | `scpi = "psu.example:5025"` | Yes | Yes | No |
+
+A Digilent device needs the [Adept Runtime and WaveForms](https://digilent.com/reference/software/waveforms/waveforms-3/start) for Linux. In WSL, Windows also has to pass the USB device on with [usbipd-win](https://learn.microsoft.com/windows/wsl/connect-usb); meanwhile, Windows programs cannot use it.
+
+!!! example "Prompt"
+    Lock scope-2 and measure the voltage on channel 1. Then record channel 2 from a rising edge at 1.5 V and tell me the frequency.
+
+!!! warning "These tools only measure, but opening a Digilent device can end other work"
+    They never switch on a supply or drive a pin. The device is opened with the first measurement and stays open until `unlock_device`. If another program has left signals running on it, they can end at that moment. The lock does not protect against programs that do not use the Main MCP, so make sure that nobody else uses the device.
+
+!!! danger "Limits of the inputs"
+    The Analog Discovery 2 measures from -25 V to +25 V. Connect the grounds first, and never connect it to mains voltage.
+
+!!! note "Not tested with a real device yet"
+    The tests use a simulated Digilent device and a simulated power supply.
 
 ## Git MCP
 

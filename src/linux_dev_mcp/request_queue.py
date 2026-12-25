@@ -44,6 +44,10 @@ class RequestQueue:
         with self._changed:
             return {"ok": True, "waiting": self._count("waiting")}
 
+    def unanswered(self) -> int:
+        with self._changed:
+            return self._count("waiting", "running")
+
     def submit(self, client: str, entry: dict) -> dict:
         """Add a request, or the body of one that is known. Submitting the same request again changes nothing."""
         with self._changed:

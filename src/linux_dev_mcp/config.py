@@ -27,6 +27,7 @@ class DeviceEntry:
     gdb: str | None  # host:port of a GDB server such as OpenOCD
     scpi: str | None = None  # host:port or serial port of an instrument
     ssh: str | None = None  # user@host of the Linux on the board; keys and ports come from ~/.ssh/config
+    digilent: str | None = None  # "auto" or the serial number of a Digilent device
     power: "PowerConfig | None" = None  # what switches the power of a board
 
 
@@ -386,6 +387,11 @@ def load_config() -> DeviceConfig:
                 raise ToolError(f"{name} in {path} is an instrument with scpi, so it cannot also be a board.")
             if not re.fullmatch(r"/\S+|[A-Za-z0-9.-]+:[0-9]{1,5}", str(entry["scpi"])):
                 raise ToolError(f"scpi of {name} in {path} must look like psu.example:5025 or /dev/ttyUSB1.")
+        if "digilent" in entry:
+            if entry.keys() & {"target", "serial", "gdb", "power", "ssh", "scpi"}:
+                raise ToolError(f"{name} in {path} is a Digilent device, so it cannot have another connection.")
+            if not isinstance(entry["digilent"], str) or not re.fullmatch(r"[A-Za-z0-9]+", entry["digilent"]):
+                raise ToolError(f'digilent of {name} in {path} must be "auto" or a serial number in quotes.')
     power = {name: _parse_power(f"power of {name} in {path}", entry, devices) for name, entry in devices.items()}
 
     return DeviceConfig(
@@ -399,6 +405,7 @@ def load_config() -> DeviceConfig:
                 gdb=entry.get("gdb"),
                 scpi=entry.get("scpi"),
                 ssh=entry.get("ssh"),
+                digilent=entry.get("digilent"),
                 power=power[name],
             )
             for name, entry in devices.items()

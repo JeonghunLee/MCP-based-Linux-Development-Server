@@ -37,6 +37,8 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
 | **Main MCP** | `get_devices` | Shared devices and who has locked them | No |
 | **Main MCP** | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
 | **Main MCP** | `unlock_device` | Release a device; a virtual board stops | Yes |
+| Build MCP | `build_project` | Run only the build steps of a pipeline, in the background | No |
+| Build MCP | `get_build_status` | Result of a build, with the errors and warnings of each step | No |
 | Target Board MCP | `flash_firmware` | Load an ELF file onto a device and start it | Yes |
 | Target Board MCP | `reset_target` | Reset a device and restart its firmware | Yes |
 | Target Board MCP | `read_uart_log` | UART output since the last flash or reset, or since a serial port was locked | Yes |
@@ -44,6 +46,9 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
 | Debug MCP | `read_register` | A core register, peripheral register, or memory word | Yes |
 | Debug MCP | `get_crash_dump` | Fault type, cause, failing instruction, registers, and stack | Yes |
 | Debug MCP | `run_gdb` | Run GDB commands such as breakpoints and backtraces | Yes |
+| Equipment MCP | `measure_voltage` | DC voltage with a Digilent device or an SCPI power supply | Yes |
+| Equipment MCP | `measure_current` | Current at the output of an SCPI power supply | Yes |
+| Equipment MCP | `capture_waveform` | Record voltages with a Digilent device: limits, mean, frequency, and a CSV file | Yes |
 | Profiling MCP | `profile_firmware` | Functions in which firmware spends its time | Yes |
 | Profiling MCP | `get_cpu_profile` | Functions in which a Linux process spends its CPU time | No |
 | Profiling MCP | `get_memory_usage` | Linux processes that use the most memory | No |
@@ -66,7 +71,7 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
     | `idle` | Nothing is registered, and nothing is missing. It does not mean that the board answers |
     | **`error`** | A tool is not installed, or the serial port of a board or an instrument does not exist, for example because the cable was unplugged; Ollama does not answer, or its model is not installed. The reason is shown |
     | **`pipeline`** | A pipeline run uses it, from the start of the run to its end; the run and its current step are shown |
-    | `busy` | An agent or a command in a terminal holds the board or the instrument, or the local LLM has jobs |
+    | `busy` | An agent or a command in a terminal holds the board or the instrument, or the Build MCP, the Profiling MCP, or the local LLM has single jobs |
 
     Single calls such as `run_gdb` show only as a busy board. Git is not included yet. A device without any connection in `devices.toml` counts as an instrument.
 

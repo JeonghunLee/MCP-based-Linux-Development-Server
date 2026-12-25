@@ -140,8 +140,12 @@ class MainClient:
             return [Claim(**claim) for claim in self._ask({"action": "status"})["claims"]]
 
     def same_account(self) -> bool:
-        """Only then the Main MCP starts Target Board MCPs for this process."""
-        return self._path.stat().st_uid == os.getuid()
+        """Only then the Main MCP starts Sub MCPs for this process."""
+        try:
+            return self._path.stat().st_uid == os.getuid()
+        except OSError:
+            self.status()  # says why the Main MCP cannot be used
+            raise
 
     def request(self, action: str, **fields: object) -> dict:
         """Use the request and response queues of the Main MCP."""

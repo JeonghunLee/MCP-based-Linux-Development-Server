@@ -11,7 +11,7 @@ permissions:
 jobs:
   repository:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -33,7 +33,7 @@ jobs:
 
       - name: Run tests
         shell: bash
-        run: .venv/bin/python -m pytest -rf | tee pytest.log
+        run: .venv/bin/python -m pytest -rf --durations=10 -n 3 --dist loadfile | tee pytest.log
 
       - name: Show failed tests as annotations
         if: failure()

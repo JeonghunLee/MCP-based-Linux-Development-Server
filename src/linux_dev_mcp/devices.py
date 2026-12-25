@@ -11,15 +11,16 @@ import shlex
 import time
 import uuid
 from collections.abc import Callable
-from contextlib import suppress
 from dataclasses import asdict
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, config_path, load_config
+from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, load_config, load_result_dir
 from linux_dev_mcp.cortex_m import to_hex
+from linux_dev_mcp.digilent import Digilent, Trigger, describe, write_csv
 from linux_dev_mcp.gdb import run_gdb
 from linux_dev_mcp.locks import Holder, LockManager, main_client
 from linux_dev_mcp.mcp_status import BUILD, DEBUG, NO_BOARD, PROFILING, device_mcp
@@ -27,13 +28,15 @@ from linux_dev_mcp.pipeline import NotAvailable, PipelineRuns
 from linux_dev_mcp.qemu import QemuTarget
 from linux_dev_mcp.scpi import PowerSupply, Scpi
 from linux_dev_mcp.ssh import run_ssh_command
+from linux_dev_mcp.sub_mcp import ask
 from linux_dev_mcp.uart import Uart, open_serial
 
 JOB_LOCK_SECONDS = 86400  # a job releases the device when it ends
 
-# Running virtual boards and open serial ports, guarded by the device locks.
+# Running virtual boards, open serial ports, and opened Digilent devices, guarded by the device locks.
 boards: dict[str, QemuTarget] = {}
 ports: dict[str, Uart] = {}
+scopes: dict[str, Digilent] = {}
 _begin: dict[str, int] = {}  # where the UART output of the current run begins
 _in_sub_mcp: set[str] = set()  # boards that a Target Board MCP works on for this process
 
@@ -53,6 +56,8 @@ def disconnect(device: str) -> None:
     _begin.pop(device, None)
     _stop_board(device)
     _close_port(device)
+    if scope := scopes.pop(device, None):
+        scope.close()
 
 
 locks = LockManager(on_release=disconnect)
@@ -102,23 +107,10 @@ def board_job(device: str, action: str, **arguments: object) -> Any:
         return BOARD_ACTIONS[action](device, **arguments)
     with locks.holding(device):
         pass
-    client, request_id = main_client(), uuid.uuid4().hex
-    request = {
-        "id": request_id, "priority": "normal", "requested": time.time_ns(), "limit": None,
-        "by_priority": False, "parallel": 8, "body": {"action": action, "arguments": arguments},
-    }  # fmt: skip
-    client.request("submit", board=device, config=str(config_path().absolute()), request=request)
-    pause = 0.01
-    try:
-        while (answer := client.request("response", board=device, id=request_id))["state"] != "answered":
-            if answer["state"] == "unknown":  # not repeated, because it may have changed the board
-                raise ToolError(f"The Target Board MCP of {device} ended during {action!r}. Check the state of the board.")
-            time.sleep(pause)
-            pause = min(0.1, pause * 1.5)
-    finally:
-        with suppress(ToolError):
-            client.request("forget", board=device, id=request_id)
-    response = answer["response"]
+    response = ask({"board": device}, {"action": action, "arguments": arguments})
+    if response is None:
+        name = device_mcp(device, find_device(device))
+        raise ToolError(f"The {name} ended during {action!r}. Check the state of the device.")
     if "error" in response:
         raise (NotAvailable if response.get("not_available") else ToolError)(response["error"])
     return response["result"]
@@ -297,6 +289,59 @@ def _wait_for_output(uart: Uart, since: int, step: PipelineStep, poll: Callable[
     return failure, uart.text(since)
 
 
+def _measure_supply(device: str, channel: int | None) -> tuple[float, float]:
+    entry = find_device(device)
+    with locks.holding(device), Scpi(entry.scpi, entry.baudrate) as connection:
+        return PowerSupply(connection, channel).measure()
+
+
+def _measure_voltage(device: str, channel: int | None = None) -> dict:
+    entry = find_device(device)
+    if entry.scpi:
+        voltage, _ = _measure_supply(device, channel)
+        return {"volts": voltage, "minimum": None, "maximum": None, "out_of_range": False}
+    channel = channel or 1
+    # 100 ms are full periods of 50 Hz and of 60 Hz, so that mains hum does not change the mean.
+    rate, [values] = _capture(device, [channel], 80_000, 8000, 50)
+    result = describe(channel, values, rate, 50)
+    return {
+        "volts": result.mean, "minimum": result.minimum, "maximum": result.maximum, "out_of_range": result.out_of_range
+    }  # fmt: skip
+
+
+def _measure_current(device: str, channel: int | None = None) -> float:
+    if not find_device(device).scpi:
+        raise ToolError(f"{device} cannot measure a current. Only instruments with scpi can.")
+    return _measure_supply(device, channel)[1]
+
+
+def _capture(device: str, channels: list[int], sample_rate: float, samples: int, range_volts: int,
+             trigger: Trigger | None = None) -> tuple[float, list[list[float]]]:  # fmt: skip
+    entry = find_device(device)
+    if not entry.digilent:
+        raise ToolError(f"{device} is not an instrument that this tool can use. See digilent in devices.toml.")
+    with locks.holding(device):
+        if device in scopes and scopes[device].failed:
+            scopes.pop(device).close()
+        if device not in scopes:
+            scopes[device] = Digilent(entry.digilent)  # stays open until the device is released
+        return scopes[device].capture(channels, sample_rate, samples, range_volts, trigger)
+
+
+def _capture_waveform(device: str, channels: list[int], sample_rate: float, samples: int, range_volts: int,
+                      trigger: dict | None = None) -> dict:  # fmt: skip
+    rate, columns = _capture(device, channels, sample_rate, samples, range_volts, trigger and Trigger(**trigger))
+    file = None
+    if results := load_result_dir():
+        file = results / "captures" / f"{datetime.now():%Y%m%d-%H%M%S-%f}-{device}.csv"
+        try:
+            write_csv(file, channels, rate, columns)
+        except OSError as exc:
+            raise ToolError(f"Cannot write {file}: {exc.strerror}") from exc
+    described = [asdict(describe(channel, values, rate, range_volts)) for channel, values in zip(channels, columns)]
+    return {"file": file and str(file), "sample_rate": rate, "samples": samples, "channels": described}
+
+
 def _other_devices(config: PipelineConfig) -> list[str]:
     """Return the instruments that a pipeline uses besides its board."""
     steps = [*config.test, *config.check]
@@ -415,6 +460,9 @@ BOARD_ACTIONS: dict[str, Callable] = {
     "crash_dump": _crash_dump,
     "gdb": _debug,
     "profile": _profile,
+    "measure_voltage": _measure_voltage,
+    "measure_current": _measure_current,
+    "capture_waveform": _capture_waveform,
     "begin_run": _begin_run,
     "uart_of_run": _uart_of_run,
     "test": _test,

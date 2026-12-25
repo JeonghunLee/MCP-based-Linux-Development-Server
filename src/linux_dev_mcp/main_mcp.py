@@ -3,7 +3,7 @@
 Every MCP server and every pipeline keeps one connection to it. What a process has registered belongs to it until it
 releases it or ends. If the Main MCP restarts, the processes that are still alive keep what they had.
 It also keeps the request and response queues of the Sub MCPs that are processes of their own, and starts and ends
-these processes: the local LLM, and one for each board that an agent has reserved.
+these processes: the local LLM, building, profiling, and one for each board that an agent has reserved.
 """
 
 import argparse
@@ -27,6 +27,7 @@ from linux_dev_mcp.request_queue import RequestQueue, SubMcpProcess
 
 SOCKET = "main.sock"
 STATE = "main-state.json"
+AREAS = ("build", "profiling")  # Sub MCPs that need no board
 MESSAGE_LIMIT = 16 * 1024 * 1024  # a request to the local LLM contains its input
 
 
@@ -163,28 +164,48 @@ class SubMcps:
         self._mutex = threading.Lock()
         self.local_llm = SubMcp("linux_dev_mcp.llm_mcp", [self._socket])
         self.boards: dict[str, SubMcp] = {}
+        self.areas: dict[tuple[str, str], SubMcp] = {}  # by area and configuration file
 
     def all(self) -> list[SubMcp]:
         with self._mutex:
-            return [self.local_llm, *self.boards.values()]
+            return [self.local_llm, *self.areas.values(), *self.boards.values()]
 
-    def queue(self, board: str | None) -> RequestQueue:
-        if board is None:
-            return self.local_llm.queue
+    def queue(self, message: dict) -> RequestQueue:
         with self._mutex:
-            sub_mcp = self.boards.get(board)
+            if "board" in message:
+                sub_mcp = self.boards.get(message["board"])
+            elif "area" in message:
+                sub_mcp = self.areas.get((message["area"], message["config"]))
+            else:
+                sub_mcp = self.local_llm
         return sub_mcp.queue if sub_mcp else RequestQueue()  # an ended one knows no request
+
+    def jobs(self) -> dict:
+        """Return the number of unfinished jobs of each area."""
+        with self._mutex:
+            areas = [(area, sub_mcp.queue.unanswered()) for (area, _), sub_mcp in self.areas.items()]
+        return {"ok": True, "areas": {name: sum(count for area, count in areas if area == name) for name in AREAS}}
 
     def of_process(self, pid: int) -> RequestQueue | None:
         return next((sub_mcp.queue for sub_mcp in self.all() if sub_mcp.process.is_process(pid)), None)
 
     def submit(self, client: str, uid: int, message: dict) -> dict:
-        board, environment = message.get("board"), None
-        if board is None:
+        board, area, environment = message.get("board"), message.get("area"), None
+        if board is None and area is None:
             sub_mcp = self.local_llm
         else:
             if uid != os.getuid():  # the process has the rights of this account, for example its SSH keys
-                return {"ok": False, "error": "boards of the Main MCP are only for its own account"}
+                return {"ok": False, "error": "this Sub MCP is only for the account of the Main MCP"}
+            environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(message["config"])}
+        if area is not None:
+            if area not in AREAS:
+                return {"ok": False, "error": f"unknown area {area!r}"}
+            with self._mutex:
+                key = area, message["config"]
+                if key not in self.areas:
+                    self.areas[key] = SubMcp("linux_dev_mcp.area_mcp", [self._socket, area], attempts=1)
+                sub_mcp = self.areas[key]
+        elif board is not None:
             with self._mutex:
                 if self._registry.owner(board) != client:
                     return {"ok": False, "error": f"{board} is not locked by this connection"}
@@ -193,7 +214,6 @@ class SubMcps:
                     arguments = [self._socket, board]
                     self.boards[board] = SubMcp("linux_dev_mcp.board_mcp", arguments, client, attempts=1)
                 sub_mcp = self.boards[board]
-            environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(message["config"])}
         answer = sub_mcp.queue.submit(client, message["request"])
         sub_mcp.process.start(environment)
         return answer
@@ -215,7 +235,10 @@ class SubMcps:
             sub_mcp.process.check()
 
     def client_is_gone(self, client: str) -> None:
-        self.local_llm.queue.forget(client)
+        with self._mutex:
+            shared = [self.local_llm, *self.areas.values()]
+        for sub_mcp in shared:
+            sub_mcp.queue.forget(client)
         self.end_boards(client)
 
     def close(self) -> None:
@@ -252,9 +275,11 @@ class _Handler(socketserver.StreamRequestHandler):
                     elif action == "submit":
                         answer = sub_mcps.submit(client, uid, message)
                     elif action == "response":
-                        answer = sub_mcps.queue(message.get("board")).response(client, message["id"])
+                        answer = sub_mcps.queue(message).response(client, message["id"])
                     elif action == "forget":
-                        answer = sub_mcps.queue(message.get("board")).forget(client, message["id"])
+                        answer = sub_mcps.queue(message).forget(client, message["id"])
+                    elif action == "jobs":
+                        answer = sub_mcps.jobs()
                     elif action == "waiting":
                         answer = sub_mcps.local_llm.queue.waiting()
                     elif action in ("take", "respond") and not (queue := sub_mcps.of_process(pid)):

@@ -29,12 +29,7 @@ flowchart LR
 
 <br/>
 
-1. Copy the example configuration on the Linux development server.
-
-    ```bash
-    mkdir -p ~/.config/linux-dev-mcp
-    cp configs/devices.example.toml ~/.config/linux-dev-mcp/devices.toml
-    ```
+1. Open `~/workspace/mcp/configs/devices.toml` on the Linux development server. The [installation](../mcp-server.md#install) has created it.
 
 2. List your devices. Changes apply to the next tool call.
 

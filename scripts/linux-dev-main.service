@@ -1,4 +1,4 @@
-# Installed by scripts/setup_workspace.sh. systemd is the watchdog of the Main MCP.
+# Installed by scripts/install_server.py. systemd is the watchdog of the Main MCP.
 [Unit]
 Description=Main MCP of the Linux development server
 StartLimitIntervalSec=60

@@ -68,23 +68,28 @@ The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
 <br/>
 
-1. Run the setup script in the source folder, or the Task `Setup: Workspace`, as in [Install and Connect](mcp-server.md#install).
+1. Install the server from this repository on your PC, as in [Install and Connect](mcp-server.md#install). This creates the workspace.
 
     ```bash
-    cd ~/linux-dev-mcp
-    bash scripts/setup_workspace.sh
+    python scripts/install_server.py dev-server
     ```
 
-2. Put your project for the target board into `~/workspace/project-main`. The name is only an example: use the name of your project, and set it in [Folder Names](#folder-names).
+2. Put your project for the target board into `~/workspace/project-main`. At first, it has the example firmware of the pipeline `hello`, so remove both. The name is only an example: use the name of your project, and set it in [Folder Names](#folder-names).
 
 3. Connect the agents to `~/.local/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
 
-| The script | Detail |
-|---|---|
-| Creates the folders | Those that exist are not changed |
-| Installs the server | A copy of the commit that is checked out in the source folder, in `~/.local/share/linux-dev-mcp`, with its commands in `~/.local/bin` |
-| Creates `devices.toml` | Only if there is none; `~/.config/linux-dev-mcp/devices.toml` is a link to it |
-| **Starts the Main MCP** | As the service `linux-dev-main` of your account; `systemd` restarts it when it is dead |
+The repository has the same `mcp/` folder as the server:
+
+| Folder | In the repository | On the server |
+|---|---|---|
+| `mcp/configs/` | An example | Your boards and instruments |
+| `mcp/pipelines/`, `mcp/fixtures/` | What all servers can use | A copy, and your own files |
+| `mcp/tools/` | A list | The programs |
+| `mcp/main_mcp/`, `mcp/sub_mcp/` | The source, in `src/linux_dev_mcp/` | Files of the running MCPs |
+| `scripts/`, `src/`, `tests/`, `docs/` | **Only here** | - |
+
+!!! note "Why the source is in src"
+    The Python library of the MCP protocol is also called `mcp`. Python could load a folder `mcp/` with source instead of it.
 
 ## Folder Names
 
@@ -99,7 +104,6 @@ pipelines_dir = "{mcp}/pipelines"
 
 [folders]
 workspace = "~/workspace"
-server = "~/linux-dev-mcp"
 project = "{workspace}/project-main"
 result = "{workspace}/result"
 mcp = "{workspace}/mcp"
@@ -110,7 +114,6 @@ directory = "{project}"
 
 | Name | Keeps |
 |---|---|
-| `server` | Source of this MCP server, outside the workspace |
 | **`project`** | Your project for the target board |
 | `result` | Reports, logs, captures, and drafts of all jobs |
 | `mcp` | Settings, pipelines, tools, fixtures, and the [files of the running MCPs](#files-of-each-mcp) |
@@ -131,7 +134,7 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 | Hand over to the other agent | Commit the work, then the other agent goes on with the same branch |
 
 !!! tip "Update the installation"
-    Check out the new version in the source folder and run the script again.
+    Run `scripts/install_server.py` again with the new version of the repository.
 
 !!! warning "Only one agent at a time in each project"
     The Main MCP refuses the same pipeline twice in one project, but it does not stop a second agent from editing files yet. Do not let Claude Code and Codex change the same project at the same time.

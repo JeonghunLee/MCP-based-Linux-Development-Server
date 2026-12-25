@@ -1,0 +1,13 @@
+# Example: build, flash, and test the example firmware on the virtual board. Delete it when project-main has your project.
+directory = "{project}"
+device = "sim-1"
+firmware = "hello.elf"
+
+[build]
+firmware = { command = ["make"] }
+
+[test]
+boot = { expect = "tick" }
+echo = { send = "#", expect = "#" }
+print = { gdb = ["break print", "continue", "bt"], expect = "print" }
+hot-spots = { profile_seconds = 3 }

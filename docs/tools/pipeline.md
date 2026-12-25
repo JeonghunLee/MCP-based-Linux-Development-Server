@@ -103,7 +103,7 @@ Add pipelines to `~/.config/linux-dev-mcp/devices.toml`. This one builds and tes
 
 ```toml
 [pipelines.hello]
-directory = "~/linux-dev-mcp/examples/firmware"
+directory = "~/workspace/project-main"
 device = "sim-1"
 firmware = "hello.elf"
 
@@ -123,11 +123,13 @@ hot-spots = { profile_seconds = 3 }
 pipelines_dir = "~/workspace/mcp/pipelines"
 ```
 
+The installation sets it and adds `hello` as such a file.
+
 The name of the file is the name of the pipeline, and its content is the same without `pipelines.<name>`:
 
 ```toml
 # ~/workspace/mcp/pipelines/smoke.toml
-directory = "~/linux-dev-mcp/examples/firmware"
+directory = "{project}"
 device = "sim-1"
 firmware = "hello.elf"
 

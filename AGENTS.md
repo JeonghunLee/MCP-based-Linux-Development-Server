@@ -18,7 +18,7 @@ See `README.md` for the architecture and the MCP tool list.
 Always work in the `.venv` virtual environment. Never install packages into the system Python.
 
 ```bash
-bash scripts/setup.sh              # create .venv, install, and run the tests
+bash scripts/setup.sh              # create .venv, install, and run the tests; on Linux or WSL
 source .venv/bin/activate
 python -m pytest
 ```
@@ -122,7 +122,7 @@ Write commit messages in English as `<type>: <summary>`, for example `feat: add 
 
 ### Workspace
 
-There are two projects: `project-main` for the target board, and the source of this server in `~/linux-dev-mcp`, outside the workspace. Only one AI Agent works in each of them at a time.
+There are two projects: `project-main` for the target board, and the source of this server, which is only in this repository and not on the server. Only one AI Agent works in each of them at a time.
 
 ```text
 ~/workspace/
@@ -162,16 +162,15 @@ There are two projects: `project-main` for the target board, and the source of t
 ```
 
 ```bash
-cd ~/linux-dev-mcp
 git fetch origin
 git switch -c feat/build-tool origin/main                # one branch for each task
 ```
 
 - The local LLM writes its drafts in `result/drafts`. Claude Code or Codex reviews them, copies what is good into the project, then has it tested and committed with `delegate_work`.
 - Read the results of other agents in `result/`. Each pipeline job has its own folder with `report.json`.
-- `mcp/` and `result/` are shared and not in the repository of a project. Never put secrets there, and never copy `mcp/configs/devices.toml` into a repository.
+- `mcp/` and `result/` are shared and not in the repository of a project. Never put secrets there, and never copy `mcp/configs/devices.toml` from the server into a repository. `mcp/` in this repository has only defaults for all servers.
 - Give everything that belongs to a board the same name: `[devices.board-a]`, `mcp/fixtures/test_interfaces/board-a.cfg`, `mcp/pipelines/board-a.toml`.
-- Do not change the installed server in `~/.local/share/linux-dev-mcp` by hand. `scripts/setup_workspace.sh` updates it.
+- Do not change the installed server in `~/.local/share/linux-dev-mcp` by hand. Change it in this repository, and install it with `scripts/install_server.py`.
 - Before you start, run `git status`. If there are uncommitted changes that are not yours, another agent is still working: change nothing and ask the user.
 - When you hand over the project, tell the user what is not committed. Never discard changes of another agent.
 - A reviewer reads the branch and changes nothing in the project.

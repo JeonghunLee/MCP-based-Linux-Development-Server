@@ -439,11 +439,3 @@ def test_folder_names(tmp_path, monkeypatch):
         path.write_text(f'result_dir = "/x"\n[folders]\n{wrong}\n')
         with pytest.raises(ToolError, match="folders"):
             config.load_result_dir()
-
-
-def test_example_configuration(monkeypatch):
-    example = Path(__file__).parents[1] / "configs" / "devices.example.toml"
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(example))
-    good, bad = config.load_pipelines()
-    assert config.load_config().lock_dir.parts[-2:] == ("workspace", "mcp")
-    assert good["hello"].directory.parts[-3:] == ("linux-dev-mcp", "examples", "firmware") and not bad

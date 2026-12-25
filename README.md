@@ -808,7 +808,7 @@ project/
 | AI Agent: Claude Code or Codex | `project-main` **or** the source of this server, on a work branch | Development / Analysis |
 | Sub Agent (Local LLM, Ollama) | The project of the AI agent that it works for; drafts in `result/drafts` | CI/CD/CT / Logs / Git |
 
-There are **two projects**: `project-main` in the workspace, and the source of this server, which is outside. **Each one has one AI agent at a time**. So Claude Code can work on the target while Codex works on the MCP server. In the same project the agents take turns: the next one starts when the one before has committed its work.
+There are **two projects**: `project-main` in the workspace, and the source of this server, which is only in its own repository. **Each one has one AI agent at a time**. So Claude Code can work on the target while Codex works on the MCP server. In the same project the agents take turns: the next one starts when the one before has committed its work.
 
 Each folder has **one kind of author**:
 

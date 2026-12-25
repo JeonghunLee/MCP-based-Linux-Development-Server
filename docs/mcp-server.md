@@ -24,36 +24,57 @@ flowchart LR
 
 <br/>
 
+You install from this repository on your PC. The server gets the programs and the [Workspace](workspace.md), but no source.
+
 !!! warning "Requirements"
-    Linux with Python 3.11 or later and its `venv` module. On Ubuntu: `sudo apt install python3 python3-venv`
+    | Computer | Needs |
+    |---|---|
+    | Your PC | Python 3.11 or later, Git, and SSH |
+    | Linux server | Python 3.11 or later with its `venv` module, and access to the Python package index. On Ubuntu: `sudo apt install python3 python3-venv` |
 
-1. Log in to the Linux development server.
-
-    ```bash
-    ssh dev-server
-    ```
-
-2. Clone the repository.
+1. Clone the repository on your PC.
 
     ```bash
-    cd ~
-    git clone https://github.com/JeonghunLee/MCP-based-Linux-Development-Server.git linux-dev-mcp
-    cd linux-dev-mcp
+    git clone https://github.com/JeonghunLee/MCP-based-Linux-Development-Server.git
+    cd MCP-based-Linux-Development-Server
     ```
 
-3. Run the setup script. It creates the folders of the [Workspace](workspace.md), installs the server into `~/.local/share/linux-dev-mcp` with its commands in `~/.local/bin`, starts the **Main MCP** as a service that always runs, and prints the commands that connect an agent.
+2. Let your PC log in to the server without a password, see [SSH Keys](#ssh-keys).
 
-    ```bash
-    bash scripts/setup_workspace.sh
-    ```
+3. Install on the server. `dev-server` is a host from `~/.ssh/config`, or `user@server`.
 
-4. Describe your boards in `~/workspace/mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices). A virtual board is already there.
+    === "SSH"
+
+        ```bash
+        python scripts/install_server.py dev-server
+        ```
+
+    === "WSL on this PC"
+
+        ```bash
+        python scripts/install_server.py --wsl Ubuntu
+        ```
+
+    === "This Linux computer"
+
+        ```bash
+        python3 scripts/install_server.py --local
+        ```
+
+4. Describe your boards on the server in `~/workspace/mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices). A virtual board and the pipeline `hello` are already there.
+
+| The script | On the server |
+|---|---|
+| Installs the server | In `~/.local/share/linux-dev-mcp`, with its commands in `~/.local/bin` |
+| Creates the workspace | With the files of `mcp/` in this repository; existing files are never changed |
+| Creates `devices.toml` | Only if there is none; `~/.config/linux-dev-mcp/devices.toml` is a link to it |
+| **Starts the Main MCP** | As the service `linux-dev-main` of your account; `systemd` restarts it when it is dead |
 
 !!! tip "Update"
-    After `git pull`, run `bash scripts/setup_workspace.sh` again. It installs the commit that is checked out, keeps your `devices.toml`, and restarts the Main MCP. Boards in use stay with the processes that use them.
+    Run the same command again. It installs your last commit, keeps all files of the server, and restarts the Main MCP. Boards in use stay with the processes that use them.
 
 !!! note "To develop the server"
-    `bash scripts/setup.sh` creates a `.venv` in the source folder and runs the tests. The installed server does not need it.
+    `bash scripts/setup.sh` creates a `.venv` in this repository on Linux or WSL and runs the tests. The installed server does not need it.
 
 ## Connect an Agent
 
@@ -142,11 +163,12 @@ The same steps in a terminal:
 
 <br/>
 
-Connect with **Remote-SSH: Connect to Host**, open `~/linux-dev-mcp`, and choose **Tasks: Run Task**.
+Open this repository and choose **Tasks: Run Task**. Run the tasks of the Main MCP and of the pipelines in a window that is connected to the server with **Remote-SSH: Connect to Host**.
 
 | Task | Action |
 |---|---|
-| **`Setup: Workspace`** | Create the workspace, install the server, and start the Main MCP; also updates it |
+| **`Setup: Install on Server`** | Ask for the server, and install or update it through SSH |
+| `Setup: Install on WSL` | The same for WSL on this PC |
 | `Setup: Install` | Run `scripts/setup.sh`, to develop the server |
 | `Setup: Copy SSH Key` | Let this PC log in to the server; run it in a local window |
 | `Setup: GitHub SSH Key` | Let the server push to GitHub |

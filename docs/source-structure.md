@@ -30,9 +30,9 @@ flowchart LR
 MCP-based-Linux-Development-Server/
 ├── src/linux_dev_mcp/     # the MCP server, one folder for each MCP
 ├── tests/                 # one test file for each part of the server
-├── configs/               # example of devices.toml, service of the Main MCP
+├── mcp/                   # configs, pipelines, tools, fixtures: the default files of a server
 ├── examples/firmware/     # small firmware for the virtual board
-├── scripts/               # only for this repository: installation, workspace, and SSH keys
+├── scripts/               # install a server through SSH, and set up keys; not on the server
 ├── docs/                  # this site, with mkdocs.yml
 ├── .vscode/tasks.json     # VS Code Tasks
 ├── .github/               # CI, site and release, issue and pull request templates

@@ -1,5 +1,5 @@
 {
-    // Run these tasks on Linux, for example in a VS Code Remote SSH window. The Docs tasks also run on Windows.
+    // Run these tasks on Linux, for example in a VS Code Remote SSH window. The Install and Mkdocs tasks also run on Windows.
     // Run "Setup: Copy SSH Key" on your own PC, in a window without a remote connection.
     "version": "2.0.0",
     "inputs": [
@@ -49,9 +49,21 @@
             "problemMatcher": []
         },
         {
-            "label": "Setup: Workspace",
-            "type": "shell",
-            "command": "bash scripts/setup_workspace.sh",
+            "label": "Setup: Install on Server",
+            "type": "process",
+            "command": "python3",
+            "args": ["scripts/install_server.py", "${input:server}"],
+            "windows": { "command": "python" },
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        },
+        {
+            "label": "Setup: Install on WSL",
+            "type": "process",
+            "command": "python3",
+            "args": ["scripts/install_server.py", "--wsl", "Ubuntu"],
+            "windows": { "command": "python" },
+            "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": []
         },
         {

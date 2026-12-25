@@ -108,7 +108,7 @@ def _read_config() -> tuple[Path, dict]:
     try:
         return path, tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise ToolError(f"No configuration at {path}. See configs/devices.example.toml.") from None
+        raise ToolError(f"No configuration at {path}. See mcp/configs/devices.example.toml.") from None
     except (OSError, ValueError) as exc:
         raise ToolError(f"Cannot read configuration {path}: {exc}") from exc
 
@@ -150,7 +150,7 @@ def load_local_llm_config() -> LocalLlmConfig:
     path, data = _read_config()
     entry = data.get("local_llm")
     if not isinstance(entry, dict):
-        raise ToolError(f"No [local_llm] table in {path}. See configs/devices.example.toml.")
+        raise ToolError(f"No [local_llm] table in {path}. See mcp/configs/devices.example.toml.")
     defaults = {
         "url": "http://127.0.0.1:11434",
         "model": "",
@@ -219,7 +219,7 @@ def load_issues_config() -> IssuesConfig:
     path, data = _read_config()
     entry = data.get("issues")
     if not isinstance(entry, dict):
-        raise ToolError(f"No [issues] table in {path}. See configs/devices.example.toml.")
+        raise ToolError(f"No [issues] table in {path}. See mcp/configs/devices.example.toml.")
     defaults = {"repository": "", "pipelines": [], "repeat": 10, "worktree": "", "publish_details": False}
     if unknown := entry.keys() - defaults.keys():
         raise ToolError(f"Unknown [issues] setting in {path}: {', '.join(sorted(unknown))}.")

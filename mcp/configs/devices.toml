@@ -8,7 +8,7 @@
 # description = "Example target board"
 # serial = "/dev/ttyUSB0"
 # baudrate = 115200
-# openocd = "board-a.cfg"      # debug probe: flash, reset, registers, GDB. The file is in mcp/pytest/test_interfaces/jtag/
+# openocd = "board-a.cfg"      # debug probe: flash, reset, registers, GDB. The file is in this folder
 # gdb = "localhost:3333"       # instead of openocd: a GDB server that you start yourself, only for GDB
 # equipments = ["ft2232"]      # serial or gdb goes through this adapter of pytest.test_equipments.ftdi.toml; both are locked together
 # ssh = "root@board.example"   # a board with Linux; the login must work without a password
@@ -20,6 +20,13 @@
 # D0_hertz = { min = 990, max = 1010 }     # digital channel 0 of the Saleae
 # D0_first_edge = { max = 0.3 }            # seconds after power on
 # A0_max = { min = 3.2, max = 3.4 }        # analog channel 0
+
+# An ESP32 at an ESP-Prog: JTAG on channel A, UART on channel B. "linux-dev-config" shows the name of the port.
+# [devices.esp32]
+# description = "ESP32 at the ESP-Prog"
+# serial = "/dev/serial/by-id/usb-FTDI_...-if01-port0"
+# openocd = "esp32.cfg"
+# equipments = ["ft2232"]
 
 # A virtual board that needs no hardware. Requires qemu-system-arm.
 [devices.sim-1]

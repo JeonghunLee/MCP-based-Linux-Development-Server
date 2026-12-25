@@ -12,6 +12,7 @@ All settings of the server are in **two places**:
 | File | Content | Change it when you |
 | :--- | :--- | :--- |
 | `devices.toml` | Boards: `[devices.board-a]` with UART, GDB, SSH, and power | connect a board |
+| `<board>.cfg`, such as `esp32.cfg` | OpenOCD: the debug probe and the processor of a board, for `openocd = "esp32.cfg"` in `devices.toml` | connect a board with JTAG or SWD |
 | `pytest.test_equipments.saleae.toml` | Saleae logic analyzers: `[equipment.saleae]` | connect one |
 | `pytest.test_equipments.digilent.toml` | Digilent instruments, such as the Analog Discovery 2: `[equipment.digilent]` | connect one |
 | `pytest.test_equipments.ftdi.toml` | FTDI adapters that are used as an instrument: `[equipment.ft2232]` | connect one |

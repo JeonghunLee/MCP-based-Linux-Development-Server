@@ -776,7 +776,7 @@ project/
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
 ├── mcp/                       # everything that automates the boards
-│   ├── configs/               # devices.toml: boards; pytest.test_equipments.<name>.toml: instruments; server.toml: the server
+│   ├── configs/               # devices.toml: boards; <board>.cfg: OpenOCD; pytest.test_equipments.<name>.toml: instruments; server.toml: the server
 │   ├── pipeline_runner/       # settings for all pipelines, and one folder for each pipeline
 │   │   └── <name>/            # <name>.toml: settings; <name>.sh: steps; README.md
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD

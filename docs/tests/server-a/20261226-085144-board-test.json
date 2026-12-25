@@ -1,0 +1,284 @@
+{
+  "job_id": "20261226-085144-board-test",
+  "server": "server-a",
+  "kind": "test",
+  "pipeline": "CT-FTDI-*",
+  "test_id": "CT-FTDI-*",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "esp32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 79.3,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 6.2,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 6.6,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-FTDI-001": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.135,
+      "values": {
+        "channels": [
+          2,
+          2,
+          2
+        ],
+        "bytes_per_channel": [
+          1024,
+          1024,
+          1024
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "Check both FT2232H channels with the loopback inside the chip",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012"
+    },
+    "CT-FTDI-002": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.126,
+      "values": {
+        "channels": [
+          2,
+          2,
+          2
+        ],
+        "commands_per_channel": [
+          3,
+          3,
+          3
+        ]
+      },
+      "description": "Check that the MPSSE engine of both channels answers invalid commands",
+      "category": "functional",
+      "fixture_id": "FIXTURE-012"
+    },
+    "CT-FTDI-003": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.207,
+      "values": {
+        "sizes": [
+          11,
+          11,
+          11
+        ],
+        "largest_bytes": [
+          1024,
+          1024,
+          1024
+        ]
+      },
+      "description": "Loop back transfers around the USB packet limits",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012"
+    },
+    "CT-FTDI-004": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.675,
+      "values": {
+        "patterns": [
+          5,
+          5,
+          5
+        ],
+        "bit_errors": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Loop back fixed and random bit patterns",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012"
+    },
+    "CT-FTDI-005": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.187,
+      "values": {
+        "values": [
+          58,
+          58,
+          58
+        ]
+      },
+      "description": "Loop back 1 to 8 single bits",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012"
+    },
+    "CT-FTDI-006": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.352,
+      "values": {
+        "clock_50000hz": [
+          49654.457226419705,
+          49654.457226419705,
+          49654.457226419705
+        ],
+        "clock_100000hz": [
+          98965.11746591725,
+          98965.11746591725,
+          98965.11746591725
+        ],
+        "clock_200000hz": [
+          194329.75106607657,
+          194329.75106607657,
+          194329.75106607657
+        ]
+      },
+      "description": "Measure the MPSSE shift clock from the transfer time",
+      "category": "timing",
+      "fixture_id": "FIXTURE-012"
+    },
+    "CT-FTDI-007": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.182,
+      "values": {
+        "max_clock_hz": [
+          30000000,
+          30000000,
+          30000000
+        ]
+      },
+      "description": "Loop back data from 10 kHz to the 30 MHz maximum clock",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012"
+    },
+    "CT-FTDI-008": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.61,
+      "values": {
+        "FT2232H A_kib_per_s": [
+          292.54686737708295,
+          292.54686737708295,
+          292.54686737708295
+        ],
+        "FT2232H B_kib_per_s": [
+          326.3909348458089,
+          326.3909348458089,
+          326.3909348458089
+        ],
+        "bytes_per_channel": [
+          65536,
+          65536,
+          65536
+        ]
+      },
+      "description": "Measure the loopback throughput at the maximum clock",
+      "category": "timing",
+      "fixture_id": "FIXTURE-012"
+    },
+    "CT-FTDI-009": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.166,
+      "values": {
+        "median_ms": [
+          1.0284609999189342,
+          1.0284609999189342,
+          1.0284609999189342
+        ],
+        "max_ms": [
+          1.4999210000041785,
+          1.4999210000041785,
+          1.4999210000041785
+        ],
+        "round_trips": [
+          100,
+          100,
+          100
+        ]
+      },
+      "description": "Measure the round trip time of one byte",
+      "category": "timing",
+      "fixture_id": "FIXTURE-012"
+    },
+    "CT-FTDI-010": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.325,
+      "values": {
+        "rounds": [
+          20,
+          20,
+          20
+        ],
+        "bytes_per_channel": [
+          10240,
+          10240,
+          10240
+        ]
+      },
+      "description": "Use channels A and B at the same time with different data",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012"
+    },
+    "CT-FTDI-011": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.199,
+      "values": {
+        "opens_per_channel": [
+          10,
+          10,
+          10
+        ]
+      },
+      "description": "Open and close each channel 10 times",
+      "category": "functional",
+      "fixture_id": "FIXTURE-012"
+    }
+  }
+}

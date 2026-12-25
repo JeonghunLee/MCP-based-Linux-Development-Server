@@ -24,7 +24,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from main_mcp.config import PipelineConfig, PipelineStep, parse_script_step
 from pipeline_runner.results import ResultFolder
 from pipeline_runner.script import StepServer, script_command, script_environment
-from sub_mcp.profiling.profiler import MEMORY_ERROR, profiler_command, profiler_result
+from sub_mcp.profiling.profiler import profiler_command, profiler_failure, profiler_output, profiler_result
 
 MAX_ISSUES = 50
 LOG_READ_LIMIT = 8 * 1024 * 1024
@@ -390,7 +390,7 @@ class Run:
         if self.config.device and report.stage != "build":
             self._actions.require_lock(self.config.device)
         stop = None if report.stage == "deploy" else self._stop  # a deployment that is cut off can leave a broken board
-        command, output = step.command, log.with_name(f"{report.name}.{step.profiler}")
+        command, output = step.command, profiler_output(step.profiler, log)
         if step.profiler:
             command = profiler_command(step.profiler, command, output)
         failure = run_command(command, directory or self.config.directory, step.timeout_seconds, log, stop, environment)
@@ -398,8 +398,7 @@ class Run:
             profile = profiler_result(step.profiler, output)
             with self._mutex:
                 report.profile = profile
-            if step.profiler == "memcheck" and failure == f"Exit code {MEMORY_ERROR}.":
-                failure = f"memcheck found memory errors: {profile[0] if profile else output}"
+            failure = profiler_failure(step.profiler, failure, profile)
         return failure
 
     def _flash(self) -> tuple[str, str]:

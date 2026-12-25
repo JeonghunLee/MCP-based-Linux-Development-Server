@@ -8,3 +8,4 @@
 # description = "Analog Discovery 2"
 # digilent = "auto"
 # usb_id = "0403:6014"
+# allow_outputs = false   # true lets tests drive its pins, waveforms, and supplies; first check what is connected

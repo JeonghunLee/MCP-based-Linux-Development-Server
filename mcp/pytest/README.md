@@ -6,11 +6,13 @@ the interfaces and instruments, gives them to the test, and disconnects them, al
 ```text
 pytest/
 ├── conftest.py          # loads the fixtures, selects mock or hil, records the results
-├── fixtures/            # combinations: fixture_001_uart_saleae.py
-├── test_interfaces/     # communication with the board, uart/, usb/, and jtag/, each with {mock,hil}/
-├── test_equipments/     # instruments, such as saleae/{mock,hil}/
+├── fixtures/            # combinations: fixture_001_uart_saleae.py, fixture_012_ftdi.py
+├── test_interfaces/     # communication with the board: uart/, usb/, jtag/, and network/, each with {mock,hil}/
+├── test_equipments/     # instruments: ftdi/, digilent/, saleae/, and fpga/, with mock/ and hil/
 └── test_cases/          # tests: test_fixture_001_uart_timing.py
 ```
+
+The pipeline `ct` runs them, for example `linux-dev-pipeline run ct --test-id "CT-FTDI-*" --repeat 10`. In another pipeline:
 
 ```bash
 step uart linux-dev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mode mock
@@ -28,7 +30,10 @@ step uart linux-dev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mod
 6. A real board or instrument needs the approval of the user and its lock. The pipeline does both: name it in `device`
    or `uses`.
 7. Tests that need no board, such as `test_firmware.py`, need neither a fixture nor a marker.
-8. Do not add an `__init__.py` to this folder: Python would load it instead of the program pytest.
+8. A test that drives pins or a supply has `outputs="..."` in its marker, and one that needs wires has `wiring="..."`.
+   In `hil` mode, a group leaves both out, unless the instrument has `allow_outputs = true`. Wires always need a single test.
+9. After adding a test, run `python scripts/list_tests.py`. It writes the form for GitHub issues and the page Supported Tests.
+10. Do not add an `__init__.py` to this folder: Python would load it instead of the program pytest.
 
 A test adds its numbers to `ct_result.metrics` (interface) and `ct_result.statistics` (equipment). They are printed at the
 end, so a step can check them, for example with `--max jitter=0.02`. In a pipeline, each result is also saved as

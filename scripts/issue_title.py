@@ -1,6 +1,6 @@
 """Print a title and labels for an issue of the form "Test Request", so that the list of issues shows what it asks for.
 
-    [TEST-REQUEST] hello / CT-UART-001 / mock / 10 runs: fails sometimes
+    [TEST-REQUEST] ct / CT-UART-001 / mock / 10 runs: fails sometimes
     id:CT-UART-001,mode:mock,repeat:10
 
 .github/workflows/issue_title.yml runs it. Anyone can write an issue, so only the choices of the form are taken over.

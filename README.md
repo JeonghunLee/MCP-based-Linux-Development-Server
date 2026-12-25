@@ -777,8 +777,8 @@ project/
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
 │   ├── pytest/                # tests of the boards
 │   │   ├── fixtures/          # combinations of interfaces and instruments
-│   │   ├── test_interfaces/   # communication: uart/, usb/, and jtag/, with mock/ and hil/
-│   │   ├── test_equipments/   # instruments: saleae/, with mock/ and hil/
+│   │   ├── test_interfaces/   # communication: uart/, usb/, jtag/, and network/, with mock/ and hil/
+│   │   ├── test_equipments/   # instruments: ftdi/, digilent/, saleae/, and fpga/, with mock/ and hil/
 │   │   └── test_cases/        # tests: test_fixture_001_uart_timing.py
 │   ├── main_mcp/              # Main MCP: its socket, what is in use, and the latest results
 │   └── sub_mcp/               # Sub MCPs

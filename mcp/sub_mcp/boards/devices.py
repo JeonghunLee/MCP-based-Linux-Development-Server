@@ -386,6 +386,8 @@ def uses_hardware(config: PipelineConfig) -> bool:
 
 def board_label(config: PipelineConfig) -> str:
     """Every report tells apart virtual (MOCK) and real (HIL) boards."""
+    if config.device is None and (mode := config.variables.get("FIXTURE_MODE")):
+        return " ".join([mode.upper(), *(config.uses if mode == "hil" else [])])
     if config.device is None:
         return NO_BOARD
     return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"

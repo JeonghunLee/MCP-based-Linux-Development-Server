@@ -1,0 +1,24 @@
+import pytest
+
+from conftest import CTResultRecorder
+from fixtures.fixture_011_digilent import Fixture011, fixture_011
+from test_equipments.digilent.captures import logic_svg
+
+
+@pytest.mark.ct(
+    test_id="CT-DIGILENT-012",
+    category="timing",
+    fixture_id="FIXTURE-011",
+    fixture_mode="mock",
+    description="Drive an 8-pin pattern on DIO 8 to 15 and check every pin",
+    outputs="DIO 8 to 15",
+)
+def test_digilent_pattern_bus(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:
+    expected = {pin: 100_000 / 2 ** (pin - 8) for pin in range(8, 16)}
+    fixture_011.digilent.start_patterns(expected)
+    capture = fixture_011.digilent.capture_logic(samples=4_096)
+    measured = {pin: capture.frequency(pin) for pin in expected}
+    ct_result.metrics.update({f"dio{pin}_hz": frequency for pin, frequency in measured.items()})
+    with ct_result.sub_test("DIO 8 to 15", logic_svg(capture, "Pattern on DIO 8 to 15", list(expected), samples=1_300)):
+        for pin, frequency in expected.items():
+            assert measured[pin] == pytest.approx(frequency, rel=0.02), f"DIO {pin}"

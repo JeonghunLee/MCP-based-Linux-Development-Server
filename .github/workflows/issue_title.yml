@@ -28,6 +28,7 @@ jobs:
         run: |
           { read -r title; read -r labels; } < <(python3 scripts/issue_title.py)
           if [ -n "$title" ]; then
+            set -f  # the * in a label such as id:CT-FTDI-* is only text
             for label in ${labels//,/ }; do
               gh label create "$label" --color c5def5 --force
             done

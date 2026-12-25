@@ -9,7 +9,7 @@ from fixtures.fixture_001_uart_saleae import Fixture001, fixture_001
     category="timing",
     fixture_id="FIXTURE-001",
     fixture_mode="mock",
-    test_prompt="",
+    description="Data and bit timing of a UART",
 )
 def test_uart_timing(
     fixture_001: Fixture001, ct_result: CTResultRecorder

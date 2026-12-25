@@ -56,7 +56,7 @@ A self-hosted runner of GitHub Actions runs fixed steps on a computer with board
 | After a failure | The job ends | `on_failure` measures at once, and the agent can keep the board and debug it with GDB |
 | Next step | Fixed in the workflow | The agent decides from the result |
 | Rare failures | One run for each start | Repeats only the tests, and tells how likely the failure is |
-| Linux tools | What the workflow has written down | `perf`, Valgrind, `strace`, GDB, `/proc`, see [Profilers in a Pipeline](tools/profiling.md#profilers-in-a-pipeline) |
+| Linux tools | What the workflow has written down | `perf`, Valgrind, `strace`, GDB, `tcpdump`, `/proc`, see [Linux Tools in a Pipeline](tools/profiling.md#linux-tools-in-a-pipeline) |
 | Boards | One job for each runner | Several agents and commands share them with [locks](tools/device-locks.md) |
 
 ### Where to Start

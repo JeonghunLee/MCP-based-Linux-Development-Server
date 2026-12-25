@@ -10,6 +10,7 @@
 # description = "FT2232H"
 # usb_id = "0403:6010"
 # board = "ESP-Prog"
+# allow_outputs = false   # true lets tests drive its pins; first check what is connected
 
 # What each channel is used for. linux-dev-config writes what the chip can do.
 # [equipment.ft2232.channels]

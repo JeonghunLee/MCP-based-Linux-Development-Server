@@ -86,7 +86,7 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 | **FT2232H**, `CT-FTDI-*` | **Yes**: 11 of 16 tests use only the loopback inside the chip | **Passed** on 2026-12-26: these 11, with a board connected |
 | **Digilent**, `CT-DIGILENT-*` | **Yes**: 6 of 28 tests use only inputs | Needs the WaveForms SDK for Linux on the server, in WSL too; the one of Windows is not enough |
 | Bench, `CT-BENCH-*` | **Yes** | Not yet |
-| **JTAG of the target board**, `CT-JTAG-001` | **Yes**: only the chip number | Works with an ESP32, but **not every time**: on 2026-12-26, 1 of 10 runs had a read without an answer. The cause is still open, see [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) |
+| **JTAG of the target board**, `CT-JTAG-001` | **Yes**: only the chip number | Works with an ESP32, but **1 of 61 runs failed** on 2026-12-26: a read had no answer. It did not happen again in the next 50 runs, so the cause is still open, see [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) |
 | UART, USB, and network of the target board | Not yet: only `mock` | - |
 | Start from a [GitHub issue](tools/repeat-tests.md) | **Yes**, with `hil = true` in `[issues]` | **Works**: [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) and [issue 10](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/10) |
 

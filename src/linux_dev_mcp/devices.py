@@ -206,7 +206,7 @@ def _wait_for_output(uart: Uart, since: int, step: PipelineStep, poll: Callable[
         if uart.contains(step.expect, since):
             failure = ""
             break
-    return failure, uart.read_log(None, 0)[0]
+    return failure, uart.text(since)
 
 
 def _other_devices(config: PipelineConfig) -> list[str]:
@@ -249,6 +249,15 @@ def uses_hardware(config: PipelineConfig) -> bool:
 class PipelineActions:
     """What pipelines do with devices."""
 
+    def __init__(self) -> None:
+        self._begin: dict[str, int] = {}  # where the UART output of the current run begins
+
+    def begin(self, device: str) -> None:
+        """Output of an earlier run must not let a test of this run pass."""
+        with locks.holding(device):
+            has_uart = device in ports or device in boards
+            self._begin[device] = connected_uart(device).position if has_uart else 0
+
     def require_lock(self, device: str) -> None:
         find_device(device)
         with locks.holding(device):
@@ -279,11 +288,18 @@ class PipelineActions:
             raise
         return release
 
+    def restart(self, device: str) -> None:
+        """Start the firmware again that is already on a virtual board. A real board goes on as it is."""
+        if find_device(device).target:
+            with locks.holding(device):
+                running_board(device).reset()
+
     def progress(self, config: PipelineConfig, text: str) -> None:
         locks.progress(run_name(config), text)
 
     def flash(self, device: str, firmware: Path) -> tuple[str, str]:
         flash(device, firmware)
+        self._begin[device] = 0  # the virtual board is new
         return "", f"{device} is running {firmware}."
 
     def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]:
@@ -308,10 +324,11 @@ class PipelineActions:
             return "", "".join(f"{percent:5.1f}%  {function}\n" for percent, function in functions)
         with locks.holding(device):
             uart = connected_uart(device)
-            since = uart.position if step.send else 0
+            since = uart.position if step.send else self._begin.get(device, 0)
             if step.send:
                 uart.write(step.send.encode())
-        log, _ = uart.read_log(step.expect, step.timeout_seconds, since)
+        uart.read_log(step.expect, step.timeout_seconds, since)
+        log = uart.text(self._begin.get(device, 0))
         if uart.contains(step.expect, since):
             return "", log
         return f"{step.expect!r} did not appear on the UART within {step.timeout_seconds:g} seconds.", log

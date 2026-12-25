@@ -108,6 +108,8 @@ boot = { expect = "tick" }
 | `gdb`, optionally with `expect` | Test | GDB finishes and its output contains the text |
 | `profile_seconds` | Test | The firmware could be sampled (virtual boards only) |
 
+Only output that arrives **during the run** counts for `expect`. What the board printed before, for example in an earlier run, does not let a test pass.
+
 Every step can set `timeout_seconds`. The default is 600 for commands and 10 for the others.
 
 A `command`, `uart_command`, or `power` step can also check numbers with `values`:
@@ -190,8 +192,19 @@ A real board is flashed by a `deploy` command, so leave out `firmware`.
 | **Run one** | `linux-dev-pipeline run hello` |
 | Repeat it and get the failure rate | `linux-dev-pipeline run hello --repeat 100` |
 | End at the first failure | Add `--stop-on-failure` |
+| **Test for a time**, for example overnight | `linux-dev-pipeline run hello --minutes 480` |
+| **Same build: only test again** | Add `--continuous` |
 | Wait up to 10 minutes for a board in use | Add `--wait 600` |
 | Get the result as JSON | Add `--json` |
+
+With `--continuous`, a run after the first one skips build, deploy, and flash:
+
+| Situation | Runs |
+|---|---|
+| **Same source, and the run before has passed** | Only the tests. A virtual board is reset first; for a real one, begin the tests with `power = "cycle"` |
+| New commit, changed file, or new file that Git does not ignore | Everything |
+| The run before has failed | Everything, because the board may be in a bad state |
+| The folder is not in Git | Everything, every time |
 
 | Exit code | Meaning |
 |---|---|

@@ -122,6 +122,41 @@ def steps(result, number=0):
     return {f"{step['stage']}.{step['name']}": step for step in report(result)["runs"][number]["steps"]}
 
 
+@needs_board
+def test_continuous_builds_only_after_a_change(config, run, tmp_path):
+    project = tmp_path / "firmware"
+    shutil.copytree(FIRMWARE, project, ignore=shutil.ignore_patterns("*.elf", "*.o"))
+    (project / ".gitignore").write_text("*.elf\n*.o\ncount\n")
+
+    def git(*arguments):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *arguments], cwd=project, check=True)
+
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "test")
+    # The third run changes the source, the fifth one fails.
+    script = """echo x >> count; n=$(wc -l < count); [ $n != 3 ] || touch new.txt; [ $n != 5 ]"""
+    config(f"""
+[pipelines.ct]
+directory = "{project}"
+device = "sim-1"
+firmware = "hello.elf"
+build = {{ firmware = {{ command = ["make"] }} }}
+test = {{ boot = {{ expect = "tick" }}, count = {{ command = ["sh", "-c", {json.dumps(script)}] }} }}
+""")
+    result = run("run", "ct", "--json", "--continuous", "--repeat", "6")
+    assert result.returncode == 1, result.stdout + result.stderr
+    built = [steps(result, number)["build.firmware"]["status"] for number in range(6)]
+    assert built == ["passed", "skipped", "skipped", "passed", "skipped", "passed"]
+    second = steps(result, 1)
+    assert second["deploy.flash"]["failure"] == "Same build as in the run before."
+    assert second["test.boot"]["status"] == "passed"  # the board was reset, so this output is new
+    assert Path(second["test.boot"]["log"]).read_text().count("Hello") <= 1
+
+    assert report(run("run", "ct", "--json", "--minutes", "0.001"))["statistics"]["runs"] == 1
+    assert run("run", "ct", "--minutes", "0").returncode == 2
+
+
 def test_uart_commands(config, console, run, tmp_path):
     config("""
 [pipelines.info]
@@ -224,6 +259,26 @@ def test_power_cycle(powered, run):
     assert done["check.supply"]["status"] == done["check.probe"]["status"] == "skipped"  # nothing had failed
     switched = [command for command in powered.commands if command.startswith(("INST", "OUTP"))]
     assert switched == ["INST:NSEL 2", "OUTP OFF", "OUTP ON"]
+
+
+def test_output_of_an_earlier_run_does_not_count(powered, config, run):
+    config("""
+[pipelines.boot]
+directory = "DIR"
+device = "board-p"
+test = { on = { power = "cycle", off_seconds = 0.1 }, boot = { expect = "login:", timeout_seconds = 2 } }
+""")
+    command = run("run", "boot", "--approved", "--json", "--repeat", "2", start=True)
+    deadline = time.monotonic() + 20
+    while powered.commands.count("OUTP ON") < 1:
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+    time.sleep(0.05)
+    powered.uart = None  # the board starts once and is silent in the second run
+    output, _ = command.communicate(timeout=30)
+    first, second = (step["steps"][1] for step in json.loads(output)["runs"])
+    assert first["status"] == "passed" and second["status"] == "failed"
+    assert "login:" not in Path(second["log"]).read_text()
 
 
 def test_no_boot_is_followed_by_the_checks(powered, run):

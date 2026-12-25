@@ -27,6 +27,7 @@ MAX_ISSUES = 50
 LOG_READ_LIMIT = 8 * 1024 * 1024
 LOG_END = 2000
 STOPPED = "Stopped by stop_pipeline."
+SAME_BUILD = "Same build as in the run before."
 STOP_SECONDS = 5  # how long stop_pipeline waits for the end of the run
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
@@ -85,6 +86,8 @@ class DeviceActions(Protocol):
 
     def require_lock(self, device: str) -> None: ...
     def reserve(self, config: PipelineConfig) -> Callable[[], None]: ...
+    def begin(self, device: str) -> None: ...
+    def restart(self, device: str) -> None: ...
     def progress(self, config: PipelineConfig, text: str) -> None: ...
     def flash(self, device: str, firmware: Path) -> tuple[str, str]: ...
     def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]: ...
@@ -179,12 +182,17 @@ def run_command(
 
 
 class Run:
-    def __init__(self, run_id: int, config: PipelineConfig, actions: DeviceActions, results: ResultFolder) -> None:
+    def __init__(
+        self, run_id: int, config: PipelineConfig, actions: DeviceActions, results: ResultFolder, same_build: bool
+    ) -> None:
         self.config = config
+        self._same_build = same_build
         self._release = actions.reserve(config)
         self._actions = actions
         self._results = results
         try:
+            if config.device:
+                actions.begin(config.device)
             self._folder = results.add_run()
         except ToolError:
             self._release()
@@ -217,8 +225,12 @@ class Run:
     def _run(self) -> None:
         config = self.config
         try:
-            passed = self._stage("build", config.build) and self._stage("deploy", config.deploy)
-            if passed and self._firmware and not self._stop.is_set():
+            if self._same_build:
+                self._skip_build()
+                passed = True
+            else:
+                passed = self._stage("build", config.build) and self._stage("deploy", config.deploy)
+            if passed and self._firmware and not self._same_build and not self._stop.is_set():
                 passed = self._device_step(self._find("deploy", "flash"), self._flash)
             passed = passed and self._stage("test", config.test)
             if not passed and not self._stop.is_set() and (self._find_started("deploy") or self._find_started("test")):
@@ -246,6 +258,14 @@ class Run:
         except OSError:
             pass  # the agent still gets the report
         self._done.set()
+
+    def _skip_build(self) -> None:
+        with self._mutex:
+            for step in self._report.steps:
+                if step.stage in ("build", "deploy"):
+                    step.status, step.failure = "skipped", SAME_BUILD
+        if self._firmware:
+            self._actions.restart(self.config.device)
 
     def _ended_early(self) -> bool:
         steps = [step for step in self._report.steps if step.stage != "check"]
@@ -370,7 +390,8 @@ class PipelineRuns:
                 results = Path(self._temporary.name)
         return ResultFolder(config.name, results, config.device)
 
-    def start(self, config: PipelineConfig, results: ResultFolder) -> int:
+    def start(self, config: PipelineConfig, results: ResultFolder, same_build: bool = False) -> int:
+        """Start a run. same_build skips build, deploy, and flash, because the board already has this build."""
         if config.device:
             self._actions.require_lock(config.device)
         with self._mutex:
@@ -382,7 +403,7 @@ class PipelineRuns:
                 if config.device and run.config.device == config.device:
                     raise ToolError(f"Pipeline {run.config.name} is still using {config.device}.")
             run_id = len(self._runs) + 1
-            self._runs[run_id] = Run(run_id, config, self._actions, results)
+            self._runs[run_id] = Run(run_id, config, self._actions, results, same_build)
             return run_id
 
     def report(self, run_id: int, wait_seconds: float) -> PipelineReport:

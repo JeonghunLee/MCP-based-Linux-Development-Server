@@ -88,9 +88,9 @@ def _request(config: LocalLlmConfig, path: str, body: dict | None, timeout: floa
         raise ToolError(f"Cannot use Ollama at {config.url}: {exc}. Check that it is running and reachable.") from None
 
 
-def list_models(config: LocalLlmConfig) -> list[str]:
+def list_models(config: LocalLlmConfig, timeout: float = 10) -> list[str]:
     try:
-        models = _request(config, "/api/tags", None, 10).get("models", [])
+        models = _request(config, "/api/tags", None, timeout).get("models", [])
     except TimeoutError:
         raise ToolError(f"Ollama at {config.url} does not answer.") from None
     return sorted(model["name"] for model in models)

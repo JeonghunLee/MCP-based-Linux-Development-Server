@@ -7,6 +7,18 @@
             "id": "server",
             "type": "promptString",
             "description": "Linux development server: a host from ~/.ssh/config, or user@server"
+        },
+        {
+            "id": "pipeline",
+            "type": "promptString",
+            "description": "Name of the pipeline, see Pipeline: List",
+            "default": "hello"
+        },
+        {
+            "id": "repeat",
+            "type": "promptString",
+            "description": "Number of runs",
+            "default": "1"
         }
     ],
     "tasks": [
@@ -37,6 +49,12 @@
             "problemMatcher": []
         },
         {
+            "label": "Setup: Workspace",
+            "type": "shell",
+            "command": "bash scripts/setup_workspace.sh",
+            "problemMatcher": []
+        },
+        {
             "label": "Test: Pytest",
             "type": "shell",
             "command": ".venv/bin/python -m pytest",
@@ -50,7 +68,40 @@
             "problemMatcher": []
         },
         {
-            "label": "Docs: Serve",
+            "label": "Main MCP: Status",
+            "type": "process",
+            "command": "${userHome}/workspace/installed/.venv/bin/linux-dev-main",
+            "args": ["status"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Main MCP: Restart",
+            "type": "shell",
+            "command": "systemctl --user restart linux-dev-main && systemctl --user --no-pager status linux-dev-main",
+            "problemMatcher": []
+        },
+        {
+            "label": "Main MCP: Log",
+            "type": "shell",
+            "command": "journalctl --user -u linux-dev-main -n 50 --no-pager",
+            "problemMatcher": []
+        },
+        {
+            "label": "Pipeline: List",
+            "type": "process",
+            "command": "${userHome}/workspace/installed/.venv/bin/linux-dev-pipeline",
+            "args": ["list"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Pipeline: Run",
+            "type": "process",
+            "command": "${userHome}/workspace/installed/.venv/bin/linux-dev-pipeline",
+            "args": ["run", "${input:pipeline}", "--repeat", "${input:repeat}"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Mkdocs: Serve 8000",
             "type": "shell",
             "command": ".venv/bin/python -m mkdocs serve -a 127.0.0.1:8000",
             "windows": { "command": ".venv/Scripts/python.exe -m mkdocs serve -a 127.0.0.1:8000" },
@@ -58,7 +109,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Docs: Build Strict",
+            "label": "Mkdocs: Build Strict",
             "type": "shell",
             "command": ".venv/bin/python -m mkdocs build --strict",
             "windows": { "command": ".venv/Scripts/python.exe -m mkdocs build --strict" },

@@ -1,8 +1,8 @@
 # Copy to ~/.config/linux-dev-mcp/devices.toml on the Linux development server.
 # Do not commit the real file: it describes internal equipment.
 
-# Directory of the lock files. A device named board-a uses <lock_dir>/board-a.lock,
-# which `flock` commands in a terminal can share.
+# Directory of the Main MCP: its socket, the list of what is in use, and the queue of the local LLM.
+# After a change, restart the Main MCP.
 lock_dir = "/tmp"
 
 # Where pipelines keep logs and reports. Without it, they are deleted when the agent disconnects.

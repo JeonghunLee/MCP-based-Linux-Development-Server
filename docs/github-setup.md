@@ -111,9 +111,17 @@ On GitHub, open your picture, then **Settings**, **Developer settings**, **Perso
 | **Repository access** | **Only select repositories**, and only this one |
 | Permission **Issues** | **Read and write** |
 | Permission **Contents** | **Read and write**, only for results on a DB Branch |
-| Other permissions | None. **Pull requests** only if you allow them in the [GitHub MCP](tools/github-mcp.md#setup) |
+| Other permissions | None, except **Metadata**, which GitHub adds. **Pull requests** only if you allow them in the [GitHub MCP](tools/github-mcp.md#setup) |
 
-Copy the token at once: GitHub shows it only this one time.
+The marked choices are the ones that matter:
+
+![Repository access with only this repository, and the permissions Contents and Issues with Read and write](imgs/github_token_00.png)
+
+GitHub adds **Metadata: Read-only** by itself. Select **Generate token**, and copy the token at once: GitHub shows it only this one time.
+
+Afterwards, the page of the token shows what it can do. Compare it with this one: one repository, **no** user permissions, and write access only to code and issues.
+
+![Page of the token with its expiration date, one repository, and its permissions](imgs/github_token_01.png)
 
 #### Save the Token
 
@@ -224,7 +232,7 @@ The server creates the [DB Branch](tests/index.md#db-branches) for the results b
 
 ### Renew the Token
 
-Open the token on GitHub and select **Regenerate token**. Then [save](#save-the-token) the new one: it replaces the old one in the file. Nothing has to be restarted.
+Open the [page of the token](#create-the-token) on GitHub and select **Regenerate token**. The same page shows when it expires. Then [save](#save-the-token) the new one: it replaces the old one in the file. Nothing has to be restarted.
 
 ### Delete the Token
 
@@ -235,7 +243,7 @@ You can delete it at any time. Issues, comments, results, and result pages stay.
 | Tests from issues, comments, new results on the site | **Stopped** |
 | Tests and pipelines in a terminal or with an AI agent | Work as before |
 
-1. On GitHub, open the token and select **Delete**.
+1. On GitHub, open the [page of the token](#create-the-token) and select **Delete**.
 2. On the server, delete the file:
 
     ```bash

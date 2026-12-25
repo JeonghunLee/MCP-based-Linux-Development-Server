@@ -16,6 +16,7 @@ STAGES = ("build", "deploy", "test", "check")
 REPORTS = ("local-llm",)  # where a pipeline can also report; the result folder and the Main MCP always get the result
 COMMON = "pipeline_runner.toml"  # in pipelines_dir: settings for all pipelines
 COMMON_SETTINGS = {"directory", "tools", "report", "timeout_seconds"}
+GITHUB_TOOLSETS = ("issues", "pull_requests")
 POWER = ("cycle", "on", "off", "measure")
 GDB_ADDRESS = re.compile(r"[A-Za-z0-9.-]+:[0-9]{1,5}")  # GDB would run "| command" as a program
 SSH_HOST = re.compile(r"(?:[A-Za-z0-9_][\w.-]*@)?[A-Za-z0-9][\w.-]*")  # ssh would read "-o..." as an option
@@ -245,6 +246,26 @@ def select_worktree(config: PipelineConfig, worktree: str | None) -> PipelineCon
     if not worktree or not DEVICE_NAME.fullmatch(worktree):
         raise ToolError(f"Pipeline {config.name} needs the directory name of a worktree, such as project-main.")
     return replace(config, directory=Path(template.replace("{worktree}", worktree)))
+
+
+def load_tools_dir() -> Path:
+    """Return the folder for programs, mcp/tools."""
+    folders = _load_folders(*_read_config())
+    if "mcp" not in folders:
+        raise ToolError(f"mcp is missing in [folders] of the configuration {config_path()}.")
+    return Path(folders["mcp"]).expanduser() / "tools"
+
+
+def load_github_toolsets() -> list[str]:
+    """Return what agents may use of the GitHub MCP: issues, and pull requests only if [github] says so."""
+    path, data = _read_config(server=True)
+    entry = data.get("github", {})
+    toolsets = entry.get("toolsets", ["issues"]) if isinstance(entry, dict) else None
+    if not isinstance(toolsets, list) or not toolsets or entry.keys() - {"toolsets"}:
+        raise ToolError(f'[github] in {path} must look like toolsets = ["issues"].')
+    if wrong := [str(name) for name in toolsets if name not in GITHUB_TOOLSETS]:
+        raise ToolError(f"toolsets of [github] in {path} can have {', '.join(GITHUB_TOOLSETS)}, not {', '.join(wrong)}.")
+    return toolsets
 
 
 def load_issues_config() -> IssuesConfig:

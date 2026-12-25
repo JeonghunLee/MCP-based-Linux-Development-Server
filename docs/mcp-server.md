@@ -157,7 +157,7 @@ The same steps in a terminal:
     Only public keys are copied. The server gets its own key, which works for this one repository. To revoke it, delete it in the repository under **Settings > Deploy keys**.
 
 !!! note "Pull requests need more"
-    An SSH key can push, but not open pull requests or read issues. Those need the GitHub CLI and `gh auth login`.
+    An SSH key can push, but not open pull requests or read issues. Issues need the [GitHub MCP](tools/repeat-tests.md#github-mcp), and pull requests the GitHub CLI with `gh auth login`.
 
 ## VS Code
 

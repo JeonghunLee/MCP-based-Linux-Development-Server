@@ -3,6 +3,7 @@
 import asyncio
 import os
 import platform
+import subprocess
 import sys
 
 from mcp import Client, StdioServerParameters
@@ -16,6 +17,8 @@ def test_get_system_info_over_stdio():
             tools = await client.list_tools()
             result = await client.call_tool("get_system_info", {})
             assert "ask_local_llm" in client.instructions
+            children = subprocess.run(["pgrep", "-a", "-P", str(os.getpid())], capture_output=True, text=True).stdout
+            assert "lnxdev-agent_mcp" in children
             return tools.tools, result
 
     tools, result = asyncio.run(scenario())

@@ -105,11 +105,30 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | `linux-dev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/repeat-tests.md#github-mcp) |
 | `linux-dev-mcp-issues` | `issues.py` | cron, see [Repeat Tests](tools/repeat-tests.md) |
 
-In `ps` and `htop`, the processes have the names of these commands, for example `linux-dev-main serve`. A Sub MCP is shown with its area and device, for example `linux-dev-board-mcp board-a`.
+### Names in the Process List
 
-```bash
-pgrep -af ^linux-dev
-```
+In `htop` and `ps`, the names of all our processes start with `lnxdev-`. These names are only shown: you still type the commands above.
+
+| Shown name | What it is | Runs |
+|---|---|---|
+| **`lnxdev-main_mcp`** | Main MCP | Always |
+| **`lnxdev-agent_mcp`** | Connection of one AI agent, locally or through SSH (`linux-dev-mcp`) | While the agent is connected |
+| `lnxdev-sub_mcp_boards board-a` | Target Board MCP, one for each board | While the board is reserved |
+| `lnxdev-sub_mcp_equipment digilent` | Equipment MCP, one for each instrument | While the instrument is reserved |
+| `lnxdev-sub_mcp_build` | Build MCP | From its first job on |
+| `lnxdev-sub_mcp_profiling` | Profiling MCP | From its first job on |
+| `lnxdev-sub_mcp_local_llm` | Local LLM MCP | From its first job on |
+| `lnxdev-pipeline run hello` | Pipeline that was started in a terminal | Until its last run has ended |
+| `lnxdev-mcp-issues` | Issue runner | Until all issues are done |
+
+The part after `sub_mcp_` is the folder of its source in `mcp/sub_mcp/`.
+
+| Goal | How |
+|---|---|
+| **Find all our processes in `htop`** | Press `F4` and type `lnxdev` |
+| List them | `pgrep -af ^lnxdev` |
+| List only the Sub MCPs | `pgrep -af ^lnxdev-sub_mcp` |
+| Count the connected agents | `pgrep -fc ^lnxdev-agent_mcp` |
 
 ## Example: Delegated Work
 

@@ -27,7 +27,7 @@ from main_mcp.config import (
 )
 from main_mcp.locks import DeviceBusy, Holder, main_client
 from main_mcp.mcp_status import McpStatus, read_mcp_status, run_estimate
-from main_mcp.process_name import show_command
+from main_mcp.process_name import show_mcp
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.reports import send_reports
 from pipeline_runner.results import TimeEstimate
@@ -844,5 +844,5 @@ def _work(job_id: int, wait_seconds: float) -> DelegatedWork:
 
 
 def main() -> None:
-    show_command()
+    show_mcp("agent_mcp")
     mcp.run("stdio")

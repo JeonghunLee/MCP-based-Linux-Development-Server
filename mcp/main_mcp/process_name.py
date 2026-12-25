@@ -1,4 +1,4 @@
-"""The name of our processes in ps, top, and htop: linux-dev-main serve instead of the path of a Python program."""
+"""The name of our processes in ps, top, and htop: lnxdev-main_mcp instead of the path of a Python program."""
 
 import sys
 from pathlib import Path
@@ -7,11 +7,16 @@ from setproctitle import setproctitle
 
 
 def show_command() -> None:
-    """Show a command as it was typed, without the paths of Python and of the command."""
-    setproctitle(" ".join([Path(sys.argv[0]).name, *sys.argv[1:]]))
+    """Show a command without the paths, and with the short prefix: lnxdev-pipeline run hello."""
+    setproctitle(" ".join([Path(sys.argv[0]).name.replace("linux-dev-", "lnxdev-"), *sys.argv[1:]]))
+
+
+def show_mcp(name: str) -> None:
+    """Show main_mcp, or agent_mcp for the connection of one AI agent."""
+    setproctitle(f"lnxdev-{name}")
 
 
 def show_sub_mcp() -> None:
-    """Show a Sub MCP with its area, and with its device if it has one: linux-dev-board-mcp sim-1."""
-    area = Path(sys.argv[0]).stem.replace("_", "-")
-    setproctitle(" ".join([f"linux-dev-{area}", *sys.argv[2:]]))  # the first argument is the socket
+    """Show a Sub MCP with the name of its folder, and with its device if it has one: lnxdev-sub_mcp_boards sim-1."""
+    folder = Path(sys.argv[0]).parent.name
+    setproctitle(" ".join([f"lnxdev-sub_mcp_{folder}", *sys.argv[2:]]))  # the first argument is the socket

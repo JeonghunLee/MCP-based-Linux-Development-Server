@@ -82,20 +82,20 @@ The repository has the same `mcp/` folder as the server:
 
 | Folder | In the repository | On the server |
 |---|---|---|
-| `mcp/configs/` | An example | Your boards and instruments |
+| `mcp/configs/` | Examples | `devices.toml` with your boards and instruments, `server.toml` with all other settings |
 | `mcp/pipelines/`, `mcp/fixtures/` | What all servers can use | A copy, and your own files |
 | `mcp/tools/` | A list | The programs |
-| `mcp/main_mcp/`, `mcp/sub_mcp/` | The source, in `src/linux_dev_mcp/` | Files of the running MCPs |
-| `scripts/`, `src/`, `tests/`, `docs/` | **Only here** | - |
+| `mcp/main_mcp/`, `mcp/sub_mcp/` | The source | Files of the running MCPs |
+| `scripts/`, `tests/`, `docs/`, `examples/` | **Only here** | - |
 
-!!! note "Why the source is in src"
-    The Python library of the MCP protocol is also called `mcp`. Python could load a folder `mcp/` with source instead of it.
+!!! note "Same names, other files"
+    The source in `mcp/main_mcp/` and `mcp/sub_mcp/` is not copied into the workspace. The installation puts it into `~/.local`.
 
 ## Folder Names
 
 <br/>
 
-The names of the folders are in one place, `[folders]` in `devices.toml`. Other paths use them as `{name}`:
+The names of the folders are in one place, `[folders]` in `mcp/configs/server.toml`. Other paths use them as `{name}`:
 
 ```toml
 lock_dir = "{mcp}"
@@ -108,9 +108,9 @@ project = "{workspace}/project-main"
 result = "{workspace}/result"
 mcp = "{workspace}/mcp"
 
-[pipelines.board]
-directory = "{project}"
 ```
+
+A pipeline then has `directory = "{project}"`.
 
 | Name | Keeps |
 |---|---|
@@ -165,7 +165,7 @@ git add . && git commit -m "chore: start the history of the pipelines and fixtur
 ```
 
 !!! warning "Keep internal details out of Git"
-    `mcp/configs/devices.toml` describes internal equipment, and logs can contain internal details. Never push the repository in `mcp/` to a public place.
+    `mcp/configs/` describes internal equipment, and logs can contain internal details. Never push the repository in `mcp/` to a public place.
 
 !!! tip "Backup"
     A local repository is on the same disk. Copy it, and `mcp/configs/`, to another place from time to time.

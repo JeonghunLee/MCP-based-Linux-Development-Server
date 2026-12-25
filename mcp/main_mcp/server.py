@@ -16,7 +16,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from linux_dev_mcp.config import (
+from main_mcp.config import (
     load_config,
     load_local_llm_config,
     load_pipeline,
@@ -24,11 +24,11 @@ from linux_dev_mcp.config import (
     load_result_dir,
     select_worktree,
 )
-from linux_dev_mcp.main_mcp.locks import DeviceBusy, Holder, main_client
-from linux_dev_mcp.main_mcp.mcp_status import McpStatus, read_mcp_status, run_estimate
-from linux_dev_mcp.pipeline.pipeline import PipelineReport
-from linux_dev_mcp.pipeline.results import TimeEstimate
-from linux_dev_mcp.sub_mcp.boards.devices import (
+from main_mcp.locks import DeviceBusy, Holder, main_client
+from main_mcp.mcp_status import McpStatus, read_mcp_status, run_estimate
+from main_mcp.pipeline.pipeline import PipelineReport
+from main_mcp.pipeline.results import TimeEstimate
+from sub_mcp.boards.devices import (
     JOB_LOCK_SECONDS,
     board_job,
     connected_uart,
@@ -37,12 +37,12 @@ from linux_dev_mcp.sub_mcp.boards.devices import (
     locks,
     pipeline_runs,
 )
-from linux_dev_mcp.sub_mcp.build.area_mcp import area_job, build, build_config
-from linux_dev_mcp.sub_mcp.build.build_state import SameBuild
-from linux_dev_mcp.sub_mcp.debug.cortex_m import CrashDump
-from linux_dev_mcp.sub_mcp.equipment.digilent import ChannelResult
-from linux_dev_mcp.sub_mcp.equipment.usb import UsbAdapter, read_adapters
-from linux_dev_mcp.sub_mcp.local_llm.local_llm import (
+from sub_mcp.build.area_mcp import area_job, build, build_config
+from sub_mcp.build.build_state import SameBuild
+from sub_mcp.debug.cortex_m import CrashDump
+from sub_mcp.equipment.digilent import ChannelResult
+from sub_mcp.equipment.usb import UsbAdapter, read_adapters
+from sub_mcp.local_llm.local_llm import (
     JobList,
     LocalLlmResult,
     check_output_file,
@@ -51,10 +51,10 @@ from linux_dev_mcp.sub_mcp.local_llm.local_llm import (
     read_text_file,
     run_task,
 )
-from linux_dev_mcp.sub_mcp.local_llm.work import GitWork, WorkResult, finish_work
-from linux_dev_mcp.sub_mcp.local_llm.work_queue import JobRecord, Priority, Queue, Ticket, format_report, waiting_requests
-from linux_dev_mcp.sub_mcp.profiling.profiler import ProcessMemory, ProfileEntry
-from linux_dev_mcp.sub_mcp.profiling.system import SystemInfo, read_system_info
+from sub_mcp.local_llm.work import GitWork, WorkResult, finish_work
+from sub_mcp.local_llm.work_queue import JobRecord, Priority, Queue, Ticket, format_report, waiting_requests
+from sub_mcp.profiling.profiler import ProcessMemory, ProfileEntry
+from sub_mcp.profiling.system import SystemInfo, read_system_info
 
 INSTRUCTIONS = """\
 You give commands and analyze. The local LLM does the easy work, in parallel with you.

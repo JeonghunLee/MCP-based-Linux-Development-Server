@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from linux_dev_mcp.config import ToolError
-from linux_dev_mcp.main_mcp.locks import main_client
+from main_mcp.config import ToolError
+from main_mcp.locks import main_client
 
 PIPELINES = """
 [pipelines.good]
@@ -87,7 +87,7 @@ def test_build_only(connect, project, main_mcp, monkeypatch):
     from mcp import Client, StdioServerParameters
 
     environment = {"LINUX_DEV_MCP_CONFIG": str(project / "devices.toml"), "PATH": f"{tools}:{os.environ['PATH']}"}
-    server = StdioServerParameters(command=sys.executable, args=["-m", "linux_dev_mcp"], env=environment)
+    server = StdioServerParameters(command=sys.executable, args=["-m", "main_mcp"], env=environment)
 
     async def scenario():
         async with Client(server, read_timeout_seconds=30) as client:

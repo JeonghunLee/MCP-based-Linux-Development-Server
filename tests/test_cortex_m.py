@@ -1,6 +1,6 @@
 """Fault decoding for states that the example firmware does not reach."""
 
-from linux_dev_mcp.sub_mcp.debug.cortex_m import BFAR, CFSR, MMFAR, decode
+from sub_mcp.debug.cortex_m import BFAR, CFSR, MMFAR, decode
 
 SP = 0x2000FF00
 FRAME = [0, 1, 2, 3, 12, 0x153, 0x234, 0x21000000]  # r0-r3, r12, lr, pc, xpsr

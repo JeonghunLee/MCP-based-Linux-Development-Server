@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTENT = ("pyproject.toml", "src", "mcp", "examples/firmware", "scripts/setup_workspace.sh", "scripts/linux-dev-main.service")
+CONTENT = ("pyproject.toml", "mcp", "examples/firmware", "scripts/setup_workspace.sh", "scripts/linux-dev-main.service")
 HOST = re.compile(r"[A-Za-z0-9_][\w.@-]*")  # ssh would read "-o..." as an option
 UNPACK = "set -e; d=$(mktemp -d); trap 'rm -rf $d' EXIT; tar -xz -C $d; bash $d/scripts/setup_workspace.sh"
 

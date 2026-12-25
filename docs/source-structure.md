@@ -12,7 +12,7 @@ flowchart LR
     SERVER --> LOCKS["Devices <br/> devices, locks, uart, <br/> scpi, gdb, qemu"]
     SERVER --> PIPE["CI / CD / CT <br/> pipeline.py"]
     SERVER --> LLM["Sub Agent <br/> work_queue, work, <br/> llm_mcp, local_llm"]
-    CONFIG["config.py <br/> devices.toml"] --> SERVER
+    CONFIG["config.py <br/> devices.toml, server.toml"] --> SERVER
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
@@ -28,9 +28,11 @@ flowchart LR
 
 ```text
 MCP-based-Linux-Development-Server/
-├── src/linux_dev_mcp/     # the MCP server, one folder for each MCP
 ├── tests/                 # one test file for each part of the server
-├── mcp/                   # configs, pipelines, tools, fixtures: the default files of a server
+├── mcp/                   # the same folders as on a server
+│   ├── configs/  pipelines/  tools/  fixtures/   # default files
+│   ├── main_mcp/          # source of the Main MCP, with the tools and the pipelines
+│   └── sub_mcp/           # source of the Sub MCPs, one folder each
 ├── examples/firmware/     # small firmware for the virtual board
 ├── scripts/               # install a server through SSH, and set up keys; not on the server
 ├── docs/                  # this site, with mkdocs.yml
@@ -44,17 +46,21 @@ MCP-based-Linux-Development-Server/
 
 <br/>
 
-All modules are in `src/linux_dev_mcp/`, with `main_mcp/` for the Main MCP and **one folder in `sub_mcp/` for each Sub MCP**, like the folders of the running MCPs in the [Workspace](workspace.md#files-of-each-mcp). **Start reading at `server.py`**: it defines every MCP tool in one short function and leaves the work to the other modules.
+The source is in `mcp/`, with `main_mcp/` for the Main MCP and **one folder in `sub_mcp/` for each Sub MCP**, like the folders of the running MCPs in the [Workspace](workspace.md#files-of-each-mcp). **Start reading at `server.py`**: it defines every MCP tool in one short function and leaves the work to the other modules.
 
 | Folder | Module | Task |
 |---|---|---|
-| **Top** | **`server.py`** | Defines the MCP tools, and locks devices for delegated work |
-| | `config.py` | Reads `devices.toml` again for every call |
-| **`main_mcp/`** | **`main_mcp.py`** | The service that always runs: who uses which device and pipeline |
+| **`main_mcp/`** | **`server.py`** | Defines the MCP tools, and locks devices for delegated work |
+| | `config.py` | Reads `devices.toml` and `server.toml` again for every call |
+| | **`main_mcp.py`** | The service that always runs: who uses which device and pipeline |
 | | `locks.py` | Connects a process with the Main MCP and keeps its device locks |
 | | `request_queue.py` | Request and response queue of a Sub MCP; starts its process again |
 | | `sub_mcp.py` | Both ends of the queues: the loop of a Sub MCP, and how a client asks it |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
+| `main_mcp/pipeline/` | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
+| | `pipeline_cli.py` | Runs pipelines without MCP |
+| | `results.py` | Failure rates, and the result folder of each job |
+| | `issues.py` | Repeats pipelines for labeled GitHub issues |
 | `sub_mcp/boards/` | `board_mcp.py` | The Target Board MCP and the Equipment MCP: single jobs of one reserved device |
 | | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
@@ -70,10 +76,6 @@ All modules are in `src/linux_dev_mcp/`, with `main_mcp/` for the Main MCP and *
 | `sub_mcp/equipment/` | `scpi.py` | Controls power supplies |
 | | `digilent.py` | Measures with a Digilent device; it has no functions for outputs |
 | | `usb.py` | Tells apart FTDI chips and other USB adapters without opening them |
-| `pipeline/` | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
-| | `pipeline_cli.py` | Runs pipelines without MCP |
-| | `results.py` | Failure rates, and the result folder of each job |
-| | `issues.py` | Repeats pipelines for labeled GitHub issues |
 | `sub_mcp/local_llm/` | `llm_mcp.py` | The Local LLM MCP: takes requests from the Main MCP and returns the responses |
 | | `local_llm.py` | Talks to Ollama; the model gets and returns only text |
 | | `work_queue.py` | The jobs of all agents and their reports |

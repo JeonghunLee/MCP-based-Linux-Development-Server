@@ -10,14 +10,15 @@ requires-python = ">=3.11"
 dependencies = ["mcp>=2.4,<3", "pyserial>=3.5,<4"]
 
 [project.scripts]
-linux-dev-mcp = "linux_dev_mcp.server:main"
-linux-dev-main = "linux_dev_mcp.main_mcp.main_mcp:main"
-linux-dev-pipeline = "linux_dev_mcp.pipeline.pipeline_cli:main"
-linux-dev-mcp-pr = "linux_dev_mcp.sub_mcp.local_llm.pull_request:main"
-linux-dev-mcp-issues = "linux_dev_mcp.pipeline.issues:main"
+linux-dev-mcp = "main_mcp.server:main"
+linux-dev-main = "main_mcp.main_mcp:main"
+linux-dev-pipeline = "main_mcp.pipeline.pipeline_cli:main"
+linux-dev-mcp-pr = "sub_mcp.local_llm.pull_request:main"
+linux-dev-mcp-issues = "main_mcp.pipeline.issues:main"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["mcp"]
+include = ["main_mcp*", "sub_mcp*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,25 +1,5 @@
-# scripts/install_server.py makes ~/workspace/mcp/configs/devices.toml from this file, if there is none.
+# Boards and instruments. scripts/install_server.py makes ~/workspace/mcp/configs/devices.toml from this file, if there is none.
 # Do not commit the real file: it describes internal equipment.
-
-# One folder for each running MCP: the socket of the Main MCP and what is in use, logs, and the queue of the local LLM.
-# After a change, restart the Main MCP.
-lock_dir = "{mcp}"
-
-# Where pipelines keep logs and reports. Without it, they are deleted when the agent disconnects.
-result_dir = "{result}"
-
-# Pipelines in files of their own: <name>.toml has the settings of [pipelines.<name>] without this prefix.
-pipelines_dir = "{mcp}/pipelines"
-
-# The names of the folders. Other paths use them as {name}, so a folder that is renamed is changed only here.
-[folders]
-workspace = "~/workspace"
-# Your project for the target board; replace project-main with its name
-project = "{workspace}/project-main"
-# Reports, logs, captures, and drafts
-result = "{workspace}/result"
-# Settings, pipelines, tools, and files of the MCPs that are running
-mcp = "{workspace}/mcp"
 
 # A real board. serial and gdb are optional: gdb is the address of a GDB server such as OpenOCD.
 [devices.board-a]
@@ -46,35 +26,3 @@ target = "qemu-mps2-an385"
 
 [devices.scope-1]
 description = "Example oscilloscope"
-
-# The local LLM (Ollama) that agents give all easy work to. Changes apply to the next call.
-[local_llm]
-url = "http://127.0.0.1:11434"
-model = "deepseek-r1:7b"
-context_tokens = 8192   # input and answer together; more needs more GPU memory
-timeout_seconds = 300   # for one job
-parallel_jobs = 1       # Ollama also needs OLLAMA_NUM_PARALLEL and enough GPU memory
-queue = "fifo"          # or "priority": high before normal before low
-queue_limit = 3         # with this many waiting jobs, agents do the work themselves
-think = false           # some models reason anyway
-# The only directory that the local LLM may write files to
-output_dir = "{result}/drafts"
-
-# A real board: power on reset, then a command on its console. The check steps run only after a failure.
-# [pipelines.board]
-# directory = "{project}"
-# device = "board-a"
-# [pipelines.board.test]
-# boot = { power = "cycle", expect = "login:", timeout_seconds = 60 }
-# login = { send = "root\n", expect = "# " }
-# memory = { uart_command = ["cat", "/proc/meminfo"], values = { MemAvailable = { min = 100000 } } }
-# [pipelines.board.check]
-# supply = { power = "measure" }
-
-# Repeat a pipeline for GitHub issues labeled test:repeat and pipeline:<name>. Used by linux-dev-mcp-issues.
-# Pipelines listed here run without further approval, so list only those that may.
-# [issues]
-# repository = "owner/name"
-# pipelines = ["hello"]
-# repeat = 10
-# publish_details = false   # true also posts error lines and the summary to the issue

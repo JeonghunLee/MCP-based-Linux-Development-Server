@@ -99,7 +99,7 @@ An AI agent works in two ways, and chooses one for each task:
 
 <br/>
 
-Add pipelines to `~/.config/linux-dev-mcp/devices.toml`. This one builds and tests the example firmware on a [Virtual Board](virtual-board.md):
+Add pipelines to `~/workspace/mcp/configs/devices.toml`. This one builds and tests the example firmware on a [Virtual Board](virtual-board.md):
 
 ```toml
 [pipelines.hello]
@@ -117,7 +117,7 @@ print = { gdb = ["break print", "continue", "bt"], expect = "print" }
 hot-spots = { profile_seconds = 3 }
 ```
 
-**One file for each pipeline** is easier to share and review. Set `pipelines_dir` in `devices.toml` once:
+**One file for each pipeline** is easier to share and review. Set `pipelines_dir` in `server.toml` once:
 
 ```toml
 pipelines_dir = "~/workspace/mcp/pipelines"
@@ -317,7 +317,7 @@ With `--continuous`, a run after the first one skips build, deploy, and flash:
 | End | Commands stop when the agent disconnects |
 
 !!! tip "Keep the results"
-    Set `result_dir = "~/workspace/result"` at the top of the file. Every job then keeps its folder `<job_id>` in the shared [Workspace](../workspace.md), with `report.json` for all runs and `run-001`, `run-002`, ... for the logs of each run.
+    Set `result_dir` in `server.toml`; the installation does it. Every job then keeps its folder `<job_id>` in the shared [Workspace](../workspace.md), with `report.json` for all runs and `run-001`, `run-002`, ... for the logs of each run.
     Without it, they are deleted when the agent disconnects.
 
 !!! warning "Issues are found by keywords"

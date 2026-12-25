@@ -6,7 +6,7 @@ import sys
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.sub_mcp.profiling.profiler import largest_processes, parse_perf_report, profile_process
+from sub_mcp.profiling.profiler import largest_processes, parse_perf_report, profile_process
 
 
 def test_parse_perf_report():

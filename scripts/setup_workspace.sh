@@ -54,19 +54,19 @@ else
     [[ ! -L "$config" ]] || fail "$config is a link to a file that does not exist."
     target="$workspace/mcp/configs/devices.toml"
     if [[ ! -e "$target" ]]; then
-        sed "s|^workspace = .*|workspace = \"$workspace\"|" \
-            "$root/mcp/configs/devices.example.toml" > "$target"
-        chmod 600 "$target"
+        (umask 077; cp "$root/mcp/configs/devices.example.toml" "$target")
+        [[ -e "$workspace/mcp/configs/server.toml" ]] || (umask 077; sed "s|^workspace = .*|workspace = \"$workspace\"|" \
+            "$root/mcp/configs/server.example.toml" > "$workspace/mcp/configs/server.toml")
     fi
     mkdir -p "$(dirname "$config")"
     ln -s "$target" "$config"
     echo "   Describe your boards in $target"
     mkdir -p "$workspace/project-main"
 fi
-# The files of mcp/ in the repository. What exists on the server is never changed.
+# The files of mcp/ in the repository, without the source. What exists on the server is never changed.
 while IFS= read -r -d '' file; do
     name="${file#"$root"/mcp/}"
-    [[ "$name" != configs/devices.example.toml ]] || continue
+    [[ "$name" != configs/*.example.toml ]] || continue
     if [[ ! -e "$workspace/mcp/$name" ]]; then
         mkdir -p "$(dirname "$workspace/mcp/$name")"
         cp "$file" "$workspace/mcp/$name"
@@ -74,7 +74,7 @@ while IFS= read -r -d '' file; do
     elif ! cmp -s "$file" "$workspace/mcp/$name"; then
         echo "   mcp/$name is kept. It differs from the repository."
     fi
-done < <(find "$root/mcp" -type f -print0 | sort -z)
+done < <(find "$root"/mcp/{configs,pipelines,tools,fixtures} -type f -print0 | sort -z)
 # The pipeline "hello" builds an example until there is a project.
 if [[ -d "$workspace/project-main" && -z "$(ls -A "$workspace/project-main")" ]]; then
     cp "$root"/examples/firmware/{Makefile,hello.s} "$workspace/project-main/"

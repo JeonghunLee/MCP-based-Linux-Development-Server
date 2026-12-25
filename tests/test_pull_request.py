@@ -63,7 +63,7 @@ def repository(tmp_path):
     git("push", "origin", "main")
 
     def run(*arguments):
-        command = [sys.executable, "-m", "linux_dev_mcp.sub_mcp.local_llm.pull_request", *arguments]
+        command = [sys.executable, "-m", "sub_mcp.local_llm.pull_request", *arguments]
         return subprocess.run(command, cwd=work, env=environment, capture_output=True, text=True, timeout=30)
 
     yield git, commit, run, Handler

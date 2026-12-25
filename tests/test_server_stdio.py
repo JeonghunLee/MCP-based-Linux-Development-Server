@@ -7,7 +7,7 @@ import sys
 
 from mcp import Client, StdioServerParameters
 
-SERVER = StdioServerParameters(command=sys.executable, args=["-m", "linux_dev_mcp"])
+SERVER = StdioServerParameters(command=sys.executable, args=["-m", "main_mcp"])
 
 
 def test_get_system_info_over_stdio():

@@ -16,7 +16,7 @@ from urllib.parse import quote
 from mcp.server.mcpserver.exceptions import ToolError
 
 if TYPE_CHECKING:
-    from linux_dev_mcp.pipeline.pipeline import PipelineReport
+    from main_mcp.pipeline.pipeline import PipelineReport
 
 MIN_RUNS = 5  # with fewer runs, an estimate would be a guess
 MAX_FAILURES = 50  # in the page for people; report.json names all failed runs

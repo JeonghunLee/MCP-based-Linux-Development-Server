@@ -13,13 +13,13 @@ from pathlib import Path, PurePosixPath
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import LocalLlmConfig
-from linux_dev_mcp.pipeline.pipeline import PipelineReport
-from linux_dev_mcp.pipeline.results import ResultFolder, Statistics, describe_statistics, measure
-from linux_dev_mcp.sub_mcp.build.build_state import SameBuild
-from linux_dev_mcp.sub_mcp.local_llm.local_llm import run_task
-from linux_dev_mcp.sub_mcp.local_llm.pull_request import TITLE, git
-from linux_dev_mcp.sub_mcp.local_llm.work_queue import Ticket
+from main_mcp.config import LocalLlmConfig
+from main_mcp.pipeline.pipeline import PipelineReport
+from main_mcp.pipeline.results import ResultFolder, Statistics, describe_statistics, measure
+from sub_mcp.build.build_state import SameBuild
+from sub_mcp.local_llm.local_llm import run_task
+from sub_mcp.local_llm.pull_request import TITLE, git
+from sub_mcp.local_llm.work_queue import Ticket
 
 SUMMARY_TASK = (
     "Group these errors and warnings by likely cause. For each group give the count, "

@@ -18,8 +18,8 @@ from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import load_config
-from linux_dev_mcp.main_mcp.main_mcp import SOCKET, Claim
+from main_mcp.config import load_config
+from main_mcp.main_mcp import SOCKET, Claim
 
 CONNECT_SECONDS = 10  # a restart by the watchdog takes less
 ANSWER_SECONDS = 10

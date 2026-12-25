@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from linux_dev_mcp.sub_mcp.local_llm.local_llm import extract_file, split_text
+from sub_mcp.local_llm.local_llm import extract_file, split_text
 
 
 @pytest.fixture

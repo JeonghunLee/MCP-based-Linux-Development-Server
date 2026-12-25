@@ -88,7 +88,7 @@ flowchart LR
     ollama pull deepseek-r1:7b
     ```
 
-2. Add it to `~/.config/linux-dev-mcp/devices.toml`.
+2. Set it in `~/workspace/mcp/configs/server.toml`.
 
     ```toml
     [local_llm]

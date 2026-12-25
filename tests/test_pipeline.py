@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp import config
-from linux_dev_mcp.pipeline.pipeline import check_values, find_issues
+from main_mcp import config
+from main_mcp.pipeline.pipeline import check_values, find_issues
 
 FIRMWARE = Path(__file__).parent.parent / "examples" / "firmware"
 TOOLS = ("qemu-system-arm", "arm-none-eabi-as", "arm-none-eabi-ld", "make", "gdb-multiarch")
@@ -439,3 +439,20 @@ def test_folder_names(tmp_path, monkeypatch):
         path.write_text(f'result_dir = "/x"\n[folders]\n{wrong}\n')
         with pytest.raises(ToolError, match="folders"):
             config.load_result_dir()
+
+
+def test_settings_in_two_files(tmp_path, monkeypatch):
+    folder, link = tmp_path / "configs", tmp_path / "devices.toml"
+    folder.mkdir()
+    (folder / "devices.toml").write_text('[devices.board-a]\n')
+    (folder / "server.toml").write_text('lock_dir = "{mcp}"\nresult_dir = "{mcp}/result"\n[folders]\nmcp = "/mcp"\n')
+    link.symlink_to(folder / "devices.toml")  # like ~/.config/linux-dev-mcp/devices.toml
+    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(link))
+    loaded = config.load_config()
+    assert loaded.lock_dir == Path("/mcp") and loaded.devices.keys() == {"board-a"}
+    assert config.load_result_dir() == Path("/mcp/result")
+    with pytest.raises(ToolError, match="server.toml"):
+        config.load_local_llm_config()
+    (folder / "devices.toml").write_text('lock_dir = "/other"\n')
+    with pytest.raises(ToolError, match="lock_dir is both in"):
+        config.load_config()

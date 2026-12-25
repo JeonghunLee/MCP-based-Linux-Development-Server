@@ -55,7 +55,7 @@ To repeat the tests, add `test:repeat` again.
     done
     ```
 
-3. Add the repository to `~/.config/linux-dev-mcp/devices.toml`.
+3. Add the repository to `~/workspace/mcp/configs/server.toml`.
 
     ```toml
     [issues]

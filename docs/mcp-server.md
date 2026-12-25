@@ -67,7 +67,7 @@ You install from this repository on your PC. The server gets the programs and th
 |---|---|
 | Installs the server | In `~/.local/share/linux-dev-mcp`, with its commands in `~/.local/bin` |
 | Creates the workspace | With the files of `mcp/` in this repository; existing files are never changed |
-| Creates `devices.toml` | Only if there is none; `~/.config/linux-dev-mcp/devices.toml` is a link to it |
+| Creates `devices.toml` and `server.toml` | Only if there are none; `~/.config/linux-dev-mcp/devices.toml` is a link to it |
 | **Starts the Main MCP** | As the service `linux-dev-main` of your account; `systemd` restarts it when it is dead |
 
 !!! tip "Update"

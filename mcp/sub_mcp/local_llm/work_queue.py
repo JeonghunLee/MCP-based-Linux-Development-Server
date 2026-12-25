@@ -20,9 +20,9 @@ from typing import Literal
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import LocalLlmConfig, load_config, load_result_dir
-from linux_dev_mcp.main_mcp.locks import main_client
-from linux_dev_mcp.main_mcp.main_mcp import MESSAGE_LIMIT, process_start
+from main_mcp.config import LocalLlmConfig, load_config, load_result_dir
+from main_mcp.locks import main_client
+from main_mcp.main_mcp import MESSAGE_LIMIT, process_start
 
 Priority = Literal["high", "normal", "low"]
 HISTORY_LIMIT = 200

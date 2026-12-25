@@ -12,11 +12,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from linux_dev_mcp.config import ToolError, load_local_llm_config
-from linux_dev_mcp.main_mcp.locks import main_client
-from linux_dev_mcp.main_mcp.request_queue import RequestQueue
-from linux_dev_mcp.sub_mcp.local_llm.local_llm import run_task
-from linux_dev_mcp.sub_mcp.local_llm.work_queue import ticket
+from main_mcp.config import ToolError, load_local_llm_config
+from main_mcp.locks import main_client
+from main_mcp.request_queue import RequestQueue
+from sub_mcp.local_llm.local_llm import run_task
+from sub_mcp.local_llm.work_queue import ticket
 
 
 @pytest.fixture
@@ -125,9 +125,9 @@ def test_a_local_llm_mcp_that_hangs_is_started_again(main_mcp, ollama, monkeypat
 def test_requests_of_an_agent_that_is_gone_are_stopped(main_mcp, ollama):
     seen, cut_off = ollama
     code = (
-        "from linux_dev_mcp.config import load_local_llm_config as load\n"
-        "from linux_dev_mcp.sub_mcp.local_llm.local_llm import run_task\n"
-        "from linux_dev_mcp.sub_mcp.local_llm.work_queue import ticket\n"
+        "from main_mcp.config import load_local_llm_config as load\n"
+        "from sub_mcp.local_llm.local_llm import run_task\n"
+        "from sub_mcp.local_llm.work_queue import ticket\n"
         "with ticket(load(), 'gone', 'x') as job: run_task(job, load(), 'small', 'long 30', [('text', 'x')])\n"
     )
     process = subprocess.Popen([sys.executable, "-c", code])
@@ -145,7 +145,7 @@ def test_a_restart_of_the_main_mcp_loses_no_request(main_mcp, ollama):
     main_mcp.shutdown()
 
     def serve():
-        command = [sys.executable, "-m", "linux_dev_mcp.main_mcp.main_mcp", "serve"]
+        command = [sys.executable, "-m", "main_mcp.main_mcp", "serve"]
         process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
         assert "is running" in process.stdout.readline()
         return process

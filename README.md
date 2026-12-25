@@ -770,7 +770,7 @@ project/
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
 ├── mcp/                       # everything that automates the boards
-│   ├── configs/               # devices.toml: boards, instruments, and the names of the folders
+│   ├── configs/               # devices.toml: boards and instruments; server.toml: all other settings
 │   ├── pipelines/             # pipelines for all agents, one file for each board or purpose
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
 │   ├── fixtures/              # what connects and measures the boards

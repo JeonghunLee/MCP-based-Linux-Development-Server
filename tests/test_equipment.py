@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from linux_dev_mcp.config import ToolError, load_config
-from linux_dev_mcp.sub_mcp.equipment.digilent import describe
+from main_mcp.config import ToolError, load_config
+from sub_mcp.equipment.digilent import describe
 
 pytestmark = pytest.mark.skipif(not shutil.which("gcc") and "CI" not in os.environ, reason="not installed: gcc")
 

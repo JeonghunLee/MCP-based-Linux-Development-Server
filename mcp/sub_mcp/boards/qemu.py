@@ -18,9 +18,9 @@ from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.sub_mcp.boards.uart import Uart
-from linux_dev_mcp.sub_mcp.debug.cortex_m import CrashDump, decode, to_hex
-from linux_dev_mcp.sub_mcp.debug.elf import Functions, read_arm_firmware
+from sub_mcp.boards.uart import Uart
+from sub_mcp.debug.cortex_m import CrashDump, decode, to_hex
+from sub_mcp.debug.elf import Functions, read_arm_firmware
 
 QEMU = "qemu-system-arm"
 REGISTER_NAMES = {"R13": "sp", "R14": "lr", "R15": "pc"}

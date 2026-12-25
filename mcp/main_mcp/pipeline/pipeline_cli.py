@@ -10,12 +10,12 @@ from dataclasses import asdict
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
-from linux_dev_mcp.main_mcp.locks import DeviceBusy
-from linux_dev_mcp.pipeline.pipeline import PipelineReport, StepReport
-from linux_dev_mcp.pipeline.results import ResultFolder, describe_statistics, measure
-from linux_dev_mcp.sub_mcp.boards.devices import JOB_LOCK_SECONDS, board_label, lock_for, locks, pipeline_runs, uses_hardware
-from linux_dev_mcp.sub_mcp.build.build_state import SameBuild
+from main_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
+from main_mcp.locks import DeviceBusy
+from main_mcp.pipeline.pipeline import PipelineReport, StepReport
+from main_mcp.pipeline.results import ResultFolder, describe_statistics, measure
+from sub_mcp.boards.devices import JOB_LOCK_SECONDS, board_label, lock_for, locks, pipeline_runs, uses_hardware
+from sub_mcp.build.build_state import SameBuild
 
 AGENT = "linux-dev-pipeline"
 PASSED, FAILED, NOT_RUN, INTERRUPTED = 0, 1, 2, 130

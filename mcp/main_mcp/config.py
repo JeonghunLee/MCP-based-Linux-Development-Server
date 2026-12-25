@@ -103,14 +103,29 @@ def config_path() -> Path:
     return Path(os.environ.get("LINUX_DEV_MCP_CONFIG", DEFAULT_PATH)).expanduser()
 
 
-def _read_config() -> tuple[Path, dict]:
-    path = config_path()
+def _read_file(path: Path) -> dict:
     try:
-        return path, tomllib.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        raise ToolError(f"No configuration at {path}. See mcp/configs/devices.example.toml.") from None
+        return tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise ToolError(f"Cannot read configuration {path}: {exc}") from exc
+
+
+def _read_config(server: bool = False) -> tuple[Path, dict]:
+    """Return devices.toml together with server.toml from the same directory, which may be missing.
+
+    The path is for messages: that of server.toml for its settings.
+    """
+    path = config_path()
+    if not path.exists():
+        raise ToolError(f"No configuration at {path}. See mcp/configs/devices.example.toml.")
+    data = _read_file(path)
+    settings = path.resolve().with_name("server.toml")
+    if not settings.exists():
+        return path, data
+    other = _read_file(settings)
+    if twice := data.keys() & other.keys():
+        raise ToolError(f"{', '.join(sorted(twice))} is both in {path} and in {settings}.")
+    return settings if server else path, data | other
 
 
 def _load_folders(path: Path, data: dict) -> dict[str, str]:
@@ -147,10 +162,10 @@ def has_local_llm() -> bool:
 
 
 def load_local_llm_config() -> LocalLlmConfig:
-    path, data = _read_config()
+    path, data = _read_config(server=True)
     entry = data.get("local_llm")
     if not isinstance(entry, dict):
-        raise ToolError(f"No [local_llm] table in {path}. See mcp/configs/devices.example.toml.")
+        raise ToolError(f"No [local_llm] table in {path}. See mcp/configs/server.example.toml.")
     defaults = {
         "url": "http://127.0.0.1:11434",
         "model": "",
@@ -188,7 +203,7 @@ def load_local_llm_config() -> LocalLlmConfig:
 
 def load_result_dir() -> Path | None:
     """Return where pipelines keep their results, or None to delete them with the connection."""
-    path, data = _read_config()
+    path, data = _read_config(server=True)
     if "artifacts_dir" in data:
         raise ToolError(f"artifacts_dir in {path} is now called result_dir.")
     return _directory("result_dir", path, data)
@@ -216,10 +231,10 @@ def select_worktree(config: PipelineConfig, worktree: str | None) -> PipelineCon
 
 
 def load_issues_config() -> IssuesConfig:
-    path, data = _read_config()
+    path, data = _read_config(server=True)
     entry = data.get("issues")
     if not isinstance(entry, dict):
-        raise ToolError(f"No [issues] table in {path}. See mcp/configs/devices.example.toml.")
+        raise ToolError(f"No [issues] table in {path}. See mcp/configs/server.example.toml.")
     defaults = {"repository": "", "pipelines": [], "repeat": 10, "worktree": "", "publish_details": False}
     if unknown := entry.keys() - defaults.keys():
         raise ToolError(f"Unknown [issues] setting in {path}: {', '.join(sorted(unknown))}.")

@@ -34,11 +34,18 @@ flowchart LR
 2. List your devices. Changes apply to the next tool call.
 
     ```toml
-    lock_dir = "~/workspace/mcp"
-
     [devices.board-a]
     description = "Example target board"
     ```
+
+The settings are in two files in `~/workspace/mcp/configs/`:
+
+| File | Content |
+|---|---|
+| **`devices.toml`** | Boards and instruments; it grows with every board |
+| `server.toml` | Everything else: the [names of the folders](../workspace.md#folder-names), the [local LLM](local-llm.md), and [repeated tests](repeat-tests.md) |
+
+Pipelines have their own files in `mcp/pipelines/`. All settings can also be in `devices.toml` alone, but none in both files.
 
 !!! warning "Keep the real file private"
     It describes internal equipment, so do not commit it. Set `LINUX_DEV_MCP_CONFIG` to use another path.

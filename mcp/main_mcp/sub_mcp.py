@@ -15,8 +15,8 @@ from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import config_path
-from linux_dev_mcp.main_mcp.locks import MainClient, main_client
+from main_mcp.config import config_path
+from main_mcp.locks import MainClient, main_client
 
 PARALLEL_JOBS = 8
 

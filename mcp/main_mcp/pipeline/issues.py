@@ -16,7 +16,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import (
+from main_mcp.config import (
     IssuesConfig,
     PipelineConfig,
     load_issues_config,
@@ -25,11 +25,11 @@ from linux_dev_mcp.config import (
     load_result_dir,
     select_worktree,
 )
-from linux_dev_mcp.pipeline.pipeline import PipelineReport
-from linux_dev_mcp.pipeline.results import describe_statistics, measure
-from linux_dev_mcp.sub_mcp.boards.devices import lock_for, locks, pipeline_runs
-from linux_dev_mcp.sub_mcp.local_llm.work import describe_problems, summarize
-from linux_dev_mcp.sub_mcp.local_llm.work_queue import ticket
+from main_mcp.pipeline.pipeline import PipelineReport
+from main_mcp.pipeline.results import describe_statistics, measure
+from sub_mcp.boards.devices import lock_for, locks, pipeline_runs
+from sub_mcp.local_llm.work import describe_problems, summarize
+from sub_mcp.local_llm.work_queue import ticket
 
 AGENT = "issue-runner"
 REPEAT, RUNNING, PASSED, NEEDS_AGENT = "test:repeat", "test:running", "test:passed", "needs-agent"

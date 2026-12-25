@@ -9,7 +9,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.sub_mcp.debug.elf import read_elf
+from sub_mcp.debug.elf import read_elf
 
 OUTPUT_LIMIT = 32 * 1024
 

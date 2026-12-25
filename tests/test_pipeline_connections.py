@@ -71,7 +71,7 @@ def config(tmp_path):
 @pytest.fixture
 def run(tmp_path):
     def command(*arguments):
-        return [sys.executable, "-m", "linux_dev_mcp.pipeline.pipeline_cli", *arguments]
+        return [sys.executable, "-m", "main_mcp.pipeline.pipeline_cli", *arguments]
 
     def _run(*arguments, start=False):
         environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")}
@@ -375,7 +375,7 @@ def test_supply_errors_and_instruments_in_use(powered, run, tmp_path):
     assert "Undefined header" in steps(run("run", "power", "--approved", "--json"))["test.on"]["failure"]
 
     powered.commands.clear()
-    with subprocess.Popen([sys.executable, "-m", "linux_dev_mcp.main_mcp.main_mcp", "use", "psu-1", "sh", "-c", "echo; read x"],
+    with subprocess.Popen([sys.executable, "-m", "main_mcp.main_mcp", "use", "psu-1", "sh", "-c", "echo; read x"],
         stdin=-1,
         stdout=-1,
         env={**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")},

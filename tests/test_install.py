@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parent.parent
-CONTENT = ("pyproject.toml", "src", "mcp", "examples", "scripts")
+CONTENT = ("pyproject.toml", "mcp", "examples", "scripts")
 
 
 @pytest.fixture
@@ -49,8 +49,8 @@ def test_install_and_update(install):
     assert {path.name for path in (workspace / "mcp").iterdir()} == {
         "configs", "pipelines", "tools", "fixtures", "main_mcp", "sub_mcp"
     }
-    assert (workspace / "project-main" / "hello.s").exists()
-    assert not (workspace / "mcp" / "configs" / "devices.example.toml").exists()
+    assert not list((workspace / "mcp").rglob("*.py")) and (workspace / "project-main" / "hello.s").exists()
+    assert {path.name for path in (workspace / "mcp" / "configs").iterdir()} == {"devices.toml", "server.toml"}
 
     def pipelines():
         command = [home / ".local/bin/linux-dev-pipeline", "list"]
@@ -59,8 +59,8 @@ def test_install_and_update(install):
     assert f"hello: MOCK sim-1, in {workspace}/project-main" in pipelines()
 
     # An update keeps what belongs to the server, and a project with another name gets no second folder.
-    devices, hello = workspace / "mcp/configs/devices.toml", workspace / "mcp/pipelines/hello.toml"
-    devices.write_text(devices.read_text().replace("project-main", "my-board"))
+    settings, hello = workspace / "mcp/configs/server.toml", workspace / "mcp/pipelines/hello.toml"
+    settings.write_text(settings.read_text().replace("project-main", "my-board"))
     hello.write_text("# mine\n" + hello.read_text())
     (workspace / "project-main").rename(workspace / "my-board")
     (workspace / "mcp/tools/README.md").unlink()

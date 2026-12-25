@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     AGENT["AI Agent"] -->|MCP| SERVER["server.py <br/> all MCP tools"]
-    SERVER --> LOCKS["Devices <br/> locks, uart, gdb, qemu"]
+    SERVER --> LOCKS["Devices <br/> devices, locks, uart, <br/> scpi, gdb, qemu"]
     SERVER --> PIPE["CI / CD / CT <br/> pipeline.py"]
     SERVER --> LLM["Sub Agent <br/> work_queue, work, local_llm"]
     CONFIG["config.py <br/> devices.toml"] --> SERVER
@@ -50,8 +50,10 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 |---|---|---|
 | **Entry** | **`server.py`** | Defines the MCP tools, and locks devices for delegated work |
 | | `config.py` | Reads `devices.toml` again for every call |
-| Devices | `locks.py` | Exclusive device locks with `flock` |
+| Devices | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
+| | `locks.py` | Exclusive device locks with `flock` |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
+| | `scpi.py` | Controls power supplies |
 | | `gdb.py` | Runs a limited set of GDB commands |
 | | `qemu.py` | Virtual Cortex-M3 board |
 | | `elf.py` | Checks firmware files and finds function names |
@@ -59,6 +61,7 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 | Linux | `system.py` | CPU, memory, and system information |
 | | `profiler.py` | CPU and memory use of processes |
 | CI / CD / CT | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
+| | `pipeline_cli.py` | Runs pipelines without MCP |
 | Sub Agent | `work_queue.py` | The shared queue and the reports |
 | | `work.py` | Delegated work: repeats, failure rate, summary, commit, push |
 | | `local_llm.py` | Talks to Ollama; the model gets and returns only text |
@@ -69,11 +72,12 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 
 <br/>
 
-`pyproject.toml` installs three commands into `.venv/bin`.
+`pyproject.toml` installs four commands into `.venv/bin`.
 
 | Command | Module | Started by |
 |---|---|---|
 | **`linux-dev-mcp`** | `server.py` | The AI agent, one process for each connection |
+| **`linux-dev-pipeline`** | `pipeline_cli.py` | An agent, you, cron, or GitHub Actions, see [Pipeline](tools/pipeline.md) |
 | `linux-dev-mcp-pr` | `pull_request.py` | An agent or you, see [Local LLM](tools/local-llm.md) |
 | `linux-dev-mcp-issues` | `issues.py` | cron, see [Repeat Tests](tools/repeat-tests.md) |
 

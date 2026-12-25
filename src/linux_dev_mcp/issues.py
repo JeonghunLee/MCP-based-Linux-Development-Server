@@ -26,8 +26,8 @@ from linux_dev_mcp.config import (
     load_pipelines,
     select_worktree,
 )
+from linux_dev_mcp.devices import lock_for, locks, pipeline_runs
 from linux_dev_mcp.pipeline import PipelineReport
-from linux_dev_mcp.server import lock_for, locks, pipeline_runs
 from linux_dev_mcp.work import describe_problems, describe_statistics, measure, summarize
 from linux_dev_mcp.work_queue import ticket
 

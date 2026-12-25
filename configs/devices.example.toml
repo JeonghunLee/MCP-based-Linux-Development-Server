@@ -14,6 +14,11 @@ description = "Example target board"
 # serial = "/dev/ttyUSB0"
 # baudrate = 115200
 # gdb = "localhost:3333"
+# power = { supply = "psu-1", channel = 1, max_current = 0.5 }   # ampere; above it, the output is switched off
+
+# A power supply that understands SCPI, over the network or a serial port such as /dev/ttyUSB1
+# [devices.psu-1]
+# scpi = "psu.example:5025"
 
 # A virtual board that needs no hardware. Requires qemu-system-arm.
 [devices.sim-1]
@@ -34,12 +39,11 @@ queue = "fifo"          # or "priority": high before normal before low
 queue_limit = 3         # with this many waiting jobs, agents do the work themselves
 think = false           # some models reason anyway
 # The only directory that the local LLM may write files to
-# output_dir = "~/workspace/project-ollama"
+# output_dir = "~/workspace/artifacts/drafts"
 
-# Build (CI), deploy and flash (CD), and test (CT). Steps of a stage run in parallel.
+# Build (CI), deploy and flash (CD), and test (CT), one step after another. Also run by linux-dev-pipeline.
 [pipelines.hello]
-# run_pipeline replaces {worktree}, for example with project-claude
-directory = "~/workspace/{worktree}/examples/firmware"
+directory = "~/workspace/project-main/examples/firmware"
 device = "sim-1"
 firmware = "hello.elf"
 
@@ -52,11 +56,21 @@ echo = { send = "#", expect = "#" }
 print = { gdb = ["break print", "continue", "bt"], expect = "print" }
 hot-spots = { profile_seconds = 3 }
 
+# A real board: power on reset, then a command on its console. The check steps run only after a failure.
+# [pipelines.board]
+# directory = "~/workspace/project-main"
+# device = "board-a"
+# [pipelines.board.test]
+# boot = { power = "cycle", expect = "login:", timeout_seconds = 60 }
+# login = { send = "root\n", expect = "# " }
+# memory = { uart_command = ["cat", "/proc/meminfo"], values = { MemAvailable = { min = 100000 } } }
+# [pipelines.board.check]
+# supply = { power = "measure" }
+
 # Repeat a pipeline for GitHub issues labeled test:repeat and pipeline:<name>. Used by linux-dev-mcp-issues.
 # Pipelines listed here run without further approval, so list only those that may.
 # [issues]
 # repository = "owner/name"
 # pipelines = ["hello"]
 # repeat = 10
-# worktree = "project-ollama"
 # publish_details = false   # true also posts error lines and the summary to the issue

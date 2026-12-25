@@ -36,7 +36,7 @@ flowchart LR
 | Crash analysis | Reports the fault type, its cause, and the instruction that failed |
 | Serial and GDB | Connect to real and virtual boards |
 | Profiling | Shows where firmware and Linux processes spend their time |
-| Pipeline | Builds, deploys, flashes, and tests in parallel, and reports errors and warnings |
+| Pipeline | Builds, deploys, flashes, and tests one step after another, with or without MCP, and reports errors and warnings |
 | Local LLM | Runs pipelines, collects logs, commits, and writes pull requests on command of an agent |
 
 !!! note "Current state"

@@ -25,6 +25,45 @@ flowchart LR
     class P4 focus
 ```
 
+## Role of the AI Agent
+
+<br/>
+
+An AI agent reaches the target board in **two ways**: **1. through a pipeline**, or **2. through the Sub MCPs**. It chooses the way for each task.
+
+```mermaid
+flowchart LR
+    A["AI AGENT <br/> chooses the way"] -->|"1. known steps"| P["Pipeline <br/> fast repetition"]
+    A -->|"2. new question"| M["Main MCP"] --> S["Sub MCP <br/> single job"]
+    P --> I["Test Interface"]
+    S --> I
+    I --> T["Target Board"]
+    I --> E["Test Equipment"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class A focus
+    class P,M,S,I result
+    class T,E entry
+```
+
+| Phase | 1. Pipeline | 2. Sub MCP |
+|---|---|---|
+| Before | **Chooses** a pipeline, or **defines** one from the steps and connections of this page | Asks one question at a time |
+| Approval | Shows the definition to the user before a run on a real board | Asks before each job that changes a real board |
+| During the run | Does other work; it takes no part in the steps | Reads each result and decides on the next job |
+| After | **Analyzes** the report: root cause, not single log lines | Changes the code, or turns the steps that helped into a pipeline |
+
+Both ways belong together: a pipeline finds a failure, the agent looks into it through the Sub MCPs, corrects the code, and starts the pipeline again to prove the correction.
+
+| Not the role of the AI agent | Done by |
+|---|---|
+| Running the steps, waiting, and counting the runs | Pipeline runner |
+| Deciding pass or fail | The rules in the definition |
+| Sorting failures and writing the first summary | Local LLM |
+| Approving changes on a real board | The user |
+
 ## Pipeline or Sub MCP
 
 <br/>
@@ -201,6 +240,74 @@ So when SSH fails, the pipeline automatically runs the network commands on the U
 | Trend | The Main MCP compares the values with earlier runs of the same board and reports, for example, memory that shrinks from run to run |
 | Summary | The local LLM explains what is unusual and names the output that it read |
 
+## Connections
+
+<br/>
+
+Pipelines also differ in **what is connected to the board**. A **test interface** connects the server with the board or an instrument. **Test equipment** measures the board or supplies it with power.
+The settings of a board name its connections, and a pipeline can use only those.
+
+```mermaid
+flowchart LR
+    R["PIPELINE"] --> I1["FTDI (USB) <br/> UART, JTAG, SPI, I2C"] --> B["Target Board"]
+    R --> I2["Ethernet <br/> SSH"] --> B
+    R --> I3["SCPI <br/> LAN, serial"] --> E1["Power supply <br/> multimeter"] --> B
+    R --> I4["Digilent SDK <br/> Saleae API"] --> E2["Oscilloscope <br/> logic analyzer"] --> B
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class R focus
+    class I1,I2,I3,I4 result
+    class E1,E2,B entry
+```
+
+### Test Interface
+
+| Connection | Linux native tools | Steps | Pipelines |
+|---|---|---|---|
+| **FTDI: UART** | `pyserial` | UART analysis, UART commands | `uart-log`, `uart-command` |
+| FTDI: JTAG / SWD | OpenOCD, GDB | Flash, reset, registers, crash analysis | `jtag-flash`, `jtag-debug` |
+| FTDI: SPI / I2C | `pyftdi`, `flashrom` | Read an ID, write a flash memory, check a sensor | `bus-check` |
+| Ethernet | `ssh`, `iperf3`, `ethtool` | SSH analysis | `ssh-network`, `ssh-perf`, `ssh-status` |
+| SCPI over LAN or serial | Python | Controls the power supply and other instruments | See below |
+
+### Test Equipment
+
+| Connection | Linux native tools | Steps | Pipelines |
+|---|---|---|---|
+| **Power supply** | SCPI | Power on reset, voltage, current, current limit | `power-cycle`, `power-margin`, `power-current` |
+| Multimeter | SCPI | Exact voltage of one point | `rail-check` |
+| **Digilent** | WaveForms SDK | Voltage during power on, reset pulse, clock, decoded UART, SPI, and I2C | `power-sequence`, `signal-check` |
+| Saleae | Logic 2 Automation API | Long recordings of digital signals, protocol decoding | `bus-capture` |
+| Other logic analyzers | `sigrok-cli` | Same as Saleae | `bus-capture` |
+
+### Pipelines by Connection
+
+| Pipeline | Steps, one after another | Finds |
+|---|---|---|
+| `power-cycle` | Power off and on, UART analysis; many times | Boots that fail only sometimes |
+| `power-margin` | Set a voltage, power on reset, UART analysis; then the next voltage | The range of voltages in which the board boots |
+| `power-current` | Power on reset, measure the current in each boot phase | Short circuit, high current in standby |
+| `jtag-debug` | Reset through JTAG, run to a breakpoint, read registers | Crashes before the UART works |
+| `power-sequence` | Start the recording of the oscilloscope, power on reset, compare the order of the rails | Wrong power sequence, late reset |
+| `signal-check` | UART command that starts a signal, measure it | Wrong clock, wrong pin, bad level |
+| `bus-check` | UART command that uses SPI or I2C, record the bus, compare both | Driver or wiring |
+| **`board-health`** | Power supply, UART, then Ethernet: every connection once | Which connection is broken |
+
+| Rule | Detail |
+|---|---|
+| Combine | A pipeline can use several connections, for example the power supply for power on and the UART for the result; the steps still run one after another |
+| Recording | An instrument that records during the next steps is started by one step and read by a later one |
+| Not connected | A measurement without its instrument is reported as `not connected`, not as passed; a pipeline that needs it to switch the power does not start |
+| In use | A run locks the board and all its instruments; the Equipment MCP of each one changes to `pipeline` |
+| UART first | Also here: the UART decides whether the board works, and the instruments explain why not |
+| Limits | The current limit is in the settings of the board, and no pipeline can raise it |
+| Serial port names | Use `/dev/serial/by-id/`, because `/dev/ttyUSB0` can change after a restart; an FTDI chip with several channels has one port for each |
+
+!!! danger "Two connections that switch power"
+    A Digilent device and a power supply can both feed the board. Only one of them may do it. Connect their grounds first.
+
 ## Pipelines
 
 <br/>
@@ -280,7 +387,7 @@ An AI agent writes a pipeline as soon as it needs the same steps more than once,
     | Who defines it | Folder |
     |---|---|
     | User, for all agents | `common/pipelines/` |
-    | **AI agent**, for its own work | `pipelines/` in its project, for example `project-claude` |
+    | **AI agent**, for its own work | `pipelines/` in `project-main` |
 
     ```toml
     # common/pipelines/smoke.toml (planned format)
@@ -317,7 +424,7 @@ An AI agent writes a pipeline as soon as it needs the same steps more than once,
 3. Start it with the command of the runner, or with `run_pipeline`.
 
     ```bash
-    linux-dev-pipeline run smoke --board board-a --repeat 100   # planned command
+    linux-dev-pipeline run smoke --board board-a --repeat 100   # --board is planned
     ```
 
 | Rule | Detail |
@@ -365,7 +472,7 @@ This also holds for a pipeline that an agent starts, such as `full`. The report 
 
 | Behavior | Detail |
 |---|---|
-| Firmware | The build of one fixed commit of `project-main`, never the files that an agent is just changing; so no project stays reserved |
+| Firmware | The build of one fixed commit of `project-main`, built in a folder of its own in `artifacts/build`, never the files that an agent is just changing; so the project does not stay reserved |
 | New commit | When its CI has passed, the current run ends, CD flashes the new firmware, and the count starts again; results of different builds are never mixed |
 | **Priority** | A run goes before single jobs, see [Pipelines Go First](#pipelines-go-first); the scheduler registers only one run at a time, so another pipeline can start after each run |
 | Flash | Once for each build, not for each run, because flash memory wears out; again only when the firmware on the board is different or unknown |
@@ -413,7 +520,7 @@ The same pipelines run on a virtual board in QEMU (**Mock**) and on a real board
 
 | Part | Rule |
 |---|---|
-| Definition | One file for each pipeline, in `common/pipelines/` or in the project of an agent, separate from the device settings, with a version, the steps, their time limits, and the devices |
+| Definition | One file for each pipeline, in `common/pipelines/` or in the project, separate from the device settings, with a version, the steps, their time limits, and the devices |
 | Run | Every start has its own job ID, status, logs, and report, and records the version of the definition; a run that fails or is stopped does not change another |
 | Order | A step starts only when the steps that it needs have passed; after a failure the later steps are skipped, but logs are still collected |
 | Control | With the command, or through MCP: `get_pipelines` lists the definitions, `run_pipeline` starts a run, `get_pipeline_result` returns its result, and `stop_pipeline` ends it |
@@ -443,10 +550,11 @@ Repeated tests are the main work of the local LLM.
 | Follow-up | The local LLM can ask for more logs or runs, within the limits that the AI agent gave |
 
 !!! info "Available now"
-    `run_pipeline` already runs its steps directly one after another: build, deploy, flash, and test steps, including UART checks, and `delegate_work` repeats a pipeline.
-    `collect_logs` reads the UART log of a board, but `/proc` and `/sys` only of the **development server**, not of the board. Commands on the UART console and through SSH as own steps are planned, the UART console first.
-    Pipelines are defined in `devices.toml` and stop when the agent disconnects.
-    Separate definition files, pipelines of the AI agents with an approval of the definition, the runner as a command without MCP, power on reset as an own step, `stop_pipeline`, continuous test, skipping CI and CD for the same build, the ARM64 virtual board with Linux, separate reports for Mock and HIL, the checks of the instruments, and the priority of pipelines are planned.
+    The command **`linux-dev-pipeline`** runs pipelines without MCP and repeats them. Its steps run strictly one after another: build, deploy, flash, UART log, UART commands with limits, power on reset with an SCPI power supply, GDB, and any command, for example a script for a Digilent device. See [Pipeline](tools/pipeline.md).
+    After a failure on the board, `check` steps measure with the instruments. `run_pipeline` and `delegate_work` use the same code through MCP.
+    Pipelines are defined in `devices.toml`.
+
+    **Planned:** steps of their own for SSH, Digilent, Saleae, SPI, and I2C; separate definition files and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; `stop_pipeline`; continuous test; skipping CI and CD for the same build; the ARM64 virtual board with Linux; the status `pipeline` and the priority, which need the Main MCP.
 
 !!! success "Next"
     See how the parts work together in [System Architecture](architecture.md), or run a [Pipeline](tools/pipeline.md) today.

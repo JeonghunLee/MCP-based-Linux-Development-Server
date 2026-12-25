@@ -3,26 +3,40 @@
 <br/>
 
 !!! abstract "Pipeline"
-    Build (**CI**), deploy and flash (**CD**), and test (**CT**) with one call.
-    Steps of a stage run **in parallel**, and the agent analyzes only the **errors and warnings** they report.
+    Build (**CI**), deploy and flash (**CD**), and test (**CT**) with one command, **without MCP** or through it.
+    The steps run **one after another**, and the agent analyzes only the **errors and warnings** they report.
+    [Pipeline Plan](../pipeline-plan.md) · [Repeat Tests](repeat-tests.md)
 
 ```mermaid
 flowchart LR
-    AGENT["AI Agent"] -->|run_pipeline| CI["CI <br/> Build"]
+    AGENT["AI Agent"] -->|linux-dev-pipeline| CI["CI <br/> Build"]
     CI --> CD["CD <br/> Deploy, then flash"]
-    CD --> T1["Test Interface <br/> UART / GDB"]
-    CD --> T2["Test Equipment <br/> test scripts"]
-    CD --> T3["Linux debug <br/> and profiler"]
-    T1 & T2 & T3 --> ISSUES["Errors and <br/> warnings"]
-    ISSUES -->|get_pipeline_result| FIX["AI Agent <br/> analyzes and fixes"]
+    CD --> T1["CT <br/> Test Interface <br/> UART, GDB"]
+    T1 -->|only after a failure| T2["Check <br/> Test Equipment <br/> power, scripts"]
+    T1 --> ISSUES["ERRORS AND <br/> WARNINGS"]
+    T2 --> ISSUES
+    ISSUES --> FIX["AI Agent <br/> analyzes and fixes"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
     class AGENT,FIX entry
-    class CI,CD,T1,T2,T3 result
+    class CI,CD,T1,T2 result
     class ISSUES focus
 ```
+
+## Role of the AI Agent
+
+<br/>
+
+An AI agent works in two ways, and chooses one for each task:
+
+| | **1. Pipeline** | 2. MCP tools |
+|---|---|---|
+| For | Known steps, often repeated | One new question, for example after a failure |
+| With | `linux-dev-pipeline`, `run_pipeline`, `delegate_work` | `lock_device`, `write_uart`, `run_gdb`, `read_register`, ... |
+| The agent | Chooses or writes the pipeline, asks the user for approval, and analyzes the report | Reads each result and decides on the next step |
+| Does not | Take part in the steps, count the runs, or decide pass or fail | Repeat the same steps by hand: make a pipeline of them |
 
 ## Configure
 
@@ -32,7 +46,7 @@ Add pipelines to `~/.config/linux-dev-mcp/devices.toml`. This one builds and tes
 
 ```toml
 [pipelines.hello]
-directory = "~/workspace/{worktree}/examples/firmware"
+directory = "~/workspace/project-main/examples/firmware"
 device = "sim-1"
 firmware = "hello.elf"
 
@@ -48,47 +62,131 @@ hot-spots = { profile_seconds = 3 }
 
 | Setting | Meaning |
 |---|---|
-| **`directory`** | Where the commands run; `run_pipeline` replaces `{worktree}` with the name it is given, such as `project-claude` |
-| `device` | The board under test; the agent locks it first |
+| **`directory`** | Where the commands run |
+| `device` | The board under test. `linux-dev-pipeline` and `delegate_work` lock it; before `run_pipeline`, the agent locks it |
 | `firmware` | ELF file that is flashed after the `deploy` steps |
-| `build`, `deploy`, `test` | Named steps of the stage |
+| `build`, `deploy`, `test` | Named steps of the stage; they run in this order, and the first failure ends the run |
+| `check` | Steps that run only after a failure in `deploy` or `test`, to find its cause; they can only measure and read |
 
 | Step | Stage | Passes when |
 |---|---|---|
 | `command` | Any | The command exits with 0 |
 | `expect` | Test | The text appears on the UART |
 | `send` with `expect` | Test | The text appears after sending |
+| **`uart_command`**, optionally with `expect` | Test, check | The command on the console of the board exits with 0 and its output contains the text |
+| **`power`**: `"cycle"`, `"on"`, `"off"`, `"measure"` | Test; check only `"measure"` | The power supply did it, the current is within the limit, and with `expect` the text appears on the UART |
 | `gdb`, optionally with `expect` | Test | GDB finishes and its output contains the text |
 | `profile_seconds` | Test | The firmware could be sampled (virtual boards only) |
 
 Every step can set `timeout_seconds`. The default is 600 for commands and 10 for the others.
 
-!!! example "Test equipment and Linux tools"
-    Use a `command` for a pytest suite that controls equipment, or for `perf` and `gdb` on Linux:
+A `command`, `uart_command`, or `power` step can also check numbers with `values`:
 
-    ```toml
-    [pipelines.board.deploy]
-    flash = { command = ["openocd", "-f", "board.cfg", "-c", "program app.elf verify reset exit"] }
+| Example | Meaning |
+|---|---|
+| `values = { MemAvailable = { min = 100000 } }` | The number after `MemAvailable` in the output; the last one if there are several |
+| `values = { number = { max = 85000 } }` | The first number in the output, for example of `/sys/class/thermal/thermal_zone0/temp` |
+| `values = { voltage = { min = 4.8, max = 5.2 } }` | The last measured value of a `power` step; `current` works in the same way |
 
-    [pipelines.board.test]
-    power = { command = [".venv/bin/python", "-m", "pytest", "tests/power"] }
-    cpu = { command = ["perf", "stat", "./build/benchmark"] }
-    ```
+## Connect the Board
 
-    A real board is flashed by a `deploy` command, so leave out `firmware`.
+<br/>
 
-## Run and Analyze
+Pipelines differ in what is connected to the board. Describe it once in `devices.toml`; the pipelines then use it.
+
+### Test Interface
+
+| Connection | Setting of the board | Steps |
+|---|---|---|
+| **FTDI or other USB to UART adapter** | `serial = "/dev/serial/by-id/..."` | `expect`, `send`, `uart_command` |
+| FTDI JTAG with OpenOCD | `gdb = "localhost:3333"` | `gdb`; flash with a `deploy` command |
+| Virtual board | `target = "qemu-mps2-an385"` | `expect`, `send`, `gdb`, `profile_seconds`, `power = "cycle"` |
+
+A `uart_command` needs an open shell on the console of the board. If the board asks for a login without a password, add a step before it: `login = { send = "root\n", expect = "# " }`. Never put a password into a pipeline.
+
+### Test Equipment
+
+| Connection | Setting | Steps |
+|---|---|---|
+| **Power supply with SCPI** | `scpi = "psu.example:5025"` or a serial port such as `"/dev/ttyUSB1"`; the board gets `power` | `power` |
+| Digilent, Saleae, multimeter, oscilloscope | An own entry in `devices.toml`, for its lock | `command` with your script, `uses`, and `values` |
+
+```toml
+[devices.psu-1]
+description = "Power supply"
+scpi = "psu.example:5025"
+
+[devices.digilent-1]
+description = "Digilent oscilloscope and logic analyzer"
+
+[devices.board-a]
+serial = "/dev/ttyUSB0"
+power = { supply = "psu-1", channel = 1, max_current = 0.5 }
+
+[pipelines.board]
+directory = "~/workspace/project-main"
+device = "board-a"
+
+[pipelines.board.deploy]
+flash = { command = ["openocd", "-f", "board.cfg", "-c", "program app.elf verify reset exit"] }
+
+[pipelines.board.test]
+boot = { power = "cycle", expect = "login:", timeout_seconds = 60 }
+login = { send = "root\n", expect = "# " }
+memory = { uart_command = ["cat", "/proc/meminfo"], values = { MemAvailable = { min = 100000 } } }
+
+[pipelines.board.check]
+supply = { power = "measure" }
+rail = { command = ["python3", "tests/measure_rail.py"], uses = ["digilent-1"], values = { rail = { min = 3.2, max = 3.4 } } }
+```
+
+A real board is flashed by a `deploy` command, so leave out `firmware`.
+
+!!! warning "Current limit"
+    `max_current` in ampere is required. If two measurements in a row are above it, the run switches the output off and fails. This check is slow, so also set the limit on the power supply itself.
+
+!!! note "Digilent and Saleae"
+    There is no step of its own for them yet. `tests/measure_rail.py` is your script, for example with the Digilent WaveForms SDK. It prints lines such as `rail 3.31`, and `values` checks them.
+
+## Run Without MCP
+
+<br/>
+
+`linux-dev-pipeline` runs a pipeline from a shell, `cron`, or GitHub Actions. It locks the board and the instruments itself, so do not lock them before.
+
+| Goal | Command |
+|---|---|
+| Show the pipelines and all their steps | `linux-dev-pipeline list` |
+| **Run one** | `linux-dev-pipeline run hello` |
+| Repeat it and get the failure rate | `linux-dev-pipeline run hello --repeat 100` |
+| End at the first failure | Add `--stop-on-failure` |
+| Wait up to 10 minutes for a board in use | Add `--wait 600` |
+| Get the result as JSON | Add `--json` |
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Every run passed |
+| 1 | At least one run failed |
+| 2 | Not started or stopped early, for example because the board is in use |
+| 130 | Interrupted with Ctrl+C or `SIGTERM`; the commands are ended and the board is released |
+
+!!! danger "Real hardware needs an approval"
+    For a real board or instrument, the command shows the steps and asks. Without a terminal it refuses, unless `--approved` is set. **An agent may set `--approved` only after the user has approved this pipeline and the number of runs.**
+
+## Run With MCP
 
 <br/>
 
 !!! example "Prompt"
-    Lock sim-1, run the hello pipeline in project-claude, and fix the errors and warnings it reports.
+    Lock sim-1, run the hello pipeline, and fix the errors and warnings it reports.
 
 | Behavior | Detail |
 |---|---|
 | Background | `run_pipeline` returns at once, so the agent can work on something else |
-| Parallel | Steps of a stage run together; so do pipelines in different worktrees and on different devices |
-| Failure | Later stages are skipped |
+| Order | Steps run one after another; different pipelines on different devices run at the same time |
+| Failure | All later steps are skipped, and the `check` steps run |
+| `skipped` | The step did not run, for example because the command is not installed on the board; `failure` has the reason |
+| Instruments | A run locks them itself; the agent locks only the board |
 | `issues` | Lines of the logs that look like errors or warnings, errors first |
 | `log` | Path of the full log of a step, for example for the [Local LLM](local-llm.md) |
 | Crash | If a test fails and the virtual board has crashed, the crash dump is added |
@@ -97,9 +195,6 @@ Every step can set `timeout_seconds`. The default is 600 for commands and 10 for
 !!! tip "Keep the results"
     Set `artifacts_dir = "~/workspace/artifacts"` at the top of the file. Logs and reports are then kept in the shared [Workspace](../workspace.md) by kind, where other agents can read them.
     Without it, they are deleted when the agent disconnects.
-
-!!! note "Steps that share the processor"
-    GDB and profiling steps for the same device take turns, and GDB pauses the firmware. Give UART steps enough time.
 
 !!! warning "Issues are found by keywords"
     Words such as `error`, `fault`, and `warning` mark a line. A step passes or fails by its result, not by its issues.

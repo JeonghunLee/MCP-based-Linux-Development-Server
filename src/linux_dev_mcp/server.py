@@ -3,11 +3,10 @@
 The STDIO transport uses stdout for protocol messages, so never print to stdout.
 """
 
-import json
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
@@ -18,8 +17,6 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from linux_dev_mcp.config import (
-    DeviceEntry,
-    PipelineStep,
     load_artifacts_dir,
     load_config,
     load_local_llm_config,
@@ -27,14 +24,23 @@ from linux_dev_mcp.config import (
     select_worktree,
 )
 from linux_dev_mcp.cortex_m import CrashDump, to_hex
-from linux_dev_mcp.gdb import run_gdb as run_gdb_commands
+from linux_dev_mcp.devices import (
+    JOB_LOCK_SECONDS,
+    connected_uart,
+    debug,
+    find_device,
+    flash,
+    lock_for,
+    locks,
+    pipeline_runs,
+    profile,
+    running_board,
+)
 from linux_dev_mcp.local_llm import JobList, LocalLlmResult, check_output_file, list_models, read_system_file, read_text_file, run_task
-from linux_dev_mcp.locks import DeviceBusy, Holder, LockManager
-from linux_dev_mcp.pipeline import PipelineReport, PipelineRuns
+from linux_dev_mcp.locks import DeviceBusy, Holder
+from linux_dev_mcp.pipeline import PipelineReport
 from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry, largest_processes, profile_process
-from linux_dev_mcp.qemu import QemuTarget
 from linux_dev_mcp.system import SystemInfo, read_system_info
-from linux_dev_mcp.uart import Uart, open_serial
 from linux_dev_mcp.work import GitWork, WorkResult, finish_work
 from linux_dev_mcp.work_queue import JobRecord, Priority, Queue, Ticket, format_report
 
@@ -50,34 +56,12 @@ Pass on reports of the local LLM as they are. Keep every decision about hardware
 Call lock_device only to work on a device yourself, for example to debug it.\
 """
 
-JOB_LOCK_SECONDS = 86400  # a job releases the device when it ends
 DEVICE_WAIT_SECONDS = 3600  # how long a job waits for a device that is in use
 
 mcp = MCPServer("linux-dev-mcp", version="0.6.0", instructions=INSTRUCTIONS)
-# Running virtual boards and open serial ports, guarded by the device locks.
-boards: dict[str, QemuTarget] = {}
-ports: dict[str, Uart] = {}
 llm_jobs: JobList[LocalLlmResult] = JobList()
 work_jobs: JobList[WorkResult] = JobList()
 tickets: dict[tuple[str, int], Ticket] = {}  # by kind and number of the job
-
-
-def _stop_board(device: str) -> None:
-    if board := boards.pop(device, None):
-        board.stop()
-
-
-def _close_port(device: str) -> None:
-    if port := ports.pop(device, None):
-        port.close()
-
-
-def _disconnect(device: str) -> None:
-    _stop_board(device)
-    _close_port(device)
-
-
-locks = LockManager(on_release=_disconnect)
 
 
 @dataclass
@@ -98,46 +82,9 @@ class UartLog:
     running: bool  # False when the board has stopped or the serial port is gone
 
 
-def _find_device(device: str) -> tuple[DeviceEntry, Path]:
-    config = load_config()
-    if device not in config.devices:
-        raise ToolError(f"Unknown device {device!r}. Use get_devices to list the devices.")
-    return config.devices[device], config.lock_dir / f"{device}.lock"
-
-
-def _connected_uart(device: str) -> Uart:
-    return ports[device] if device in ports else _running_board(device).uart
-
-
-def _running_board(device: str) -> QemuTarget:
-    if device not in boards:
-        entry, _ = _find_device(device)
-        if entry.target is None:
-            raise ToolError(f"{device} does not support this. Only virtual boards do.")
-        raise ToolError(f"{device} has no firmware. Call flash_firmware first.")
-    return boards[device]
-
-
 def _agent(ctx: Context) -> str:
     client = ctx.session.client_params
     return client.client_info.name if client else "unknown"
-
-
-def lock_for(device: str, agent: str, purpose: str, timeout_seconds: int, job: object | None = None) -> Holder:
-    """Lock a device or extend its lock, and open its serial port."""
-    entry, lock_path = _find_device(device)
-    holder = locks.acquire(device, lock_path, agent, purpose, timeout_seconds, job)
-    if entry.serial:
-        try:
-            with locks.holding(device):
-                if device in ports and ports[device].closed:
-                    _close_port(device)  # it was unplugged
-                if device not in ports:
-                    ports[device] = open_serial(entry.serial, entry.baudrate)
-        except ToolError:
-            locks.release(device)
-            raise
-    return holder
 
 
 @contextmanager
@@ -226,12 +173,7 @@ def flash_firmware(
     firmware: Annotated[str, Field(description="Absolute path of an ELF file on the Linux development server")],
 ) -> str:
     """Load firmware onto a device and start it. Requires lock_device."""
-    entry, _ = _find_device(device)
-    if entry.target is None:
-        raise ToolError(f"{device} has no target configured, so it cannot be flashed.")
-    with locks.holding(device):
-        _stop_board(device)
-        boards[device] = QemuTarget(Path(firmware))
+    flash(device, Path(firmware))
     return f"{device} is running {firmware}."
 
 
@@ -239,7 +181,7 @@ def flash_firmware(
 def reset_target(device: str) -> str:
     """Reset a device, restart its firmware, and start a new UART log. Requires lock_device."""
     with locks.holding(device):
-        _running_board(device).reset()
+        running_board(device).reset()
     return f"{device} was reset."
 
 
@@ -257,7 +199,7 @@ def read_uart_log(
     If wait_for does not appear in time, the log so far is returned without an error.
     """
     with locks.holding(device):
-        uart = _connected_uart(device)
+        uart = connected_uart(device)
     text, truncated = uart.read_log(wait_for, timeout_seconds)
     return UartLog(text, truncated, running=not uart.closed)
 
@@ -270,7 +212,7 @@ def write_uart(
     """Send text to a device over its UART. Requires lock_device. Read the reply with read_uart_log."""
     data = text.encode()
     with locks.holding(device):
-        _connected_uart(device).write(data)
+        connected_uart(device).write(data)
     return f"Sent {len(data)} bytes to {device}."
 
 
@@ -297,7 +239,7 @@ def read_register(
     """
     name = register.strip().lower()
     with locks.holding(device):
-        board = _running_board(device)
+        board = running_board(device)
         registers = board.read_registers()
         value = registers[name] if name in registers else board.read_word(_parse_address(name))
     return to_hex(value)
@@ -310,7 +252,7 @@ def get_crash_dump(device: str) -> CrashDump:
     Look up the source of an address with: arm-none-eabi-addr2line -f -e <firmware.elf> <pc>
     """
     with locks.holding(device):
-        return _running_board(device).crash_dump()
+        return running_board(device).crash_dump()
 
 
 @dataclass
@@ -331,15 +273,7 @@ def run_gdb(
     The device is paused while GDB is attached and runs again afterwards. Breakpoints are removed.
     Only commands that inspect or control the device are allowed.
     """
-    entry, _ = _find_device(device)
-    with locks.holding(device):
-        if entry.gdb:
-            return GdbResult(*run_gdb_commands(entry.gdb, Path(firmware), commands, timeout_seconds))
-        board = _running_board(device)
-        result = GdbResult(*run_gdb_commands(board.gdb_address, Path(firmware), commands, timeout_seconds))
-        if board.running:
-            board.resume()
-        return result
+    return GdbResult(*debug(device, Path(firmware), commands, timeout_seconds))
 
 
 @dataclass
@@ -354,10 +288,7 @@ def profile_firmware(device: str, seconds: Annotated[float, Field(gt=0, le=30)] 
 
     Samples the running function. QEMU does not model cycle timing, so compare shares, not durations.
     """
-    with locks.holding(device):
-        samples = _running_board(device).profile(seconds)
-    total = samples.total()
-    return [FunctionTime(round(100 * count / total, 1), name) for name, count in samples.most_common()]
+    return [FunctionTime(percent, function) for percent, function in profile(device, seconds)]
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -456,48 +387,6 @@ def _llm_job(job_id: int, wait_seconds: float) -> LocalLlmJob:
     return LocalLlmJob(job_id, result is not None, tickets["llm", job_id].record, result)
 
 
-class _PipelineActions:
-    """Let pipelines use devices the same way as the tools above."""
-
-    def require_lock(self, device: str) -> None:
-        _find_device(device)
-        with locks.holding(device):
-            pass
-
-    def flash(self, device: str, firmware: Path) -> tuple[str, str]:
-        return "", flash_firmware(device, str(firmware))
-
-    def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]:
-        if step.gdb:
-            result = run_gdb(device, str(firmware), step.gdb, step.timeout_seconds)
-            if result.timed_out:
-                return f"GDB did not finish within {step.timeout_seconds:g} seconds.", result.output
-            found = step.expect in result.output
-            return "" if found else f"{step.expect!r} is not in the GDB output.", result.output
-        if step.profile_seconds:
-            functions = profile_firmware(device, step.profile_seconds)
-            return "", "".join(f"{entry.percent:5.1f}%  {entry.function}\n" for entry in functions)
-        with locks.holding(device):
-            uart = _connected_uart(device)
-            since = uart.position if step.send else 0
-            if step.send:
-                uart.write(step.send.encode())
-        log, _ = uart.read_log(step.expect, step.timeout_seconds, since)
-        if uart.contains(step.expect, since):
-            return "", log
-        return f"{step.expect!r} did not appear on the UART within {step.timeout_seconds:g} seconds.", log
-
-    def diagnose(self, device: str) -> tuple[str, str] | None:
-        with locks.holding(device):
-            if device not in boards:
-                return None
-            dump = boards[device].crash_dump()
-        return (dump.summary, json.dumps(asdict(dump), indent=2)) if dump.crashed else None
-
-
-pipeline_runs = PipelineRuns(_PipelineActions())
-
-
 @dataclass
 class Pipeline:
     name: str
@@ -507,6 +396,7 @@ class Pipeline:
     deploy: list[str]
     flash: str | None
     test: list[str]
+    check: list[str]  # only after a failure on the device
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -521,6 +411,7 @@ def get_pipelines() -> list[Pipeline]:
             deploy=[step.name for step in config.deploy],
             flash=config.firmware,
             test=[step.name for step in config.test],
+            check=[step.name for step in config.check],
         )
         for name, config in load_pipelines().items()
     ]
@@ -534,10 +425,11 @@ def run_pipeline(
     ] = None,
     wait_seconds: Annotated[float, Field(ge=0, le=50, description="Wait this long for the result")] = 0,
 ) -> PipelineReport:
-    """Build (CI), then deploy and flash (CD), then test (CT) in the background. Steps of a stage run in parallel.
+    """Build (CI), then deploy and flash (CD), then test (CT) in the background, one step after another.
 
     If the pipeline uses a device, call lock_device first, with a timeout that covers the whole run.
-    Continue with other work, or run pipelines for other devices, and call get_pipeline_result later.
+    A run locks the instruments that it uses itself. Continue with other work, or run pipelines for other devices,
+    and call get_pipeline_result later. With a shell, the command linux-dev-pipeline does the same without MCP.
     """
     pipelines = load_pipelines()
     if pipeline not in pipelines:
@@ -635,9 +527,9 @@ def collect_logs(
         raise ToolError("Name a uart_device or files to read.")
     config = load_local_llm_config()
     if uart_device:
-        entry, _ = _find_device(uart_device)
+        entry, _ = find_device(uart_device)
         if locks.held(uart_device) or not entry.serial:  # a virtual board runs only while it is locked
-            _connected_uart(uart_device)
+            connected_uart(uart_device)
     ticket = Ticket(config, _agent(ctx), request, priority, waits=analyze)
 
     def run() -> LocalLlmResult:
@@ -645,12 +537,12 @@ def collect_logs(
         if uart_device:
             if locks.held(uart_device):
                 with locks.holding(uart_device):
-                    uart = _connected_uart(uart_device)
+                    uart = connected_uart(uart_device)
                 log = uart.read_log(None, 0)[0]
             else:
                 with _device_for(ticket, uart_device):
                     time.sleep(uart_seconds)
-                    log = _connected_uart(uart_device).read_log(None, 0)[0]
+                    log = connected_uart(uart_device).read_log(None, 0)[0]
             inputs.append((f"UART log of {uart_device}", log))
             ticket.add(*inputs[-1])
         for name in files:
@@ -708,7 +600,7 @@ def delegate_work(
     llm = load_local_llm_config()
     changes = GitWork(config.directory) if commit else None
     if config.device:
-        _find_device(config.device)
+        find_device(config.device)
 
     def run() -> PipelineReport:
         run_id = pipeline_runs.start(config, load_artifacts_dir())

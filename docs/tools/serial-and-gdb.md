@@ -32,7 +32,7 @@ flowchart LR
     sudo usermod -aG dialout "$USER"
     ```
 
-2. Add the connections to `~/.config/linux-dev-mcp/devices.toml`. All of them are optional.
+2. Add the connections to `~/.config/lnxdev-mcp/devices.toml`. All of them are optional.
 
     ```toml
     [devices.board-a]
@@ -84,7 +84,7 @@ Copy the entry of `ports` to `serial` in `devices.toml`. If an adapter is not `u
 To see the output live in your own terminal, without an agent and without saving it, reserve the board and start the terminal of pyserial. Leave it with `Ctrl+]`.
 
 ```bash
-linux-dev-main use board-a ~/.local/share/linux-dev-mcp/bin/python -m serial.tools.miniterm --rts 0 --dtr 0 /dev/ttyUSB1 115200
+lnxdev-main_mcp use board-a ~/.local/share/lnxdev-mcp/bin/python -m serial.tools.miniterm --rts 0 --dtr 0 /dev/ttyUSB1 115200
 ```
 
 !!! note "Where UART output is saved"

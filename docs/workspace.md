@@ -39,12 +39,12 @@ flowchart LR
 
 | Check | Command | You should see |
 |---|---|---|
-| **The Main MCP runs** | `linux-dev-main status` | `The Main MCP is running` |
-| It starts again by itself | `systemctl --user is-enabled linux-dev-main` | `enabled` |
+| **The Main MCP runs** | `lnxdev-main_mcp status` | `The Main MCP is running` |
+| It starts again by itself | `systemctl --user is-enabled lnxdev-main_mcp` | `enabled` |
 | **The folders exist** | `ls ~/workspace` | `mcp`, `project-main`, `result` |
-| Your boards are registered | `linux-dev-main status` | A line `Target Board MCP` for each board, without `error` |
-| The pipelines can be used | `linux-dev-pipeline list` | `hello` and your own ones, and no line `Not usable` |
-| The tests are there | `linux-dev-board-test list` | `CT-UART-001` and the others |
+| Your boards are registered | `lnxdev-main_mcp status` | A line `Target Board MCP` for each board, without `error` |
+| The pipelines can be used | `lnxdev-pipeline list` | `hello` and your own ones, and no line `Not usable` |
+| The tests are there | `lnxdev-board-test list` | `CT-UART-001` and the others |
 
 ### With the AI Agent
 
@@ -52,7 +52,7 @@ Ask it in a new conversation:
 
 | Check | Ask | You should see |
 |---|---|---|
-| **The agent is connected** | "Show the devices of linux-dev" | Your boards and `sim-1` |
+| **The agent is connected** | "Show the devices of lnxdev" | Your boards and `sim-1` |
 | The local LLM is ready, if you use it | "Is the local LLM ready?" | The configured model is installed |
 
 !!! tip "Something is missing"
@@ -93,7 +93,7 @@ A pipeline then has `directory = "{project}"`.
 | **`project`** | Your project for the target board |
 | `result` | Reports, logs, captures, and drafts of all jobs |
 | `mcp` | Settings, pipelines, tools, tests, and the [files of the running MCPs](#files-of-each-mcp) |
-| `programs` | The installed commands, such as `linux-dev-pytest` |
+| `programs` | The installed commands, such as `lnxdev-pytest` |
 
 You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` and each `command` of a pipeline, also in `mcp/pipeline_runner/`. A name can use the names above it.
 
@@ -166,7 +166,7 @@ From the first project to several agents.
 
 2. Put your project for the target board into `~/workspace/project-main`. At first, it has the example firmware of the pipeline `hello`, so remove both. The name is only an example: use the name of your project, and set it in [Folder Names](#folder-names).
 
-3. Connect the agents to `~/.local/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
+3. Connect the agents to `~/.local/bin/lnxdev-agent_mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
 
 The repository has the same `mcp/` folder as the server:
 
@@ -195,9 +195,9 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 | 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
 | 4 | Debug probe: an [OpenOCD configuration](tools/serial-and-gdb.md#openocd) | `mcp/configs/board-a.cfg`, and `openocd = "board-a.cfg"` in `devices.toml` |
 | 5 | Instruments, and their combination with interfaces | `mcp/pytest/test_equipments/`, `mcp/pytest/fixtures/` |
-| **6** | **Build, flash, and test** | `mcp/pipeline_runner/board-a/`, with `board-a.toml` and `board-a.sh`, see [Pipeline](tools/pipeline.md#configure) |
+| **6** | **Build, flash, and test** | `mcp/pipeline_runner/board-a/`, with `board-a.toml` and `board-a.sh`, see [Pipeline Runner](tools/pipeline.md#configure) |
 | 7 | Tests in Python, if texts and limits are not enough | `mcp/pytest/test_cases/`, see [Pytest](pytest_framework.md) and [Fixtures](test-framework/fixtures.md#add-your-own) |
-| 8 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
+| 8 | Run it and read the report | `lnxdev-pipeline run board-a`, then `result/<job_id>/` |
 
 The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
@@ -229,33 +229,34 @@ The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
 <br/>
 
-Every program has two names: the one that you **type**, and the one that `htop` and `ps` **show** while it runs. The shown names of our own programs start with `lnxdev-`.
+Every program of this server starts with **`lnxdev-`**. Each program has **one name**: you type the same name that `ps -aux` and `htop` show.
 
 ### Commands
 
 They are in `~/.local/bin`.
 
-| You type | Shown while it runs | What it does | Used by |
-|---|---|---|---|
-| **`linux-dev-main`** | `lnxdev-main_mcp` | Main MCP; `status` and `use` for you | `systemd`, you |
-| **`linux-dev-mcp`** | `lnxdev-agent_mcp` | Connection of one AI agent | The AI agent |
-| **`linux-dev-board-test`** | `lnxdev-board-test` | [Tests](pytest_framework.md): one test or a group, also repeated | You, the AI agent |
-| **`linux-dev-pipeline`** | `lnxdev-pipeline` | [Pipelines](tools/pipeline.md): two or more steps in order | You, the AI agent, cron |
-| `linux-dev-mcp-issues` | `lnxdev-mcp-issues` | [Tests from GitHub issues](tools/repeat-tests.md) | cron |
-| `linux-dev-github-mcp` | `github-mcp-server` | [GitHub MCP](tools/github-mcp.md) | The AI agent |
-| `linux-dev-pytest` | - | Pytest of the installed server, for a step of a pipeline | A pipeline |
-| `linux-dev-report` | - | [Report](tools/pipeline.md#reports) as HTML or Word | You |
-| `linux-dev-thermal` | - | [Thermal images](tools/sub-mcp.md#thermal-images-of-the-target-board) | A pipeline, you |
-| `linux-dev-config` | - | Writes the settings of connected devices | You |
-| `linux-dev-mcp-pr` | - | Pull requests, only if you want them | The AI agent |
+| Name | What it does | Used by |
+|---|---|---|
+| **`lnxdev-main_mcp`** | Main MCP; `status` and `use` for you | `systemd`, you |
+| **`lnxdev-agent_mcp`** | Connection of one AI agent | The AI agent |
+| **`lnxdev-board-test`** | [Tests](pytest_framework.md): one test or a group, also repeated | You, the AI agent |
+| **`lnxdev-pipeline`** | [Pipelines](tools/pipeline.md): two or more steps in order | You, the AI agent, cron |
+| `lnxdev-mcp-issues` | [Tests from GitHub issues](tools/repeat-tests.md) | cron |
+| `lnxdev-github-mcp` | [GitHub MCP](tools/github-mcp.md) | The AI agent |
+| `lnxdev-pytest` | Pytest of the installed server | A step of a pipeline |
+| `lnxdev-report` | [Report](tools/pipeline.md#reports) as HTML or Word | You |
+| `lnxdev-thermal` | [Thermal images](tools/sub-mcp.md#thermal-images-of-the-target-board) | A pipeline, you |
+| `lnxdev-config` | Writes the settings of connected devices | You |
+| `lnxdev-mcp-pr` | Pull requests, only if you want them | The AI agent |
 
-`-` means that it runs only for a moment and has no name of its own.
+!!! note "Old names"
+    The old names, such as `linux-dev-main` and `~/.config/linux-dev-mcp`, still work for a while, so that connected agents and `cron` do not stop. Do not use them in anything new.
 
 ### Sub MCPs
 
 The Main MCP starts them, so you never type their names. The part after `sub_mcp_` is the folder of the source.
 
-| Shown while it runs | Sub MCP | Source in `mcp/sub_mcp/` | Runs |
+| Name | Sub MCP | Source in `mcp/sub_mcp/` | Runs |
 |---|---|---|---|
 | **`lnxdev-sub_mcp_boards board-a`** | Target Board MCP, one for each board | `boards/` | While the board is reserved |
 | **`lnxdev-sub_mcp_equipment digilent`** | Equipment MCP, one for each instrument | `equipment/` | While the instrument is reserved |
@@ -267,10 +268,10 @@ The Main MCP starts them, so you never type their names. The part after `sub_mcp
 
 | Goal | How |
 |---|---|
-| **All programs of this server in `htop`** | Press `F4` and type `lnxdev` |
-| List them | `pgrep -af ^lnxdev` |
+| **All programs of this server** | `ps -aux \| grep lnxdev-` |
+| The same in `htop` | Press `F4` and type `lnxdev` |
 | Only the Sub MCPs | `pgrep -af ^lnxdev-sub_mcp` |
 | Count the connected agents | `pgrep -fc ^lnxdev-agent_mcp` |
 
 !!! success "Next"
-    Build and test the project with a [Pipeline](tools/pipeline.md).
+    Build and test the project with a [pipeline](tools/pipeline.md).

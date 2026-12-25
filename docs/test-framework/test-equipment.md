@@ -33,7 +33,7 @@ flowchart LR
 | **[FT2232H](#ft2232h)** | SPI, I2C, JTAG, GPIO, and UART with one adapter | `CT-FTDI-*` | **Yes** | **Yes** |
 | **[Digilent](#digilent)** | Oscilloscope, logic analyzer, generators, supplies | `CT-DIGILENT-*` | **Yes** | **Yes**, needs the WaveForms SDK |
 | **[Bench](#bench)**: power supply, Saleae, multimeter | Power, start time, and signals of a board | `CT-BENCH-*` | **Yes** | **Yes**, not tried with real instruments yet |
-| [Thermal Camera](#thermal-camera) | Temperatures of the board | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `linux-dev-thermal` |
+| [Thermal Camera](#thermal-camera) | Temperatures of the board | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `lnxdev-thermal` |
 | FPGA | Loading an image | `CT-FPGA-001` | **Yes** | Not yet |
 
 ## Use It

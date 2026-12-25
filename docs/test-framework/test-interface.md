@@ -47,7 +47,7 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | JTAG | Connection and transferred data | Not yet as a fixture |
 
 !!! info "A real target board today"
-    Use the steps of a [Pipeline](../tools/pipeline.md) for it: `--expect` and `--send` for the UART, `--ssh` for the network, and `--gdb` for JTAG. Look at a board yourself with [Serial and GDB](../tools/serial-and-gdb.md).
+    Use the steps of a [pipeline](../tools/pipeline.md) for it: `--expect` and `--send` for the UART, `--ssh` for the network, and `--gdb` for JTAG. Look at a board yourself with [Serial and GDB](../tools/serial-and-gdb.md).
 
 ## Tests
 

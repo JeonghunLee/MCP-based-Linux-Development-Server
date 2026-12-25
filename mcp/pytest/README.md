@@ -13,11 +13,11 @@ pytest/
 └── test_cases/          # tests: test_fixture_001_uart_timing.py
 ```
 
-Run them with `linux-dev-board-test run "CT-FTDI-*" --repeat 10`, and see all of them with `linux-dev-board-test list`.
+Run them with `lnxdev-board-test run "CT-FTDI-*" --repeat 10`, and see all of them with `lnxdev-board-test list`.
 Instruments for `hil` and your own groups are in `tests.toml`. As one step of a pipeline:
 
 ```bash
-step uart linux-dev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mode mock
+step uart lnxdev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mode mock
 ```
 
 ## Rules

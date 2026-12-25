@@ -8,10 +8,10 @@ look() {
     done' look "${@:2}"
 }
 
-step python linux-dev-pytest --version
-step main-mcp linux-dev-main status
+step python lnxdev-pytest --version
+step main-mcp lnxdev-main_mcp status
 look board openocd "flash and debug real boards" qemu-system-arm "virtual board" arm-none-eabi-as "example firmware" gdb-multiarch "step --gdb"
 look profilers perf "--with perf" valgrind "--with memcheck, helgrind, massif" strace "--with strace" ltrace "--with ltrace" \
     gdb "--with gdb" vmstat "--with vmstat" tcpdump "--with tcpdump, usbmon"
-look reports pandoc "linux-dev-report" github-mcp-server "GitHub issues" git "results on GitHub"
+look reports pandoc "lnxdev-report" github-mcp-server "GitHub issues" git "results on GitHub"
 look instruments lsusb "list of USB instruments" gtkwave "window for .vcd files"

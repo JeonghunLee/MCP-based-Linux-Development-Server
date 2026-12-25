@@ -1,4 +1,4 @@
-"""Single tests of mcp/pytest: the command linux-dev-board-test and the tools run_test, get_test_result, and stop_test."""
+"""Single tests of mcp/pytest: the command lnxdev-board-test and the tools run_test, get_test_result, and stop_test."""
 
 import asyncio
 import json

@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     INSTALL["Install <br/> Claude Code / Codex"] --> LOGIN["Sign in"]
-    LOGIN --> CONNECT["Connect <br/> linux-dev MCP server"]
+    LOGIN --> CONNECT["Connect <br/> lnxdev MCP server"]
     CONNECT --> USE["Give a task <br/> in plain words"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
@@ -120,7 +120,7 @@ The extensions add a chat panel next to your files.
 4. Start a **new conversation**. Agents load the tools only when a conversation starts.
 
 !!! success "Result"
-    `claude mcp list` shows `linux-dev` as connected. `codex mcp list` shows only that it is registered, so ask Codex to list the devices.
+    `claude mcp list` shows `lnxdev` as connected. `codex mcp list` shows only that it is registered, so ask Codex to list the devices.
 
 ## Use an Agent
 
@@ -130,7 +130,7 @@ Write what you want in plain words, in any language. The agent chooses the tools
 
 | Goal | Prompt |
 |---|---|
-| **Check the setup** | Show the devices of linux-dev and whether the local LLM is ready. |
+| **Check the setup** | Show the devices of lnxdev and whether the local LLM is ready. |
 | Build and test | Let the local LLM run the hello pipeline, and explain any failure. |
 | Find a rare failure | Repeat the hello pipeline 50 times and tell me how likely it fails. |
 | Hand over easy work | Let the local LLM summarize this log, and continue with the fix meanwhile. |
@@ -175,9 +175,9 @@ You give each AI Agent a role in the prompt. An agent can change its role, and b
 | Problem | Solution |
 |---|---|
 | `claude` or `codex` is not found | Open a new terminal, so that it loads the new `PATH` |
-| The `linux-dev` tools are missing | Start a new conversation, then check `claude mcp list` or `codex mcp list` |
+| The `lnxdev` tools are missing | Start a new conversation, then check `claude mcp list` or `codex mcp list` |
 | The server does not connect over SSH | It must not ask for a password. Copy your key, as in [SSH Keys](mcp-server.md#ssh-keys) |
 | Claude Code finds the server only in one project | `claude mcp add` registers it for the current project. Add `--scope user` for all projects |
 
 !!! success "Next"
-    Install the server in [Install and Connect](mcp-server.md), then check the [Workspace](workspace.md#check-after-the-installation). Set up the Sub Agent in [Local LLM](tools/local-llm.md#setup).
+    Install the server in [Install and Connect](mcp-server.md), then check the [workspace](workspace.md#check-after-the-installation). Prepare the Sub Agent in [Local LLM](tools/local-llm.md#setup).

@@ -180,7 +180,7 @@ The test itself stays short, because it only uses `fixture_010.uart`, `fixture_0
 <br/>
 
 !!! note "Planned"
-    This section defines how it will work. Today, use them in a step of a [Pipeline](../tools/pipeline.md#steps) with `--with`.
+    This section defines how it will work. Today, use them in a step of a [pipeline](../tools/pipeline.md#steps) with `--with`.
 
 [Test Tools](test-tools.md) and the [Profiler](profiler.md) become parts of a fixture like an instrument: they start **before** the test and stop **after** it. So one test gives the result **and** what is needed to explain it.
 
@@ -245,7 +245,7 @@ In `mock` mode, a tool returns prepared data, so the test also runs without the 
 
 1. Create `fixtures/fixture_<number>_<name>.py` with `FIXTURE_META` and the fixture `fixture_<number>`.
 2. Create `test_cases/test_fixture_<number>_<name>.py` with the marker `ct` and a new Test ID.
-3. Run it without hardware: `linux-dev-board-test run CT-NAME-001`.
+3. Run it without hardware: `lnxdev-board-test run CT-NAME-001`.
 4. For `hil`, name its instruments in `[uses_hil]` of `tests.toml`, so that a run locks them.
 5. In this repository, run `python scripts/list_tests.py`. It updates these pages and the form for GitHub issues.
 

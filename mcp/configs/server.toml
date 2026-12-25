@@ -36,11 +36,11 @@ think = false           # some models reason anyway
 # The only directory that the local LLM may write files to
 output_dir = "{result}/drafts"
 
-# What agents can use of the official GitHub MCP, with linux-dev-github-mcp.
+# What agents can use of the official GitHub MCP, with lnxdev-github-mcp.
 [github]
 toolsets = ["issues"]   # add "pull_requests" to use pull requests as well
 
-# Repeat a pipeline for GitHub issues labeled test:repeat and pipeline:<name>. Used by linux-dev-mcp-issues.
+# Repeat a pipeline for GitHub issues labeled test:repeat and pipeline:<name>. Used by lnxdev-mcp-issues.
 # Pipelines listed here run without further approval, so list only those that may.
 # [issues]
 # repository = "owner/name"

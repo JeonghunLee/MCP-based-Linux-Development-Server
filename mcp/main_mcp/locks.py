@@ -97,7 +97,7 @@ class MainClient:
                 if time.monotonic() >= deadline:
                     raise ToolError(
                         f"The Main MCP does not answer at {self._path}: {exc}. "
-                        "Start it with: systemctl --user start linux-dev-main (or: linux-dev-main serve)"
+                        "Start it with: systemctl --user start lnxdev-main_mcp (or: lnxdev-main_mcp serve)"
                     ) from None
             time.sleep(0.1)
         if "error" in answer:

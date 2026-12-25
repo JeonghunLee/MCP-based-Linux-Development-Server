@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     AGENT["AI Agent <br/> Claude Code / Codex"] -->|STDIO| SSH["SSH"]
-    SSH --> SERVER["MCP Server <br/> linux-dev-mcp"]
+    SSH --> SERVER["MCP Server <br/> lnxdev-agent_mcp"]
     SERVER --> DEV["Boards and <br/> equipment"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
@@ -52,7 +52,7 @@ flowchart LR
 |---|---|---|---|
 | **1** | `Setup: Copy SSH Key` (not for WSL) | Window on your PC | The login works without a password |
 | **2** | `Setup: Install on Server`, or `Setup: Install on WSL` | Window on your PC | It prints `Ready.` |
-| **3** | No task: [connect an agent](#connect-an-agent) in a terminal | Your PC | `claude mcp list` shows `linux-dev` |
+| **3** | No task: [connect an agent](#connect-an-agent) in a terminal | Your PC | `claude mcp list` shows `lnxdev` |
 | **4** | `Main MCP: Status` | Window on the server | The Main MCP is running |
 | **5** | `Board Test: Run` with `CT-UART-001` | Window on the server | 0 runs failed |
 | **6** | `Pipeline: Run` with `hello` | Window on the server | All steps passed; needs the tools of the [Virtual Board](tools/virtual-board.md) |
@@ -69,7 +69,7 @@ For steps 4 to 6, open a second window with **Remote-SSH: Connect to Host** or *
 
 <br/>
 
-You install from this repository on your PC. The server gets the programs and the [Workspace](workspace.md), but no source.
+You install from this repository on your PC. The server gets the programs and the [workspace](workspace.md), but no source.
 
 !!! warning "Requirements"
     | Computer | Needs |
@@ -110,10 +110,10 @@ You install from this repository on your PC. The server gets the programs and th
 
 | The script | On the server |
 |---|---|
-| Installs the server | In `~/.local/share/linux-dev-mcp`, with its commands in `~/.local/bin` |
+| Installs the server | In `~/.local/share/lnxdev-mcp`, with its commands in `~/.local/bin` |
 | Creates the workspace | With the files of `mcp/` in this repository; existing files are never changed |
-| Creates `devices.toml` and `server.toml` | Only if there are none; `~/.config/linux-dev-mcp/devices.toml` is a link to it |
-| **Starts the Main MCP** | As the service `linux-dev-main` of your account; `systemd` restarts it when it is dead |
+| Creates `devices.toml` and `server.toml` | Only if there are none; `~/.config/lnxdev-mcp/devices.toml` is a link to it |
+| **Starts the Main MCP** | As the service `lnxdev-main_mcp` of your account; `systemd` restarts it when it is dead |
 
 !!! tip "Update"
     Run the same command again. It installs your last commit, keeps all files of the server, and restarts the Main MCP. Boards in use stay with the processes that use them.
@@ -130,25 +130,25 @@ Install the agent first, as in [Setup AI Agents](agent-setup.md). Replace `dev-s
 === "Claude Code (SSH)"
 
     ```bash
-    claude mcp add linux-dev -- ssh -T dev-server .local/bin/linux-dev-mcp
+    claude mcp add lnxdev -- ssh -T dev-server .local/bin/lnxdev-agent_mcp
     ```
 
 === "Claude Code (local)"
 
     ```bash
-    claude mcp add linux-dev -- ~/.local/bin/linux-dev-mcp
+    claude mcp add lnxdev -- ~/.local/bin/lnxdev-agent_mcp
     ```
 
 === "Codex (SSH)"
 
     ```bash
-    codex mcp add linux-dev -- ssh -T dev-server .local/bin/linux-dev-mcp
+    codex mcp add lnxdev -- ssh -T dev-server .local/bin/lnxdev-agent_mcp
     ```
 
 === "Codex (local)"
 
     ```bash
-    codex mcp add linux-dev -- ~/.local/bin/linux-dev-mcp
+    codex mcp add lnxdev -- ~/.local/bin/lnxdev-agent_mcp
     ```
 
 === "Windows to WSL"
@@ -156,7 +156,7 @@ Install the agent first, as in [Setup AI Agents](agent-setup.md). Replace `dev-s
     Run it in Windows, with your WSL user name and distribution. For Codex, write `codex` instead of `claude`.
 
     ```powershell
-    claude mcp add linux-dev -- wsl.exe -d Ubuntu -- /home/USER/.local/bin/linux-dev-mcp
+    claude mcp add lnxdev -- wsl.exe -d Ubuntu -- /home/USER/.local/bin/lnxdev-agent_mcp
     ```
 
 !!! warning "SSH key login"
@@ -226,4 +226,4 @@ The same steps in a terminal:
 | `Mkdocs: Serve 8000`, `Mkdocs: Build Strict` | Any, also Windows | Show this site with the [test results](tests/index.md) on port 8000, or build it and fail on warnings |
 
 !!! success "Next"
-    Check the [Workspace](workspace.md#check-after-the-installation). Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).
+    Check the [workspace](workspace.md#check-after-the-installation). Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).

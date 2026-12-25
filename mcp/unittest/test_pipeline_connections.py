@@ -406,7 +406,7 @@ test = { short = { command = ["true"] }, end = { command = ["true"] } }
             assert time.monotonic() < deadline
             time.sleep(0.05)
         busy = run("run", "short")
-        assert busy.returncode == 2 and "locked by linux-dev-pipeline" in busy.stderr
+        assert busy.returncode == 2 and "locked by lnxdev-pipeline" in busy.stderr
         with run("run", "short", "--wait", "30", start=True) as waiting:
             assert "Waiting" in waiting.stderr.readline()
             process.send_signal(signal.SIGTERM)

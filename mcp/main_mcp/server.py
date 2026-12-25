@@ -72,7 +72,7 @@ Use delegate_work to run builds, deployment, and tests, to collect and summarize
 With repeat it measures how likely a failure is. It locks the device itself and waits until it is free. \
 Use collect_logs to read UART logs, /proc, and /sys. Then analyze only what the errors and warnings point to.
 Use ask_local_llm for other easy tasks: summaries, extraction, comments, documentation drafts, simple code and tests. \
-Use output_file for files, so that you only review them. linux-dev-mcp-pr writes pull requests.
+Use output_file for files, so that you only review them. lnxdev-mcp-pr writes pull requests.
 All agents share the queue of the local LLM. If it is busy, do the task yourself instead of waiting.
 Pass on reports of the local LLM as they are. Keep every decision about hardware for yourself.
 Call lock_device only to work on a device yourself, for example to debug it.\
@@ -80,7 +80,7 @@ Call lock_device only to work on a device yourself, for example to debug it.\
 
 DEVICE_WAIT_SECONDS = 3600  # how long a job waits for a device that is in use
 
-mcp = MCPServer("linux-dev-mcp", version="0.6.0", instructions=INSTRUCTIONS)
+mcp = MCPServer("lnxdev-mcp", version="0.6.0", instructions=INSTRUCTIONS)
 llm_jobs: JobList[LocalLlmResult] = JobList()
 work_jobs: JobList[WorkResult] = JobList()
 build_jobs: JobList[PipelineReport] = JobList()
@@ -245,7 +245,7 @@ def lock_device(
 
     Fails at once if the device is in use. Call again while holding the lock to extend it.
     The lock is released by unlock_device, at the timeout, or when this connection closes.
-    In a terminal, reserve a device with: linux-dev-main use <device> <command>
+    In a terminal, reserve a device with: lnxdev-main_mcp use <device> <command>
     """
     return lock_for(device, _agent(ctx), purpose, timeout_seconds, sub_mcp=True)
 
@@ -617,7 +617,7 @@ def run_pipeline(
 
     If the pipeline uses a device, call lock_device first, with a timeout that covers the whole run.
     A run locks the instruments that it uses itself. Continue with other work, or run pipelines for other devices,
-    and call get_pipeline_result later. With a shell, the command linux-dev-pipeline does the same without MCP.
+    and call get_pipeline_result later. With a shell, the command lnxdev-pipeline does the same without MCP.
     """
     config = select_worktree(load_pipeline(pipeline), worktree)
     results = pipeline_runs.result_folder(config, load_result_dir())

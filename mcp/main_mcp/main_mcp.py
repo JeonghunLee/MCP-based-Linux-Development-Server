@@ -1,4 +1,4 @@
-"""linux-dev-main: the part of the Main MCP that always runs. It knows who uses which board, instrument, and pipeline.
+"""lnxdev-main_mcp: the part of the Main MCP that always runs. It knows who uses which board, instrument, and pipeline.
 
 Every MCP server and every pipeline keeps one connection to it. What a process has registered belongs to it until it
 releases it or ends. If the Main MCP restarts, the processes that are still alive keep what they had.
@@ -472,7 +472,7 @@ def _use(arguments: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="linux-dev-main", description=__doc__)
+    parser = argparse.ArgumentParser(prog="lnxdev-main_mcp", description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     serve = commands.add_parser("serve", help="run the Main MCP; systemd does this")
     serve.add_argument("--dir", type=Path, help="instead of lock_dir in server.toml")

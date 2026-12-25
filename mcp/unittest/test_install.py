@@ -56,14 +56,14 @@ def test_install_and_update(install):
     }
 
     def pipelines():
-        command = [home / ".local/bin/linux-dev-pipeline", "list"]
+        command = [home / ".local/bin/lnxdev-pipeline", "list"]
         return subprocess.run(command, env={**os.environ, "HOME": str(home)}, capture_output=True, text=True, check=True).stdout
 
     assert f"hello: MOCK sim-1, in {workspace}/project-main" in pipelines()
-    tests = subprocess.run([home / ".local/bin/linux-dev-board-test", "list"], env={**os.environ, "HOME": str(home)}, capture_output=True, text=True)
+    tests = subprocess.run([home / ".local/bin/lnxdev-board-test", "list"], env={**os.environ, "HOME": str(home)}, capture_output=True, text=True)
     assert "CT-UART-001" in tests.stdout and "smoke" in tests.stdout, tests.stderr
     assert "step boot" in pipelines()
-    pytest_command = [home / ".local/bin/linux-dev-pytest", "-q", workspace / "mcp/pytest"]
+    pytest_command = [home / ".local/bin/lnxdev-pytest", "-q", workspace / "mcp/pytest"]
     (workspace / "project-main/hello.elf").write_bytes(b"\x7fELF\x01" + bytes(13) + b"\x28\x00")
     subprocess.run(pytest_command, cwd=workspace / "project-main", check=True, env={**os.environ, "HOME": str(home)})
 
@@ -75,14 +75,26 @@ def test_install_and_update(install):
     (workspace / "mcp/tools/README.md").unlink()
     conftest = workspace / "mcp/pytest/conftest.py"
     newest = conftest.read_text()
-    for path in (conftest, home / ".local/share/linux-dev-mcp/files/pytest/conftest.py"):
+    for path in (conftest, home / ".local/share/lnxdev-mcp/files/pytest/conftest.py"):
         path.write_text("# an older version that nobody has changed\n")
+    # Before the update, the folders have their old names.
+    settings_folder, old_folder = home / ".config/lnxdev-mcp", home / ".config/linux-dev-mcp"
+    settings_folder.rename(old_folder)
+    (old_folder / "github-token").write_text("secret\n")
+    (old_folder / "github-token").chmod(0o600)
+    (home / ".local/share/linux-dev-mcp").mkdir()
+    (home / ".local/share/lnxdev-mcp/files").rename(home / ".local/share/linux-dev-mcp/files")
     second = run("me@server", "--no-service")
     assert second.returncode == 0, second.stdout + second.stderr
     assert "pytest/conftest.py is updated" in second.stdout and conftest.read_text() == newest
     assert "hello/hello.toml is kept" in second.stdout and "tools/README.md is new" in second.stdout
     assert hello.read_text().startswith("# mine") and not (workspace / "project-main").exists()
     assert f"in {workspace}/my-board" in pipelines()
+    token = settings_folder / "github-token"
+    assert token.read_text() == "secret\n" and token.stat().st_mode & 0o777 == 0o600 and "secret" not in second.stdout
+    assert old_folder.is_symlink() and (old_folder / "devices.toml").exists()  # the old names still work
+    for old, new in (("linux-dev-pipeline", "lnxdev-pipeline"), ("linux-dev-main", "lnxdev-main_mcp"), ("linux-dev-mcp", "lnxdev-agent_mcp")):
+        assert (home / ".local/bin" / old).resolve() == home / ".local/share/lnxdev-mcp/bin" / new
 
 
 def test_wrong_target(install):

@@ -7,8 +7,16 @@ from setproctitle import setproctitle
 
 
 def show_command() -> None:
-    """Show a command without the paths, and with the short prefix: lnxdev-pipeline run hello."""
-    setproctitle(" ".join([Path(sys.argv[0]).name.replace("linux-dev-", "lnxdev-"), *sys.argv[1:]]))
+    """Show a command without the paths: lnxdev-pipeline run hello. A link with an old name shows the new one."""
+    setproctitle(" ".join([Path(sys.argv[0]).resolve().name, *sys.argv[1:]]))
+
+
+def run_pytest() -> int:
+    """The command lnxdev-pytest: the Pytest of the installed server."""
+    import pytest
+
+    show_command()
+    return pytest.console_main()
 
 
 def show_mcp(name: str) -> None:

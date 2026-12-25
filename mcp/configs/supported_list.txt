@@ -1,6 +1,6 @@
 Supported boards, chips, and instruments
 
-Written by: linux-dev-config --supported
+Written by: lnxdev-config --supported
 
 BOARDS
 
@@ -10,7 +10,7 @@ BOARDS
 
   Board with a debug probe   openocd = "board-a.cfg"   flash, reset, registers, GDB; crash dump of a Cortex-M
 
-PRODUCTS WITH AN FTDI CHIP   linux-dev-config --write --product ft2232=ESP-Prog
+PRODUCTS WITH AN FTDI CHIP   lnxdev-config --write --product ft2232=ESP-Prog
 
   ESP-Prog  FT2232H  A: jtag, B: uart
                      never an output: ADBUS2 (The TDO buffer of the ESP-Prog drives this pin)

@@ -6,7 +6,7 @@
     A pipeline is a **macro**: a fixed list of steps that runs in one go, fast, and as often as needed. You and the AI agents combine the steps build, deploy, flash, power on reset, UART analysis, and SSH analysis into **as many pipelines as needed**, for example CI, CD, and CT.
     **The pipelines differ in the information that they get**: from the UART log, from commands on the UART console, or through SSH. **UART always comes first.**
     **CT goes on testing** the latest firmware until you stop it.
-    This page describes the planned pipelines. For what works today, see [Pipeline](tools/pipeline.md) and [Repeat with GitHub Issues](tools/repeat-tests.md). For the reasons, see [Why Use a Pipeline](tools/pipeline.md#why-use-a-pipeline).
+    This page describes the planned pipelines. For what works today, see [Pipeline Runner](tools/pipeline.md) and [Repeat with GitHub Issues](tools/repeat-tests.md). For the reasons, see [Why Use a Pipeline](tools/pipeline.md#why-use-a-pipeline).
 
 ```mermaid
 flowchart LR
@@ -421,13 +421,13 @@ An AI agent writes a pipeline as soon as it needs the same steps more than once,
 3. Start it with the command of the runner, or with `run_pipeline`.
 
     ```bash
-    linux-dev-pipeline run smoke --board board-a --repeat 100   # --board is planned
+    lnxdev-pipeline run smoke --board board-a --repeat 100   # --board is planned
     ```
 
 | Rule | Detail |
 |---|---|
 | Building blocks | `use` names a step from [Steps](#steps) or another pipeline, so `full` is only `ci`, `cd`, and `ct` |
-| Own commands | A step can also have a `command` as an argument list, as in today's [Pipeline](tools/pipeline.md) |
+| Own commands | A step can also have a `command` as an argument list, as in today's [Pipeline Runner](tools/pipeline.md) |
 | Check when reading | An unknown step or board, a missing time limit, or a pipeline that contains itself is an error; `get_pipelines` shows the reason and the pipeline does not start |
 | Change during a run | A running job keeps the version that it started with |
 
@@ -465,12 +465,12 @@ Repeated tests are the main work of the local LLM.
 | Follow-up | The local LLM can ask for more logs or runs, within the limits that the AI agent gave |
 
 !!! info "Available now"
-    The command **`linux-dev-pipeline`** runs pipelines without MCP and repeats them. Its steps run strictly one after another: build, deploy, flash, UART log, UART commands with limits, power on reset with an SCPI power supply, SSH commands, GDB, and any command, for example a script for a Digilent device. See [Pipeline](tools/pipeline.md).
+    The command **`lnxdev-pipeline`** runs pipelines without MCP and repeats them. Its steps run strictly one after another: build, deploy, flash, UART log, UART commands with limits, power on reset with an SCPI power supply, SSH commands, GDB, and any command, for example a script for a Digilent device. See [Pipeline Runner](tools/pipeline.md).
     With `--continuous`, only the tests are repeated while the source stays the same. The checks of the toolchain and of the firmware checksum on the board are planned.
     After a failure on the board, `check` steps measure with the instruments. `run_pipeline` and `delegate_work` use the same code through MCP.
-    Each pipeline has its own folder in `mcp/pipeline_runner/`, with its settings and a script, as in [Pipeline](tools/pipeline.md#configure).
+    Each pipeline has its own folder in `mcp/pipeline_runner/`, with its settings and a script, as in [Pipeline Runner](tools/pipeline.md#configure).
 
-    **Planned:** network commands on the UART after SSH has failed; steps of their own for Digilent, Saleae, SPI, and I2C; the format with `use` and `boards`, and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; the ARM64 virtual board with Linux; the priority over single jobs, which needs the Sub MCPs. Today the Main MCP already registers every run and keeps two runs off the same board. `linux-dev-main status` shows the current step and which Sub MCPs have the status `pipeline`.
+    **Planned:** network commands on the UART after SSH has failed; steps of their own for Digilent, Saleae, SPI, and I2C; the format with `use` and `boards`, and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; the ARM64 virtual board with Linux; the priority over single jobs, which needs the Sub MCPs. Today the Main MCP already registers every run and keeps two runs off the same board. `lnxdev-main_mcp status` shows the current step and which Sub MCPs have the status `pipeline`.
 
 ### Continuous Test
 
@@ -524,4 +524,4 @@ This also holds for a pipeline that an agent starts, such as `full`. The report 
     This approval covers the runs and these flashes in this time, and nothing else.
 
 !!! success "Next"
-    See how the parts work together in [System Architecture](index.md), or run a [Pipeline](tools/pipeline.md) today.
+    See how the parts work together in [System Architecture](index.md), or run a [pipeline](tools/pipeline.md) today.

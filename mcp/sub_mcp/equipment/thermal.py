@@ -1,4 +1,4 @@
-"""Analyze the pictures of a thermal camera that looks at a target board: linux-dev-thermal IMAGE.csv
+"""Analyze the pictures of a thermal camera that looks at a target board: lnxdev-thermal IMAGE.csv
 
 It needs no camera: every camera program can save the temperatures as CSV, one number in degree Celsius for each pixel.
 The numbers are printed as "name value", so that a step of a pipeline can check them with --max.
@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from main_mcp.process_name import show_command
 from sub_mcp.equipment.capture_svg import heat_map
 
 MIN_COLUMNS = 8  # fewer numbers in a line are a header, such as "Emissivity;0.95"
@@ -137,7 +138,7 @@ def parse_area(text: str) -> Area:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="linux-dev-thermal", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(prog="lnxdev-thermal", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("image", type=Path, help="CSV file with one temperature for each pixel")
     parser.add_argument("--before", type=Path, help="an earlier image of the same view: also tell how much warmer it became")
     parser.add_argument("--area", type=parse_area, action="append", default=[], metavar="NAME=X,Y,WIDTH,HEIGHT",
@@ -145,6 +146,7 @@ def main() -> int:
     parser.add_argument("--limit", type=float, help="list the places above this temperature, and count them as hot_spots")
     parser.add_argument("--svg", type=Path, help="draw the image with its areas")
     arguments = parser.parse_args()
+    show_command()
     try:
         image = read_csv(arguments.image)
         rise = image.rise_since(read_csv(arguments.before)) if arguments.before else None
@@ -166,7 +168,7 @@ def main() -> int:
             areas = [(area.name, area.x, area.y, area.width, area.height) for area in arguments.area]
             arguments.svg.write_text(heat_map(f"{arguments.image.stem}, highest {highest:.1f} °C", image.rows, areas), encoding="utf-8")
     except (OSError, ValueError) as exc:
-        print(f"linux-dev-thermal: {exc}", file=sys.stderr)
+        print(f"lnxdev-thermal: {exc}", file=sys.stderr)
         return 2
     print("\n".join(lines))
     return 0

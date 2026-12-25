@@ -12,6 +12,7 @@ from pathlib import Path
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import LocalLlmConfig, load_local_llm_config
+from main_mcp.process_name import show_command
 from sub_mcp.local_llm.local_llm import run_task
 from sub_mcp.local_llm.work_queue import Ticket, ticket
 
@@ -110,7 +111,7 @@ def create(title: str, body: str, base: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="linux-dev-mcp-pr", description="Write a pull request with the local LLM.")
+    parser = argparse.ArgumentParser(prog="lnxdev-mcp-pr", description="Write a pull request with the local LLM.")
     parser.add_argument("--base", default="origin/main", help="branch to merge into (default: %(default)s)")
     parser.add_argument("--issue", type=int, help="number of the issue that the pull request closes")
     parser.add_argument("--verification", default="", help="commands that were run, and their results")
@@ -118,6 +119,7 @@ def main() -> int:
     parser.add_argument("--create", action="store_true", help="open it on GitHub as a draft pull request")
     parser.add_argument("--from-file", type=Path, help="with --create: use this reviewed draft, first line is the title")
     options = parser.parse_args()
+    show_command()
     try:
         if git("branch", "--show-current") in ("", "main"):
             raise ToolError("Switch to the branch of the pull request first.")
@@ -127,7 +129,7 @@ def main() -> int:
             config = load_local_llm_config()
             changes = describe_changes(options.base, config.context_tokens * 3 // 4)
             what = f"Write the pull request of {git('branch', '--show-current')}"
-            with ticket(config, "linux-dev-mcp-pr", what) as job:
+            with ticket(config, "lnxdev-mcp-pr", what) as job:
                 title = write_title(job, config, options.base, changes)
                 body = write_body(job, config, changes, options.issue, options.verification)
                 job.add("Pull request", f"{title}\n\n{body}")

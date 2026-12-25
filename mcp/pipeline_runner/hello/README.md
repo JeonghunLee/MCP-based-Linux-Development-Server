@@ -4,5 +4,5 @@ Builds the example firmware, flashes it onto the virtual board `sim-1`, and test
 hardware. Delete this folder when `project-main` has your own project.
 
 ```bash
-linux-dev-pipeline run hello
+lnxdev-pipeline run hello
 ```

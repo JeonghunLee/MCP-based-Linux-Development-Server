@@ -470,7 +470,7 @@ def test_settings_in_two_files(tmp_path, monkeypatch):
     folder.mkdir()
     (folder / "devices.toml").write_text('[devices.board-a]\n')
     (folder / "server.toml").write_text('lock_dir = "{mcp}"\nresult_dir = "{mcp}/result"\n[folders]\nmcp = "/mcp"\n')
-    link.symlink_to(folder / "devices.toml")  # like ~/.config/linux-dev-mcp/devices.toml
+    link.symlink_to(folder / "devices.toml")  # like ~/.config/lnxdev-mcp/devices.toml
     monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(link))
     loaded = config.load_config()
     assert loaded.lock_dir == Path("/mcp") and loaded.devices.keys() == {"board-a"}

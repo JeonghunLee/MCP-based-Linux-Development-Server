@@ -1,4 +1,4 @@
-"""The issue runner and linux-dev-github-mcp, with a fake GitHub MCP server."""
+"""The issue runner and lnxdev-github-mcp, with a fake GitHub MCP server."""
 
 import hashlib
 import io
@@ -179,7 +179,7 @@ def tools(tmp_path, monkeypatch):
     monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.delenv("GITHUB_PERSONAL_ACCESS_TOKEN", raising=False)
-    (tmp_path / "home/.config/linux-dev-mcp").mkdir(parents=True)
+    (tmp_path / "home/.config/lnxdev-mcp").mkdir(parents=True)
 
     def start(*arguments):
         command = [sys.executable, "-m", "pipeline_runner.github", *arguments]
@@ -201,7 +201,7 @@ def archive(name="github-mcp-server", program=b'#!/bin/sh\necho "$@ token=$GITHU
 def test_start_for_an_agent(tools, tmp_path):
     config, start = tools
     code, output = start()
-    assert code == 1 and "linux-dev-github-mcp install" in output
+    assert code == 1 and "lnxdev-github-mcp install" in output
 
     data = archive()
     with pytest.raises(ToolError, match="not installed"):
@@ -211,7 +211,7 @@ def test_start_for_an_agent(tools, tmp_path):
 
     text = config.read_text()
     config.write_text(text + '[github]\ntoolsets = ["issues", "pull_requests"]\n')
-    token = tmp_path / "home/.config/linux-dev-mcp/github-token"
+    token = tmp_path / "home/.config/lnxdev-mcp/github-token"
     token.write_text("abc\n")
     token.chmod(0o644)
     code, output = start()

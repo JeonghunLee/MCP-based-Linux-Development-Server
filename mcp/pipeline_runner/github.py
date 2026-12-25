@@ -1,6 +1,6 @@
-"""linux-dev-github-mcp: the official GitHub MCP server, for the agents and for the issue runner.
+"""lnxdev-github-mcp: the official GitHub MCP server, for the agents and for the issue runner.
 
-It is not written here: "linux-dev-github-mcp install" downloads it from github.com/github/github-mcp-server into
+It is not written here: "lnxdev-github-mcp install" downloads it from github.com/github/github-mcp-server into
 mcp/tools. This file starts it with only the tools that [github] in server.toml allows.
 """
 
@@ -78,7 +78,7 @@ def server(toolsets: list[str]) -> tuple[list[str], dict[str, str]]:
     """Return the command of the server and its environment."""
     program = load_tools_dir() / NAME
     if not program.is_file():
-        raise ToolError(f"{program} does not exist. Install it with: linux-dev-github-mcp install")
+        raise ToolError(f"{program} does not exist. Install it with: lnxdev-github-mcp install")
     token = read_token()
     environment = {key: value for key, value in os.environ.items() if key != TOKEN}
     return [str(program), "stdio", "--toolsets", ",".join(toolsets)], environment | ({TOKEN: token} if token else {})
@@ -113,14 +113,14 @@ def call(tool: str, repository: str, **arguments: object) -> object:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="linux-dev-github-mcp", description="The official GitHub MCP server. Without an action, it runs for an agent.")
+    parser = argparse.ArgumentParser(prog="lnxdev-github-mcp", description="The official GitHub MCP server. Without an action, it runs for an agent.")
     parser.add_argument("action", nargs="?", choices=["install"], help="download it into mcp/tools")
     try:
         if parser.parse_args().action == "install":
             print(f"{NAME} {VERSION} is in {install()}")
             return 0
         command, environment = server(load_github_toolsets())
-        os.execve(command[0], command, environment)
+        os.execve(command[0], ["lnxdev-github-mcp", *command[1:]], environment)  # the name that ps shows
     except (ToolError, OSError) as exc:
         print(exc, file=sys.stderr)
         return 1

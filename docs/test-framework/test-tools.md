@@ -43,7 +43,7 @@ flowchart LR
 | **Which USB transfers?** | `usbmon` | Server | `step usb --with usbmon ./app` |
 | **What does the signal look like?** | GTKWave, MATLAB | Files of a test | [Look at the Waveforms](test-equipment.md#look-at-the-waveforms) |
 
-Names with `_`, such as `run_gdb`, are MCP tools for an AI agent. `step` is a line in the script of a [Pipeline](../tools/pipeline.md#steps).
+Names with `_`, such as `run_gdb`, are MCP tools for an AI agent. `step` is a line in the script of a [pipeline](../tools/pipeline.md#steps).
 
 ## Debug the Target Board
 

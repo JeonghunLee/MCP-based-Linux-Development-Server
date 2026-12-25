@@ -1,4 +1,4 @@
-"""linux-dev-config, with a copy of the files in which Linux describes USB devices."""
+"""lnxdev-config, with a copy of the files in which Linux describes USB devices."""
 
 import sys
 import tomllib
@@ -21,7 +21,7 @@ def make(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(folder / "devices.toml"))
 
     def run(*arguments):
-        monkeypatch.setattr(sys, "argv", ["linux-dev-config", *arguments])
+        monkeypatch.setattr(sys, "argv", ["lnxdev-config", *arguments])
         code = make_config.main()
         output = capsys.readouterr()
         return code, output.out + output.err
@@ -129,5 +129,5 @@ def test_a_result_that_is_not_valid_is_taken_back(make, plug, monkeypatch):  # n
 
 def test_supported_list_fits_the_code(make):
     text = (Path(__file__).parents[1] / "configs" / "supported_list.txt").read_text(encoding="utf-8")
-    assert make[1]("--supported") == (0, text), "write it again with: linux-dev-config --supported"
+    assert make[1]("--supported") == (0, text), "write it again with: lnxdev-config --supported"
     assert all(name in text for name in [*usb.FTDI_CHIPS, *make_config.PRODUCTS])

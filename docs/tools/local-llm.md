@@ -99,7 +99,7 @@ The local LLM has the same **two ways** to the tools as an AI agent, and no thir
 |---|---|---|
 | For | Known steps, often repeated: CI, CD, CT | A single job: commit, push, read a log, take a profile |
 | Native tools are used by | The [Pipeline Runner](pipeline.md), directly | The [Sub MCP](sub-mcp.md) of the area |
-| Today | `delegate_work` starts the pipeline | `collect_logs`, commit, and push run inside the server `linux-dev-mcp`, because these Sub MCPs are not processes of their own yet |
+| Today | `delegate_work` starts the pipeline | `collect_logs`, commit, and push run inside the server `lnxdev-agent_mcp`, because these Sub MCPs are not processes of their own yet |
 
 The local LLM is not an MCP server. It is the Sub Agent of the AI agents, and the Local LLM MCP, a [Sub MCP](sub-mcp.md), only connects it. In the finished system it also registers pipelines:
 
@@ -144,7 +144,7 @@ The local LLM is not an MCP server. It is the Sub Agent of the AI agents, and th
 | `queue` | `"fifo"` | `"fifo"`: in the order of the requests. `"priority"`: high, then normal, then low |
 | `queue_limit` | `3` | With this many waiting jobs, new ones are refused and the agent does the work itself |
 | `think` | `false` | Let the model reason first: slower, sometimes better |
-| `output_dir` | none | The only directory that it may write files to, such as `result/drafts` in the [Workspace](../workspace.md) |
+| `output_dir` | none | The only directory that it may write files to, such as `result/drafts` in the [workspace](../workspace.md) |
 
 !!! tip "Change the model at any time"
     Edit the file. The next call uses the new settings, without a restart.
@@ -191,7 +191,7 @@ By default, WSL cannot reach an Ollama that listens on `127.0.0.1` of Windows. O
 
 | Tool | Work |
 |---|---|
-| `delegate_work` | Run a [Pipeline](pipeline.md) once or many times, summarize its logs, and optionally commit and push; with `continuous`, it only tests again while the source stays the same |
+| `delegate_work` | Run a [pipeline](pipeline.md) once or many times, summarize its logs, and optionally commit and push; with `continuous`, it only tests again while the source stays the same |
 | `collect_logs` | Read the UART log of a locked board, or listen to its serial port; read `/proc`, `/sys`, and log files, and check them |
 | `ask_local_llm` | Any other easy task on text or files |
 
@@ -229,12 +229,12 @@ By default, WSL cannot reach an Ollama that listens on `127.0.0.1` of Windows. O
 
 ### Write Pull Requests
 
-`linux-dev-mcp-pr` gives the commits and the diff of the current branch to Ollama, which writes the title and the summary.
+`lnxdev-mcp-pr` gives the commits and the diff of the current branch to Ollama, which writes the title and the summary.
 
 1. Write a draft. The first line of the file is the title.
 
     ```bash
-    linux-dev-mcp-pr --issue 12 --output /tmp/pr.md
+    lnxdev-mcp-pr --issue 12 --output /tmp/pr.md
     ```
 
 2. Review it. Correct mistakes and fill in the verification.
@@ -242,7 +242,7 @@ By default, WSL cannot reach an Ollama that listens on `127.0.0.1` of Windows. O
 3. Push the branch and open a draft pull request. This needs the GitHub CLI and `gh auth login`.
 
     ```bash
-    linux-dev-mcp-pr --create --from-file /tmp/pr.md
+    lnxdev-mcp-pr --create --from-file /tmp/pr.md
     ```
 
 !!! note "Large changes"

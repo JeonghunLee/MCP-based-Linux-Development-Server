@@ -1,6 +1,6 @@
-"""linux-dev-board-test: run one test of mcp/pytest or a group, once or repeatedly. It is a single job, not a pipeline.
+"""lnxdev-board-test: run one test of mcp/pytest or a group, once or repeatedly. It is a single job, not a pipeline.
 
-Several steps one after another, such as build, flash, and test, are a pipeline: linux-dev-pipeline.
+Several steps one after another, such as build, flash, and test, are a pipeline: lnxdev-pipeline.
 """
 
 import argparse
@@ -110,7 +110,7 @@ class _Job:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="linux-dev-board-test", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(prog="lnxdev-board-test", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("list", help="show all tests and your own groups")
     command = commands.add_parser("run", help="run a test, a group such as CT-FTDI-*, or a group of your own in tests.toml")

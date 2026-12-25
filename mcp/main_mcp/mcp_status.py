@@ -3,7 +3,7 @@
 A missing tool or cable is noticed here, but not whether a board or a tool that is present also works.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from shutil import which
 
@@ -13,7 +13,7 @@ from main_mcp.config import DeviceEntry, has_local_llm, load_config, load_local_
 from main_mcp.locks import main_client
 from main_mcp.main_mcp import Claim
 from pipeline_runner.results import TimeEstimate, estimate_end
-from sub_mcp.equipment.usb import digilent_error, usb_error
+from sub_mcp.equipment.usb import adapter_of, digilent_error, usb_error
 from sub_mcp.local_llm.local_llm import list_models
 from sub_mcp.local_llm.work_queue import Queue
 from sub_mcp.profiling.profiler import find_perf
@@ -32,6 +32,7 @@ class McpStatus:
     status: str  # "idle", "pipeline" (a run uses it), "error" (a tool or a cable is missing, or Ollama does not answer), or "busy" (someone holds its device, or it has single jobs)
     used_by: list[str]  # several pipelines can use the same tools at the same time
     error: str = ""  # what is missing, also while it is in use
+    same_hardware: list[str] = field(default_factory=list)  # a board and the instruments that it is connected through
 
 
 def is_board(entry: DeviceEntry) -> bool:
@@ -80,6 +81,17 @@ def _missing(entry: DeviceEntry) -> str:
     return _missing_tool("ssh") if entry.ssh else ""
 
 
+def _unmarked_equipment(entry: DeviceEntry, devices: dict[str, DeviceEntry]) -> str:
+    """Tell if the UART of a board belongs to an instrument in the settings that the board does not name."""
+    if not entry.serial or not (adapter := adapter_of(entry.serial)):
+        return ""
+    for name, other in devices.items():
+        same = other.usb_id == adapter.id and other.serial_number in (None, adapter.serial_number)
+        if same and bool(other.digilent) == (adapter.kind == "digilent") and name not in entry.equipments:
+            return f'{entry.serial} belongs to {name}. Add equipments = ["{name}"] to the board in devices.toml.'
+    return ""
+
+
 def _local_llm_error() -> str:
     try:
         config = load_local_llm_config()
@@ -95,20 +107,23 @@ def read_mcp_status() -> list[McpStatus]:
     entries = load_config().devices
     devices = {device_mcp(name, entry): name for name, entry in entries.items()}
     errors = {PROFILING: _missing_perf(), DEBUG: _missing_tool("gdb-multiarch", "arm-none-eabi-gdb")}
-    errors |= {mcp: _missing(entries[name]) for mcp, name in devices.items()}
+    errors |= {mcp: _missing(entries[name]) or _unmarked_equipment(entries[name], entries) for mcp, name in devices.items()}
+    shared = {name: [*entry.equipments, *(board for board, other in entries.items() if name in other.equipments)]
+              for name, entry in entries.items()}  # fmt: skip
     result = []
     for mcp in [BUILD, PROFILING, DEBUG, *devices]:
         runs = [claim for claim in claims if mcp in claim.mcps]
         if runs:
             used_by = [f"{run.resource}" + (f", {run.progress}" if run.progress else "") for run in runs]
             in_pipeline = any(run.purpose != SINGLE_BUILD for run in runs)
-            result.append(McpStatus(mcp, "pipeline" if in_pipeline else "busy", used_by, errors.get(mcp, "")))
+            result.append(McpStatus(mcp, "pipeline" if in_pipeline else "busy", used_by, errors.get(mcp, ""), shared.get(devices.get(mcp), [])))
             continue
-        holders = [f"{claim.agent}: {claim.purpose}" for claim in claims if claim.resource == devices.get(mcp)]
+        holders = [f"{claim.agent}: {claim.purpose}" for claim in claims if devices.get(mcp) in claim.hardware()]
         if mcp == PROFILING and (jobs := main_client().request("jobs")["areas"].get("profiling")):
             holders = [f"{jobs} single job{'s' if jobs > 1 else ''}"]
         error = errors.get(mcp, "")
-        result.append(McpStatus(mcp, "busy" if holders else "error" if error else "idle", holders, error))
+        status = "busy" if holders else "error" if error else "idle"
+        result.append(McpStatus(mcp, status, holders, error, shared.get(devices.get(mcp), [])))
     if has_local_llm():
         jobs = [job for job in Queue().records(100) if job.status in ("waiting", "running")]
         users = [f"{job.who}: {job.what[:200]} ({job.status})" for job in jobs]

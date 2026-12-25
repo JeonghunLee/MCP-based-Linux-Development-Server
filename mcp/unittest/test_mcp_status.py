@@ -9,6 +9,7 @@ import pytest
 from main_mcp.config import load_local_llm_config, load_pipelines
 from main_mcp.mcp_status import McpStatus, read_mcp_status
 from sub_mcp.boards.devices import used_mcps
+from sub_mcp.equipment import usb
 from sub_mcp.local_llm.work_queue import ticket
 
 EXTRA = """
@@ -149,3 +150,36 @@ def test_status_during_a_lock_and_a_pipeline(config, connect, tmp_path):
             assert after["Target Board MCP sim-1"][0] == "busy"  # the lock of the agent stays
 
     asyncio.run(scenario())
+
+
+def test_adapter_that_is_also_an_instrument(config, tmp_path, monkeypatch):
+    """A plain serial chip needs no mark. An adapter that is in the equipment settings does."""
+    port = tmp_path / "ttyUSB0"
+    port.touch()
+    (tmp_path / "usb/1-1/1-1:1.0/ttyUSB0").mkdir(parents=True)
+    for file, text in {"idVendor": "0403", "idProduct": "6010", "serial": "TESTA"}.items():
+        (tmp_path / "usb/1-1" / file).write_text(text)
+    (tmp_path / "by-id").mkdir()
+    (tmp_path / "by-id/usb-ftdi").symlink_to(port)
+    monkeypatch.setattr(usb, "SYSFS", tmp_path / "usb")
+    monkeypatch.setattr(usb, "BY_ID", tmp_path / "by-id")
+    path = tmp_path / "devices.toml"
+    text = path.read_text().replace("[devices.board-a]", f'[devices.board-a]\nserial = "{port}"')
+    path.write_text(text)
+
+    def status():
+        found = {entry.name: entry for entry in read_mcp_status()}
+        return found["Target Board MCP board-a"], found.get("Equipment MCP ft2232")
+
+    monkeypatch.setattr(usb, "_ports", lambda device: [str(port)])
+    assert (status()[0].status, status()[0].same_hardware) == ("idle", [])
+
+    (tmp_path / "pytest.test_equipments.ftdi.toml").write_text('[equipment.ft2232]\nusb_id = "0403:6010"\n')
+    assert 'belongs to ft2232. Add equipments = ["ft2232"]' in status()[0].error
+
+    path.write_text(text.replace("[devices.board-a]", '[devices.board-a]\nequipments = ["ft2232"]'))
+    board, adapter = status()
+    assert (board.status, board.same_hardware) == ("idle", ["ft2232"])
+    assert (adapter.status, adapter.same_hardware) == ("idle", ["board-a"])
+    output = subprocess.run([sys.executable, "-m", "main_mcp.main_mcp", "status"], capture_output=True, text=True).stdout
+    assert "Target Board MCP board-a (same hardware as ft2232)" in output

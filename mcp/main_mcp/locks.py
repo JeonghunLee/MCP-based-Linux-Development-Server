@@ -106,7 +106,8 @@ class MainClient:
 
     def claim(self, resource: str, holder: Holder, mcps: Iterable[str] = ()) -> Claim | None:
         """Register the use of a resource. Return who uses it if it is not free."""
-        entry = {"resource": resource, **asdict(holder), "mcps": list(mcps)}
+        device = load_config().devices.get(resource)
+        entry = {"resource": resource, **asdict(holder), "mcps": list(mcps), "equipments": device.equipments if device else []}
         with self._mutex:
             answer = self._ask({"action": "claim", "claim": entry})
             if not answer["ok"]:
@@ -214,7 +215,8 @@ class LockManager:
             )
             client = self._clients.setdefault(name, main_client()) if current else main_client()
             if other := client.claim(name, holder, mcps):
-                raise DeviceBusy(f"{name} is locked by {other.agent} for {other.purpose!r} until {other.expires_at}.")
+                text = f"{name} is" if other.resource == name else f"{name} uses the same hardware as {other.resource}, which is"
+                raise DeviceBusy(f"{text} locked by {other.agent} for {other.purpose!r} until {other.expires_at}.")
             self._clients[name] = client
 
             timer = threading.Timer(timeout_seconds, self._expire, args=(name,))

@@ -21,6 +21,25 @@ All settings of the server are in **two places**:
 The files in the repository work as they are, with the virtual board `sim-1`. The installation copies them to
 `~/workspace/mcp/configs/` on the server, only if they do not exist there, so an update never changes your settings.
 
+## The same hardware as interface and equipment
+
+An adapter such as the ESP-Prog is both: the way to the UART or JTAG of a board, and an instrument. Describe it **once**,
+as equipment, and let the board refer to it by name:
+
+| What | Where |
+| :--- | :--- |
+| USB ID, product, and pins that must not be outputs | `pytest.test_equipments.ftdi.toml`: `[equipment.ft2232]` |
+| The board that is connected through it | `devices.toml`: `equipments = ["ft2232"]` |
+
+A plain serial chip that is only the UART of a board needs none of this: `serial` of the board is enough.
+
+Then a lock of the board also covers the adapter, and the other way round, and `get_devices` shows its pins at the board.
+The status shows `same hardware as ft2232`. If a board uses the port of an adapter in the equipment settings without this
+mark, the status says which line to add.
+
+The Analog Discovery 2 also has an FTDI chip inside, with the USB ID of an ordinary FT232H adapter (`0403:6014`).
+It is recognized by its maker, so describe it only in `pytest.test_equipments.digilent.toml`.
+
 ## Rules
 
 - The name of a file for equipment is the path of its tests, with dots: `pytest.test_equipments.saleae.toml` belongs to

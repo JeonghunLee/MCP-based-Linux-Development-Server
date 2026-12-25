@@ -54,6 +54,8 @@ All settings are in two places: `mcp/configs/` for the server, the boards, and t
 
 An instrument can have a `usb_id`, such as `"0403:6010"`, so that `get_mcp_status` tells whether it is connected. If several have the same one, add `serial_number`. List the pins that a board drives in `input_only_pins`; `get_devices` shows them, and they must never be used as outputs.
 
+If a board is connected through an instrument, such as the UART of an FTDI adapter, write `equipments = ["ft2232"]` at the board. Both are then one hardware: who locks one of them also has the other.
+
 A name can be used only once. Instruments in `devices.toml`, as in older versions, still work.
 
 !!! warning "Keep the real file private"

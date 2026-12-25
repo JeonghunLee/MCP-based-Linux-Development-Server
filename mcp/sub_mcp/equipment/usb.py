@@ -98,11 +98,21 @@ def digilent_error(number: str) -> str:
     return "" if number in numbers else "The Digilent device with this serial number is not connected."
 
 
+def adapter_of(port: str) -> UsbAdapter | None:
+    """Return the adapter that a serial port belongs to. The port can be a link, such as those in /dev/serial/by-id."""
+    path = Path(port).resolve()
+    return next((adapter for adapter in read_adapters() if path in [Path(name).resolve() for name in adapter.ports]), None)
+
+
 def usb_error(usb_id: str, number: str | None = None) -> str:
-    """Return why no device with this USB ID can be used, or "". It reads only what Linux knows about it."""
+    """Return why no device with this USB ID can be used, or "". It reads only what Linux knows about it.
+
+    A Digilent device is not counted: the Analog Discovery 2 has an FTDI chip with the USB ID of an FT232H adapter.
+    """
     vendor, product = usb_id.split(":")
     devices = [path for path in SYSFS.glob("*") if ":" not in path.name]
     found = [path for path in devices if _read(path / "idVendor") == vendor and _read(path / "idProduct") == product]
+    found = [path for path in found if "digilent" not in (_read(path / "manufacturer") + _read(path / "product")).lower()]
     if not found:
         return f"No device with the USB ID {usb_id} is connected to the server."
     if number is None:

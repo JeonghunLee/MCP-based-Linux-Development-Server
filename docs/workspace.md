@@ -1,8 +1,8 @@
-# Workspace
+# Check the Workspace
 
 <br/>
 
-!!! abstract "Workspace"
+!!! abstract "Check the Workspace"
     There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. The workspace has the project of the board, everything that automates it, and the results. The source of this server and the installed server are outside.
     [Install and Connect](mcp-server.md) creates it. Check it afterwards.
 

@@ -86,7 +86,7 @@ Create these on the **Labels** page of the repository. The labels `id:`, `mode:`
 | `local-llm` | The local LLM groups the failures |
 | `pipeline:<name>` | One for each [pipeline](tools/pipeline.md) that issues may start |
 
-The meaning of each one is in [Repeat Tests](tools/repeat-tests.md#labels).
+The meaning of each one is in [Repeat with GitHub Issues](tools/repeat-tests.md#labels).
 
 !!! danger "Labels start programs on your server"
     Everybody with triage access can add them. Never add `test:repeat` to an issue template: then anyone could start the tests.
@@ -200,4 +200,4 @@ You can delete it at any time. Issues, comments, results, and result pages stay.
     Delete the token on GitHub **first**. Deleting only the file does not make it invalid.
 
 !!! success "Next"
-    Start and find requests with [Repeat Tests](tools/repeat-tests.md), or check the [Workspace](workspace.md#check-after-the-installation).
+    Start and find requests with [Repeat with GitHub Issues](tools/repeat-tests.md), or check the [Workspace](workspace.md#check-after-the-installation).

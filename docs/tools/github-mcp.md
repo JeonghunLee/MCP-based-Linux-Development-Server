@@ -3,7 +3,7 @@
 <br/>
 
 !!! abstract "GitHub MCP"
-    Reads and writes the **issues** of the repository, for the AI agents and for [Repeat Tests](repeat-tests.md).
+    Reads and writes the **issues** of the repository, for the AI agents and for [Repeat with GitHub Issues](repeat-tests.md).
     It is the [official GitHub MCP](https://github.com/github/github-mcp-server); this project only installs it and limits what it may do.
 
 ```mermaid
@@ -51,4 +51,4 @@ toolsets = ["issues", "pull_requests"]
 ```
 
 !!! success "Next"
-    Start tests from an issue with [Repeat Tests](repeat-tests.md).
+    Start tests from an issue with [Repeat with GitHub Issues](repeat-tests.md).

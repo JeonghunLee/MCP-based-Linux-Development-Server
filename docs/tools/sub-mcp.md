@@ -6,6 +6,12 @@
     The **Slaves**: each one does the single jobs of one area for the [Main MCP](main-mcp.md) and keeps its own status.
     For known steps that repeat, use a [Pipeline](pipeline.md) instead.
 
+## What Is a Sub MCP
+
+<br/>
+
+A Sub MCP is a **specialist** for one area, such as building or debugging. It gives the Linux native tools of its area to the AI agent as MCP tools, and does **one job at a time**.
+
 ```mermaid
 ---
 config:
@@ -51,6 +57,18 @@ flowchart LR
     style Sub fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
     style Native fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
 ```
+
+## Why Use Sub MCPs
+
+<br/>
+
+| Reason | What it means |
+|---|---|
+| **A single new question** | The agent reads one register or one log, looks at the answer, and decides on the next step |
+| **Clear status** | `get_mcp_status` shows which area is free, in use, or missing a tool or a cable |
+| Work side by side | An area that nobody uses stays free while another one works |
+| Clear results | The agent gets a short answer instead of the raw output of a tool |
+| Easy to extend | A new board or instrument belongs to one area and does not change the others |
 
 ## Available Now
 

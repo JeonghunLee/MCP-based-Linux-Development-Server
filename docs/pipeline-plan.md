@@ -377,18 +377,12 @@ An AI agent writes a pipeline as soon as it needs the same steps more than once,
 | **HIL** | The user sees the definition and approves it together with the start; this covers all repetitions of this start, but not a changed file |
 | Own `command` on the server | Needs the approval of the user, also for Mock, because it runs on the development server |
 | Limits | Every step and the whole run have a time limit; the current limit of the power supply is in the board settings and cannot be raised |
-| Name | A pipeline of an agent cannot replace one in `test_envs/pipelines/` with the same name |
-| Useful for all | It goes to `test_envs/pipelines/` after the user has reviewed it |
+| Place | `test_envs/pipelines/`, like all pipelines; it cannot replace one of the user with the same name |
 | Local LLM | Chooses from the pipelines and sets the number of runs, but defines none |
 
 ### Add a Pipeline
 
-1. Create one file. The name of the file is the name of the pipeline.
-
-    | Who defines it | Folder |
-    |---|---|
-    | User, for all agents | `test_envs/pipelines/` |
-    | **AI agent**, for its own work | `pipelines/` in `project-main` |
+1. Create one file in `test_envs/pipelines/`. The name of the file is the name of the pipeline.
 
     ```toml
     # test_envs/pipelines/smoke.toml (planned format)
@@ -521,7 +515,7 @@ The same pipelines run on a virtual board in QEMU (**Mock**) and on a real board
 
 | Part | Rule |
 |---|---|
-| Definition | One file for each pipeline, in `test_envs/pipelines/` or in the project, separate from the device settings, with a version, the steps, their time limits, and the devices |
+| Definition | One file for each pipeline, in `test_envs/pipelines/`, separate from the device settings, with a version, the steps, their time limits, and the devices |
 | Run | Every start has its own job ID, status, logs, and report, and records the version of the definition; a run that fails or is stopped does not change another |
 | Order | A step starts only when the steps that it needs have passed; after a failure the later steps are skipped, but logs are still collected |
 | Control | With the command, or through MCP: `get_pipelines` lists the definitions, `run_pipeline` starts a run, `get_pipeline_result` returns its result, and `stop_pipeline` ends it |

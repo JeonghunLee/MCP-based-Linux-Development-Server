@@ -127,8 +127,6 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
 ```text
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
-│   ├── pipelines/             # pipelines defined by an AI agent (planned)
-│   └── tests/                 # test specifications and fixtures
 ├── test_envs/                 # the MCP server, tools, settings, and equipment for all projects
 │   ├── linux-dev-mcp/         # source of this project (Git)
 │   ├── tools/                 # toolchains

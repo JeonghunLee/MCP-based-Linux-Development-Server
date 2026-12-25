@@ -126,7 +126,7 @@ A pipeline locks its instruments itself in all three cases: with the command, `d
 
 <br/>
 
-1. Open `~/workspace/mcp/configs/devices.toml`, or `pytest.test_equipments.<name>.toml` for an instrument, on the Linux development server. The [installation](../mcp-server.md#install) has created them.
+1. Open `~/workspace/mcp/configs/devices.toml`, or `pytest.test_equipments.<name>.toml` for an instrument, on the Linux development server. The [installation](../mcp-server.md#install-from-the-repository) has created them.
 
 2. List your devices. Changes apply to the next tool call.
 

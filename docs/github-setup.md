@@ -33,7 +33,7 @@ flowchart LR
 | **Start tests from an issue** | [Token](#token), [Labels](#labels), [Server](#server), [Start by Itself](#start-by-itself) |
 | Also publish the results on a site | And [Result Site](#result-site) |
 | Let an AI agent read and write issues | Only [install and connect the GitHub MCP](tools/github-mcp.md#setup); it can log in with the browser |
-| Let the local LLM commit and push | Only the [SSH key from the server to GitHub](mcp-server.md#ssh-keys) |
+| Let the local LLM commit and push | Only the [SSH key from the server to GitHub](mcp-server.md#server-to-github) |
 
 ## Why a Token Is Needed
 
@@ -74,7 +74,7 @@ The server uses it for these five things, and nothing else:
 |---|---|
 | **Your password** | GitHub does not accept passwords for programs |
 | Login with the browser | Somebody must click each time. An AI agent can use it while you are there, but `cron` cannot |
-| [SSH key](mcp-server.md#ssh-keys) | Only for Git: it can push, but not read issues, set labels, or write comments |
+| [SSH key](mcp-server.md#server-to-github) | Only for Git: it can push, but not read issues, set labels, or write comments |
 | Token of a self-hosted runner | GitHub creates it for each job of a workflow and deletes it afterwards. This server is no runner, so it gets none |
 | Login of the GitHub CLI (`gh`) | Usually reaches **all** your repositories. The token reaches only one |
 

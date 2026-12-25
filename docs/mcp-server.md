@@ -71,7 +71,7 @@ Two more Setup Tasks are only for special cases:
 
 | Task | Only if | Run it in |
 |---|---|---|
-| `Setup: GitHub SSH Key` | The local LLM commits and pushes, see [SSH Keys](#ssh-keys) | Window on the server |
+| `Setup: GitHub SSH Key` | The local LLM commits and pushes, see [Server to GitHub](#server-to-github) | Window on the server |
 | `Setup: Install` | You change the source of this server. It creates `.venv` and runs the tests; it does **not** install the server | Linux or WSL |
 
 ### Check the Installation
@@ -130,11 +130,11 @@ Run them on Linux or WSL, after `Setup: Install`:
 | `Test: Pytest` | Tests the source of this server |
 | `Firmware: Build Examples` | Builds `hello.elf` and `crash.elf` in `examples/firmware` |
 
-## Install
+## Install from the Repository
 
 <br/>
 
-The same installation in a terminal, without VS Code, and what it does. You install from this repository on your PC. The server gets the programs and the [workspace](workspace.md), but no source.
+The same installation in a terminal, without VS Code. You clone this repository to your PC, and it installs the server from there. The server gets the programs and the [workspace](workspace.md), but no source.
 
 !!! warning "Requirements"
     | Computer | Needs |
@@ -149,7 +149,7 @@ The same installation in a terminal, without VS Code, and what it does. You inst
     cd MCP-based-Linux-Development-Server
     ```
 
-2. Let your PC log in to the server without a password, see [SSH Keys](#ssh-keys).
+2. Let your PC log in to the server without a password, see [PC to Server](#pc-to-server).
 
 3. Install on the server. `dev-server` is a host from `~/.ssh/config`, or `user@server`.
 
@@ -225,36 +225,58 @@ Install the agent first, as in [Setup AI Agents](agent-setup.md). Replace `dev-s
     ```
 
 !!! warning "SSH key login"
-    SSH must log in with a key, because STDIO cannot answer a password prompt. Set it up in [SSH Keys](#ssh-keys).
+    SSH must log in with a key, because STDIO cannot answer a password prompt. Set it up in [PC to Server](#pc-to-server).
 
 ## SSH Keys
 
 <br/>
 
-Each task asks for what it needs, and can run again without harm.
+There are two connections, and each one needs a key:
 
-| Connection | VS Code Task | Run it on | Result |
-|---|---|---|---|
-| **PC to server** | `Setup: Copy SSH Key` | Your PC | Agents and VS Code log in to the server without a password |
-| Server to GitHub | `Setup: GitHub SSH Key` | The server, or WSL | The local LLM can commit and push |
+```mermaid
+flowchart LR
+    PC["Your PC"] -->|"1. log in <br/> SSH key of the PC"| SRV["DEVELOPMENT <br/> SERVER"]
+    SRV -->|"2. commit, push <br/> own key, or the <br/> shared key of the PC"| GH["GitHub"]
 
-The same steps in a terminal:
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class PC entry
+    class SRV focus
+    class GH result
+```
 
-=== "PC to server (Linux)"
+### PC to Server
+
+The AI agent and VS Code then log in without a password. Run the task `Setup: Copy SSH Key` on your PC, or:
+
+=== "Linux"
 
     ```bash
     bash scripts/copy_ssh_key.sh dev-server
     ```
 
-=== "PC to server (Windows)"
+=== "Windows"
 
     ```powershell
     powershell -ExecutionPolicy Bypass -File scripts/copy_ssh_key.ps1 dev-server
     ```
 
-=== "Server to GitHub"
+### Server to GitHub
 
-    1. Run the script. It asks for the Git name and email if they are missing, and shows a public key.
+There are two ways. Choose one for each repository:
+
+| | **Own key of the server** | Share the GitHub key of your PC |
+|---|---|---|
+| How | The server has its own deploy key | SSH lends the key while you are connected (*agent forwarding*) |
+| **Works without you** | **Yes**: the local LLM and `cron` can push at night | No, only while you are logged in |
+| Reaches | Only this one repository | Every repository of your GitHub account |
+| Private key | A second one, on the server | Stays on your PC, and is never copied |
+| Use it for | **The local LLM and automatic work** | Your own `git push` in a terminal on the server |
+
+=== "Own key of the server"
+
+    1. Run the task `Setup: GitHub SSH Key` in the window on the server, or the script. It asks for the Git name and email if they are missing, and shows a public key.
 
         ```bash
         bash scripts/setup_github_ssh.sh
@@ -263,8 +285,44 @@ The same steps in a terminal:
     2. Add the key on the GitHub page that it names, and turn on **Allow write access**.
     3. Press Enter. The script checks that the server can push.
 
+=== "Share the key of your PC"
+
+    1. On your PC, load your GitHub key into the SSH agent. On Windows, start the agent once in PowerShell as administrator: `Set-Service ssh-agent -StartupType Automatic; Start-Service ssh-agent`
+
+        ```bash
+        ssh-add ~/.ssh/id_ed25519      # the key that GitHub knows
+        ssh -T git@github.com          # shows your GitHub name
+        ```
+
+    2. Allow it for this one server in `~/.ssh/config` on your PC:
+
+        ```text
+        Host dev-server
+            ForwardAgent yes
+        ```
+
+    3. Log in again, and check it on the server:
+
+        ```bash
+        ssh-add -l                     # shows the key of your PC
+        ssh -T git@github.com          # shows your GitHub name
+        ```
+
+    4. The address of the repository must begin with `git@`. If the server had its own key before, remove that setting, because Git would use only that key:
+
+        ```bash
+        git remote set-url origin git@github.com:OWNER/REPOSITORY.git
+        git config --unset core.sshCommand
+        ```
+
+!!! danger "Share a key only with a server that you trust"
+    While you are connected, an administrator of the server, and every program of your account there, can use the key for all of your repositories. This includes AI agents. Never write `ForwardAgent yes` under `Host *`.
+
 !!! info "Private keys stay where they are"
-    Only public keys are copied. The server gets its own key, which works for this one repository. To revoke it, delete it in the repository under **Settings > Deploy keys**.
+    No private key is copied in either way. To revoke the own key of the server, delete it in the repository under **Settings > Deploy keys**.
+
+!!! note "WSL on this PC"
+    Agent forwarding is only for SSH. WSL needs its own key.
 
 !!! note "Pull requests need more"
     An SSH key can push, but not open pull requests or read issues. Issues need the [GitHub MCP](tools/github-mcp.md), and pull requests the GitHub CLI with `gh auth login`.

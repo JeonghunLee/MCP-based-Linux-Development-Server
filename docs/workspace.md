@@ -57,7 +57,7 @@ Ask it in a new conversation:
 | The local LLM is ready, if you use it | "Is the local LLM ready?" | The configured model is installed |
 
 !!! tip "Something is missing"
-    Run the [installation](mcp-server.md#install) again. It creates what is missing and keeps your files.
+    Run the [installation](mcp-server.md#install-from-the-repository) again. It creates what is missing and keeps your files.
 
 ## Folders
 
@@ -159,7 +159,7 @@ From the first project to several agents.
 
 ### Create the Workspace
 
-1. Install the server from this repository on your PC, as in [Install and Connect](mcp-server.md#install). This creates the workspace.
+1. Install the server from this repository on your PC, as in [Install and Connect](mcp-server.md#install-from-the-repository). This creates the workspace.
 
     ```bash
     python scripts/install_server.py dev-server

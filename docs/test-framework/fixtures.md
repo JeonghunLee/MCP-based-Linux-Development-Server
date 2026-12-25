@@ -48,11 +48,64 @@ flowchart LR
 
 <!-- /fixtures -->
 
-## How It Works
+## What Happens in a Run
 
 <br/>
 
-`FIXTURE-001` gives the UART to the logic analyzer, so the analyzer measures the data that the test sends.
+A fixture does more than connect: most problems are found **before** the hardware is touched, and everything is released **after** a failure.
+
+```mermaid
+flowchart TB
+    subgraph Before["1. Before the test"]
+        direction LR
+        LOCK["Lock <br/> instruments, hil only"] --> CHECK["Check <br/> numbers, IDs, mode"] --> CREATE["Create <br/> mock or hil parts"]
+    end
+    subgraph During["2. The test"]
+        direction LR
+        CONNECT["Connect <br/> one after another"] --> TEST["TEST CASE <br/> uses the set"] --> REC["Record <br/> values, pictures"]
+    end
+    subgraph After["3. Always, also after a failure"]
+        direction LR
+        REL["Disconnect <br/> in reverse order"] --> FREE["Unlock <br/> the instruments"]
+    end
+    Before --> During --> After
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class LOCK,CHECK,CREATE entry
+    class CONNECT,REC mcp
+    class TEST focus
+    class REL,FREE result
+    style Before fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
+    style During fill:#7048e811,stroke:#7048e8,stroke-dasharray:5 5
+    style After fill:#2f9e4411,stroke:#2f9e44,stroke-dasharray:5 5
+```
+
+| What can go wrong | What happens |
+|---|---|
+| **A part fails to connect** | The parts that are already connected are released, and the test fails |
+| **The test fails** | Everything is released in reverse order |
+| The fixture has no `hil` mode | The run stops. It never uses `mock` instead without telling you |
+| A test of a group needs wires, or drives pins that the settings do not allow | It is left out in `hil`, and the output says `NOT RUN` with the reason |
+| Two tests have the same Test ID, or the numbers do not match | No test starts, and the message names the test |
+| Somebody else uses the instrument | The run does not start; `--wait <seconds>` waits for it |
+
+## Structure of a Fixture
+
+<br/>
+
+Each file in `fixtures/` has three parts:
+
+| Part | Example | Purpose |
+|---|---|---|
+| **`FIXTURE_META`** | `"interfaces": ["UART"]`, `"modes": {"hil": {"enabled": False}}` | What it combines, and which modes exist. It is read without starting the test |
+| **Data class** | `Fixture001(uart, saleae, mode)` | What the test gets |
+| **Fixture function** | `fixture_001(request)` | Creates, connects, hands over, and releases |
+
+The function of `FIXTURE-001` gives the UART to the logic analyzer, so the analyzer measures the data that the test sends:
 
 | Step | Code | Purpose |
 |---|---|---|
@@ -74,6 +127,54 @@ flowchart LR
     ```python
     --8<-- "mcp/pytest/test_cases/test_fixture_001_uart_timing.py"
     ```
+
+## The Largest Fixture
+
+<br/>
+
+`FIXTURE-010` connects four interfaces and three instruments for one test, `CT-SYSTEM-001`:
+
+```mermaid
+flowchart LR
+    TEST["Test case <br/> CT-SYSTEM-001"] --> FIX["FIXTURE-010"]
+    subgraph IF["Test Interface"]
+        UART["UART"]
+        USB["USB"]
+        NET["Network"]
+        JTAG["JTAG"]
+    end
+    subgraph EQ["Test Equipment"]
+        SAL["Saleae"]
+        DIG["Digilent"]
+        FPGA["FPGA"]
+    end
+    FIX --> UART & USB & NET & JTAG & FPGA
+    UART -->|bit timing| SAL
+    USB -->|bus voltage| DIG
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class TEST entry
+    class FIX focus
+    class UART,USB,NET,JTAG result
+    class SAL,DIG,FPGA mcp
+    style IF fill:#2f9e4411,stroke:#2f9e44,stroke-dasharray:5 5
+    style EQ fill:#7048e811,stroke:#7048e8,stroke-dasharray:5 5
+```
+
+The test itself stays short, because it only uses `fixture_010.uart`, `fixture_010.saleae`, and so on.
+
+??? example "fixture_010_full_system.py"
+
+    ```python
+    --8<-- "mcp/pytest/fixtures/fixture_010_full_system.py"
+    ```
+
+!!! info "Test Tools and Profiler are not part of a fixture"
+    A fixture connects hardware. [Test Tools](test-tools.md) and the [Profiler](profiler.md) watch a program from outside, so they belong to a step of a [Pipeline](../tools/pipeline.md#steps).
 
 ## Add Your Own
 

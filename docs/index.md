@@ -10,7 +10,7 @@
 
 <br/>
 
-It started with another project, so that one comes first: **AI-driven-CI-CT** has the tests, and this project gives them a Linux server that AI agents work on.
+This project is the **upgrade of AI-driven-CI-CT**: the same tests, now on a Linux server that several AI agents share.
 
 ### First: AI-driven-CI-CT
 
@@ -35,7 +35,7 @@ flowchart LR
 
 It tells **whether** a test passes. Two needs were left open: many agents that share the same boards, and the search for the **cause** of a failure.
 
-### Then: This Project
+### The Upgrade: This Project
 
 <br/>
 
@@ -47,6 +47,7 @@ This server takes over the tests, with the same Test IDs, and adds what is aroun
 | Runs on | A PC with Windows, Linux, or macOS, or a runner | One Linux development server, always on |
 | Used by | A person, an agent, or a GitHub workflow | Several agents at the same time, which share boards with [locks](tools/device-locks.md) and queues |
 | Steps | Tests | Build, deploy, flash, tests, and checks after a failure, in a [pipeline](tools/pipeline.md) |
+| Tools | Interfaces, instruments, and fixtures | The same, and [Test Tools](test-framework/test-tools.md) such as GDB and `tcpdump`, and a [Profiler](test-framework/profiler.md) |
 | Result | Pass or fail, with a report | Also how likely a failure is, and what points to its cause |
 
 See [Pytest](pytest_framework.md) for all tests that came from there.

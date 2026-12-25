@@ -4,7 +4,7 @@
 
 !!! abstract "Device Locks"
     A lock gives **one job at a time** exclusive use of a board or instrument. The Sub Agent locks the device for the work that it gets.
-    An agent locks it only to work on the device itself. Terminal commands can share the same lock through `flock`.
+    An agent locks it only to work on the device itself. The **Main MCP**, which always runs, gives each device to one process at a time.
 
 ```mermaid
 flowchart LR
@@ -39,7 +39,7 @@ flowchart LR
 2. List your devices. Changes apply to the next tool call.
 
     ```toml
-    lock_dir = "/tmp"
+    lock_dir = "~/workspace/run"
 
     [devices.board-a]
     description = "Example target board"
@@ -73,29 +73,38 @@ A pipeline locks its instruments itself in all three cases: with the command, `d
 | One holder | Other requests of `lock_device` fail at once and report who holds the device, why, and until when |
 | Owner only | Only the connection that locked a device can unlock it |
 | Timeout | For `lock_device`: 30 minutes by default, 24 hours at most; call `lock_device` again to extend it |
-| Disconnect | The lock ends when the agent's connection closes |
+| Disconnect | The lock ends when the agent's connection closes, also after a crash |
+| Main MCP restarts | Processes that are still running keep their devices; nobody else can take them meanwhile |
+| Same pipeline | It runs only once at a time in the same directory, also without a board |
 
 !!! danger "Locks are cooperative"
-    A lock does not stop programs that access the device without locking it.
+    The Main MCP does not see programs that nobody has registered, such as `openocd` in a terminal. Start them as below.
 
 ## Use from a Terminal
 
 <br/>
 
-The lock is a `flock` on `<lock_dir>/<device>.lock`. With `lock_dir = "~/workspace/run"`, as in [Workspace](../workspace.md), use that folder instead of `/tmp`:
+`linux-dev-main use` reserves a device, runs a command, and releases the device when the command has ended:
 
 ```bash
-flock -w 600 /tmp/board-a.lock python -m pytest tests/hil
+linux-dev-main use --wait 600 board-a python -m pytest tests/hil
 ```
 
-!!! warning "Do not combine both"
-    While an agent holds the lock through MCP, its own `flock` command for the same device waits for that lock.
+| Goal | Command |
+|---|---|
+| **See what is in use, and by whom** | `linux-dev-main status` |
+| Reserve a device for one command | `linux-dev-main use board-a openocd -f board.cfg` |
+| Check the service | `systemctl --user status linux-dev-main` |
+| Run it without `systemd` | `linux-dev-main serve` |
+
+!!! warning "Not for a device that you already hold"
+    While an agent holds the lock through MCP, `linux-dev-main use` for the same device waits or is refused.
+
+!!! warning "The Main MCP must run"
+    Without it no device can be locked and no pipeline starts. The error message names the command that starts it.
 
 !!! note "Several Linux accounts"
-    Set `lock_dir` to a directory that all of them can write to, instead of `/tmp`.
-
-!!! info "Until the Main MCP always runs"
-    The lock files are temporary. In the planned [System Architecture](../architecture.md), every job and every pipeline registers with the Main MCP, which gives each device to one of them at a time.
+    One Main MCP serves all accounts that use the same `lock_dir`. All of them must be able to open this directory.
 
 !!! success "Next"
     Try the lock without hardware on the [Virtual Board](virtual-board.md).

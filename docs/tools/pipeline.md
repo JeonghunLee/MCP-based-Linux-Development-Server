@@ -200,7 +200,7 @@ A real board is flashed by a `deploy` command, so leave out `firmware`.
     Words such as `error`, `fault`, and `warning` mark a line. A step passes or fails by its result, not by its issues.
 
 !!! danger "Pipelines can change real devices"
-    On real hardware, agents must ask for approval before `run_pipeline`. Do not use `flock` for the same device inside a step: it would wait for the agent's own lock.
+    On real hardware, agents must ask for approval before `run_pipeline`. Do not use `linux-dev-main use` for the same device inside a step: it would wait for the lock of the run.
 
 !!! success "Next"
     Repeat a pipeline from a GitHub issue with [Repeat Tests](repeat-tests.md). Explain a crash with [Crash Analysis](crash-analysis.md), or look closer with [Serial and GDB](serial-and-gdb.md) and [Profiling](profiling.md).

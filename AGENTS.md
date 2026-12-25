@@ -91,12 +91,14 @@ git push origin v0.1.0
 - Set `--approved` of `linux-dev-pipeline` only after the user has approved this pipeline and the number of runs.
 - `linux-dev-pipeline`, `delegate_work`, and `collect_logs` lock the device themselves and release it after the runs. Do not lock it for them. The last two wait while another agent uses it; `linux-dev-pipeline` waits only with `--wait <seconds>`.
 - To work on a device yourself, for example to debug it, lock it with `lock_device` and release it with `unlock_device`, even on failure. The lock also ends at its timeout or when the connection closes, so extend it before a long operation.
-- Commands run without the MCP server must use `flock` on the same lock file. Do not use both for the same device at once: the `flock` command would wait for your own lock.
+- The Main MCP (`linux-dev-main`) always runs and gives each device to one process. Commands in a terminal that use a device must go through it. Do not use this for a device that you have locked yourself: it would wait for your own lock.
 
   ```bash
-  flock -w 600 /tmp/board-a.lock python -m pytest tests/hil
+  linux-dev-main use --wait 600 board-a python -m pytest tests/hil
+  linux-dev-main status
   ```
 
+- Never stop the Main MCP or delete files in `run/` to get a device.
 - Never force-release a lock held by another user.
 
 ## Git

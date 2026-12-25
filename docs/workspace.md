@@ -33,42 +33,23 @@ flowchart LR
 
 <br/>
 
-1. Create the shared directories.
-
-    ```bash
-    cd ~/workspace
-    mkdir -p setup-automation run
-    mkdir -p envs/{tools,configs,pipelines,scripts} test_envs/{test_interfaces,test_equipment}
-    mkdir -p result/{reports,reviews,drafts}
-    ```
-
-2. Create the installation from the source in `setup-automation/linux-dev-mcp`, which you cloned in [Install and Connect](mcp-server.md). It is a separate folder, so it does not change while an agent works on the source.
+1. Run the setup script in the source folder, or the Task `Setup: Workspace`, as in [Install and Connect](mcp-server.md#install).
 
     ```bash
     cd ~/workspace/setup-automation/linux-dev-mcp
-    git fetch origin
-    git worktree add --detach ../../installed origin/main
+    bash scripts/setup_workspace.sh
     ```
 
-3. Install the server, and make the shared configuration the default one.
+2. Put your project for the target board into `~/workspace/project-main`.
 
-    ```bash
-    bash ~/workspace/installed/scripts/setup.sh
-    cp ~/workspace/installed/configs/devices.example.toml ~/workspace/envs/configs/devices.toml
-    mkdir -p ~/.config/linux-dev-mcp
-    ln -s ~/workspace/envs/configs/devices.toml ~/.config/linux-dev-mcp/devices.toml
-    ```
+3. Connect the agents to `~/workspace/installed/.venv/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
 
-4. Set the shared paths at the top of `devices.toml`.
-
-    ```toml
-    lock_dir = "~/workspace/run"
-    result_dir = "~/workspace/result"
-    ```
-
-5. Put your project for the target board into `~/workspace/project-main`.
-
-6. Connect the agents to `~/workspace/installed/.venv/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
+| The script | Detail |
+|---|---|
+| Creates the folders | Those that exist are not changed |
+| Installs the server | The commit that is checked out in the source folder, as a separate Git worktree in `installed/` |
+| Creates `devices.toml` | Only if there is none; `~/.config/linux-dev-mcp/devices.toml` is a link to it |
+| **Starts the Main MCP** | As the service `linux-dev-main` of your account; `systemd` restarts it when it is dead |
 
 ## Take Turns
 
@@ -81,10 +62,10 @@ flowchart LR
 | Hand over to the other agent | Commit the work, then the other agent goes on with the same branch |
 
 !!! tip "Update the installation"
-    `git -C ~/workspace/installed fetch origin`, then `git -C ~/workspace/installed switch --detach origin/main`, then `bash ~/workspace/installed/scripts/setup.sh`. Connect the agents again afterwards.
+    Check out the new version in the source folder and run the script again.
 
 !!! warning "Only one agent at a time in each project"
-    Nothing stops a second agent today: the Main MCP, which will refuse it, is planned. Do not let Claude Code and Codex change the same project at the same time.
+    The Main MCP refuses the same pipeline twice in one project, but it does not stop a second agent from editing files yet. Do not let Claude Code and Codex change the same project at the same time.
 
 !!! tip "Why a separate server folder"
     An agent can change the source without breaking the server that it is using.
@@ -93,7 +74,7 @@ flowchart LR
     `envs/configs/devices.toml` describes internal equipment, and logs can contain internal details.
 
 !!! info "What is in run"
-    Today it holds the lock files of the devices and the queue of the local LLM. When the Main MCP always runs, it will replace the lock files, see [System Architecture](architecture.md).
+    The socket of the Main MCP, the list of what is in use, and the queue of the local LLM. Do not delete them while the Main MCP runs.
 
 !!! success "Next"
     Build and test the project with a [Pipeline](tools/pipeline.md).

@@ -30,6 +30,7 @@ flowchart LR
 | Group | Tool | Purpose | Needs lock |
 |---|---|---|---|
 | System | `get_system_info` | OS, kernel, CPU, memory, root disk, and uptime | No |
+| System | `get_job_status` | What runs now for all agents: pipelines with their current step, and devices in use | No |
 | Device | `get_devices` | Shared devices and who has locked them | No |
 | Device | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
 | Device | `unlock_device` | Release a device; a virtual board stops | Yes |

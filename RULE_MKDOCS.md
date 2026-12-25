@@ -118,7 +118,7 @@ Indent the body by 4 spaces.
     1. Register the server.
 
         ```bash
-        claude mcp add linux-dev -- ssh -T dev-server workspace/setup-automation/linux-dev-mcp/.venv/bin/linux-dev-mcp
+        claude mcp add linux-dev -- ssh -T dev-server workspace/installed/.venv/bin/linux-dev-mcp
         ```
 
 === "Codex (SSH)"
@@ -126,7 +126,7 @@ Indent the body by 4 spaces.
     1. Register the server.
 
         ```bash
-        codex mcp add linux-dev -- ssh -T dev-server workspace/setup-automation/linux-dev-mcp/.venv/bin/linux-dev-mcp
+        codex mcp add linux-dev -- ssh -T dev-server workspace/installed/.venv/bin/linux-dev-mcp
         ```
 ```
 
@@ -250,7 +250,7 @@ flowchart TD
 | List every implemented tool in the overview | `docs/tools/overview.md` |
 | Add every new page to `nav` in `mkdocs.yml` | `- Device Locks: tools/device-locks.md` |
 | Keep the last `nav` item as the link to the profile page | `Go To My Profile Page` |
-| Keep names identical to `.vscode/tasks.json` and workflows | `Docs: Build Strict` |
+| Keep names identical to `.vscode/tasks.json` and workflows | `Mkdocs: Build Strict` |
 
 ---
 

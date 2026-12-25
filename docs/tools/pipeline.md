@@ -25,6 +25,47 @@ flowchart LR
     class ISSUES focus
 ```
 
+## Why Use a Pipeline
+
+<br/>
+
+Most work on a board is the same few steps, again and again. With single MCP tools the AI agent decides before **every step**; with a pipeline it decides **once**.
+
+```mermaid
+flowchart TB
+    subgraph Tools["Single MCP tools: the agent takes part in every step"]
+        direction LR
+        A1["AI Agent"] --> B1["Build"] --> A2["AI Agent"] --> F1["Flash"] --> A3["AI Agent"] --> T1["Test"] --> A4["AI Agent"]
+    end
+    subgraph Pipe["Pipeline: the agent takes part at the start and the end"]
+        direction LR
+        P1["AI Agent"] --> B2["Build"] --> F2["Flash"] --> T2["TEST <br/> repeated"] --> R["REPORT"] --> P2["AI Agent"]
+    end
+    Tools ~~~ Pipe
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class A1,A2,A3,A4,P1,P2 entry
+    class B1,F1,T1,B2,F2 result
+    class T2,R focus
+    style Tools fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
+    style Pipe fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+| Reason | What it means |
+|---|---|
+| **Fast repetition** | No language model between two steps, so a test can run hundreds of times, for example during the night |
+| **Same order every time** | The steps run strictly one after another, so two runs can be compared |
+| **Rare failures** | Many equal runs show how often a test fails, for example 3 of 100 |
+| Fewer tokens | The agent reads one report with errors and warnings, not the output of every step |
+| No MCP needed | An agent, a person, `cron`, or GitHub Actions starts the same command |
+| Safe sharing | The board is reserved for the whole run, and nobody else can use it in between |
+| Time for other work | The agent can write code while the pipeline runs |
+
+!!! tip "When not to use one"
+    For a **single new question**, such as reading one register after a crash, use the MCP tools. If you repeat the same steps, make a pipeline of them.
+
 ## Role of the AI Agent
 
 <br/>

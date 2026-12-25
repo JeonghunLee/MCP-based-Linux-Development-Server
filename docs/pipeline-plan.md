@@ -6,7 +6,7 @@
     A pipeline is a **macro**: a fixed list of steps that runs in one go, fast, and as often as needed. You and the AI agents combine the steps build, deploy, flash, power on reset, UART analysis, and SSH analysis into **as many pipelines as needed**, for example CI, CD, and CT.
     **The pipelines differ in the information that they get**: from the UART log, from commands on the UART console, or through SSH. **UART always comes first.**
     **CT goes on testing** the latest firmware until you stop it.
-    This page describes the planned pipelines. For what works today, see [Pipeline](tools/pipeline.md) and [Repeat Tests](tools/repeat-tests.md).
+    This page describes the planned pipelines. For what works today, see [Pipeline](tools/pipeline.md) and [Repeat Tests](tools/repeat-tests.md). For the reasons, see [Why Use a Pipeline](tools/pipeline.md#why-use-a-pipeline).
 
 ```mermaid
 flowchart LR

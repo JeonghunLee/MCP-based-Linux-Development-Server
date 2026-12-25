@@ -224,7 +224,7 @@ flowchart LR
     style Steps fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
 
-A pipeline is a macro that repeats fast. It needs **no MCP** and goes before single jobs. Details: [Pipeline](tools/pipeline.md) and [Pipeline Plan](pipeline-plan.md).
+A pipeline is a macro that repeats fast. It needs **no MCP** and goes before single jobs. Details: [Why Use a Pipeline](tools/pipeline.md#why-use-a-pipeline), [Pipeline](tools/pipeline.md), and [Pipeline Plan](pipeline-plan.md).
 
 ### Sub MCP
 

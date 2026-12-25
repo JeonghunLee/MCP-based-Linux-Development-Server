@@ -3,7 +3,7 @@
 <br/>
 
 !!! abstract "Repeat Tests"
-    Label a GitHub issue to run a [test](../tests/supported-tests.md) or a [Pipeline](pipeline.md) many times and find failures that happen only sometimes.
+    Label a GitHub issue to run a [test](../pytest_framework.md) or a [Pipeline](pipeline.md) many times and find failures that happen only sometimes.
     The [Local LLM](local-llm.md) groups the failures, and an AI agent analyzes only the issues that need it.
 
 ```mermaid
@@ -29,7 +29,7 @@ flowchart LR
 | Label | Set by | Meaning |
 |---|---|---|
 | **`test:repeat`** | You | Run the tests at the next start of the runner |
-| **`id:CT-UART-001`**, `id:CT-FTDI-*` | GitHub, from the form | The [Test ID](../tests/supported-tests.md) or group to run |
+| **`id:CT-UART-001`**, `id:CT-FTDI-*` | GitHub, from the form | The [Test ID](../pytest_framework.md) or group to run |
 | `pipeline:hello` | GitHub, from the form | Only for a pipeline, which does several steps such as build, flash, and test. Without this label, only the test runs |
 | `mode:mock`, `mode:hil` | GitHub, from the form | Without or with real hardware. `mode:hil` also needs `hil = true` in `[issues]` |
 | `repeat:10` | GitHub, from the form | Number of runs, up to `most_repeats` in `[issues]`; without it, `repeat` |

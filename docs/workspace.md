@@ -117,7 +117,7 @@ flowchart LR
 step uart linux-dev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mode mock
 ```
 
-The structure is that of [AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/pytest_framework.html), so tests can move between the projects. Today there is one example, and only its `mock` mode works.
+How it works, and how to add your own test: [Pytest](pytest_framework.md) and [Fixtures](test-framework/fixtures.md#add-your-own).
 
 !!! danger "Real hardware"
     `--fixture-mode hil` needs the approval of the user and the lock of the devices. A pipeline with a real board asks for the approval and locks them. A fixture without a `hil` mode refuses it.

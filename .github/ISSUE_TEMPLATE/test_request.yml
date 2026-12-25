@@ -133,7 +133,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **What is supported?** All tests: [Supported Tests](https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/tests/supported-tests.html)
+        **What is supported?** All tests: [Pytest](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/blob/main/docs/pytest_framework.md)
 
         | Test ID | What it checks | mock | hil |
         | --- | --- | --- | --- |

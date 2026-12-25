@@ -4,7 +4,7 @@
 
 !!! abstract "Pytest Results"
     Results of the **board tests** in `mcp/pytest`: one test or a group, once or repeatedly, by their Test ID. Select a Test ID to see its measurements and pictures.
-    Go Back to the [Test Results](index.md) · [Pipeline Results](pipeline-results.md) · [Supported Tests](supported-tests.md)
+    Go Back to the [Test Results](index.md) · [Pipeline Results](pipeline-results.md)
 
 ## Results
 

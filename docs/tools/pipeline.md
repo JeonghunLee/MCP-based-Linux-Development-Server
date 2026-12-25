@@ -47,7 +47,7 @@ Not every part is needed, but one step alone is not a pipeline: the runner refus
 |---|---|---|
 | **Several steps in order**, such as build, flash, and test | Pipeline | `linux-dev-pipeline run hello` |
 | The same, many times | Pipeline with the option `--repeat` | `linux-dev-pipeline run hello --repeat 10` |
-| **One test, also many times** | [Board test](../tests/supported-tests.md) of the Target Board MCP | `linux-dev-board-test run CT-UART-001 --repeat 100` |
+| **One test, also many times** | [Board test](../pytest_framework.md) of the Target Board MCP | `linux-dev-board-test run CT-UART-001 --repeat 100` |
 | Only a build | `build_project` of the Build MCP | |
 
 ## Why Use a Pipeline
@@ -205,7 +205,7 @@ A step has a name and does one thing. A name can tell its stage, such as `build.
 | `--expect`, `--send`, `--power`, `--gdb` | The same name |
 | `--uart "..."`, `--ssh "..."` | `uart_command`, `ssh_command` |
 | `--profile`, `--timeout`, `--off-seconds` | `profile_seconds`, `timeout_seconds`, `off_seconds` |
-| `--with perf`, `gdb`, `tcpdump`, ..., before a command | `profiler`, see [Linux Tools in a Pipeline](profiling.md#linux-tools-in-a-pipeline) |
+| `--with perf`, `gdb`, `tcpdump`, ..., before a command | `profiler`, see [Test Tools](../test-framework/test-tools.md) and [Profiler](../test-framework/profiler.md) |
 | `--min NAME=NUMBER`, `--max NAME=NUMBER` | `values` |
 
 Scripts know the folders of `server.toml` as variables, such as `$PROJECT_DIR` and `$MCP_DIR`, and also `$DEVICE`, `$FIRMWARE`, and `$RUN_DIR`.
@@ -407,4 +407,4 @@ With `--continuous`, a run after the first one skips build, deploy, and flash:
     On real hardware, agents must ask for approval before `run_pipeline`. Do not use `linux-dev-main use` for the same device inside a step: it would wait for the lock of the run.
 
 !!! success "Next"
-    Repeat a pipeline from a GitHub issue with [Repeat Tests](repeat-tests.md). Explain a crash with [Crash Analysis](crash-analysis.md), or look closer with [Serial and GDB](serial-and-gdb.md) and [Profiling](profiling.md).
+    Repeat a pipeline from a GitHub issue with [Repeat Tests](repeat-tests.md). Explain a crash with [Crash Analysis](crash-analysis.md), or look closer with [Serial and GDB](serial-and-gdb.md) and [Profiler](../test-framework/profiler.md).

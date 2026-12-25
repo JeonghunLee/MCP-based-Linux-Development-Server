@@ -157,4 +157,4 @@ Other commands are refused, because GDB can also run programs and write files on
     On real hardware, agents must ask for approval first.
 
 !!! success "Next"
-    See where the time goes with [Profiling](profiling.md), or explain a fault with [Crash Analysis](crash-analysis.md).
+    See where the time goes with [Profiler](../test-framework/profiler.md), or explain a fault with [Crash Analysis](crash-analysis.md).

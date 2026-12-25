@@ -203,7 +203,7 @@ flowchart LR
 | | Tools |
 |---|---|
 | **Today** | `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, see [Virtual Board](virtual-board.md) and [Serial and GDB](serial-and-gdb.md) |
-| **Tests** | `get_test_list`, `run_test`, `get_test_result`, `stop_test`, see [Test or Pipeline](../tests/supported-tests.md#test-or-pipeline) |
+| **Tests** | `get_test_list`, `run_test`, `get_test_result`, `stop_test`, see [Test or Pipeline](../pytest_framework.md#test-or-pipeline) |
 | Planned | Flashing and resetting a real board without a pipeline |
 
 ### Mock and HIL
@@ -309,8 +309,8 @@ flowchart LR
 
 | | Tools |
 |---|---|
-| **Today** | `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, see [Profiling](profiling.md) |
-| Planned | `trace-cmd`, `tshark`, and profiles of a real board |
+| **Today** | `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, see [Profiler](../test-framework/profiler.md) |
+| Planned | `ftrace` with `trace-cmd`, `tshark`, and profiles of a real board |
 
 ## Equipment MCP
 
@@ -476,7 +476,7 @@ In a pipeline, the numbers can have limits, so a board that gets too hot fails t
 step heat --max cpu=85 --max hot_spots=1 linux-dev-thermal load.csv --area cpu=48,38,24,24 --limit 60
 ```
 
-The tests `CT-THERMAL-*` in [Supported Tests](../tests/supported-tests.md) do the same with an imitated camera, and predict the final temperature from the first minute. Taking the images from a real camera (`hil`) is not implemented yet.
+The tests `CT-THERMAL-*` in [Thermal Camera](../test-framework/test-equipment.md#thermal-camera) do the same with an imitated camera, and predict the final temperature from the first minute. Taking the images from a real camera (`hil`) is not implemented yet.
 
 !!! warning "Shiny metal looks colder than it is"
     A camera measures radiation, and bare metal radiates little. Put matte tape or paint on such a part, and compare images of the same setup.

@@ -49,7 +49,7 @@ This server takes over the tests, with the same Test IDs, and adds what is aroun
 | Steps | Tests | Build, deploy, flash, tests, and checks after a failure, in a [pipeline](tools/pipeline.md) |
 | Result | Pass or fail, with a report | Also how likely a failure is, and what points to its cause |
 
-See [Supported Tests](tests/supported-tests.md) for all tests that came from there.
+See [Pytest](pytest_framework.md) for all tests that came from there.
 
 Give AI agents such as **Claude Code** and **Codex** controlled access to a Linux development server over **MCP**. The agents give commands and analyze; a **Sub Agent**, the local LLM Ollama, does the easy work. A **virtual QEMU board** makes all of this work without hardware.
 
@@ -97,7 +97,7 @@ A self-hosted runner of GitHub Actions runs fixed steps on a computer with board
 | After a failure | The job ends | `on_failure` measures at once, and the agent can keep the board and debug it with GDB |
 | Next step | Fixed in the workflow | The agent decides from the result |
 | Rare failures | One run for each start | Repeats only the tests, and tells how likely the failure is |
-| Linux tools | What the workflow has written down | `perf`, Valgrind, `strace`, GDB, `tcpdump`, `/proc`, see [Linux Tools in a Pipeline](tools/profiling.md#linux-tools-in-a-pipeline) |
+| Linux tools | What the workflow has written down | `perf`, Valgrind, `strace`, GDB, `tcpdump`, `/proc`, see [Test Tools](test-framework/test-tools.md) and [Profiler](test-framework/profiler.md) |
 | Boards | One job for each runner | Several agents and commands share them with [locks](tools/device-locks.md) |
 
 ### Where to Start
@@ -117,7 +117,7 @@ A self-hosted runner of GitHub Actions runs fixed steps on a computer with board
 | Run firmware without hardware | [Virtual Board](tools/virtual-board.md) |
 | Use a serial port or GDB | [Serial and GDB](tools/serial-and-gdb.md) |
 | Find out why firmware crashed | [Crash Analysis](tools/crash-analysis.md) |
-| Find slow code | [Profiling](tools/profiling.md) |
+| Find slow code | [Profiler](test-framework/profiler.md) |
 | Build, flash, and test in one go | [Pipeline](tools/pipeline.md) |
 | Repeat tests from a GitHub issue | [Repeat Tests](tools/repeat-tests.md) |
 | **See how work reaches the board** | [Target Board](target-board.md) |

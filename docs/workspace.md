@@ -42,7 +42,7 @@ flowchart LR
 1. Run the setup script in the source folder, or the Task `Setup: Workspace`, as in [Install and Connect](mcp-server.md#install).
 
     ```bash
-    cd ~/workspace/setup-automation/linux-dev-mcp
+    cd ~/workspace/test_envs/linux-dev-mcp
     bash scripts/setup_workspace.sh
     ```
 
@@ -69,7 +69,7 @@ pipelines_dir = "{workspace}/test_envs/pipelines"
 
 [folders]
 workspace = "~/workspace"
-server = "{workspace}/setup-automation/linux-dev-mcp"
+server = "{workspace}/test_envs/linux-dev-mcp"
 project = "{workspace}/project-main"
 result = "{workspace}/result"
 

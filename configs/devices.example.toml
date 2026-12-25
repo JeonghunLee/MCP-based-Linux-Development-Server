@@ -15,7 +15,7 @@ lock_dir = "/tmp"
 [folders]
 workspace = "~/workspace"
 # Source of this MCP server
-server = "{workspace}/setup-automation/linux-dev-mcp"
+server = "{workspace}/test_envs/linux-dev-mcp"
 # Your project for the target board; replace project-main with its name
 project = "{workspace}/project-main"
 # Reports, logs, captures, and drafts

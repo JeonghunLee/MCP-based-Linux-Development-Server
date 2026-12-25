@@ -4,7 +4,7 @@
 
 !!! abstract "Workspace"
     There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. The workspace has the project of the board, everything that automates it, and the results. The source of this server and the installed server are outside.
-    Set it up after [Install and Connect](mcp-server.md).
+    [Install and Connect](mcp-server.md) creates it. Check it afterwards.
 
 ```mermaid
 flowchart LR
@@ -30,6 +30,22 @@ flowchart LR
     class MCP mcp
     class RES result
 ```
+
+## Check After the Installation
+
+<br/>
+
+Run these on the server:
+
+| Check | Command | You should see |
+|---|---|---|
+| **The folders exist** | `ls ~/workspace` | `mcp`, `project-main`, `result` |
+| Your boards are registered | `linux-dev-main status` | A line `Target Board MCP` for each board, without `error` |
+| The pipelines can be used | `linux-dev-pipeline list` | `hello` and your own ones, and no line `Not usable` |
+| The tests are there | `linux-dev-board-test list` | `CT-UART-001` and the others |
+
+!!! tip "Something is missing"
+    Run the [installation](mcp-server.md#install) again. It creates what is missing and keeps your files.
 
 ## Structure and Roles
 
@@ -241,4 +257,4 @@ git add . && git commit -m "chore: start the history of the pipelines and tests"
     The agents would lose the connection and the list of what is in use.
 
 !!! success "Next"
-    Build and test the project with a [Pipeline](tools/pipeline.md).
+    Check the AI agents in [Agents and Queue](agents.md), then build and test the project with a [Pipeline](tools/pipeline.md).

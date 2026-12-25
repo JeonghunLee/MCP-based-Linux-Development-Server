@@ -23,6 +23,18 @@ flowchart LR
     class QUEUE focus
 ```
 
+## Check After the Installation
+
+<br/>
+
+| Check | How | You should see |
+|---|---|---|
+| **The Main MCP runs** | On the server: `linux-dev-main status` | `The Main MCP is running` |
+| It starts again by itself | On the server: `systemctl --user is-enabled linux-dev-main` | `enabled` |
+| **The agent is connected** | Ask it: "Show the devices of linux-dev" | Your boards and `sim-1` |
+| The local LLM is ready, if you use it | Ask it: "Is the local LLM ready?" | The configured model is installed |
+| The queue is empty | Ask it: "Who uses the local LLM now?" | No waiting job |
+
 ## Who Does What
 
 <br/>
@@ -97,4 +109,4 @@ D. Result (finished)
 ```
 
 !!! success "Next"
-    Set up the project folders in [Workspace](workspace.md), and hand over work with the [Local LLM](tools/local-llm.md) tools.
+    Look at all tools in the [Tool Overview](tools/overview.md), and hand over work with the [Local LLM](tools/local-llm.md) tools.

@@ -226,4 +226,4 @@ The same steps in a terminal:
 | `Mkdocs: Serve 8000`, `Mkdocs: Build Strict` | Any | Show this site on port 8000, or build it and fail on warnings |
 
 !!! success "Next"
-    Learn who does what in [Agents and Queue](agents.md). Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).
+    Check the [Workspace](workspace.md#check-after-the-installation) and the [Agents and Queue](agents.md#check-after-the-installation). Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).

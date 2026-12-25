@@ -427,7 +427,7 @@ flowchart LR
     style Link fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
 
-The local LLM takes a **request** and reports back a **response** and its **status**. Its main work is repeated tests. It never uses the native tools itself: it goes **1. through a pipeline** or **2. through a Sub MCP**. Details: [Agents and Queue](tools/local-llm.md#queue) and [Local LLM](tools/local-llm.md).
+The local LLM takes a **request** and reports back a **response** and its **status**. Its main work is repeated tests. It never uses the native tools itself: it goes **1. through a pipeline** or **2. through a Sub MCP**. Details: [Queue](tools/local-llm.md#queue) and [Local LLM](tools/local-llm.md).
 
 ### Target and Test Equipment
 

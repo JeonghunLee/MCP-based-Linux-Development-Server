@@ -170,20 +170,24 @@ git add . && git commit -m "chore: start the history of the test environment"
 
 <br/>
 
-Every MCP that is a process of its own has a folder in `mcp/`:
+`main/` is the Main MCP, and `sub/` has one folder for each Sub MCP. An MCP that is not a process of its own has no files yet, so its folder is only planned:
 
-| Folder | MCP | Files |
-|---|---|---|
-| **`main/`** | Main MCP | Its socket, and `state.json` with what is in use |
-| `sub/build/`, `sub/profiling/` | Build MCP, Profiling MCP | `log.txt` |
-| `sub/boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board |
-| `sub/equipment/<name>/` | Equipment MCP | `log.txt`, one folder for each instrument |
-| `sub/local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` |
+| Folder | MCP | Files | Today |
+|---|---|---|---|
+| **`main/`** | Main MCP | Its socket, and `state.json` with what is in use | Yes |
+| `monitor/` | Monitor MCP | The checks of all Sub MCPs | Planned |
+| `sub/build/` | Build MCP | `log.txt` | Yes |
+| `sub/boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board | Yes |
+| `sub/debug/` | Debug MCP | - | Planned; its jobs run in the Target Board MCP, because only one process can hold the connection to a board |
+| `sub/profiling/` | Profiling MCP | `log.txt` | Yes |
+| `sub/equipment/<name>/` | Equipment MCP | `log.txt`, one folder for each instrument | Yes |
+| `sub/git/` | Git MCP | - | Planned; its jobs run through the local LLM |
+| `sub/local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` | Yes |
 
 `log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.
 
-!!! note "Debug and Git"
-    They have no folder, because they are not processes of their own. Debug jobs run in the Target Board MCP of the board, and Git jobs through the local LLM.
+!!! info "Tasks of each Sub MCP"
+    See [Sub MCP](tools/sub-mcp.md). Pipelines have no folder here, because they run without MCP.
 
 !!! warning "Do not delete them while the Main MCP runs"
     The agents would lose the connection and the list of what is in use.

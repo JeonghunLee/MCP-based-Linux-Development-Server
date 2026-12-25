@@ -6,6 +6,15 @@
     The results of the development servers, each on a **DB Branch**: a Git branch that stores only test results, like a database.
     [Pipeline reports](../tools/pipeline.md#reports) · [Repeat tests with GitHub issues](../tools/repeat-tests.md)
 
+## Result Pages
+
+<br/>
+
+| Page | Shows |
+|---|---|
+| **[Pytest Results](pytest-results.md)** | Tests of the boards and instruments, by Test ID |
+| **[Pipeline Results](pipeline-results.md)** | Several steps in order, such as build, flash, and test, by pipeline |
+
 ## Results by DB Branch
 
 <br/>
@@ -68,7 +77,7 @@ After 1000 jobs, the next number starts by itself. Every server has its own fold
 
 <br/>
 
-1. Create a fine-grained token on GitHub for this repository, with **Contents: Read and write**, and save it as described in [GitHub MCP](../tools/github-mcp.md). It is the same token as for the issues.
+1. Create a fine-grained token on GitHub for this repository, with **Contents: Read and write**, and save it as described in [GitHub Token](../agent-setup.md#github-token). It is the same token as for the issues.
 
 2. Add the repository to `~/workspace/mcp/configs/server.toml`. Give every server another name.
 

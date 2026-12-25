@@ -254,6 +254,8 @@ By default, WSL cannot reach an Ollama that listens on `127.0.0.1` of Windows. O
 
 ### Queue
 
+All AI agents share one queue. Its order is the setting [`queue`](#settings).
+
 | Queue | What happens |
 |---|---|
 | Short | The job waits for its turn, and the agent does other work in parallel |

@@ -1,7 +1,7 @@
 """Print a short title and labels for an issue of the form "Test Request": the title says what to test, the labels how.
 
     [TEST-REQUEST] CT-UART-001: fails sometimes
-    pipeline:ct,id:CT-UART-001,mode:mock,repeat:10
+    id:CT-UART-001,mode:mock,repeat:10
 
 .github/workflows/issue_title.yml runs it. Anyone can write an issue, so only the choices of the form are taken over.
 """
@@ -12,8 +12,9 @@ from pathlib import Path
 
 PREFIX = "[TEST-REQUEST]"
 FORM = Path(__file__).resolve().parents[1] / ".github" / "ISSUE_TEMPLATE" / "test_request.yml"
-QUESTIONS = ("Pipeline", "Test ID", "Fixture Mode", "Number of runs")
-ALL_TESTS = "All tests of the pipeline"
+QUESTIONS = ("What to run", "Test ID", "Fixture Mode", "Number of runs")
+ALL_TESTS = "All tests"
+ONLY_TESTS = "Only tests"  # a single job, not a pipeline
 
 
 def choices(form: str, question: str) -> list[str]:
@@ -33,10 +34,13 @@ def describe(title: str, body: str, form: str) -> tuple[str, list[str]]:
             return "", []
         values.append(answer[1].strip())
     pipeline, test_id, mode, runs = values
-    tests = [] if test_id == ALL_TESTS else [test_id]
-    labels = [f"pipeline:{pipeline}", *(f"id:{test}" for test in tests), f"mode:{mode}", f"repeat:{runs}"]
+    if pipeline == ONLY_TESTS:
+        name, labels = (test_id, [f"id:{test_id}"]) if test_id != ALL_TESTS else ("all tests", ["id:CT-*"])
+    else:
+        name, labels = pipeline, [f"pipeline:{pipeline}"] + ([f"id:{test_id}"] if test_id != ALL_TESTS else [])
+    labels += [f"mode:{mode}", f"repeat:{runs}"]
     own = " ".join(title.removeprefix(PREFIX).split())
-    return (f"{PREFIX} {(tests or [pipeline])[0]}" + (f": {own}" if own else ""))[:250], labels
+    return (f"{PREFIX} {name}" + (f": {own}" if own else ""))[:250], labels
 
 
 if __name__ == "__main__":

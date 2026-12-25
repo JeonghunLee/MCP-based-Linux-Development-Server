@@ -20,6 +20,51 @@ flowchart LR
     class SERVER focus
 ```
 
+## Set Up with VS Code Tasks
+
+<br/>
+
+Open this repository in VS Code, and run the tasks **in this order** with **Terminal > Run Task**. Each one asks for what it needs, and can run again without harm. The sections below explain each step and the same commands for a terminal.
+
+```mermaid
+flowchart LR
+    subgraph PC["VS Code window on your PC"]
+        K["1. Copy <br/> SSH key"] --> I["2. INSTALL <br/> the server"]
+        I --> C["3. Connect <br/> the AI agent"]
+    end
+    subgraph SRV["VS Code window on the server"]
+        S["4. Status"] --> T["5. Board <br/> test"]
+        T --> P["6. Pipeline"]
+    end
+    C --> S
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class K,C entry
+    class I focus
+    class S,T,P result
+    style PC fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
+    style SRV fill:#2f9e4411,stroke:#2f9e44,stroke-dasharray:5 5
+```
+
+| Order | Task | Run it in | You are ready when |
+|---|---|---|---|
+| **1** | `Setup: Copy SSH Key` (not for WSL) | Window on your PC | The login works without a password |
+| **2** | `Setup: Install on Server`, or `Setup: Install on WSL` | Window on your PC | It prints `Ready.` |
+| **3** | No task: [connect an agent](#connect-an-agent) in a terminal | Your PC | `claude mcp list` shows `linux-dev` |
+| **4** | `Main MCP: Status` | Window on the server | The Main MCP is running |
+| **5** | `Board Test: Run` with `CT-UART-001` | Window on the server | 0 runs failed |
+| **6** | `Pipeline: Run` with `hello` | Window on the server | All steps passed; needs the tools of the [Virtual Board](tools/virtual-board.md) |
+
+For steps 4 to 6, open a second window with **Remote-SSH: Connect to Host** or **WSL: Connect to WSL**, and open a copy of this repository there.
+
+| Only if you need it | Task |
+|---|---|
+| The local LLM commits and pushes | `Setup: GitHub SSH Key`, in the window on the server |
+| Tests start from GitHub issues | No task: create a [GitHub Token](agent-setup.md#github-token) |
+| You change the source of this server | `Setup: Install`, then `Test: Pytest`, on Linux or WSL |
+
 ## Install
 
 <br/>
@@ -159,27 +204,26 @@ The same steps in a terminal:
 !!! note "Pull requests need more"
     An SSH key can push, but not open pull requests or read issues. Issues need the [GitHub MCP](tools/github-mcp.md), and pull requests the GitHub CLI with `gh auth login`.
 
-## VS Code
+## All VS Code Tasks
 
 <br/>
 
-Open this repository and choose **Tasks: Run Task**. Run the tasks of the Main MCP and of the pipelines in a window that is connected to the server with **Remote-SSH: Connect to Host**.
-
-| Task | Action |
-|---|---|
-| **`Setup: Install on Server`** | Ask for the server, and install or update it through SSH |
-| `Setup: Install on WSL` | The same for WSL on this PC |
-| `Setup: Install` | Run `scripts/setup.sh`, to develop the server |
-| `Setup: Copy SSH Key` | Let this PC log in to the server; run it in a local window |
-| `Setup: GitHub SSH Key` | Let the server push to GitHub |
-| `Test: Pytest` | Run the tests |
-| `Firmware: Build Examples` | Build `hello.elf` and `crash.elf` in `examples/firmware` |
-| `Main MCP: Status` | Show what is in use, and by whom |
-| `Main MCP: Restart`, `Main MCP: Log` | Restart the service, or show its last 50 lines |
-| `Pipeline: List` | Show the pipelines and their steps |
-| `Pipeline: Run` | Ask for a pipeline and the number of runs, and run it |
-| `Mkdocs: Serve 8000` | Serve this site on port 8000 |
-| `Mkdocs: Build Strict` | Build this site and fail on warnings |
+| Task | Run it in | Action |
+|---|---|---|
+| `Setup: Copy SSH Key` | Window on your PC | Let this PC log in to the server |
+| **`Setup: Install on Server`** | Window on your PC | Ask for the server, and install or update it through SSH |
+| `Setup: Install on WSL` | Window on your PC | The same for WSL on this PC |
+| `Setup: GitHub SSH Key` | Window on the server | Let the server push to GitHub |
+| `Main MCP: Status` | Window on the server | Show what is in use, and by whom |
+| `Main MCP: Restart`, `Main MCP: Log` | Window on the server | Restart the service, or show its last 50 lines |
+| `Board Test: List` | Window on the server | Show all tests and your own groups |
+| **`Board Test: Run`** | Window on the server | Ask for a Test ID and the number of runs, and run it without hardware (`mock`) |
+| `Pipeline: List` | Window on the server | Show the pipelines and their steps |
+| **`Pipeline: Run`** | Window on the server | Ask for a pipeline and the number of runs, and run it |
+| `Setup: Install` | Linux or WSL | Only to develop this server: create `.venv` and run its tests |
+| `Test: Pytest` | Linux or WSL | Only to develop this server: test its source |
+| `Firmware: Build Examples` | Linux or WSL | Build `hello.elf` and `crash.elf` in `examples/firmware` |
+| `Mkdocs: Serve 8000`, `Mkdocs: Build Strict` | Any | Show this site on port 8000, or build it and fail on warnings |
 
 !!! success "Next"
-    Learn who does what in [Agents and Queue](agents.md). Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).
+    Check the [Workspace](workspace.md#check-after-the-installation). Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).

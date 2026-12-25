@@ -15,6 +15,12 @@
             "default": "hello"
         },
         {
+            "id": "test",
+            "type": "promptString",
+            "description": "Test ID or group, see Board Test: List",
+            "default": "CT-UART-001"
+        },
+        {
             "id": "repeat",
             "type": "promptString",
             "description": "Number of runs",
@@ -96,6 +102,20 @@
             "label": "Main MCP: Log",
             "type": "shell",
             "command": "journalctl --user -u linux-dev-main -n 50 --no-pager",
+            "problemMatcher": []
+        },
+        {
+            "label": "Board Test: List",
+            "type": "process",
+            "command": "${userHome}/.local/bin/linux-dev-board-test",
+            "args": ["list"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Board Test: Run",
+            "type": "process",
+            "command": "${userHome}/.local/bin/linux-dev-board-test",
+            "args": ["run", "${input:test}", "--repeat", "${input:repeat}"],
             "problemMatcher": []
         },
         {

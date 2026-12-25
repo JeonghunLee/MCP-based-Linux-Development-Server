@@ -16,6 +16,9 @@ from pathlib import Path
 RESULTS = "docs/tests"
 MARKER = "<!-- result-tabs -->"
 ROWS = 50  # in each tab
+ALL_ROWS = 200  # on the pages of one kind
+PAGES = {"test": ("pytest-results.md", "Pytest Results"), "pipeline": ("pipeline-results.md", "Pipeline Results")}
+SAME = 10  # other results of the same test on a result page
 JOB = re.compile(r"[\w.-]+")
 
 
@@ -32,20 +35,81 @@ def fetch() -> list[str]:
     return [f"db_result_{number}" for number in numbers]
 
 
+def date_of(data: dict) -> str:
+    day = data["job_id"]
+    return f"{day[:4]}-{day[4:6]}-{day[6:8]} {day[9:11]}:{day[11:13]}"
+
+
+def test_of(data: dict) -> tuple[str, str]:
+    """Results with the same test and the same board can be compared."""
+    return data.get("test_id") or data["pipeline"], data["board"]
+
+
+def kind_of(data: dict) -> str:
+    return data.get("kind") or ("test" if data.get("test_id") else "pipeline")  # older results have no kind
+
+
+def kind_page(results: list[dict], kind: str) -> str:
+    """Return the tables of the page Pytest Results or Pipeline Results: the latest result of each test, then all results."""
+    results = sorted((data for data in results if kind_of(data) == kind), key=lambda data: data["job_id"], reverse=True)
+    if not results:
+        return "There are no results yet."
+    name = "Test ID" if kind == "test" else "Pipeline"
+    head = [f"| {name} | Target Board | Mode | Result | Failed runs | Date | Server |", "|---|---|---|---|---|---|---|"]
+
+    def line(data: dict) -> str:
+        statistics = data["statistics"]
+        result, link = "failed" if statistics["failed_runs"] else "passed", f"{data['server']}/{data['job_id']}.md"
+        shown = data.get("test_id") or data["pipeline"] if kind == "test" else data["pipeline"]
+        return (
+            f"| [{shown}]({link}) | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} | **{result}** "
+            f"| {statistics['failed_runs']} of {statistics['runs']} | {date_of(data)} | {data['server']} |"
+        )
+
+    latest: dict[tuple[str, str], dict] = {}
+    for data in results:
+        latest.setdefault((data.get("test_id") or data["pipeline"] if kind == "test" else data["pipeline"], data["board"]), data)
+    lines = [f"### Latest Result of Each {name}", "", *head, *(line(latest[key]) for key in sorted(latest)), ""]
+    count = f"Latest {ALL_ROWS} of {len(results)}." if len(results) > ALL_ROWS else f"{len(results)} results, the newest first."
+    return "\n".join([*lines, "### All Results", "", count, "", *head, *(line(data) for data in results[:ALL_ROWS])])
+
+
 def row(data: dict) -> str:
-    statistics, day = data["statistics"], data["job_id"]
+    statistics = data["statistics"]
     if not JOB.fullmatch(data["job_id"]) or not JOB.fullmatch(data["server"]):
         raise ValueError("not a name")
     result = "failed" if statistics["failed_runs"] else "passed"
-    date = f"{day[:4]}-{day[4:6]}-{day[6:8]} {day[9:11]}:{day[11:13]}"
     return (
-        f"| {date} | [{data['pipeline']}]({data['server']}/{data['job_id']}.md) | {data['server']} | {data['board']} "
+        f"| {date_of(data)} | [{data['pipeline']}]({data['server']}/{data['job_id']}.md) | {data['server']} | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} "
         f"| **{result}** | {statistics['failed_runs']} of {statistics['runs']} |"
     )
 
 
-def tab(branch: str) -> str:
-    """Return one tab with the latest results of a branch, and take over its files."""
+def add_ways_back(results: list[dict]) -> None:
+    """Every result page links to the list of all results and to the other results of the same test.
+
+    The files on the db branches stay as they are, so this also works for older results.
+    """
+    results.sort(key=lambda data: data["job_id"], reverse=True)
+    for data in results:
+        file, title = PAGES[kind_of(data)]
+        back = f"Go Back to the [Test Results Index](../index.md) or to all [{title}](../{file})"
+        page = Path(RESULTS) / data["server"] / f"{data['job_id']}.md"
+        lines = page.read_text(encoding="utf-8").rstrip().split("\n")
+        same = [other for other in results if test_of(other) == test_of(data)]
+        lines[1:1] = ["", f"{back} · See the [other results of this test](#other-results)"]
+        lines += ["", "## Other Results", "", f"The latest results of {test_of(data)[0]}, {data['board']}:", ""]
+        lines += ["| Date | Server | Result | Failed runs |", "|---|---|---|---|"]
+        for other in same[:SAME]:
+            statistics, date = other["statistics"], date_of(other)
+            link = f"**{date}, this page**" if other is data else f"[{date}](../{other['server']}/{other['job_id']}.md)"
+            result = "failed" if statistics["failed_runs"] else "passed"
+            lines.append(f"| {link} | {other['server']} | **{result}** | {statistics['failed_runs']} of {statistics['runs']} |")
+        page.write_text("\n".join([*lines, "", back, ""]), encoding="utf-8")
+
+
+def tab(branch: str, results: list[dict]) -> str:
+    """Return one tab with the latest results of a branch, take over its files, and add their data to the results."""
     names = [name for name in git("ls-tree", "-r", "--name-only", f"origin/{branch}", f"{RESULTS}/").splitlines()]
     if names:
         git("checkout", f"origin/{branch}", "--", RESULTS)
@@ -55,23 +119,31 @@ def tab(branch: str) -> str:
             try:
                 data = json.loads(Path(name).read_text(encoding="utf-8"))
                 rows.append((data["job_id"], row(data)))
+                if Path(name).with_suffix(".md").is_file():
+                    results.append(data)
             except (OSError, ValueError, KeyError, TypeError):
                 print(f"{name} is not a report.")
     rows.sort(reverse=True)
     count = f"Latest {ROWS} of {len(rows)} jobs." if len(rows) > ROWS else f"{len(rows)} jobs."
-    lines = [count, "", "| Date | Pipeline | Server | Board | Result | Failed runs |", "|---|---|---|---|---|---|"]
+    lines = [count, "", "| Date | Test or pipeline | Server | Target Board | Mode | Result | Failed runs |", "|---|---|---|---|---|---|---|"]
     lines += [text for _, text in rows[:ROWS]]
     return f'=== "{branch}"\n\n' + "\n".join(f"    {line}" if line else "" for line in lines)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Add the test results of all db branches to the documentation.")
-    parser.add_argument("--index", type=Path, default=Path(RESULTS) / "index.md", help="the page that gets the tabs")
-    page = parser.parse_args().index.read_text(encoding="utf-8")
-    tabs = "\n\n".join(tab(branch) for branch in fetch()) or "There are no results yet."
+    parser.add_argument("--index", type=Path, default=Path(RESULTS) / "index.md", help="the page that gets the tabs; the pages for tests and pipelines are next to it")
+    index = parser.parse_args().index
+    page = index.read_text(encoding="utf-8")
+    results: list[dict] = []
+    tabs = "\n\n".join(tab(branch, results) for branch in fetch()) or "There are no results yet."
+    add_ways_back(results)
     target = Path(RESULTS) / "index.md"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(page.replace(MARKER, tabs), encoding="utf-8")
+    for kind, (name, _) in PAGES.items():
+        page = index.with_name(name).read_text(encoding="utf-8")
+        target.with_name(name).write_text(page.replace(MARKER, kind_page(results, kind)), encoding="utf-8")
 
 
 if __name__ == "__main__":

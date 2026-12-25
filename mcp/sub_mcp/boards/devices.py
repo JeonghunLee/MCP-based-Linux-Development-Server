@@ -389,14 +389,14 @@ def _other_devices(config: PipelineConfig) -> list[str]:
 
 def run_name(config: PipelineConfig) -> str:
     """Return the name of a run at the Main MCP. The slash keeps it apart from the devices."""
-    return f"pipeline/{config.name} in {config.directory}"
+    return f"{config.kind}/{config.name} in {config.directory}"
 
 
 def used_mcps(config: PipelineConfig) -> list[str]:
     """Return the Sub MCPs that belong to a pipeline."""
     steps = [*config.test, *config.check]
     names = []
-    if config.build or "step build" in config.script or not config.device:  # without a board, tests are unit tests or simulations
+    if config.build or "step build" in config.script or (not config.device and config.kind == "pipeline"):  # without a board, tests are unit tests or simulations
         names.append(BUILD)
     if "--profile" in config.script or any(step.profile_seconds for step in steps):
         names.append(PROFILING)
@@ -420,6 +420,18 @@ def board_label(config: PipelineConfig) -> str:
     if config.device is None:
         return NO_BOARD
     return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"
+
+
+def tested_hardware(config: PipelineConfig) -> tuple[str, str]:
+    """Return the target board and the instruments of a run, for its report. A board counts too if it is only connected."""
+    entries = load_config().devices
+    names = [*([config.device] if config.device else []), *_other_devices(config)]
+    boards = [f"{name} (virtual)" if entries[name].target else name for name in names if is_board(entries[name])]
+    instruments = [name for name in names if not is_board(entries[name])]
+    if not boards:
+        boards = [f"{name}, connected to {used}" for used in instruments for name, entry in entries.items() if used in entry.equipments]
+    imitated = config.variables.get("FIXTURE_MODE") == "mock"
+    return ", ".join(boards) or ("imitated (mock)" if imitated else "none"), ", ".join(instruments) or ("imitated (mock)" if imitated else "none")
 
 
 def _begin_run(device: str) -> None:
@@ -540,12 +552,12 @@ class PipelineActions:
 
         try:
             board = config.device or NO_BOARD
-            locks.acquire(run_name(config), "pipeline", board, JOB_LOCK_SECONDS, job, used_mcps(config))
+            locks.acquire(run_name(config), config.kind, board, JOB_LOCK_SECONDS, job, used_mcps(config))
             taken.append(run_name(config))
             for name in _other_devices(config):
                 find_device(name)
                 if not locks.held_by_agent(name):  # the agent that started the run keeps its own lock
-                    locks.acquire(name, "pipeline", config.name, JOB_LOCK_SECONDS, job)
+                    locks.acquire(name, config.kind, config.variables.get("TEST_ID", config.name) if config.kind == "test" else config.name, JOB_LOCK_SECONDS, job)
                     taken.append(name)
         except ToolError:
             release()

@@ -3,12 +3,12 @@
 <br/>
 
 !!! abstract "Repeat Tests"
-    Label a GitHub issue to run a [Pipeline](pipeline.md) many times and find failures that happen only sometimes.
+    Label a GitHub issue to run a [test](../tests/supported-tests.md) or a [Pipeline](pipeline.md) many times and find failures that happen only sometimes.
     The [Local LLM](local-llm.md) groups the failures, and an AI agent analyzes only the issues that need it.
 
 ```mermaid
 flowchart LR
-    ISSUE["GitHub issue <br/> test:repeat"] --> RUN["linux-dev-mcp-issues <br/> repeats the pipeline"]
+    ISSUE["GitHub issue <br/> test:repeat"] --> RUN["linux-dev-mcp-issues <br/> repeats the test <br/> or the pipeline"]
     RUN --> OK{"All passed?"}
     OK -->|yes| PASS["test:passed"]
     OK -->|no| LLM["Local LLM <br/> groups failures"]
@@ -29,8 +29,8 @@ flowchart LR
 | Label | Set by | Meaning |
 |---|---|---|
 | **`test:repeat`** | You | Run the tests at the next start of the runner |
-| `pipeline:ct` | GitHub, from the form | Which pipeline to run; exactly one. `ct` only tests, `hello` also builds and flashes |
-| `id:CT-UART-001`, `id:CT-FTDI-*` | GitHub, from the form | Run only this [Test ID](../tests/supported-tests.md) or group; without it, all tests of the pipeline |
+| **`id:CT-UART-001`**, `id:CT-FTDI-*` | GitHub, from the form | The [Test ID](../tests/supported-tests.md) or group to run |
+| `pipeline:hello` | GitHub, from the form | Only for a pipeline, which does several steps such as build, flash, and test. Without this label, only the test runs |
 | `mode:mock`, `mode:hil` | GitHub, from the form | Without or with real hardware. `mode:hil` also needs `hil = true` in `[issues]` |
 | `repeat:10` | GitHub, from the form | Number of runs, up to `most_repeats` in `[issues]`; without it, `repeat` |
 | `local-llm` | You | Let the local LLM group the failures |
@@ -44,7 +44,7 @@ To repeat the tests, add `test:repeat` again.
 
 <br/>
 
-The title of a request is short: only the Test ID, or the pipeline if all its tests are meant, such as `[TEST-REQUEST] CT-UART-001`. The labels have the pipeline, the mode, the number of runs, and the result. So the search of GitHub finds each request:
+The title of a request is short: only the Test ID, or the name of the pipeline, such as `[TEST-REQUEST] CT-UART-001`. The labels have the pipeline, the mode, the number of runs, and the result. So the search of GitHub finds each request:
 
 | Find | Search |
 |---|---|
@@ -62,7 +62,7 @@ The title of a request is short: only the Test ID, or the pipeline if all its te
 
 <br/>
 
-1. Install the [GitHub MCP](github-mcp.md) on the Linux development server, and save a token for it. The runner starts from `cron`, so nobody can log in for it.
+1. Install the [GitHub MCP](github-mcp.md) on the Linux development server, and save a [GitHub token](../agent-setup.md#github-token). The runner starts from `cron`, so nobody can log in for it.
 
 2. Create the labels of the table above on the **Labels** page of the repository, with one `pipeline:<name>` for each pipeline.
 
@@ -71,7 +71,7 @@ The title of a request is short: only the Test ID, or the pipeline if all its te
     ```toml
     [issues]
     repository = "owner/name"
-    pipelines = ["ct"]
+    pipelines = ["hello"]   # tests with mock need no entry here
     repeat = 10
     ```
 
@@ -83,14 +83,14 @@ The title of a request is short: only the Test ID, or the pipeline if all its te
 
 | Behavior | Detail |
 |---|---|
-| Result | A comment with the failure rate, its likely range (95 % confidence), the board, the counts of each step, and one row for each test |
+| Result | A comment with one row for each test: what it checks, its result, and a link to its values. Below are the failure rate with its likely range (95 % confidence), the board, and the pictures. A pipeline also lists its steps |
 | Times | How long the request waited for the server, and how long the runs and the report took |
-| **MkDocs Result** | The first item of the comment: a link to the page of this job in the [Test Results](../tests/index.md). It needs `[db_branch]` in `server.toml` |
+| **Links** | The Test IDs link to the page of this job on this site, and the first line to the index of all [Test Results](../tests/index.md). Each result page leads back to this index. It needs `[db_branch]` in `server.toml` |
 | Full report | `result/reports`, with the failures and the summary, if `result_dir` is set; the logs of each run are in `result/<job_id>` |
 | Device in use | The issue keeps its label and waits for the next start |
 
 !!! danger "Labels start programs on your server"
-    Pipelines listed in `pipelines` run without further approval, so list a real board only if that is acceptable.
+    Tests in `mock` mode, and pipelines listed in `pipelines`, run without further approval, so list a real board only if that is acceptable.
     Never add `test:repeat` to an issue template: then anyone could start the tests.
 
 !!! tip "Ask for a test"

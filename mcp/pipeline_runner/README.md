@@ -1,5 +1,8 @@
 # Pipeline Runner
 
+A pipeline connects **at least two steps**, runs them one after another, and reports the result. Repeating it is an option.
+One test, also repeated, is not a pipeline: use `linux-dev-board-test run CT-UART-001 --repeat 10`.
+
 Each pipeline has its own folder, so that everyone can manage it separately:
 
 ```text
@@ -22,16 +25,16 @@ You decide what a pipeline does and how many there are. Only these rules apply:
 2. The TOML file has only settings, the script has the steps. A setting of the pipeline replaces the common one; its
    `tools` are searched before the common ones.
 3. Do the work with `step`, so that each step gets a result and a log. The first step that fails ends the script.
-4. A step that failed makes the run fail, even if the script goes on after it. A script without a step fails too.
+4. A step that failed makes the run fail, even if the script goes on after it. A script with only one step does not start.
 5. `on_failure` can only measure and read.
 6. A pipeline for a real board needs the approval of the user before it runs.
 
 | Purpose | Steps |
 |---|---|
-| CI: only build | `step build make` |
-| CI / CD | and `step flash` |
+| CI: only build | `step build make`, and for example `step size --max text=30000 size hello.elf` |
+| CI / CD | `step build make` and `step flash` |
 | CI / CD / CT | and tests, such as `step boot --expect "login:"` |
-| CT: only test | only tests, such as `ct/` |
+| CT: only test | two or more tests |
 
 ## Steps
 

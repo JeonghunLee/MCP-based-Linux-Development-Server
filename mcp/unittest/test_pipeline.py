@@ -66,7 +66,7 @@ test = {{ e = {alone("e", "bac")}, d = {alone("d", "bace")}, meet = {meet("one",
 
 [pipelines.two]
 directory = "DIR"
-build = {{ meet = {meet("two", "one")} }}
+build = {{ meet = {meet("two", "one")}, end = {shell("true")} }}
 """)
 
     async def scenario():
@@ -101,7 +101,7 @@ check = {{ hint = {shell("touch deployed")} }}
 
 [pipelines.slow]
 directory = "DIR"
-build = {{ slow = {shell("sleep 60 & wait", timeout_seconds=1)} }}
+build = {{ slow = {shell("sleep 60 & wait", timeout_seconds=1)}, next = {shell("true")} }}
 """)
 
     async def scenario():
@@ -112,7 +112,7 @@ build = {{ slow = {shell("sleep 60 & wait", timeout_seconds=1)} }}
                 "build.bad": "failed", "build.next": "skipped", "deploy.copy": "skipped", "check.hint": "skipped",
             }  # fmt: skip
             bad = report["steps"][0]
-            [slow] = (await ok(claude, "run_pipeline", pipeline="slow", wait_seconds=20))["steps"]
+            [slow, _] = (await ok(claude, "run_pipeline", pipeline="slow", wait_seconds=20))["steps"]
             assert bad["failure"] == "Exit code 2."
             assert [(issue["level"], issue["line"]) for issue in bad["issues"]] == [("error", 2), ("warning", 1)]
             assert "expected" in bad["log_end"] and "expected" in Path(bad["log"]).read_text()
@@ -185,7 +185,7 @@ test = {{ end = {shell("true")} }}
 def test_old_name_of_the_result_directory(connect, configure, tmp_path):
     config = tmp_path / "devices.toml"
     config.write_text('artifacts_dir = "/tmp"\n' + config.read_text())
-    configure(f'[pipelines.one]\ndirectory = "DIR"\nbuild = {{ a = {shell("true")} }}')
+    configure(f'[pipelines.one]\ndirectory = "DIR"\nbuild = {{ a = {shell("true")}, b = {shell("true")} }}')
 
     async def scenario():
         async with connect("claude") as claude:
@@ -198,7 +198,7 @@ def test_commands_end_with_the_connection(connect, configure, tmp_path):
     configure(f"""
 [pipelines.one]
 directory = "DIR"
-build = {{ long = {shell("echo $$ > pid; exec sleep 60")} }}
+build = {{ long = {shell("echo $$ > pid; exec sleep 60")}, next = {shell("true")} }}
 """)
 
     async def scenario():
@@ -306,7 +306,7 @@ def test_bad_configuration(connect, configure, settings, message):
 def test_files_of_their_own(connect, configure, tmp_path):
     folder = tmp_path / "pipelines"
 
-    def write(name, settings, script="step ok true"):
+    def write(name, settings, script="step ok true\nstep end true"):
         (folder / name).mkdir()
         (folder / name / f"{name}.toml").write_text(settings)
         (folder / name / f"{name}.sh").write_text(script)
@@ -359,6 +359,7 @@ test = {{ second = {shell("true")} }}
 
 [pipelines.last]
 directory = "DIR"
+build = {{ first = {shell("true")} }}
 deploy = {{ copy = {shell(wait.replace("NAME", "last"))} }}
 """)
 
@@ -387,7 +388,7 @@ deploy = {{ copy = {shell(wait.replace("NAME", "last"))} }}
                 assert not stopping.done()  # a deployment is not cut off
                 (tmp_path / f"go-{file}").touch()
                 report = await stopping
-                assert report["finished"] and report["steps"][0]["status"] == "passed"
+                assert report["finished"] and statuses(report)["deploy.copy"] == "passed"
                 assert (report["stopped"], report["passed"]) == ((True, False) if pipeline == "deployed" else (False, True))
 
             assert (await ok(claude, "stop_pipeline", run_id=3))["passed"]  # stopping it again changes nothing

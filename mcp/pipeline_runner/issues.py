@@ -1,14 +1,14 @@
-"""Repeat pipelines for GitHub issues that carry the label test:repeat.
+"""Repeat tests or pipelines for GitHub issues that carry the label test:repeat.
 
 It reads and writes the issues with the official GitHub MCP. Runs once and exits, so start it from cron or a systemd
 timer. Issue titles, bodies, and comments are never read: anyone can write them. Labels, which need write access,
-select a configured pipeline.
+select a test, or a configured pipeline.
 """
 
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -21,8 +21,10 @@ from main_mcp.config import (
     load_db_branch_config,
     load_issues_config,
     load_local_llm_config,
+    load_pipeline,
     load_pipelines,
     load_result_dir,
+    load_tests,
     select_test,
     select_worktree,
 )
@@ -30,8 +32,8 @@ from main_mcp.process_name import show_command
 from pipeline_runner import db_branch, github
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.results import ResultFolder, describe_statistics, measure, redact
-from pipeline_runner.test_results import test_table
-from sub_mcp.boards.devices import lock_for, locks, pipeline_runs
+from pipeline_runner.test_results import summary_table
+from sub_mcp.boards.devices import lock_for, locks, pipeline_runs, tested_hardware
 from sub_mcp.local_llm.work import describe_problems, summarize
 from sub_mcp.local_llm.work_queue import ticket
 
@@ -51,7 +53,8 @@ class Links:
     index: str = ""
     address: str = ""  # on the db branch
     server: str = ""
-    result: str = ""  # the item "MkDocs Result": the link, or why there is none
+    result: str = ""  # the item "Result page": the link, or why there is none
+    captures: list[tuple[str, str]] = field(default_factory=list)  # titles and addresses of the pictures
 
 
 @dataclass
@@ -67,7 +70,7 @@ class Times:
         stages = [("Waiting for the server", self.received, self.started), ("Runs", self.started, self.tested),
                   ("Report and result page", self.tested, self.answered)]  # fmt: skip
         stages = [stage for stage in stages if stage[1]]
-        lines = ["## Times", "", "| Stage | Start | Duration |", "|---|---|---|"]
+        lines = ["## Request Latency", "", "| Stage | Start | Duration |", "|---|---|---|"]
         lines += [f"| {name} | {_time(start)} | {_duration(end - start)} |" for name, start, end in stages]
         return [*lines, f"| **Total** | | **{_duration(self.answered - stages[0][1])}** |"]
 
@@ -101,6 +104,7 @@ def change_labels(config: IssuesConfig, number: int, remove: str, add: str = "")
 
 
 def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
+    """Return what the labels ask for: a pipeline, or only a test. Tests without hardware need no entry in the settings."""
     names, tests, modes = (
         [label.removeprefix(prefix) for label in labels if label.startswith(prefix)]
         for prefix in (PIPELINE_PREFIX, TEST_PREFIX, MODE_PREFIX)
@@ -111,12 +115,14 @@ def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
         raise ToolError(f"The label {MODE_PREFIX}<mode> must be {' or '.join(MODE_PREFIX + mode for mode in FIXTURE_MODES)}.")
     if modes == ["hil"] and not config.hil:
         raise ToolError("Tests with real hardware are not enabled for issues on this server.")
+    if not names and tests:  # only tests: a single job, which needs no pipeline
+        return load_tests(tests[0], modes[0] if modes else "mock")
     if len(names) != 1:
-        raise ToolError(f"The issue needs exactly one label {PIPELINE_PREFIX}<name>.")
+        raise ToolError(f"The issue needs one label {TEST_PREFIX}<Test ID> for a test, or {PIPELINE_PREFIX}<name> for a pipeline.")
     pipelines, _ = load_pipelines()
     if names[0] not in config.pipelines or names[0] not in pipelines:
         raise ToolError("The pipeline of this issue is not enabled for issues.")
-    pipeline = select_test(pipelines[names[0]], *(value[0] if value else None for value in (tests, modes)))
+    pipeline = select_test(load_pipeline(names[0]), *(value[0] if value else None for value in (tests, modes)))
     return select_worktree(pipeline, config.worktree or None if "{worktree}" in str(pipeline.directory) else None)
 
 
@@ -171,31 +177,44 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
         for step in report.steps:
             counts.setdefault(f"{step.stage}.{step.name}", Counter())[step.status] += 1
     lines = [f"# Test Result: {sum(report.passed for report in reports)} of {len(reports)} runs passed", ""]
-    if links.page:
-        lines += [f"**[Open this result on the documentation site]({links.page})**", "", f"Go to all [Test Results]({links.index})", ""]
+    if links.index:
+        lines += [f"Go to the [Test Results Index]({links.index})", ""]
+    lines += [*times.table(), "", "## Test Summary", ""]
+    if job.tests:
+        known = db_branch.describe_tests(job.tests)
+        tests = {name: test | known[name] for name, test in job.tests.items()}
+        lines += [*(redact(line) for line in summary_table(tests, links.page or None)[:MOST_LINES]), ""]
+    if pipeline.kind == "pipeline":
+        lines += ["| Step | Passed | Failed | Skipped |", "|---|---|---|---|"]
+        lines += [f"| `{name}` | {count['passed']} | {count['failed']} | {count['skipped']} |" for name, count in counts.items()]
+        lines.append("")
+    target_board, equipment = tested_hardware(pipeline)
     lines += [
-        "## Test Summary",
+        "### Test envs",
         "",
         "| Item | Value |",
         "|---|---|",
-        *([f"| **MkDocs Result** | {links.result} |"] if links.result else []),
-        *([f"| DB Branch | [report on GitHub]({links.address}) |"] if links.address else []),
+        *([f"| Pipeline | `{pipeline.name}` |"] if pipeline.kind == "pipeline" else []),
+        *([f"| Test ID | {test} |"] if (test := pipeline.variables.get("TEST_ID")) else []),
+        *([f"| Fixture Mode | {mode} |"] if (mode := pipeline.variables.get("FIXTURE_MODE")) else []),
+        f"| **Target Board** | {target_board} |",
+        f"| Equipment | {equipment} |",
         *([f"| Server | {links.server} |"] if links.server else []),
-        f"| Pipeline | `{pipeline.name}` |",
-        f"| Test ID | {pipeline.variables.get('TEST_ID', 'all tests')} |",
-        f"| Fixture Mode | {pipeline.variables.get('FIXTURE_MODE', 'as in the pipeline')} |",
-        f"| Board | {job.board} |",
         f"| Failure rate | {describe_statistics(measure(reports))} |",
-        "",
-        *times.table(),
-        *(redact(line) for line in test_table(job.tests)[:MOST_LINES]),
-        "",
-        "## Steps",
-        "",
-        "| Step | Passed | Failed | Skipped |",
-        "|---|---|---|---|",
-        *(f"| `{name}` | {count['passed']} | {count['failed']} | {count['skipped']} |" for name, count in counts.items()),
+        *([f"| Result page | {links.result} |"] if links.result else []),
+        *([f"| DB Branch | [report on GitHub]({links.address}) |"] if links.address else []),
     ]
+    if links.captures:
+        lines += ["", "### Captures", ""]
+    groups: dict[str, list[tuple[str, str]]] = {}
+    for title, address in links.captures:
+        name, _, part = title.rpartition(": ")
+        groups.setdefault(name or part, []).append((part, address))
+    for name, pictures in groups.items():
+        lines += [f"<details><summary>{name}</summary>", ""]
+        for title, address in pictures:
+            lines += [f"**{title}**", "", f"![{title}]({address})", ""]
+        lines.append("</details>")
     return "\n".join(lines) + "\n"
 
 
@@ -209,9 +228,11 @@ def link_result(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pipel
     except Exception as exc:  # the result of the runs is more important
         print(f"#{number}: No report on GitHub: {exc}", file=sys.stderr)
         return Links(result="not published, see the output of the issue runner on the server")
-    links = Links(address=published.address, server=settings.server)
+    links = Links(address=published.address, server=settings.server, captures=published.captures)
+    if settings.site:
+        links.index = f"{settings.site}/tests/index.html"
     if db_branch.wait_for_page(published):
-        links.page, links.index = published.page, f"{settings.site}/tests/index.html"
+        links.page = published.page
         links.result = f"[{job.path.name}]({published.page})"
     elif published.page:
         print(f"#{number}: {published.problem or 'The result page is not available yet.'}", file=sys.stderr)

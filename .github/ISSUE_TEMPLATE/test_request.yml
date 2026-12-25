@@ -16,10 +16,10 @@ body:
   - type: dropdown
     id: pipeline
     attributes:
-      label: Pipeline
-      description: A folder in mcp/pipeline_runner. ct only tests; hello also builds and flashes the example firmware; server-check looks which programs are installed and has no Test ID.
+      label: What to run
+      description: Only tests repeats the test below. The others are pipelines, which do several steps one after another; hello builds, flashes, and tests the example firmware, and server-check looks which programs are installed and has no Test ID.
       options:
-        - ct
+        - Only tests
         - hello
         - server-check
       default: 0
@@ -30,9 +30,9 @@ body:
     id: test_id
     attributes:
       label: Test ID
-      description: One test, or a group such as CT-FTDI-*. All steps of the pipeline before the tests always run.
+      description: One test, or a group such as CT-FTDI-*. A pipeline always does its other steps too.
       options:
-        - All tests of the pipeline
+        - All tests
         - smoke
         - CT-FTDI-*
         - CT-DIGILENT-*

@@ -33,7 +33,7 @@ url = "http://127.0.0.1:{server.server_port}"
 model = "small"
 [pipelines.build]
 directory = "{tmp_path}/{{worktree}}"
-build = {{ app = {{ command = ["sh", "-c", "touch output; echo warning: old; grep good a"] }} }}
+build = {{ app = {{ command = ["sh", "-c", "touch output; echo warning: old; grep good a"] }}, end = {{ command = ["true"] }} }}
 """)
     subprocess.run(["git", "init", "-q", "--bare", tmp_path / "origin"], check=True)
     work = tmp_path / "project-ollama"
@@ -99,7 +99,7 @@ def test_failure_rate(connect, worktree, tmp_path):
         config.write(f"""
 [pipelines.flaky]
 directory = "{work}"
-test = {{ unit = {{ command = ["sh", "-c", "echo x >> ../runs; [ $(( $(wc -l < ../runs) % 5 )) -ne 0 ]"] }} }}
+test = {{ unit = {{ command = ["sh", "-c", "echo x >> ../runs; [ $(( $(wc -l < ../runs) % 5 )) -ne 0 ]"] }}, end = {{ command = ["true"] }} }}
 """)
     result = delegate(connect, pipeline="flaky", worktree=None, repeat=10)
     assert result["statistics"] == {
@@ -153,7 +153,7 @@ def board_pipeline(worktree, tmp_path):
 [pipelines.board]
 directory = "{tmp_path}"
 device = "board-a"
-test = {{ unit = {{ command = ["sh", "-c", "echo start >> uses; sleep 0.7; echo end >> uses"] }} }}
+test = {{ unit = {{ command = ["sh", "-c", "echo start >> uses; sleep 0.7; echo end >> uses"] }}, end = {{ command = ["true"] }} }}
 """)
     return tmp_path / "uses"
 

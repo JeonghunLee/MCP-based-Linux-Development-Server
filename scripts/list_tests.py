@@ -4,13 +4,16 @@
     python scripts/list_tests.py --check  # only tell whether something is missing
 """
 
-import ast
 import re
 import sys
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "mcp"))
+
+from sub_mcp.boards.known_tests import group_of, hil_text, read_tests  # noqa: E402
+
 FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "test_request.yml"
 PAGE = ROOT / "docs" / "tests" / "supported-tests.md"
 GROUPS = {
@@ -19,35 +22,6 @@ GROUPS = {
     "BENCH": "Bench of a board: power supply, start time, digital and analog signals with a Saleae, and multimeters",
     "THERMAL": "Thermal camera on the target board: parts, hot spots, rise, and final temperature",
 }
-
-
-def read_tests(root: Path = ROOT) -> list[dict]:
-    """Return the ct markers of the tests, and whether their fixture has a hil mode, without running anything."""
-    folder, tests = root / "mcp" / "pytest", []
-    modes = {}
-    for path in folder.glob("fixtures/fixture_*.py"):
-        for node in ast.parse(path.read_text(encoding="utf-8")).body:
-            if isinstance(node, ast.Assign) and node.targets[0].id == "FIXTURE_META":
-                meta = ast.literal_eval(node.value)
-                modes[meta["fixture_id"]] = meta["modes"]["hil"]["enabled"]
-    for path in folder.glob("test_cases/test_*.py"):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "ct":
-                values = {word.arg: ast.literal_eval(word.value) for word in node.keywords}
-                tests.append(values | {"hil": modes[values["fixture_id"]]})
-    return sorted(tests, key=lambda test: test["test_id"])
-
-
-def group_of(test: dict) -> str:
-    return test["test_id"].split("-")[1]
-
-
-def hil_text(test: dict) -> str:
-    if not test["hil"]:
-        return "Not yet"
-    if "wiring" in test:
-        return f"Needs wires: {test['wiring']}"
-    return f"Drives {test['outputs']}" if "outputs" in test else "**Yes**"
 
 
 def form_table(tests: list[dict]) -> list[str]:
@@ -83,13 +57,13 @@ def replace_options(form: str, name: str, options: list[str]) -> str:
 
 def updated(root: Path = ROOT) -> dict[Path, str]:
     """Return the text that the files should have."""
-    tests = read_tests(root)
+    tests = read_tests(root / "mcp" / "pytest")
     pipelines = sorted({path.parent.name for path in (root / "mcp" / "pipeline_runner").glob("*/*.toml")})
     form = FORM.read_text(encoding="utf-8")
-    form = replace_options(form, "pipeline", pipelines)
-    settings = tomllib.loads((root / "mcp" / "pipeline_runner" / "ct" / "ct.toml").read_text(encoding="utf-8"))
+    form = replace_options(form, "pipeline", ["Only tests", *pipelines])
+    settings = tomllib.loads((root / "mcp" / "pytest" / "tests.toml").read_text(encoding="utf-8"))
     names = [f"CT-{name}-*" for name in GROUPS] + [test["test_id"] for test in tests]
-    form = replace_options(form, "test_id", ["All tests of the pipeline", *settings["test_groups"], *names])
+    form = replace_options(form, "test_id", ["All tests", *settings["test_groups"], *names])
     table = "".join(f"        {line}\n" for line in form_table(tests))
     form = re.sub(r"^        \| Test ID \|.*?(?=^\s*$)", lambda _: table, form, count=1, flags=re.MULTILINE | re.DOTALL)
     page = PAGE.read_text(encoding="utf-8")

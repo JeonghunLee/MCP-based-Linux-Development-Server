@@ -11,7 +11,9 @@
 
 <br/>
 
-A pipeline is a **macro**: a fixed list of steps, written once in a file and started with one command. Each step starts only when the one before has ended.
+A **pipeline** connects **at least two steps**, runs them one after another, and reports the result. Repeating it is an option.
+
+It is a **macro**: a fixed list of steps, written once in a file and started with one command. Each step starts only when the one before has ended.
 
 ```mermaid
 flowchart LR
@@ -39,7 +41,14 @@ flowchart LR
 | Check | Looks for the cause, only after a failure | Measure the supply voltage |
 | **Report** | Lists errors, warnings, and the failure rate | `report.md`, `report.json` |
 
-Not every part is needed: a pipeline can also consist of tests only.
+Not every part is needed, but one step alone is not a pipeline: the runner refuses it. Use a single job for it:
+
+| You want | Use | Example |
+|---|---|---|
+| **Several steps in order**, such as build, flash, and test | Pipeline | `linux-dev-pipeline run hello` |
+| The same, many times | Pipeline with the option `--repeat` | `linux-dev-pipeline run hello --repeat 10` |
+| **One test, also many times** | [Board test](../tests/supported-tests.md) of the Target Board MCP | `linux-dev-board-test run CT-UART-001 --repeat 100` |
+| Only a build | `build_project` of the Build MCP | |
 
 ## Why Use a Pipeline
 
@@ -128,19 +137,13 @@ step print --gdb "break print" --gdb "continue" --gdb "bt" --expect "print"
 step hot-spots --profile 3
 ```
 
-**You decide what is in it:** only CI, CI / CD, CI / CD / CT, or only CT.
-
-The pipeline `ct` is also installed. It only runs the [Supported Tests](../tests/supported-tests.md), so it is the one to repeat them many times:
-
-```bash
-linux-dev-pipeline run ct --test-id "CT-FTDI-*" --repeat 10
-```
+**You decide what is in it:** CI, CI / CD, CI / CD / CT, or only CT, with two steps or more.
 
 | Rule | Detail |
 |---|---|
 | Names | Without a TOML file and a script with the name of the folder, the pipeline does not run |
 | **Failure** | The first step that fails ends the script. It counts, even if the script goes on with `|| true` |
-| Nothing tested | A script without a step fails |
+| **Number of steps** | A script with only one step is refused before it starts; one without a step fails |
 | `on_failure` | A function of the script that runs once after a failure, to find its cause; it can only measure and read |
 | Change | Used by the next run, without a restart; a running one keeps its version, which is also in its result folder |
 | Mistake in a file | Only this pipeline cannot run; `get_pipelines` and `linux-dev-pipeline list` show the reason |

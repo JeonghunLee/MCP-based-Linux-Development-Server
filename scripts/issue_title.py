@@ -1,7 +1,7 @@
-"""Print a title and labels for an issue of the form "Test Request", so that the list of issues shows what it asks for.
+"""Print a short title and labels for an issue of the form "Test Request": the title says what to test, the labels how.
 
-    [TEST-REQUEST] ct / CT-UART-001 / mock / 10 runs: fails sometimes
-    id:CT-UART-001,mode:mock,repeat:10
+    [TEST-REQUEST] CT-UART-001: fails sometimes
+    pipeline:ct,id:CT-UART-001,mode:mock,repeat:10
 
 .github/workflows/issue_title.yml runs it. Anyone can write an issue, so only the choices of the form are taken over.
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 PREFIX = "[TEST-REQUEST]"
 FORM = Path(__file__).resolve().parents[1] / ".github" / "ISSUE_TEMPLATE" / "test_request.yml"
 QUESTIONS = ("Pipeline", "Test ID", "Fixture Mode", "Number of runs")
-SHORT = {"All tests of the pipeline": "all tests"}
+ALL_TESTS = "All tests of the pipeline"
 
 
 def choices(form: str, question: str) -> list[str]:
@@ -24,7 +24,7 @@ def choices(form: str, question: str) -> list[str]:
 def describe(title: str, body: str, form: str) -> tuple[str, list[str]]:
     """Return the title and the labels, or nothing if the issue was not written with the form.
 
-    The labels start nothing: the issue runner needs test:repeat and pipeline:<name>, which only a maintainer adds.
+    The labels start nothing: the issue runner needs test:repeat, which only a maintainer adds.
     """
     values = []
     for question in QUESTIONS:
@@ -32,11 +32,11 @@ def describe(title: str, body: str, form: str) -> tuple[str, list[str]]:
         if not answer or answer[1].strip() not in choices(form, question):
             return "", []
         values.append(answer[1].strip())
-    _, test_id, mode, runs = values
-    labels = ([] if test_id in SHORT else [f"id:{test_id}"]) + [f"mode:{mode}", f"repeat:{runs}"]
-    values = [SHORT.get(value, value) for value in values[:3]] + [f"{runs} run{'s' if runs != '1' else ''}"]
+    pipeline, test_id, mode, runs = values
+    tests = [] if test_id == ALL_TESTS else [test_id]
+    labels = [f"pipeline:{pipeline}", *(f"id:{test}" for test in tests), f"mode:{mode}", f"repeat:{runs}"]
     own = " ".join(title.removeprefix(PREFIX).split())
-    return (f"{PREFIX} {' / '.join(values)}" + (f": {own}" if own else ""))[:250], labels
+    return (f"{PREFIX} {(tests or [pipeline])[0]}" + (f": {own}" if own else ""))[:250], labels
 
 
 if __name__ == "__main__":

@@ -29,12 +29,12 @@ def title_of(title, pipeline="hello", test_id="CT-UART-001", mode="mock", runs="
 
 
 def test_title_and_labels_show_the_choices():
-    title, labels = "[TEST-REQUEST] hello / CT-UART-001 / mock / 10 runs", "id:CT-UART-001,mode:mock,repeat:10"
+    title, labels = "[TEST-REQUEST] CT-UART-001", "pipeline:hello,id:CT-UART-001,mode:mock,repeat:10"
     assert title_of("[TEST-REQUEST] ") == [title, labels]
     assert title_of("[TEST-REQUEST] fails  sometimes") == [f"{title}: fails sometimes", labels]
     everything = title_of("[TEST-REQUEST]", test_id="All tests of the pipeline", mode="hil", runs="1")
-    assert everything == ["[TEST-REQUEST] hello / all tests / hil / 1 run", "mode:hil,repeat:1"]
+    assert everything == ["[TEST-REQUEST] hello", "pipeline:hello,mode:hil,repeat:1"]
     group = title_of("[TEST-REQUEST]", pipeline="ct", test_id="CT-FTDI-*")
-    assert group == ["[TEST-REQUEST] ct / CT-FTDI-* / mock / 10 runs", "id:CT-FTDI-*,mode:mock,repeat:10"]
+    assert group == ["[TEST-REQUEST] CT-FTDI-*", "pipeline:ct,id:CT-FTDI-*,mode:mock,repeat:10"]
     assert title_of("[TEST-REQUEST]", pipeline="$(touch x)") == [""]  # not a choice of the form
     assert title_of("[TEST-REQUEST]", mode="mock,test:repeat") == [""]

@@ -37,6 +37,8 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
 | **Main MCP** | `get_devices` | Shared devices and who has locked them | No |
 | **Main MCP** | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
 | **Main MCP** | `unlock_device` | Release a device; a virtual board stops | Yes |
+| Build MCP | `build_project` | Run only the build steps of a pipeline, in the background | No |
+| Build MCP | `get_build_status` | Result of a build, with the errors and warnings of each step | No |
 | Target Board MCP | `flash_firmware` | Load an ELF file onto a device and start it | Yes |
 | Target Board MCP | `reset_target` | Reset a device and restart its firmware | Yes |
 | Target Board MCP | `read_uart_log` | UART output since the last flash or reset, or since a serial port was locked | Yes |
@@ -66,7 +68,7 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
     | `idle` | Nothing is registered, and nothing is missing. It does not mean that the board answers |
     | **`error`** | A tool is not installed, or the serial port of a board or an instrument does not exist, for example because the cable was unplugged; Ollama does not answer, or its model is not installed. The reason is shown |
     | **`pipeline`** | A pipeline run uses it, from the start of the run to its end; the run and its current step are shown |
-    | `busy` | An agent or a command in a terminal holds the board or the instrument, or the local LLM has jobs |
+    | `busy` | An agent or a command in a terminal holds the board or the instrument, or the Build MCP, the Profiling MCP, or the local LLM has single jobs |
 
     Single calls such as `run_gdb` show only as a busy board. Git is not included yet. A device without any connection in `devices.toml` counts as an instrument.
 

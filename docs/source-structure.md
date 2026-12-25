@@ -53,7 +53,8 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 | Devices | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | **Main MCP** | **`main_mcp.py`** | The service that always runs: who uses which device and pipeline |
 | | `request_queue.py` | Request and response queue of a Sub MCP; starts its process again |
-| | `sub_mcp.py` | The loop of a Sub MCP that is a process of its own |
+| | `sub_mcp.py` | Both ends of the queues: the loop of a Sub MCP, and how a client asks it |
+| | `area_mcp.py` | The Build MCP and the Profiling MCP: single jobs without a board |
 | | `board_mcp.py` | The Target Board MCP: single jobs of one reserved board |
 | | `ssh.py` | Commands on the Linux of a board |
 | | `build_state.py` | Tells whether the source has changed since the last run |

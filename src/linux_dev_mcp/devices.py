@@ -11,14 +11,13 @@ import shlex
 import time
 import uuid
 from collections.abc import Callable
-from contextlib import suppress
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, config_path, load_config
+from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, load_config
 from linux_dev_mcp.cortex_m import to_hex
 from linux_dev_mcp.gdb import run_gdb
 from linux_dev_mcp.locks import Holder, LockManager, main_client
@@ -27,6 +26,7 @@ from linux_dev_mcp.pipeline import NotAvailable, PipelineRuns
 from linux_dev_mcp.qemu import QemuTarget
 from linux_dev_mcp.scpi import PowerSupply, Scpi
 from linux_dev_mcp.ssh import run_ssh_command
+from linux_dev_mcp.sub_mcp import ask
 from linux_dev_mcp.uart import Uart, open_serial
 
 JOB_LOCK_SECONDS = 86400  # a job releases the device when it ends
@@ -102,23 +102,9 @@ def board_job(device: str, action: str, **arguments: object) -> Any:
         return BOARD_ACTIONS[action](device, **arguments)
     with locks.holding(device):
         pass
-    client, request_id = main_client(), uuid.uuid4().hex
-    request = {
-        "id": request_id, "priority": "normal", "requested": time.time_ns(), "limit": None,
-        "by_priority": False, "parallel": 8, "body": {"action": action, "arguments": arguments},
-    }  # fmt: skip
-    client.request("submit", board=device, config=str(config_path().absolute()), request=request)
-    pause = 0.01
-    try:
-        while (answer := client.request("response", board=device, id=request_id))["state"] != "answered":
-            if answer["state"] == "unknown":  # not repeated, because it may have changed the board
-                raise ToolError(f"The Target Board MCP of {device} ended during {action!r}. Check the state of the board.")
-            time.sleep(pause)
-            pause = min(0.1, pause * 1.5)
-    finally:
-        with suppress(ToolError):
-            client.request("forget", board=device, id=request_id)
-    response = answer["response"]
+    response = ask({"board": device}, {"action": action, "arguments": arguments})
+    if response is None:
+        raise ToolError(f"The Target Board MCP of {device} ended during {action!r}. Check the state of the board.")
     if "error" in response:
         raise (NotAvailable if response.get("not_available") else ToolError)(response["error"])
     return response["result"]

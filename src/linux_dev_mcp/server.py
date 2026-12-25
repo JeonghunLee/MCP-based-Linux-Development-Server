@@ -6,7 +6,7 @@ The STDIO transport uses stdout for protocol messages, so never print to stdout.
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Annotated
 
@@ -16,6 +16,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from linux_dev_mcp.area_mcp import area_job, build, build_config
 from linux_dev_mcp.build_state import SameBuild
 from linux_dev_mcp.config import (
     load_config,
@@ -39,7 +40,7 @@ from linux_dev_mcp.local_llm import JobList, LocalLlmResult, check_output_file, 
 from linux_dev_mcp.locks import DeviceBusy, Holder, main_client
 from linux_dev_mcp.mcp_status import McpStatus, read_mcp_status, run_estimate
 from linux_dev_mcp.pipeline import PipelineReport
-from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry, largest_processes, profile_process
+from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry
 from linux_dev_mcp.results import TimeEstimate
 from linux_dev_mcp.system import SystemInfo, read_system_info
 from linux_dev_mcp.work import GitWork, WorkResult, finish_work
@@ -62,6 +63,7 @@ DEVICE_WAIT_SECONDS = 3600  # how long a job waits for a device that is in use
 mcp = MCPServer("linux-dev-mcp", version="0.6.0", instructions=INSTRUCTIONS)
 llm_jobs: JobList[LocalLlmResult] = JobList()
 work_jobs: JobList[WorkResult] = JobList()
+build_jobs: JobList[PipelineReport] = JobList()
 tickets: dict[tuple[str, int], Ticket] = {}  # by kind and number of the job
 
 
@@ -164,7 +166,7 @@ def get_job_status() -> list[JobStatus]:
 def get_mcp_status() -> list[McpStatus]:
     """Show which areas are free: build, profiling, debug, the local LLM, and each board and instrument.
 
-    "pipeline" means that a pipeline run uses it, "busy" that someone holds the device or that the local LLM has jobs, "idle" that nothing is
+    "pipeline" means that a pipeline run uses it, "busy" that someone holds the device or that the area or the local LLM has single jobs, "idle" that nothing is
     registered, and "error" that a tool or a cable is missing or that Ollama does not answer. It does not check whether a device that is connected
     also works. Single calls such as run_gdb show only as a busy device.
     """
@@ -308,13 +310,13 @@ def get_cpu_profile(
     pid: Annotated[int, Field(ge=1)], seconds: Annotated[int, Field(ge=1, le=30)] = 5
 ) -> list[ProfileEntry]:
     """Show in which functions a Linux process on the development server spends its CPU time, using perf."""
-    return profile_process(pid, seconds)
+    return [ProfileEntry(**entry) for entry in area_job("profiling", "cpu", pid=pid, seconds=seconds)]
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def get_memory_usage(limit: Annotated[int, Field(ge=1, le=100)] = 10) -> list[ProcessMemory]:
     """List the processes on the development server that use the most memory, with their PIDs."""
-    return largest_processes(limit)
+    return [ProcessMemory(**entry) for entry in area_job("profiling", "memory", limit=limit)]
 
 
 @dataclass
@@ -429,6 +431,45 @@ def get_pipelines() -> list[Pipeline]:
         )
         for name, config in good.items()
     ] + [Pipeline(name, "", None, [], [], None, [], [], reason) for name, reason in bad.items()]
+
+
+@dataclass
+class BuildStatus:
+    build_id: int
+    finished: bool
+    report: PipelineReport | None  # None while it runs; get_job_status shows the current step
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
+def build_project(
+    pipeline: str,
+    ctx: Context,
+    worktree: Annotated[
+        str | None, Field(description="Directory name of your Git worktree, if the pipeline directory has {worktree}")
+    ] = None,
+    wait_seconds: Annotated[float, Field(ge=0, le=50, description="Wait this long for the result")] = 0,
+) -> BuildStatus:
+    """Run only the build steps of a pipeline (CI), in the background. It uses no board and needs no lock.
+
+    Use it to check whether the code compiles. The build ends with this connection.
+    """
+    build_config(pipeline, worktree)  # report a wrong name at once
+    agent = _agent(ctx)
+    return _build_status(build_jobs.start(lambda: build(pipeline, worktree, agent)), wait_seconds)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_build_status(
+    build_id: int,
+    wait_seconds: Annotated[float, Field(ge=0, le=50, description="Wait this long for the build to finish")] = 0,
+) -> BuildStatus:
+    """Get the result of build_project, with the errors and warnings of each step."""
+    return _build_status(build_id, wait_seconds)
+
+
+def _build_status(build_id: int, wait_seconds: float) -> BuildStatus:
+    report = build_jobs.result(build_id, wait_seconds)
+    return BuildStatus(build_id, report is not None, report and replace(report, run_id=build_id))
 
 
 @mcp.tool(annotations=ToolAnnotations(destructive_hint=True))

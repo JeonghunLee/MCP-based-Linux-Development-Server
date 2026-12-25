@@ -76,7 +76,7 @@ flowchart LR
 
 | Sub MCP | Area | Tools today | Shown in `get_mcp_status` |
 |---|---|---|---|
-| [Build MCP](#build-mcp) | CI | In pipelines | Yes |
+| [Build MCP](#build-mcp) | CI | Yes | Yes |
 | **[Target Board MCP](#target-board-mcp)** | CD, CT, logs | Yes | Yes, one for each board |
 | [Debug MCP](#debug-mcp) | GDB, registers, crash dump | Yes | Yes |
 | [Profiling MCP](#profiling-mcp) | CPU, memory, packets | Yes | Yes |
@@ -84,9 +84,9 @@ flowchart LR
 | [Git MCP](#git-mcp) | Commit, push, pull request | Through the local LLM | No |
 | Local LLM MCP, see [Local LLM](local-llm.md) | Connects the local LLM | Yes | Yes |
 
-!!! info "Areas today, processes later"
-    The **Local LLM MCP** and the **Target Board MCPs**, one for each reserved board, are processes of their own, with their request and response queues in the Main MCP. The process of a board also does its debug and firmware profiling jobs.
-    The tools of all other areas run in the server of the agent, `linux-dev-mcp`, and their status comes from what is registered with the Main MCP. Later each of them is a process of its own, too.
+!!! info "Processes of their own"
+    The **Build MCP**, the **Profiling MCP**, the **Local LLM MCP**, and the **Target Board MCPs**, one for each reserved board, are processes of their own, with their request and response queues in the Main MCP. Each one starts with its first job. The process of a board also does its debug and firmware profiling jobs.
+    The Debug MCP has no process of its own, because only one process can hold the connection to a board. The Equipment MCPs and the Git MCP follow when they get single tools.
 
 ## Build MCP
 
@@ -136,8 +136,15 @@ flowchart LR
 
 | | Tools |
 |---|---|
-| **Today** | No single tools yet. Builds run as `build` steps of a [Pipeline](pipeline.md). |
-| Planned | `build_project`, `get_build_status`, `run_rtl_simulation`, `get_waveform` |
+| **Today** | `build_project`, `get_build_status` |
+| Planned | `run_rtl_simulation`, `get_waveform` |
+
+`build_project` runs only the `build` steps of a [Pipeline](pipeline.md), for example to check whether a change compiles. It needs no board and no lock.
+
+- The same pipeline never builds twice in one directory at the same time, also not while a pipeline run uses it.
+- The logs are in `result/<time>-<pipeline>-build`. These builds do not count in the failure rate of the pipeline.
+- The commands get the search path (`PATH`) of the agent, but none of its other environment variables.
+- A build ends when the agent disconnects. If the Build MCP ends during a build, the build fails with the reason and is not repeated.
 
 ## Target Board MCP
 

@@ -38,6 +38,8 @@ def test_get_system_info_over_stdio():
         "profile_firmware": True,
         "get_cpu_profile": True,
         "get_memory_usage": True,
+        "build_project": False,
+        "get_build_status": True,
         "get_local_llm": True,
         "ask_local_llm": False,
         "get_local_llm_result": True,

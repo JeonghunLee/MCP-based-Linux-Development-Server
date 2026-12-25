@@ -1,0 +1,81 @@
+"""The status of each Sub MCP area, from what is registered with the Main MCP.
+
+The Sub MCPs are not processes of their own yet. Therefore a missing tool or cable is noticed here, but not whether
+a board or a tool that is present also works.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+from shutil import which
+
+from linux_dev_mcp.config import DeviceEntry, has_local_llm, load_config, load_result_dir
+from linux_dev_mcp.locks import main_client
+from linux_dev_mcp.main_mcp import Claim
+from linux_dev_mcp.results import TimeEstimate, estimate_end
+from linux_dev_mcp.work_queue import Queue
+
+BUILD = "Build MCP"
+PROFILING = "Profiling MCP"
+DEBUG = "Debug MCP"
+LOCAL_LLM = "Local LLM MCP"
+NO_BOARD = "no board"  # the purpose of a run without a device
+
+
+@dataclass
+class McpStatus:
+    name: str
+    status: str  # "idle", "pipeline" (a run uses it), "error" (a tool or a cable is missing), or "busy" (someone holds its device, or the local LLM has jobs)
+    used_by: list[str]  # several pipelines can use the same tools at the same time
+    error: str = ""  # what is missing, also while it is in use
+
+
+def device_mcp(name: str, entry: DeviceEntry) -> str:
+    """Every board and every instrument has its own Sub MCP. An entry without a connection is an instrument."""
+    is_board = entry.target or entry.serial or entry.gdb or entry.power or entry.ssh
+    return f"{'Target Board' if is_board else 'Equipment'} MCP {name}"
+
+
+def run_estimate(claim: Claim) -> TimeEstimate | None:
+    """Estimate when a pipeline run ends. Its claim has the name "pipeline/<name> in <directory>"."""
+    name, found, directory = claim.resource.removeprefix("pipeline/").partition(" in ")
+    if not found or not claim.resource.startswith("pipeline/"):
+        return None
+    device = None if claim.purpose == NO_BOARD else claim.purpose
+    return estimate_end(load_result_dir(), name, directory, device, claim.since)
+
+
+def _missing_tool(*names: str) -> str:
+    """Any one of the tools is enough."""
+    return "" if any(which(name) for name in names) else f"{names[0]} is not installed."
+
+
+def _missing(entry: DeviceEntry) -> str:
+    if entry.target:
+        return _missing_tool("qemu-system-arm")
+    for port in (entry.serial, entry.scpi):
+        if port and port.startswith("/") and not Path(port).exists():
+            return f"{port} does not exist. Is the cable connected?"
+    return _missing_tool("ssh") if entry.ssh else ""
+
+
+def read_mcp_status() -> list[McpStatus]:
+    claims = main_client().status()
+    entries = load_config().devices
+    devices = {device_mcp(name, entry): name for name, entry in entries.items()}
+    errors = {PROFILING: _missing_tool("perf"), DEBUG: _missing_tool("gdb-multiarch", "arm-none-eabi-gdb")}
+    errors |= {mcp: _missing(entries[name]) for mcp, name in devices.items()}
+    result = []
+    for mcp in [BUILD, PROFILING, DEBUG, *devices]:
+        runs = [claim for claim in claims if mcp in claim.mcps]
+        if runs:
+            used_by = [f"{run.resource}" + (f", {run.progress}" if run.progress else "") for run in runs]
+            result.append(McpStatus(mcp, "pipeline", used_by, errors.get(mcp, "")))
+            continue
+        holders = [f"{claim.agent}: {claim.purpose}" for claim in claims if claim.resource == devices.get(mcp)]
+        error = errors.get(mcp, "")
+        result.append(McpStatus(mcp, "busy" if holders else "error" if error else "idle", holders, error))
+    if has_local_llm():
+        jobs = [job for job in Queue().records(100) if job.status in ("waiting", "running")]
+        users = [f"{job.who}: {job.what[:200]} ({job.status})" for job in jobs]
+        result.append(McpStatus(LOCAL_LLM, "busy" if jobs else "idle", users))
+    return result

@@ -13,11 +13,12 @@ from pathlib import Path, PurePosixPath
 
 from mcp.server.mcpserver.exceptions import ToolError
 
+from linux_dev_mcp.build_state import SameBuild
 from linux_dev_mcp.config import LocalLlmConfig
 from linux_dev_mcp.local_llm import run_task
 from linux_dev_mcp.pipeline import PipelineReport
 from linux_dev_mcp.pull_request import TITLE, git
-from linux_dev_mcp.results import Statistics, describe_statistics, measure
+from linux_dev_mcp.results import ResultFolder, Statistics, describe_statistics, measure
 from linux_dev_mcp.work_queue import Ticket
 
 SUMMARY_TASK = (
@@ -50,7 +51,7 @@ def describe_problems(reports: list[PipelineReport], warnings: bool = False) -> 
     for report in reports:
         for step in report.steps:
             name = f"{step.stage}.{step.name}"
-            if step.status == "failed":
+            if step.status == "failed" or step.stage == "diagnose":
                 errors = [issue.text for issue in step.issues if issue.level == "error"][:5]
                 problems[" | ".join([f"{name}: {step.failure}", *errors])] += 1
             if warnings:
@@ -110,18 +111,21 @@ class GitWork:
 def finish_work(
     ticket: Ticket,
     device: AbstractContextManager[None],
-    run: Callable[[], PipelineReport],
+    run: Callable[[bool], PipelineReport],
     repeat: int,
+    results: ResultFolder,
+    build: SameBuild | None,
     config: LocalLlmConfig,
     changes: GitWork | None,
     push: bool,
 ) -> WorkResult:
-    """Run the pipeline while holding the device, measure and summarize its failures, and commit if every run passed."""
+    """Run the pipeline while holding the device (with build, only test again if nothing has changed), measure and summarize its failures, and commit if every run passed."""
     reports, stopped = [], ""
     with device:
         for _ in range(repeat):
             try:
-                reports.append(run())
+                same_build = build is not None and build.check(bool(reports) and reports[-1].passed)
+                reports.append(run(same_build))
             except ToolError as exc:
                 if not reports:
                     raise
@@ -139,6 +143,10 @@ def finish_work(
         result.summary = summarize(ticket, config, problems)
     if result.summary:
         ticket.add("Summary", result.summary)
+        try:
+            results.add_summary(config.model, result.summary)
+        except OSError:
+            pass  # the agent still gets it
     if changes is None:
         return result
     if not result.passed:

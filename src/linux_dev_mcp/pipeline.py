@@ -26,7 +26,11 @@ from linux_dev_mcp.results import ResultFolder
 MAX_ISSUES = 50
 LOG_READ_LIMIT = 8 * 1024 * 1024
 LOG_END = 2000
+STOPPED = "Stopped by stop_pipeline."
+SAME_BUILD = "Same build as in the run before."
+STOP_SECONDS = 5  # how long stop_pipeline waits for the end of the run
 
+_ECHO = re.compile(r"^.*\bldm-[0-9a-f]{12}\b.*$", re.MULTILINE)  # commands that a uart_command step has typed
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 _NO_ISSUE = re.compile(r"\b(?:0|no) (?:errors?|warnings?|failed|failures?)\b", re.IGNORECASE)
 _ERROR = re.compile(
@@ -75,6 +79,7 @@ class PipelineReport:
     finished: bool
     passed: bool
     steps: list[StepReport]
+    stopped: bool = False  # by stop_pipeline, so passed says nothing
 
 
 class DeviceActions(Protocol):
@@ -82,6 +87,10 @@ class DeviceActions(Protocol):
 
     def require_lock(self, device: str) -> None: ...
     def reserve(self, config: PipelineConfig) -> Callable[[], None]: ...
+    def label(self, config: PipelineConfig) -> str: ...
+    def begin(self, device: str) -> None: ...
+    def restart(self, device: str) -> None: ...
+    def uart_log(self, device: str) -> str: ...
     def progress(self, config: PipelineConfig, text: str) -> None: ...
     def flash(self, device: str, firmware: Path) -> tuple[str, str]: ...
     def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]: ...
@@ -139,8 +148,10 @@ def _kill_all() -> None:
         _kill(process)
 
 
-def run_command(command: list[str], directory: Path, timeout_seconds: float, log: Path) -> str:
-    """Run a command and return why it failed, or ""."""
+def run_command(
+    command: list[str], directory: Path, timeout_seconds: float, log: Path, stop: threading.Event | None = None
+) -> str:
+    """Run a command and return why it failed, or "". Setting stop ends it early."""
     with _command_slots, log.open("wb") as output:
         try:
             process = subprocess.Popen(
@@ -154,10 +165,18 @@ def run_command(command: list[str], directory: Path, timeout_seconds: float, log
         except OSError as exc:
             return f"Cannot run in {directory}: {exc.strerror}"
         _processes.add(process)
+        deadline = time.monotonic() + timeout_seconds
         try:
-            code = process.wait(timeout_seconds)
-        except subprocess.TimeoutExpired:
-            return f"Stopped after {timeout_seconds:g} seconds."
+            while True:
+                left = deadline - time.monotonic()
+                try:
+                    code = process.wait(min(left, 0.2) if stop else left)
+                    break
+                except subprocess.TimeoutExpired:
+                    if stop and stop.is_set():
+                        return STOPPED
+                    if time.monotonic() >= deadline:
+                        return f"Stopped after {timeout_seconds:g} seconds."
         finally:
             _kill(process)  # also anything it left in the background
             process.wait()
@@ -166,12 +185,17 @@ def run_command(command: list[str], directory: Path, timeout_seconds: float, log
 
 
 class Run:
-    def __init__(self, run_id: int, config: PipelineConfig, actions: DeviceActions, results: ResultFolder) -> None:
+    def __init__(
+        self, run_id: int, config: PipelineConfig, actions: DeviceActions, results: ResultFolder, same_build: bool
+    ) -> None:
         self.config = config
+        self._same_build = same_build
         self._release = actions.reserve(config)
         self._actions = actions
         self._results = results
         try:
+            if config.device:
+                actions.begin(config.device)
             self._folder = results.add_run()
         except ToolError:
             self._release()
@@ -180,6 +204,7 @@ class Run:
         self._firmware = config.directory / config.firmware if config.firmware else None
         self._mutex = threading.Lock()
         self._done = threading.Event()
+        self._stop = threading.Event()
         stages = {"build": config.build, "deploy": config.deploy, "test": config.test, "check": config.check}
         steps = [StepReport(stage, step.name) for stage, group in stages.items() for step in group]
         if self._firmware:
@@ -197,16 +222,24 @@ class Run:
         with self._mutex:
             return copy.deepcopy(self._report)
 
+    def stop(self) -> None:
+        self._stop.set()
+
     def _run(self) -> None:
         config = self.config
         try:
-            passed = self._stage("build", config.build) and self._stage("deploy", config.deploy)
-            if passed and self._firmware:
+            if self._same_build:
+                self._skip_build()
+                passed = True
+            else:
+                passed = self._stage("build", config.build) and self._stage("deploy", config.deploy)
+            if passed and self._firmware and not self._same_build and not self._stop.is_set():
                 passed = self._device_step(self._find("deploy", "flash"), self._flash)
             passed = passed and self._stage("test", config.test)
-            if not passed and (self._find_started("deploy") or self._find_started("test")):
+            if not passed and not self._stop.is_set() and (self._find_started("deploy") or self._find_started("test")):
                 for step in config.check:  # each one is a separate hint, so go on after a failure
-                    self._run_step("check", step)
+                    if not self._stop.is_set():
+                        self._run_step("check", step)
                 if config.device:
                     self._diagnose()
         except Exception as exc:  # a bug here must not leave the run unfinished
@@ -214,18 +247,51 @@ class Run:
             with self._mutex:
                 self._report.steps.append(StepReport("diagnose", "pipeline", "failed", failure=repr(exc)))
         finally:
+            if config.device:
+                self._save_uart_log(config.device)
             self._release()
         with self._mutex:
+            # A run that has failed or finished all steps before it was stopped keeps its result.
+            self._report.stopped = self._stop.is_set() and self._ended_early()
             for step in self._report.steps:
                 if step.status in ("waiting", "running"):
                     step.status = "skipped"
-            self._report.passed, self._report.finished = passed, True
+            self._report.passed, self._report.finished = passed and not self._report.stopped, True
             report = copy.deepcopy(self._report)
         try:
             self._results.finish_run(self._folder, report)
         except OSError:
             pass  # the agent still gets the report
         self._done.set()
+
+    def _skip_build(self) -> None:
+        with self._mutex:
+            for step in self._report.steps:
+                if step.stage in ("build", "deploy"):
+                    step.status, step.failure = "skipped", SAME_BUILD
+        if self._firmware:
+            self._actions.restart(self.config.device)
+
+    def _save_uart_log(self, device: str) -> None:
+        """Keep what the board printed during the whole run: a crash during another step appears only there."""
+        path = self._folder / "logs" / "_uart.log"  # no step can have this name
+        try:
+            if not (text := self._actions.uart_log(device)):
+                return
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        except (OSError, ToolError):
+            return
+        with self._mutex:
+            failed = any(step.status == "failed" for step in self._report.steps)
+            if failed and (issues := find_issues(_ECHO.sub("", text))):
+                self._report.steps.append(StepReport("diagnose", "uart", "passed", issues=issues, log=str(path)))
+
+    def _ended_early(self) -> bool:
+        steps = [step for step in self._report.steps if step.stage != "check"]
+        return not any(step.status == "failed" for step in steps) and any(
+            step.status == "waiting" or step.failure == STOPPED for step in steps
+        )
 
     def _find(self, stage: str, name: str) -> StepReport:
         return next(step for step in self._report.steps if (step.stage, step.name) == (stage, name))
@@ -235,7 +301,7 @@ class Run:
 
     def _stage(self, stage: str, steps: list[PipelineStep]) -> bool:
         """Run steps one after another until one fails, and return whether all of them passed."""
-        return all(self._run_step(stage, step) for step in steps)
+        return all(not self._stop.is_set() and self._run_step(stage, step) for step in steps)
 
     def _run_step(self, stage: str, step: PipelineStep) -> bool:
         report = self._find(stage, step.name)
@@ -246,7 +312,8 @@ class Run:
     def _command(self, stage: str, step: PipelineStep, log: Path) -> str:
         if self.config.device and stage != "build":
             self._actions.require_lock(self.config.device)
-        return run_command(step.command, self.config.directory, step.timeout_seconds, log)
+        stop = None if stage == "deploy" else self._stop  # a deployment that is cut off can leave a broken board
+        return run_command(step.command, self.config.directory, step.timeout_seconds, log, stop)
 
     def _flash(self) -> tuple[str, str]:
         return self._actions.flash(self.config.device, self._firmware)
@@ -291,7 +358,7 @@ class Run:
             return False
         with self._mutex:
             report.status, report.log = "running", str(log)
-        self._actions.progress(self.config, f"{self._folder.name}, {report.stage}.{report.name}")
+        self._actions.progress(self.config, f"{self._results.progress(self._folder)}, {report.stage}.{report.name}")
         start, skipped = time.monotonic(), ""
         try:
             failure = action(log)
@@ -299,6 +366,8 @@ class Run:
             failure, skipped = "", str(exc)
         except Exception as exc:
             failure = str(exc) or repr(exc)
+        if failure == STOPPED:
+            failure, skipped = "", STOPPED
         with log.open("rb") as file:
             file.seek(max(0, log.stat().st_size - LOG_READ_LIMIT))
             text = file.read().decode(errors="replace")
@@ -339,9 +408,10 @@ class PipelineRuns:
                         prefix="linux-dev-mcp-result-", ignore_cleanup_errors=True
                     )
                 results = Path(self._temporary.name)
-        return ResultFolder(config.name, results)
+        return ResultFolder(config.name, results, config.device, self._actions.label(config))
 
-    def start(self, config: PipelineConfig, results: ResultFolder) -> int:
+    def start(self, config: PipelineConfig, results: ResultFolder, same_build: bool = False) -> int:
+        """Start a run. same_build skips build, deploy, and flash, because the board already has this build."""
         if config.device:
             self._actions.require_lock(config.device)
         with self._mutex:
@@ -353,12 +423,19 @@ class PipelineRuns:
                 if config.device and run.config.device == config.device:
                     raise ToolError(f"Pipeline {run.config.name} is still using {config.device}.")
             run_id = len(self._runs) + 1
-            self._runs[run_id] = Run(run_id, config, self._actions, results)
+            self._runs[run_id] = Run(run_id, config, self._actions, results, same_build)
             return run_id
 
     def report(self, run_id: int, wait_seconds: float) -> PipelineReport:
+        return self._find(run_id).report(wait_seconds)
+
+    def stop(self, run_id: int) -> PipelineReport:
+        run = self._find(run_id)
+        run.stop()
+        return run.report(STOP_SECONDS)
+
+    def _find(self, run_id: int) -> Run:
         with self._mutex:
-            run = self._runs.get(run_id)
-        if run is None:
-            raise ToolError(f"No pipeline run {run_id} in this connection.")
-        return run.report(wait_seconds)
+            if run_id not in self._runs:
+                raise ToolError(f"No pipeline run {run_id} in this connection.")
+            return self._runs[run_id]

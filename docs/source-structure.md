@@ -4,7 +4,7 @@
 
 !!! abstract "Source Structure"
     Where to find what in the repository, and how a tool call passes through the code.
-    [Tool Overview](tools/overview.md) · [System Architecture](architecture.md)
+    [Tool Overview](tools/overview.md) · [System Architecture](index.md)
 
 ```mermaid
 flowchart LR
@@ -52,6 +52,9 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 | | `config.py` | Reads `devices.toml` again for every call |
 | Devices | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | **Main MCP** | **`main_mcp.py`** | The service that always runs: who uses which device and pipeline |
+| | `ssh.py` | Commands on the Linux of a board |
+| | `build_state.py` | Tells whether the source has changed since the last run |
+| | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
 | | `locks.py` | Connects a process with the Main MCP and keeps its device locks |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
 | | `scpi.py` | Controls power supplies |

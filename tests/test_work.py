@@ -113,6 +113,25 @@ test = {{ unit = {{ command = ["sh", "-c", "echo x >> ../runs; [ $(( $(wc -l < .
     assert not result["passed"] and not result["report"]["passed"] and not result["stopped_early"]
 
 
+def test_continuous_and_summary_in_the_report(connect, worktree, tmp_path):
+    work, git = worktree
+    config = tmp_path / "devices.toml"
+    config.write_text(f'result_dir = "{tmp_path}/result"\n{config.read_text()}')
+    with config.open("a") as file:
+        file.write(f"""
+[pipelines.flaky]
+directory = "{work}"
+build = {{ app = {{ command = ["sh", "-c", "echo x >> ../builds"] }} }}
+test = {{ unit = {{ command = ["sh", "-c", "echo x >> ../runs; [ $(wc -l < ../runs) -ne 3 ]"] }} }}
+""")
+    result = delegate(connect, pipeline="flaky", worktree=None, repeat=5, continuous=True)
+    assert result["statistics"]["failed_runs"] == 1
+    assert (tmp_path / "builds").read_text().count("x") == 2  # the first run, and the one after the failure
+    [page] = (tmp_path / "result").glob("*-flaky/report.md")
+    assert "1 of 5 runs failed" in page.read_text()
+    assert page.read_text().endswith("## Summary by small (local LLM, unverified)\n\n> grouped 1\n")
+
+
 def test_refusals(connect, worktree):
     work, git = worktree
     assert "not on a work branch" in delegate(connect, commit=True)

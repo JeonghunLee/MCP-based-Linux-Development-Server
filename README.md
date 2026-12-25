@@ -282,7 +282,9 @@ flowchart TD
 | Equipment MCP, one for each instrument | Slave | **CT**: equipment test with oscilloscope, logic analyzer, power supply, multimeter | `sigrok-cli`; Python: PyVISA (SCPI), Digilent WaveForms SDK, Saleae Logic 2 Automation API |
 | Git MCP | Slave | Commit, push, pull request | `git`, `gh` |
 | Local LLM MCP | Slave | Jobs of the local LLM, the pipelines that it registers, and its reports | `ollama` |
+<!-- --8<-- [end:mcp-servers] -->
 
+<!-- --8<-- [start:remote-access] -->
 - The AI agents are **remote**. The local LLM, the Main MCP, and the Sub MCPs run on the Linux development server.
 - **One Main MCP runs all the time** as a service. It holds the queues, registers every pipeline run, and knows which job uses which device, also while no agent is connected.
 - The agents speak only **STDIO** with it. Every connection starts a small **STDIO connector**, which passes the messages to the Main MCP through a local Unix socket and decides nothing itself. A remote agent reaches the connector in one of two ways:
@@ -332,7 +334,9 @@ flowchart TD
     | Queue | Number of waiting jobs |
     | Time estimate | When the current job ends, and when a new job could start |
     | Statistics | Number of runs, usual time (median), slow time (90 % of the runs are faster), and success rate |
+<!-- --8<-- [end:remote-access] -->
 
+<!-- --8<-- [start:sub-mcp-status] -->
 - **Every Sub MCP always keeps its own status**, from its start to its end, also while no job runs. It is the only one that writes it:
 
     | Status | The Sub MCP sets it when |
@@ -347,6 +351,9 @@ flowchart TD
     - It changes the status **before** it starts a step and right after the step ends, so that the status is never ahead of or behind the work.
     - It answers a question about its status at any time, also during a long step, because the native tools run as separate processes.
     - After a restart it first ends processes that are left from the old job, and only then becomes `idle`.
+<!-- --8<-- [end:sub-mcp-status] -->
+
+<!-- --8<-- [start:main-mcp] -->
 - **The Main MCP keeps one job status for each Sub MCP and each pipeline run, next to its job queues.** So the state of the whole system is known in real time, without asking any Sub MCP:
 
     | In the Main MCP | Holds | When something new arrives |
@@ -382,6 +389,9 @@ flowchart TD
     - It decides again whenever something changes: a new job, a new status, a response, or a device that became free. It handles one change after another, so two decisions never use the same free Sub MCP or board.
     - It reads the information at one moment for each decision. If the status of a Sub MCP is too old, it counts as `unknown` and gets no job.
     - When a job cannot start, the scheduler records the reason, for example "waits for board A" or "Build MCP is offline". The agents see it with `get_job_status`.
+<!-- --8<-- [end:main-mcp] -->
+
+<!-- --8<-- [start:pipeline-priority] -->
 - **An AI agent works in two ways: 1. through a pipeline, 2. through the Sub MCPs.** It uses a pipeline for known steps that repeat, and a Sub MCP for a single new question. It chooses or defines the pipeline and analyzes the report, but takes no part in the steps.
 - **A pipeline is a macro**: a list of steps that is defined before and repeats fast. Most of the work of the AI agents is a pipeline, a ready one or one that they have defined themselves:
     - A whole run is **one job**. The **Pipeline Runner** runs it directly with the Linux native tools, and it does not go step by step through the Sub MCPs and their queues.
@@ -401,6 +411,9 @@ flowchart TD
     - The status of a Sub MCP alone is not enough, because several of them use the same board: while the Target Board MCP tests board A, the Debug MCP is `idle` but must not halt board A.
     - An agent that wants to work on a board itself, for example to debug it, reserves it with `lock_device`. This is a job like every other: it waits in the queue, has a time limit, and ends with `unlock_device`.
     - A person who works in a terminal, for example with `openocd`, also reserves the board first. Work that nobody has registered is not in the job list, and the Main MCP cannot see it.
+<!-- --8<-- [end:pipeline-priority] -->
+
+<!-- --8<-- [start:mock-hil] -->
 - **A board is either virtual (Mock) or real (HIL), and the results are always reported apart:**
 
     | | **Mock** | **HIL** (hardware in the loop) |
@@ -433,11 +446,16 @@ flowchart TD
         | Failed | Failed or not run | The logic of the firmware |
         | Passed | Failed | Timing, drivers, power, wiring, or the board itself |
         | Failed | Passed | The virtual board, which may lack a peripheral, or the test |
+<!-- --8<-- [end:mock-hil] -->
 
+<!-- --8<-- [start:main-mcp-work] -->
 - **The Main MCP gives work only by this status:**
     1. The scheduler takes the next job of a queue only when its Sub MCP is `idle`, the result of its last job has been processed, and the devices are free.
     2. The Main MCP sends the job. The Sub MCP compares it with its own status and either accepts it and becomes `busy`, or refuses it with the reason. Both answers come through its response queue.
     3. A refused job stays first in its request queue. So a status that changed at the last moment never leads to two jobs at once.
+<!-- --8<-- [end:main-mcp-work] -->
+
+<!-- --8<-- [start:monitor] -->
 - **The Monitor MCP finds a Sub MCP that is dead and restarts it.** A Sub MCP that crashed cannot report it itself. The Monitor MCP therefore checks every Sub MCP at a short interval and sends the result to the Main MCP:
 
     | Check | Finds | State | Action |
@@ -469,6 +487,9 @@ flowchart TD
         3. The Main MCP saves these results and reports the single jobs that were running as `interrupted`. It starts none of their next steps. A pipeline run is not interrupted, and a repeated test goes on with the next run.
         4. A device becomes free only when no Sub MCP and no pipeline uses it any more. Devices of a Sub MCP that does not answer stay reserved until the Monitor MCP has restarted it.
         5. Only then the scheduler goes on with the waiting jobs, so a board that is just being flashed is never given to another job. The STDIO connectors connect again by themselves.
+<!-- --8<-- [end:monitor] -->
+
+<!-- --8<-- [start:main-mcp-queues] -->
 - **The time estimates come from statistics of earlier runs**, not from the local LLM:
     - The Main MCP measures the time of every step and saves it in the report. It calculates the statistics from the reports, so they survive a restart of the server.
     - Only passed runs of the same work on the same device count, for example the same pipeline step on the same board, and only the latest ones, because the build time changes with the code. Failed runs count only for the success rate.
@@ -490,17 +511,29 @@ flowchart TD
     - Every Target Board MCP and every Equipment MCP has its own pair, so that a busy board or instrument does not delay another one.
     - Pipelines do not use these queues. They are only for single jobs.
 - The queues are in the **memory** of the Main MCP. They hold only requests, jobs, status entries, and the IDs of recent requests, never logs or results. The Main MCP also saves the list of jobs in a small file. After a restart by the watchdog, it reports the single jobs that were running as `interrupted` and does not start them again by itself, because the state of the board is unknown.
+<!-- --8<-- [end:main-mcp-queues] -->
+
+<!-- --8<-- [start:sub-mcp-tools] -->
 - A Sub MCP does its work with the **Linux native tools** of its area. It starts them with an argument list, never with a shell command string.
+<!-- --8<-- [end:sub-mcp-tools] -->
+
+<!-- --8<-- [start:local-llm] -->
 - **The local LLM is the Sub Agent of Claude Code and Codex.** It works in three steps:
     1. **Take a job:** an AI agent gives a command, which waits in the queue of the local LLM (FIFO or priority).
     2. **Plan and register:** the local LLM chooses the pipeline, the board, and the number of runs, and returns this plan through its response queue. The Main MCP checks and registers it. Then it is free for the next job while the pipeline runs. It runs nothing itself, and its pipelines go through the scheduler like every request.
     3. **Sort and report:** when the pipeline ends, the Main MCP puts a new job into the request queue of the local LLM. The local LLM reads the logs of the failed runs, sorts them into groups of the same failure, summarizes the results, and reports to the AI agent that gave the command. The report has the job ID, so that the agent can check the logs. The agent reads it with `get_local_llm_report`, analyzes it, and decides what to do next.
+<!-- --8<-- [end:local-llm] -->
+
+<!-- --8<-- [start:main-mcp-order] -->
 - Jobs in one request queue run one after another, and different queues run in parallel. From the waiting jobs and the statistics of earlier runs, the scheduler predicts what can run in parallel and when it ends: about as long as the longest queue, not the sum of all queues.
 - **No deadlock:** a job names all devices that it needs, such as a board and an oscilloscope, when it is registered. The scheduler starts it only when all of them are free and assigns them all at once, so no job holds one device while it waits for another.
     - A run keeps its devices until its last step ends, so no other job can flash the board between its flash and its test. The only exception is the pause between two runs of a repeated test. The steps use the devices of the run and do not ask for them again.
     - Jobs for the same device never overlap, even from different queues, and the scheduler counts them as one after another.
     - A job that has waited too long goes next, but never into a pipeline run that has started. So no job waits forever.
     - Every job has a time limit. A pipeline goes on when the agent disconnects, so that a repeated test can run overnight; it ends by itself, at its time limit, or with `stop_pipeline`. A device that an agent reserved for its own work becomes free when the agent does not connect again within a short time.
+<!-- --8<-- [end:main-mcp-order] -->
+
+<!-- --8<-- [start:results] -->
 - Every job has its own folder `result/<job_id>/`, outside Git. The Pipeline Runner saves its runs there itself, and the Main MCP saves the reports of single jobs. Each folder has three separate parts:
 
     | Part | Folder | Content |
@@ -519,8 +552,11 @@ flowchart TD
 
 - MkDocs pages with results stay on the development server. Before anything goes to GitHub, internal addresses, account names, serial numbers, and secrets are removed. Full logs are never published there.
 - A summary never replaces its log: it can be wrong, so AI agents check important facts in the log.
+<!-- --8<-- [end:results] -->
+
+<!-- --8<-- [start:sub-mcp-limits] -->
 - A Sub MCP takes jobs only from its request queue and returns its results only through its response queue. Only its status goes to the Main MCP directly. Sub MCPs never call each other directly, and only the Local LLM MCP can propose new jobs to the Main MCP. The Monitor MCP only checks and restarts Sub MCPs and never gives them work. The watchdog only restarts the Main MCP and the Monitor MCP.
-<!-- --8<-- [end:mcp-servers] -->
+<!-- --8<-- [end:sub-mcp-limits] -->
 
 ## 2. Development Environment
 
@@ -586,48 +622,48 @@ Embedded Target / Test Equipment
 
 ## 4. MCP Tool Interface (Proposed)
 
-`get_system_info`, `get_job_status`, `get_devices`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `delegate_work`, `get_delegated_work`, `collect_logs`, `get_local_llm_jobs`, `get_local_llm_report`, `get_pipelines`, `run_pipeline`, and `get_pipeline_result` are implemented. The other tools are proposed. The UART tools and `run_gdb` also support real boards; the other target and debug tools and `profile_firmware` support a virtual QEMU board only.
+`get_system_info`, `get_job_status`, `get_mcp_status`, `get_devices`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `delegate_work`, `get_delegated_work`, `collect_logs`, `get_local_llm_jobs`, `get_local_llm_report`, `get_pipelines`, `run_pipeline`, `get_pipeline_result`, and `stop_pipeline` are implemented. The other tools are proposed. The UART tools and `run_gdb` also support real boards; the other target and debug tools and `profile_firmware` support a virtual QEMU board only.
 
-| Category | MCP Tool |
+| MCP | Tool |
 | :--- | :--- |
-| System | `get_system_info` |
-| System | `get_devices` |
-| System | `get_job_status` |
-| System | `get_mcp_status` |
-| Build | `build_project` |
-| Build | `get_build_status` |
-| Target | `flash_firmware` |
-| Target | `reset_target` |
-| Target | `read_uart_log` |
-| Target | `write_uart` |
-| Debug | `read_register` |
-| Debug | `get_crash_dump` |
-| Debug | `run_gdb` |
-| Test | `get_test_list` |
-| Test | `run_test` |
-| Test | `get_test_result` |
-| Equipment | `measure_voltage` |
-| Equipment | `measure_current` |
-| Equipment | `capture_waveform` |
-| Profiling | `profile_firmware` |
-| Profiling | `get_cpu_profile` |
-| Profiling | `get_memory_usage` |
-| FPGA | `run_rtl_simulation` |
-| FPGA | `get_waveform` |
-| Resource | `lock_device` |
-| Resource | `unlock_device` |
-| Pipeline (CI / CD / CT) | `get_pipelines` |
-| Pipeline (CI / CD / CT) | `run_pipeline` |
-| Pipeline (CI / CD / CT) | `get_pipeline_result` |
-| Pipeline (CI / CD / CT) | `stop_pipeline` |
-| Local LLM | `get_local_llm` |
-| Local LLM | `ask_local_llm` |
-| Local LLM | `get_local_llm_result` |
-| Local LLM | `delegate_work` |
-| Local LLM | `get_delegated_work` |
-| Local LLM | `collect_logs` |
-| Local LLM | `get_local_llm_jobs` |
-| Local LLM | `get_local_llm_report` |
+| **Main MCP** | `get_system_info` |
+| **Main MCP** | `get_devices` |
+| **Main MCP** | `get_job_status` |
+| **Main MCP** | `get_mcp_status` |
+| Build MCP | `build_project` |
+| Build MCP | `get_build_status` |
+| Target Board MCP | `flash_firmware` |
+| Target Board MCP | `reset_target` |
+| Target Board MCP | `read_uart_log` |
+| Target Board MCP | `write_uart` |
+| Debug MCP | `read_register` |
+| Debug MCP | `get_crash_dump` |
+| Debug MCP | `run_gdb` |
+| Target Board MCP | `get_test_list` |
+| Target Board MCP | `run_test` |
+| Target Board MCP | `get_test_result` |
+| Equipment MCP | `measure_voltage` |
+| Equipment MCP | `measure_current` |
+| Equipment MCP | `capture_waveform` |
+| Profiling MCP | `profile_firmware` |
+| Profiling MCP | `get_cpu_profile` |
+| Profiling MCP | `get_memory_usage` |
+| Build MCP | `run_rtl_simulation` |
+| Build MCP | `get_waveform` |
+| **Main MCP** | `lock_device` |
+| **Main MCP** | `unlock_device` |
+| Pipeline Runner | `get_pipelines` |
+| Pipeline Runner | `run_pipeline` |
+| Pipeline Runner | `get_pipeline_result` |
+| Pipeline Runner | `stop_pipeline` |
+| Local LLM MCP | `get_local_llm` |
+| Local LLM MCP | `ask_local_llm` |
+| Local LLM MCP | `get_local_llm_result` |
+| Local LLM MCP | `delegate_work` |
+| Local LLM MCP | `get_delegated_work` |
+| Local LLM MCP | `collect_logs` |
+| Local LLM MCP | `get_local_llm_jobs` |
+| Local LLM MCP | `get_local_llm_report` |
 
 ## 5. Linux Native Tool vs MCP Tool
 
@@ -738,7 +774,7 @@ project/
 ├── envs/
 │   ├── tools/                 # toolchains
 │   ├── configs/               # devices.toml, paths of toolchains and other tools
-│   ├── pipelines/             # pipelines for all agents (planned)
+│   ├── pipelines/             # pipelines for all agents, one file each
 │   └── scripts/
 ├── test_envs/
 │   ├── test_interfaces/       # for example OpenOCD configurations
@@ -746,7 +782,7 @@ project/
 ├── run/                       # files of running programs, such as locks and the queue
 └── result/
     ├── <job_id>/              # for example 20260115-100000-hello
-    │   ├── report.json        # statistics of all runs
+    │   ├── report.json        # statistics of all runs; report.md is for people
     │   └── run-001/           # one folder for each run
     │       ├── build/
     │       ├── deploy/

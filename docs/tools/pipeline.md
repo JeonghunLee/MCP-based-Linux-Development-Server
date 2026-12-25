@@ -7,6 +7,12 @@
     The steps run **one after another**, and the agent analyzes only the **errors and warnings** they report.
     [Pipeline Plan](../pipeline-plan.md) · [Repeat Tests](repeat-tests.md)
 
+## What Is a Pipeline
+
+<br/>
+
+A pipeline is a **macro**: a fixed list of steps, written once in a file and started with one command. Each step starts only when the one before has ended.
+
 ```mermaid
 flowchart LR
     AGENT["AI Agent"] -->|linux-dev-pipeline| CI["CI <br/> Build"]
@@ -24,6 +30,57 @@ flowchart LR
     class CI,CD,T1,T2 result
     class ISSUES focus
 ```
+
+| Part | What it does | Example |
+|---|---|---|
+| **CI** | Builds the firmware | `make` |
+| **CD** | Deploys the files and flashes the board | `hello.elf` on `sim-1` |
+| **CT** | Tests the running board, once or many times | Wait for `tick` on the UART |
+| Check | Looks for the cause, only after a failure | Measure the supply voltage |
+| **Report** | Lists errors, warnings, and the failure rate | `report.md`, `report.json` |
+
+Not every part is needed: a pipeline can also consist of tests only.
+
+## Why Use a Pipeline
+
+<br/>
+
+Most work on a board is the same few steps, again and again. With single MCP tools the AI agent decides before **every step**; with a pipeline it decides **once**.
+
+```mermaid
+flowchart TB
+    subgraph Tools["Single MCP tools: the agent takes part in every step"]
+        direction LR
+        A1["AI Agent"] --> B1["Build"] --> A2["AI Agent"] --> F1["Flash"] --> A3["AI Agent"] --> T1["Test"] --> A4["AI Agent"]
+    end
+    subgraph Pipe["Pipeline: the agent takes part at the start and the end"]
+        direction LR
+        P1["AI Agent"] --> B2["Build"] --> F2["Flash"] --> T2["TEST <br/> repeated"] --> R["REPORT"] --> P2["AI Agent"]
+    end
+    Tools ~~~ Pipe
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class A1,A2,A3,A4,P1,P2 entry
+    class B1,F1,T1,B2,F2 result
+    class T2,R focus
+    style Tools fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
+    style Pipe fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+| Reason | What it means |
+|---|---|
+| **Fast repetition** | No language model between two steps, so a test can run hundreds of times, for example during the night |
+| **Same order every time** | The steps run strictly one after another, so two runs can be compared |
+| **Rare failures** | Many equal runs show how often a test fails, for example 3 of 100 |
+| Fewer tokens | The agent reads one report with errors and warnings, not the output of every step |
+| No MCP needed | An agent, a person, `cron`, or GitHub Actions starts the same command |
+| Safe sharing | The board is reserved for the whole run, and nobody else can use it in between |
+| Time for other work | The agent can write code while the pipeline runs |
+
+!!! tip "When not to use one"
+    For a **single new question**, such as reading one register after a crash, use the MCP tools. If you repeat the same steps, make a pipeline of them.
 
 ## Role of the AI Agent
 
@@ -60,6 +117,36 @@ print = { gdb = ["break print", "continue", "bt"], expect = "print" }
 hot-spots = { profile_seconds = 3 }
 ```
 
+**One file for each pipeline** is easier to share and review. Set `pipelines_dir` in `devices.toml` once:
+
+```toml
+pipelines_dir = "~/workspace/envs/pipelines"
+```
+
+The name of the file is the name of the pipeline, and its content is the same without `pipelines.<name>`:
+
+```toml
+# ~/workspace/envs/pipelines/smoke.toml
+directory = "~/workspace/setup-automation/linux-dev-mcp/examples/firmware"
+device = "sim-1"
+firmware = "hello.elf"
+
+[build]
+firmware = { command = ["make"] }
+
+[test]
+boot = { expect = "tick" }
+```
+
+| Rule | Detail |
+|---|---|
+| Change | Used by the next run, without a restart; a running one keeps its version |
+| Mistake in a file | Only this pipeline cannot run; `get_pipelines` and `linux-dev-pipeline list` show the reason |
+| Same name twice | In `devices.toml` and in a file: neither of them runs |
+
+!!! danger "Who may write there"
+    A pipeline runs commands on the development server. Only files that the user has reviewed belong in `envs/pipelines/`.
+
 | Setting | Meaning |
 |---|---|
 | **`directory`** | Where the commands run |
@@ -75,12 +162,15 @@ hot-spots = { profile_seconds = 3 }
 | `send` with `expect` | Test | The text appears after sending |
 | **`uart_command`**, optionally with `expect` | Test, check | The command on the console of the board exits with 0 and its output contains the text |
 | **`power`**: `"cycle"`, `"on"`, `"off"`, `"measure"` | Test; check only `"measure"` | The power supply did it, the current is within the limit, and with `expect` the text appears on the UART |
+| **`ssh_command`**, optionally with `expect` | Test, check | The login works in time, the command on the board exits with 0, and its output contains the text |
 | `gdb`, optionally with `expect` | Test | GDB finishes and its output contains the text |
 | `profile_seconds` | Test | The firmware could be sampled (virtual boards only) |
 
-Every step can set `timeout_seconds`. The default is 600 for commands and 10 for the others.
+Only output that arrives **during the run** counts for `expect`. What the board printed before, for example in an earlier run, does not let a test pass.
 
-A `command`, `uart_command`, or `power` step can also check numbers with `values`:
+Every step can set `timeout_seconds`. The default is 600 for a `command`, 60 for an `ssh_command`, and 10 for the others.
+
+A `command`, `uart_command`, `ssh_command`, or `power` step can also check numbers with `values`:
 
 | Example | Meaning |
 |---|---|
@@ -99,10 +189,26 @@ Pipelines differ in what is connected to the board. Describe it once in `devices
 | Connection | Setting of the board | Steps |
 |---|---|---|
 | **FTDI or other USB to UART adapter** | `serial = "/dev/serial/by-id/..."` | `expect`, `send`, `uart_command` |
+| **Ethernet**, for a board with Linux | `ssh = "root@board.example"` | `ssh_command` |
 | FTDI JTAG with OpenOCD | `gdb = "localhost:3333"` | `gdb`; flash with a `deploy` command |
 | Virtual board | `target = "qemu-mps2-an385"` | `expect`, `send`, `gdb`, `profile_seconds`, `power = "cycle"` |
 
 A `uart_command` needs an open shell on the console of the board. If the board asks for a login without a password, add a step before it: `login = { send = "root\n", expect = "# " }`. Never put a password into a pipeline.
+
+An `ssh_command` waits until the login works, for example after a boot, and then runs once. Put UART steps before it, because they still work when the network does not:
+
+```toml
+[pipelines.network]
+directory = "~/workspace/project-main"
+device = "board-a"
+
+[pipelines.network.test]
+boot = { power = "cycle", expect = "login:", timeout_seconds = 60 }
+link = { ssh_command = ["ethtool", "eth0"], expect = "Link detected: yes" }
+```
+
+!!! warning "SSH keys"
+    The login must work without a password and without a question. Log in once by hand as the account that runs the pipeline, so that the key of the board is known. Set the port and the key in `~/.ssh/config`.
 
 ### Test Equipment
 
@@ -160,8 +266,20 @@ A real board is flashed by a `deploy` command, so leave out `firmware`.
 | **Run one** | `linux-dev-pipeline run hello` |
 | Repeat it and get the failure rate | `linux-dev-pipeline run hello --repeat 100` |
 | End at the first failure | Add `--stop-on-failure` |
+| **Test for a time**, for example overnight | `linux-dev-pipeline run hello --minutes 480` |
+| **Same build: only test again** | Add `--continuous` |
 | Wait up to 10 minutes for a board in use | Add `--wait 600` |
 | Get the result as JSON | Add `--json` |
+| **Read the result** | Open `report.md` in the result folder that is printed at the end; after `delegate_work` it also has the summary of the local LLM, marked as unverified |
+
+With `--continuous`, a run after the first one skips build, deploy, and flash:
+
+| Situation | Runs |
+|---|---|
+| **Same source, and the run before has passed** | Only the tests. A virtual board is reset first; for a real one, begin the tests with `power = "cycle"` |
+| New commit, changed file, or new file that Git does not ignore | Everything |
+| The run before has failed | Everything, because the board may be in a bad state |
+| The folder is not in Git | Everything, every time |
 
 | Exit code | Meaning |
 |---|---|
@@ -171,7 +289,7 @@ A real board is flashed by a `deploy` command, so leave out `firmware`.
 | 130 | Interrupted with Ctrl+C or `SIGTERM`; the commands are ended and the board is released |
 
 !!! danger "Real hardware needs an approval"
-    For a real board or instrument, the command shows the steps and asks. Without a terminal it refuses, unless `--approved` is set. **An agent may set `--approved` only after the user has approved this pipeline and the number of runs.**
+    For a real board or instrument, the command shows the steps and asks. Without a terminal it refuses, unless `--approved` is set. **An agent may set `--approved` only after the user has approved this pipeline and the number of runs or the time.**
 
 ## Run With MCP
 
@@ -183,12 +301,16 @@ A real board is flashed by a `deploy` command, so leave out `firmware`.
 | Behavior | Detail |
 |---|---|
 | Background | `run_pipeline` returns at once, so the agent can work on something else |
+| **Stop** | `stop_pipeline` ends build and test commands at once, but lets deploying and flashing finish; the run is marked `stopped` and does not count in the statistics. Stop `linux-dev-pipeline` with ++ctrl+c++ |
+| Progress | For repeated runs, the status shows for example `run-037 of 100, 2 failed, test.boot` |
+| Expected end | `get_job_status` and `linux-dev-main status` show the usual and the slow time, from the latest 30 passed runs with the same steps, folder, and device; with fewer than 5 runs they show nothing |
 | Order | Steps run one after another; different pipelines on different devices run at the same time |
 | Failure | All later steps are skipped, and the `check` steps run |
 | `skipped` | The step did not run, for example because the command is not installed on the board; `failure` has the reason |
 | Instruments | A run locks them itself; the agent locks only the board |
 | `issues` | Lines of the logs that look like errors or warnings, errors first |
 | `log` | Path of the full log of a step, for example for the [Local LLM](local-llm.md) |
+| `logs/_uart.log` | What the board printed during the whole run (the last 32 KiB), also while other steps ran. If the run failed and there are errors in it, the report has a step `diagnose.uart` |
 | Crash | If a test fails and the virtual board has crashed, the crash dump is added |
 | End | Commands stop when the agent disconnects |
 

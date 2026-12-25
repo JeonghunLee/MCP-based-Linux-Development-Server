@@ -16,9 +16,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from linux_dev_mcp.build_state import SameBuild
 from linux_dev_mcp.config import (
     load_config,
     load_local_llm_config,
+    load_pipeline,
     load_pipelines,
     load_result_dir,
     select_worktree,
@@ -38,8 +40,10 @@ from linux_dev_mcp.devices import (
 )
 from linux_dev_mcp.local_llm import JobList, LocalLlmResult, check_output_file, list_models, read_system_file, read_text_file, run_task
 from linux_dev_mcp.locks import DeviceBusy, Holder, main_client
+from linux_dev_mcp.mcp_status import McpStatus, read_mcp_status, run_estimate
 from linux_dev_mcp.pipeline import PipelineReport
 from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry, largest_processes, profile_process
+from linux_dev_mcp.results import TimeEstimate
 from linux_dev_mcp.system import SystemInfo, read_system_info
 from linux_dev_mcp.work import GitWork, WorkResult, finish_work
 from linux_dev_mcp.work_queue import JobRecord, Priority, Queue, Ticket, format_report
@@ -147,15 +151,27 @@ class JobStatus:
     purpose: str
     progress: str  # the run and step of a pipeline
     since: str
+    estimate: TimeEstimate | None  # when this run ends; None for devices and with fewer than 5 passed runs
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def get_job_status() -> list[JobStatus]:
     """Show what is running now for all agents: pipelines with their current step, and devices in use."""
     return [
-        JobStatus(claim.resource, claim.agent, claim.purpose, claim.progress, claim.since)
+        JobStatus(claim.resource, claim.agent, claim.purpose, claim.progress, claim.since, run_estimate(claim))
         for claim in main_client().status()
     ]
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_mcp_status() -> list[McpStatus]:
+    """Show which areas are free: build, profiling, debug, the local LLM, and each board and instrument.
+
+    "pipeline" means that a pipeline run uses it, "busy" that someone holds the device or that the local LLM has jobs, "idle" that nothing is
+    registered, and "error" that a tool or a cable is missing. It does not check whether a device that is connected
+    also works. Single calls such as run_gdb show only as a busy device.
+    """
+    return read_mcp_status()
 
 
 @mcp.tool()
@@ -416,11 +432,13 @@ class Pipeline:
     flash: str | None
     test: list[str]
     check: list[str]  # only after a failure on the device
+    error: str = ""  # why its file cannot be used
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def get_pipelines() -> list[Pipeline]:
     """List the configured pipelines and the steps of their build, deploy, and test stages."""
+    good, bad = load_pipelines()
     return [
         Pipeline(
             name=name,
@@ -432,8 +450,8 @@ def get_pipelines() -> list[Pipeline]:
             test=[step.name for step in config.test],
             check=[step.name for step in config.check],
         )
-        for name, config in load_pipelines().items()
-    ]
+        for name, config in good.items()
+    ] + [Pipeline(name, "", None, [], [], None, [], [], reason) for name, reason in bad.items()]
 
 
 @mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
@@ -450,10 +468,7 @@ def run_pipeline(
     A run locks the instruments that it uses itself. Continue with other work, or run pipelines for other devices,
     and call get_pipeline_result later. With a shell, the command linux-dev-pipeline does the same without MCP.
     """
-    pipelines = load_pipelines()
-    if pipeline not in pipelines:
-        raise ToolError(f"Unknown pipeline {pipeline!r}. Use get_pipelines to list the pipelines.")
-    config = select_worktree(pipelines[pipeline], worktree)
+    config = select_worktree(load_pipeline(pipeline), worktree)
     results = pipeline_runs.result_folder(config, load_result_dir())
     return pipeline_runs.report(pipeline_runs.start(config, results), wait_seconds)
 
@@ -469,6 +484,16 @@ def get_pipeline_result(
     only where these point. Hand a long log to ask_local_llm by its path.
     """
     return pipeline_runs.report(run_id, wait_seconds)
+
+
+@mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
+def stop_pipeline(run_id: int) -> PipelineReport:
+    """Stop a run that run_pipeline has started. Build and test commands end at once, other steps are finished first.
+
+    Deploying and flashing are never cut off, because that could leave a board that does not start.
+    The run does not count in the statistics. Its device stays locked by you.
+    """
+    return pipeline_runs.stop(run_id)
 
 
 def _add_answers(ticket: Ticket, result: LocalLlmResult) -> None:
@@ -598,6 +623,9 @@ def delegate_work(
     repeat: Annotated[
         int, Field(ge=1, le=1000, description="Repeat the pipeline to measure how likely it fails")
     ] = 1,
+    continuous: Annotated[
+        bool, Field(description="Build and flash once, and only test again while the source stays the same")
+    ] = False,
     commit: Annotated[bool, Field(description="Commit the current changes of the worktree if every run passes")] = False,
     push: Annotated[bool, Field(description="Also push the branch. Needs commit")] = False,
     priority: Annotated[Priority, Field(description="For the summary and the commit message, in a priority queue")] = "normal",
@@ -613,10 +641,7 @@ def delegate_work(
     """
     if push and not commit:
         raise ToolError("push needs commit.")
-    pipelines = load_pipelines()
-    if pipeline not in pipelines:
-        raise ToolError(f"Unknown pipeline {pipeline!r}. Use get_pipelines to list the pipelines.")
-    config = select_worktree(pipelines[pipeline], worktree)
+    config = select_worktree(load_pipeline(pipeline), worktree)
     llm = load_local_llm_config()
     changes = GitWork(config.directory) if commit else None
     if config.device:
@@ -624,8 +649,11 @@ def delegate_work(
 
     results = pipeline_runs.result_folder(config, load_result_dir())
 
-    def run() -> PipelineReport:
-        run_id = pipeline_runs.start(config, results)
+    results.planned = repeat
+    build = SameBuild(config.directory) if continuous else None
+
+    def run(same_build: bool) -> PipelineReport:
+        run_id = pipeline_runs.start(config, results, same_build)
         while not (report := pipeline_runs.report(run_id, 60)).finished:
             pass
         return report
@@ -634,7 +662,12 @@ def delegate_work(
     what = f"Run pipeline {pipeline}{times} in {config.directory}{', commit' * commit}{', push' * push}"
     ticket = Ticket(llm, _agent(ctx), what, priority, waits=False)
     device = _device_for(ticket, config.device)
-    job_id = _start("work", work_jobs, ticket, lambda: finish_work(ticket, device, run, repeat, llm, changes, push))
+    job_id = _start(
+        "work",
+        work_jobs,
+        ticket,
+        lambda: finish_work(ticket, device, run, repeat, results, build, llm, changes, push),
+    )
     return _work(job_id, wait_seconds)
 
 

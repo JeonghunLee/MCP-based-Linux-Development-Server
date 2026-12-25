@@ -56,7 +56,7 @@ def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
     names = [label.removeprefix(PIPELINE_PREFIX) for label in labels if label.startswith(PIPELINE_PREFIX)]
     if len(names) != 1:
         raise ToolError(f"The issue needs exactly one label {PIPELINE_PREFIX}<name>.")
-    pipelines = load_pipelines()
+    pipelines, _ = load_pipelines()
     if names[0] not in config.pipelines or names[0] not in pipelines:
         raise ToolError("The pipeline of this issue is not enabled for issues.")
     pipeline = pipelines[names[0]]
@@ -65,6 +65,7 @@ def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
 
 def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str) -> list[PipelineReport]:
     reports, results = [], pipeline_runs.result_folder(pipeline, load_result_dir())
+    results.planned = count
     for _ in range(count):
         if pipeline.device:
             lock_for(pipeline.device, AGENT, purpose, LOCK_SECONDS)  # extends the lock

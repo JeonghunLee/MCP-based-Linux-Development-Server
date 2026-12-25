@@ -10,14 +10,16 @@ from dataclasses import asdict
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import PipelineConfig, PipelineStep, load_pipelines, load_result_dir, select_worktree
-from linux_dev_mcp.devices import JOB_LOCK_SECONDS, find_device, lock_for, locks, pipeline_runs, uses_hardware
+from linux_dev_mcp.build_state import SameBuild
+from linux_dev_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
+from linux_dev_mcp.devices import JOB_LOCK_SECONDS, board_label, lock_for, locks, pipeline_runs, uses_hardware
 from linux_dev_mcp.locks import DeviceBusy
 from linux_dev_mcp.pipeline import PipelineReport, StepReport
 from linux_dev_mcp.results import ResultFolder, describe_statistics, measure
 
 AGENT = "linux-dev-pipeline"
 PASSED, FAILED, NOT_RUN, INTERRUPTED = 0, 1, 2, 130
+MOST_RUNS = 100_000
 
 
 def describe_step(step: PipelineStep) -> str:
@@ -25,6 +27,8 @@ def describe_step(step: PipelineStep) -> str:
         text = shlex.join(step.command)
     elif step.uart_command:
         text = f"on the UART: {shlex.join(step.uart_command)}"
+    elif step.ssh_command:
+        text = f"through SSH: {shlex.join(step.ssh_command)}"
     elif step.power:
         text = f"power {step.power}"
     elif step.gdb:
@@ -42,7 +46,7 @@ def describe_step(step: PipelineStep) -> str:
 
 def describe_pipeline(config: PipelineConfig) -> str:
     stages = {"build": config.build, "deploy": config.deploy, "test": config.test, "check": config.check}
-    lines = [f"{config.name}: {board(config)}, in {config.directory}"]
+    lines = [f"{config.name}: {board_label(config)}, in {config.directory}"]
     for stage, steps in stages.items():
         if stage == "test" and config.firmware:
             lines.append(f"  deploy.flash: {config.firmware}")
@@ -50,20 +54,14 @@ def describe_pipeline(config: PipelineConfig) -> str:
     return "\n".join(lines)
 
 
-def board(config: PipelineConfig) -> str:
-    if config.device is None:
-        return "no board"
-    return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"
-
-
-def approve(config: PipelineConfig, repeat: int, approved: bool) -> None:
+def approve(config: PipelineConfig, amount: str, approved: bool) -> None:
     """A real board or instrument needs the approval of the user before anything starts."""
     if approved or not uses_hardware(config):
         return
     if not sys.stdin.isatty():
         raise ToolError(f"{config.name} uses real hardware. Ask the user for approval, then run it with --approved.")
     print(describe_pipeline(config))
-    print(f"This changes real hardware, {repeat} time(s). Type yes to start: ", end="", flush=True)
+    print(f"This changes real hardware, {amount}. Type yes to start: ", end="", flush=True)
     if sys.stdin.readline().strip().lower() != "yes":
         raise ToolError("Not approved, so nothing was started.")
 
@@ -83,8 +81,8 @@ def lock_board(config: PipelineConfig, wait_seconds: float) -> None:
         time.sleep(0.5)
 
 
-def run_once(config: PipelineConfig, results: ResultFolder, progress: bool) -> PipelineReport:
-    run_id, printed = pipeline_runs.start(config, results), 0
+def run_once(config: PipelineConfig, results: ResultFolder, progress: bool, same_build: bool) -> PipelineReport:
+    run_id, printed = pipeline_runs.start(config, results, same_build), 0
     while True:
         report = pipeline_runs.report(run_id, 0.2)
         for step in report.steps[printed:]:
@@ -102,7 +100,7 @@ def print_step(step: StepReport) -> None:
     for name, value in step.values.items():
         line += f"  {name}={value:g}"
     print(line + (f"  {step.failure}" if step.failure else ""), flush=True)
-    if step.status == "failed":
+    if step.status == "failed" or step.stage == "diagnose":
         for issue in step.issues[:5]:
             print(f"           {issue.level}, line {issue.line}: {issue.text}")
         if step.log_end and not step.issues:
@@ -111,28 +109,34 @@ def print_step(step: StepReport) -> None:
 
 
 def run(arguments: argparse.Namespace) -> int:
-    pipelines = load_pipelines()
-    if arguments.pipeline not in pipelines:
-        raise ToolError(f"Unknown pipeline {arguments.pipeline!r}. Known: {', '.join(pipelines) or 'none'}.")
-    config = select_worktree(pipelines[arguments.pipeline], arguments.worktree)
-    approve(config, arguments.repeat, arguments.approved)
+    config = select_worktree(load_pipeline(arguments.pipeline), arguments.worktree)
+    planned = arguments.repeat or (None if arguments.minutes else 1)  # None: only the time limits the runs
+    amount = f"{planned} time(s)" if planned else f"for {arguments.minutes:g} minutes"
+    approve(config, amount, arguments.approved)
     saved = load_result_dir()
     results = pipeline_runs.result_folder(config, saved)
     if config.device:
         lock_board(config, arguments.wait)
+    end = time.monotonic() + arguments.minutes * 60 if arguments.minutes else float("inf")
     reports, stopped, text = [], "", not arguments.json
+    build = SameBuild(config.directory) if arguments.continuous else None
+    results.planned = planned
     try:
-        for number in range(1, arguments.repeat + 1):
+        for number in range(1, (planned or MOST_RUNS) + 1):
             if text:
-                print(f"{config.name}, run {number} of {arguments.repeat}, {board(config)}", flush=True)
+                of = f" of {planned}" if planned else ""
+                print(f"{config.name}, run {number}{of}, {board_label(config)}", flush=True)
             if config.device:
                 lock_for(config.device, AGENT, f"pipeline {config.name}"[:200], JOB_LOCK_SECONDS)  # extends the lock
+            same_build = build is not None and build.check(bool(reports) and reports[-1].passed)
             try:
-                reports.append(run_once(config, results, text))
+                reports.append(run_once(config, results, text, same_build))
             except ToolError as exc:
                 stopped = str(exc)
                 break
             if arguments.stop_on_failure and not reports[-1].passed:
+                break
+            if time.monotonic() >= end:
                 break
     except KeyboardInterrupt:
         stopped = "Interrupted. A run that was not finished is not counted."
@@ -150,7 +154,7 @@ def summarize(config: PipelineConfig, reports: list[PipelineReport], stopped: st
     if not text:
         result = {
             "pipeline": config.name,
-            "board": board(config),
+            "board": board_label(config),
             "statistics": asdict(measure(reports)) if reports else None,
             "stopped": stopped,
             "folder": folder,
@@ -161,14 +165,21 @@ def summarize(config: PipelineConfig, reports: list[PipelineReport], stopped: st
     if stopped:
         print(f"Stopped: {stopped}")
     if reports:
-        print(f"{board(config)}: {describe_statistics(measure(reports))}", flush=True)
+        print(f"{board_label(config)}: {describe_statistics(measure(reports))}", flush=True)
     if folder:
         print(f"Results: {folder}", flush=True)
 
 
 def _positive(text: str) -> int:
     number = int(text)
-    if not 1 <= number <= 100_000:
+    if not 1 <= number <= MOST_RUNS:
+        raise ValueError
+    return number
+
+
+def _minutes(text: str) -> float:
+    number = float(text)
+    if not 0 < number <= 7 * 24 * 60:
         raise ValueError
     return number
 
@@ -180,7 +191,11 @@ def main() -> int:
     command = commands.add_parser("run", help="run a pipeline, one step after another")
     command.add_argument("pipeline")
     command.add_argument("--worktree", help="directory name, only if the pipeline directory has {worktree}")
-    command.add_argument("--repeat", type=_positive, default=1, metavar="N", help="number of runs")
+    command.add_argument("--repeat", type=_positive, metavar="N", help="number of runs, 1 without --minutes")
+    command.add_argument("--minutes", type=_minutes, metavar="M", help="start no further run after this time")
+    command.add_argument(
+        "--continuous", action="store_true", help="after a passed run, only test again while the source stays the same"
+    )
     command.add_argument("--stop-on-failure", action="store_true", help="end at the first run that fails")
     command.add_argument("--wait", type=float, default=0, metavar="SECONDS", help="wait for a board that is in use")
     command.add_argument("--approved", action="store_true", help="the user has approved this run on real hardware")
@@ -193,8 +208,11 @@ def main() -> int:
     signal.signal(signal.SIGTERM, interrupt)  # release the board and stop the commands, as with Ctrl+C
     try:
         if arguments.action == "list":
-            for config in load_pipelines().values():
+            good, bad = load_pipelines()
+            for config in good.values():
                 print(describe_pipeline(config))
+            for reason in bad.values():
+                print(f"Not usable: {reason}", file=sys.stderr)
             return PASSED
         return run(arguments)
     except ToolError as exc:

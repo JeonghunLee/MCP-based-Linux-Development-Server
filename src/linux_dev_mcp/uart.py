@@ -64,6 +64,11 @@ class Uart:
                 self._changed.wait_for(lambda: self._find(needle, since) or self._closed, timeout_seconds)
             return self._log.decode(errors="replace"), self._truncated
 
+    def text(self, since: int = 0) -> str:
+        """Return the kept output that arrived after since."""
+        with self._changed:
+            return self._log[max(0, len(self._log) - (self._total - since)) :].decode(errors="replace")
+
     def contains(self, text: str, since: int = 0) -> bool:
         with self._changed:
             return self._find(text.encode(), since)

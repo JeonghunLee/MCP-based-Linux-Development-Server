@@ -8,12 +8,16 @@ lock_dir = "/tmp"
 # Where pipelines keep logs and reports. Without it, they are deleted when the agent disconnects.
 # result_dir = "~/workspace/result"
 
+# Pipelines in files of their own: <name>.toml has the settings of [pipelines.<name>] without this prefix.
+# pipelines_dir = "~/workspace/envs/pipelines"
+
 # A real board. serial and gdb are optional: gdb is the address of a GDB server such as OpenOCD.
 [devices.board-a]
 description = "Example target board"
 # serial = "/dev/ttyUSB0"
 # baudrate = 115200
 # gdb = "localhost:3333"
+# ssh = "root@board.example"   # a board with Linux; the login must work without a password
 # power = { supply = "psu-1", channel = 1, max_current = 0.5 }   # ampere; above it, the output is switched off
 
 # A power supply that understands SCPI, over the network or a serial port such as /dev/ttyUSB1

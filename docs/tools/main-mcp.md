@@ -1,0 +1,152 @@
+# Main MCP
+
+<br/>
+
+!!! abstract "Main MCP"
+    The **Master**: the only entry for AI agents and the only part that decides what runs. It always runs, also while no agent is connected.
+    [Sub MCP](sub-mcp.md) · [System Architecture](../index.md#main-mcp)
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    IN["Request"]
+    subgraph Main["MAIN MCP: Master"]
+        JOBS["JOB LIST <br/> duplicates <br/> devices in use"]
+        STATUS["JOB STATUS <br/> runs, Sub MCPs"]
+        STAT["STATISTICS <br/> time estimate"]
+        SCHED["SCHEDULER <br/> what runs next"]
+    end
+    PR["PIPELINE RUNNER"]
+    subgraph Pair["For each Sub MCP"]
+        Q["Request queue"]
+        P["Response queue"]
+    end
+    SUB["SUB MCP"]
+    IN --> JOBS --> SCHED
+    STATUS -->|who is idle| SCHED
+    STAT -->|time| SCHED
+    SCHED -->|1. go or wait| PR
+    SCHED -->|2. single job| Q
+    Q --> SUB --> P
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    class IN entry
+    class SCHED,STATUS,PR focus
+    class JOBS,STAT,Q,P,SUB mcp
+    style Main fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style Pair fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+## Tools
+
+<br/>
+
+| Tool | Purpose |
+|---|---|
+| **`get_mcp_status`** | Which Sub MCPs are free, used by a pipeline, or have an error |
+| **`get_job_status`** | What runs now, with the current step and the expected end |
+| `get_devices` | The devices and who uses them |
+| `lock_device`, `unlock_device` | Reserve a device for your own work, see [Device Locks](device-locks.md) |
+| `get_system_info` | OS, CPU, memory, and disk of the server |
+
+In a terminal, `linux-dev-main status` shows the same status, and `linux-dev-main use` reserves a device for a command.
+
+## Available Now
+
+<br/>
+
+| Part | Today | Planned |
+|---|---|---|
+| **Service** | `linux-dev-main` always runs; `systemd` is its watchdog | - |
+| Devices and pipeline runs | Registered; a device and a pipeline are used only once at a time; they survive a restart | Assigning several devices at once |
+| Status | `get_job_status`, `get_mcp_status` | Reports from Sub MCPs that are processes of their own |
+| Time estimate | End of a pipeline run, from at least 5 earlier runs | Start of waiting jobs |
+| Connection | Each connection starts its own `linux-dev-mcp` with all tools, locally or through SSH; `run_pipeline` ends with it, `linux-dev-pipeline` does not | One STDIO connector to the Main MCP, HTTP gateway |
+| Queues | Only the queue of the local LLM, as files | Request and response queue, a pair for each Sub MCP, scheduler |
+| One agent for each project | A rule for the agents | Checked by the Main MCP |
+| Monitor MCP | Missing tools and cables are shown | Checks and restarts the Sub MCPs |
+
+!!! warning "The rest of this page is the plan"
+    It describes how the finished Main MCP works.
+
+## Remote Access
+
+<br/>
+
+--8<-- "README.md:transport"
+
+--8<-- "README.md:remote-access"
+
+## Status and Scheduler
+
+<br/>
+
+--8<-- "README.md:main-mcp"
+
+--8<-- "README.md:main-mcp-work"
+
+--8<-- "README.md:main-mcp-order"
+
+## Queues and Time Estimates
+
+<br/>
+
+--8<-- "README.md:main-mcp-queues"
+
+## Pipelines and Single Jobs
+
+<br/>
+
+--8<-- "README.md:pipeline-priority"
+
+## Monitor and Watchdog
+
+<br/>
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    WD["WATCHDOG <br/> systemd"]
+    MAIN["MAIN MCP"]
+    MON["MONITOR MCP <br/> planned"]
+    subgraph Checked["Checked"]
+        SUB["Sub MCPs"]
+        RUN["Pipeline runs"]
+        DEV["Devices, cables"]
+    end
+    WD -->|restart when dead| MAIN & MON
+    MON -->|check| RUN & DEV
+    MON -->|check, restart| SUB
+    MON -->|status| MAIN
+
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class WD,MON focus
+    class MAIN,SUB,RUN mcp
+    class DEV target
+    style Checked fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+--8<-- "README.md:monitor"
+
+## Results
+
+<br/>
+
+--8<-- "README.md:results"
+
+!!! success "Next"
+    See who does the single jobs in [Sub MCP](sub-mcp.md).

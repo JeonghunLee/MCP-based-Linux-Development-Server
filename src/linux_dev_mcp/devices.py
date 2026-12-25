@@ -17,9 +17,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, load_config
 from linux_dev_mcp.gdb import run_gdb
 from linux_dev_mcp.locks import Holder, LockManager
+from linux_dev_mcp.mcp_status import BUILD, DEBUG, NO_BOARD, PROFILING, device_mcp
 from linux_dev_mcp.pipeline import NotAvailable, PipelineRuns
 from linux_dev_mcp.qemu import QemuTarget
 from linux_dev_mcp.scpi import PowerSupply, Scpi
+from linux_dev_mcp.ssh import run_ssh_command
 from linux_dev_mcp.uart import Uart, open_serial
 
 JOB_LOCK_SECONDS = 86400  # a job releases the device when it ends
@@ -205,7 +207,7 @@ def _wait_for_output(uart: Uart, since: int, step: PipelineStep, poll: Callable[
         if uart.contains(step.expect, since):
             failure = ""
             break
-    return failure, uart.read_log(None, 0)[0]
+    return failure, uart.text(since)
 
 
 def _other_devices(config: PipelineConfig) -> list[str]:
@@ -224,6 +226,20 @@ def run_name(config: PipelineConfig) -> str:
     return f"pipeline/{config.name} in {config.directory}"
 
 
+def used_mcps(config: PipelineConfig) -> list[str]:
+    """Return the Sub MCPs that belong to a pipeline."""
+    steps = [*config.test, *config.check]
+    names = []
+    if config.build or not config.device:  # without a board, tests are unit tests or simulations
+        names.append(BUILD)
+    if any(step.profile_seconds for step in steps):
+        names.append(PROFILING)
+    if any(step.gdb for step in steps):
+        names.append(DEBUG)
+    devices = ([config.device] if config.device else []) + _other_devices(config)
+    return names + [device_mcp(name, find_device(name)) for name in devices]
+
+
 def uses_hardware(config: PipelineConfig) -> bool:
     """Return whether a pipeline uses anything real, so that the user has to approve it."""
     if _other_devices(config):
@@ -231,8 +247,27 @@ def uses_hardware(config: PipelineConfig) -> bool:
     return config.device is not None and find_device(config.device).target is None
 
 
+def board_label(config: PipelineConfig) -> str:
+    """Every report tells apart virtual (MOCK) and real (HIL) boards."""
+    if config.device is None:
+        return NO_BOARD
+    return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"
+
+
 class PipelineActions:
     """What pipelines do with devices."""
+
+    def __init__(self) -> None:
+        self._begin: dict[str, int] = {}  # where the UART output of the current run begins
+
+    def label(self, config: PipelineConfig) -> str:
+        return board_label(config)
+
+    def begin(self, device: str) -> None:
+        """Output of an earlier run must not let a test of this run pass."""
+        with locks.holding(device):
+            has_uart = device in ports or device in boards
+            self._begin[device] = connected_uart(device).position if has_uart else 0
 
     def require_lock(self, device: str) -> None:
         find_device(device)
@@ -251,7 +286,8 @@ class PipelineActions:
                 locks.release_job(name, job)
 
         try:
-            locks.acquire(run_name(config), "pipeline", str(config.device or "no board"), JOB_LOCK_SECONDS, job)
+            board = config.device or NO_BOARD
+            locks.acquire(run_name(config), "pipeline", board, JOB_LOCK_SECONDS, job, used_mcps(config))
             taken.append(run_name(config))
             for name in _other_devices(config):
                 find_device(name)
@@ -263,20 +299,40 @@ class PipelineActions:
             raise
         return release
 
+    def restart(self, device: str) -> None:
+        """Start the firmware again that is already on a virtual board. A real board goes on as it is."""
+        if find_device(device).target:
+            with locks.holding(device):
+                running_board(device).reset()
+
+    def uart_log(self, device: str) -> str:
+        """Return the output of the current run, or "" without a UART."""
+        with locks.holding(device):
+            if device not in ports and device not in boards:
+                return ""
+            return connected_uart(device).text(self._begin.get(device, 0))
+
     def progress(self, config: PipelineConfig, text: str) -> None:
         locks.progress(run_name(config), text)
 
     def flash(self, device: str, firmware: Path) -> tuple[str, str]:
         flash(device, firmware)
+        self._begin[device] = 0  # the virtual board is new
         return "", f"{device} is running {firmware}."
 
     def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]:
         if step.power:
             return switch_power(device, step)
-        if step.uart_command:
-            code, output = run_uart_command(device, step.uart_command, step.timeout_seconds)
+        if command := step.uart_command or step.ssh_command:
+            if step.uart_command:
+                code, output = run_uart_command(device, command, step.timeout_seconds)
+            else:
+                if not (host := find_device(device).ssh):
+                    raise ToolError(f"{device} has no ssh in the configuration.")
+                self.require_lock(device)
+                code, output = run_ssh_command(host, command, step.timeout_seconds)
             if code == 127:
-                raise NotAvailable(f"{step.uart_command[0]} is not available on {device}.")
+                raise NotAvailable(f"{command[0]} is not available on {device}.")
             if code:
                 return f"Exit code {code}.", output
             found = step.expect in output
@@ -292,10 +348,11 @@ class PipelineActions:
             return "", "".join(f"{percent:5.1f}%  {function}\n" for percent, function in functions)
         with locks.holding(device):
             uart = connected_uart(device)
-            since = uart.position if step.send else 0
+            since = uart.position if step.send else self._begin.get(device, 0)
             if step.send:
                 uart.write(step.send.encode())
-        log, _ = uart.read_log(step.expect, step.timeout_seconds, since)
+        uart.read_log(step.expect, step.timeout_seconds, since)
+        log = uart.text(self._begin.get(device, 0))
         if uart.contains(step.expect, since):
             return "", log
         return f"{step.expect!r} did not appear on the UART within {step.timeout_seconds:g} seconds.", log

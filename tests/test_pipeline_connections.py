@@ -73,9 +73,8 @@ def run(tmp_path):
     def command(*arguments):
         return [sys.executable, "-m", "linux_dev_mcp.pipeline_cli", *arguments]
 
-    environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")}
-
     def _run(*arguments, start=False):
+        environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")}
         options = {"env": environment, "stdin": subprocess.DEVNULL, "text": True}
         if start:
             return subprocess.Popen(command(*arguments), stdout=subprocess.PIPE, stderr=subprocess.PIPE, **options)
@@ -122,6 +121,41 @@ def steps(result, number=0):
     return {f"{step['stage']}.{step['name']}": step for step in report(result)["runs"][number]["steps"]}
 
 
+@needs_board
+def test_continuous_builds_only_after_a_change(config, run, tmp_path):
+    project = tmp_path / "firmware"
+    shutil.copytree(FIRMWARE, project, ignore=shutil.ignore_patterns("*.elf", "*.o"))
+    (project / ".gitignore").write_text("*.elf\n*.o\ncount\n")
+
+    def git(*arguments):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *arguments], cwd=project, check=True)
+
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "test")
+    # The third run changes the source, the fifth one fails.
+    script = """echo x >> count; n=$(wc -l < count); [ $n != 3 ] || touch new.txt; [ $n != 5 ]"""
+    config(f"""
+[pipelines.ct]
+directory = "{project}"
+device = "sim-1"
+firmware = "hello.elf"
+build = {{ firmware = {{ command = ["make"] }} }}
+test = {{ boot = {{ expect = "tick" }}, count = {{ command = ["sh", "-c", {json.dumps(script)}] }} }}
+""")
+    result = run("run", "ct", "--json", "--continuous", "--repeat", "6")
+    assert result.returncode == 1, result.stdout + result.stderr
+    built = [steps(result, number)["build.firmware"]["status"] for number in range(6)]
+    assert built == ["passed", "skipped", "skipped", "passed", "skipped", "passed"]
+    second = steps(result, 1)
+    assert second["deploy.flash"]["failure"] == "Same build as in the run before."
+    assert second["test.boot"]["status"] == "passed"  # the board was reset, so this output is new
+    assert Path(second["test.boot"]["log"]).read_text().count("Hello") <= 1
+
+    assert report(run("run", "ct", "--json", "--minutes", "0.001"))["statistics"]["runs"] == 1
+    assert run("run", "ct", "--minutes", "0").returncode == 2
+
+
 def test_uart_commands(config, console, run, tmp_path):
     config("""
 [pipelines.info]
@@ -158,7 +192,7 @@ test = { hang = { uart_command = ["sleep", "60"], timeout_seconds = 1 } }
     assert report(result)["board"] == "HIL board-l" and report(result)["statistics"]["runs"] == 2
     folder = Path(report(result)["folder"])
     assert folder.parent == tmp_path / "result" and folder.name.endswith("-info")
-    assert {path.name for path in folder.iterdir()} == {"report.json", "run-001", "run-002"}
+    assert {path.name for path in folder.iterdir()} == {"report.json", "report.md", "run-001", "run-002"}
     assert json.loads((folder / "report.json").read_text())["statistics"]["runs"] == 2
     done = steps(result, 1)
     assert [step["status"] for step in done.values()] == ["passed", "passed", "passed", "skipped", "passed", "passed"]
@@ -180,6 +214,77 @@ test = { hang = { uart_command = ["sleep", "60"], timeout_seconds = 1 } }
 
     assert "did not end" in steps(run("run", "hang", "--approved", "--json"))["test.hang"]["failure"]
     assert run("run", "info", "--approved").returncode == 0  # the console can be used again
+
+
+def test_ssh_commands(config, run, tmp_path, monkeypatch):
+    """ssh is a script that behaves like it: the board refuses the first two logins, as during a boot."""
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "ssh").write_text(f"""#!/bin/sh
+while [ "$1" != -- ]; do shift; done
+echo "$2: $3" >> {tmp_path}/calls
+[ "$2" != root@locked ] || {{ echo "root@locked: Permission denied (publickey)."; exit 255; }}
+[ $(wc -l < {tmp_path}/calls) -gt 2 ] || {{ echo "ssh: Could not resolve hostname"; exit 255; }}
+exec sh -c "$3"
+""")
+    (tools / "ssh").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tools}:{os.environ['PATH']}")
+    config("""
+[devices.board-s]
+ssh = "root@board.example"
+[devices.board-k]
+ssh = "root@locked"
+[devices.board-n]
+serial = "/dev/null"
+
+[pipelines.net]
+directory = "DIR"
+device = "board-s"
+[pipelines.net.test]
+link = { ssh_command = ["echo", "Speed: 1000 $HOME;"], expect = "$HOME;", values = { Speed = { min = 1000 } } }
+missing = { ssh_command = ["no-such-tool"] }
+hang = { ssh_command = ["sleep", "60"], timeout_seconds = 1 }
+
+[pipelines.locked]
+directory = "DIR"
+device = "board-k"
+test = { login = { ssh_command = ["true"] } }
+
+[pipelines.wrong]
+directory = "DIR"
+device = "board-n"
+test = { login = { ssh_command = ["true"] } }
+""")
+    done = steps(run("run", "net", "--approved", "--json"))
+    assert done["test.link"]["failure"] == "" and done["test.link"]["values"] == {"Speed": 1000}
+    assert done["test.missing"]["status"] == "skipped"
+    assert "did not end within 1 seconds" in done["test.hang"]["failure"]
+    calls = (tmp_path / "calls").read_text()
+    assert calls.count("echo") == 1  # only the login is repeated, never the command
+    assert "Permission denied" in steps(run("run", "locked", "--approved", "--json"))["test.login"]["failure"]
+    assert "through SSH: true" in run("list").stdout
+
+    config('[devices.bad]\nssh = "-oProxyCommand=x"')
+    assert "must look like root@board.example" in run("run", "locked", "--approved").stderr
+
+
+def test_uart_log_of_the_whole_run(config, console, run):
+    """The board crashes during a step that does not look at the UART."""
+    config("""
+[pipelines.crash]
+directory = "DIR"
+device = "board-l"
+[pipelines.crash.test]
+start = { uart_command = ["sh", "-c", "(sleep 0.3; echo Kernel panic - not syncing) &"] }
+network = { command = ["sh", "-c", "sleep 1; exit 1"] }
+""")
+    done = steps(run("run", "crash", "--approved", "--json"))
+    assert done["test.network"]["status"] == "failed" and not done["test.network"]["issues"]
+    found = done["diagnose.uart"]
+    [issue] = found["issues"]  # not the echo of the command
+    assert issue["text"].endswith("Kernel panic - not syncing") and "printf" not in issue["text"]
+    assert "Kernel panic" in Path(found["log"]).read_text()
+    assert "Kernel panic" in run("run", "crash", "--approved", "--repeat", "100000", "--stop-on-failure").stdout
 
 
 @pytest.fixture
@@ -224,6 +329,26 @@ def test_power_cycle(powered, run):
     assert done["check.supply"]["status"] == done["check.probe"]["status"] == "skipped"  # nothing had failed
     switched = [command for command in powered.commands if command.startswith(("INST", "OUTP"))]
     assert switched == ["INST:NSEL 2", "OUTP OFF", "OUTP ON"]
+
+
+def test_output_of_an_earlier_run_does_not_count(powered, config, run):
+    config("""
+[pipelines.boot]
+directory = "DIR"
+device = "board-p"
+test = { on = { power = "cycle", off_seconds = 0.1 }, boot = { expect = "login:", timeout_seconds = 2 } }
+""")
+    command = run("run", "boot", "--approved", "--json", "--repeat", "2", start=True)
+    deadline = time.monotonic() + 20
+    while powered.commands.count("OUTP ON") < 1:
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+    time.sleep(0.05)
+    powered.uart = None  # the board starts once and is silent in the second run
+    output, _ = command.communicate(timeout=30)
+    first, second = (step["steps"][1] for step in json.loads(output)["runs"])
+    assert first["status"] == "passed" and second["status"] == "failed"
+    assert "login:" not in Path(second["log"]).read_text()
 
 
 def test_no_boot_is_followed_by_the_checks(powered, run):

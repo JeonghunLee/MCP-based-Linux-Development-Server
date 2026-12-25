@@ -8,12 +8,30 @@ on:
 permissions:
   contents: read
 
+# A new commit on a work branch replaces the run of the one before. Every merge into main is checked.
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || 'branch' }}
+  cancel-in-progress: true
+
 jobs:
   repository:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A branch that changes only documents needs no test of boards. On main, everything runs.
+      - name: Find out whether only documents have changed
+        id: changes
+        run: |
+          only_docs=false
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            files=$(git diff --name-only origin/main...HEAD)
+            if [ -n "$files" ] && ! grep -qvE '^(docs/|mkdocs\.yml$|[A-Z_]+\.md$)' <<< "$files"; then only_docs=true; fi
+          fi
+          echo "only_docs=$only_docs" | tee -a "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v7
         with:
@@ -27,12 +45,17 @@ jobs:
           .venv/bin/python -m pip check
 
       - name: Install QEMU, ARM binutils, and GDB
+        if: steps.changes.outputs.only_docs == 'false'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-arm binutils-arm-none-eabi gdb-multiarch valgrind strace ltrace gdb time procps tcpdump pandoc openocd
           sudo setcap cap_net_raw,cap_net_admin=eip "$(command -v tcpdump)"  # for the test of step --with tcpdump
 
+      - name: Check the lists of tests in the documents
+        run: .venv/bin/python scripts/list_tests.py --check
+
       - name: Run tests
+        if: steps.changes.outputs.only_docs == 'false'
         shell: bash
         run: .venv/bin/python -m pytest -rf --durations=10 -n 3 --dist loadfile | tee pytest.log
 

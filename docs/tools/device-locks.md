@@ -45,7 +45,7 @@ The settings are in two files in `~/workspace/mcp/configs/`:
 | **`devices.toml`** | Boards and instruments; it grows with every board |
 | `server.toml` | Everything else: the [names of the folders](../workspace.md#folder-names), the [local LLM](local-llm.md), and [repeated tests](repeat-tests.md) |
 
-Pipelines have their own files in `mcp/pipelines/`. All settings can also be in `devices.toml` alone, but none in both files.
+Pipelines have their own files in `mcp/pipeline_runner/`. All settings can also be in `devices.toml` alone, but none in both files.
 
 !!! warning "Keep the real file private"
     It describes internal equipment, so do not commit it. Set `LINUX_DEV_MCP_CONFIG` to use another path.

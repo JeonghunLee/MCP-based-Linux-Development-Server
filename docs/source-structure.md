@@ -29,9 +29,9 @@ flowchart LR
 ```text
 MCP-based-Linux-Development-Server/
 ├── mcp/                   # the same folders as on a server
-│   ├── configs/  pipelines/  tools/  fixtures/  pytest/   # default files
+│   ├── configs/  tools/  fixtures/  pytest/   # default files
 │   ├── main_mcp/          # source of the Main MCP, with the tools
-│   ├── pipeline_runner/   # source that runs the pipelines, without MCP
+│   ├── pipeline_runner/   # the pipelines, and the source that runs them without MCP
 │   ├── sub_mcp/           # source of the Sub MCPs, one folder each
 │   └── unittest/          # tests of the MCPs themselves, one file for each part
 ├── examples/firmware/     # small firmware for the virtual board

@@ -47,7 +47,7 @@ def test_install_and_update(install):
     workspace = home / "workspace"
     assert {path.name for path in workspace.iterdir()} == {"project-main", "mcp", "result"}
     assert {path.name for path in (workspace / "mcp").iterdir()} == {
-        "configs", "pipelines", "tools", "fixtures", "pytest", "main_mcp", "sub_mcp"
+        "configs", "pipeline_runner", "tools", "fixtures", "pytest", "main_mcp", "sub_mcp"
     }
     assert [path.name for path in (workspace / "mcp").rglob("*.py")] == ["test_firmware.py"] and (workspace / "project-main" / "hello.s").exists()
     assert {path.name for path in (workspace / "mcp" / "configs").iterdir()} == {"devices.toml", "server.toml"}
@@ -63,7 +63,7 @@ def test_install_and_update(install):
     subprocess.run(pytest_command, cwd=workspace / "project-main", check=True, env={**os.environ, "HOME": str(home)})
 
     # An update keeps what belongs to the server, and a project with another name gets no second folder.
-    settings, hello = workspace / "mcp/configs/server.toml", workspace / "mcp/pipelines/hello.toml"
+    settings, hello = workspace / "mcp/configs/server.toml", workspace / "mcp/pipeline_runner/hello.toml"
     settings.write_text(settings.read_text().replace("project-main", "my-board"))
     hello.write_text("# mine\n" + hello.read_text())
     (workspace / "project-main").rename(workspace / "my-board")

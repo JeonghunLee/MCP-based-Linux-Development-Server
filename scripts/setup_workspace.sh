@@ -29,7 +29,7 @@ python3 -c 'import sys, ensurepip; sys.exit(sys.version_info < (3, 11))' 2>/dev/
     || fail "Python 3.11 or later with venv is required. On Ubuntu: sudo apt install python3 python3-venv"
 
 echo "1. Folders in $workspace"
-mkdir -p "$workspace"/mcp/{configs,pipelines,tools,pytest,main_mcp,sub_mcp/{build,profiling,boards,equipment}} \
+mkdir -p "$workspace"/mcp/{configs,pipeline_runner,tools,pytest,main_mcp,sub_mcp/{build,profiling,boards,equipment}} \
     "$workspace"/mcp/fixtures/{test_interfaces,test_equipment} \
     "$workspace"/result/{reports,reviews,captures,drafts}
 
@@ -75,7 +75,8 @@ while IFS= read -r -d '' file; do
     elif ! cmp -s "$file" "$workspace/mcp/$name"; then
         echo "   mcp/$name is kept. It differs from the repository."
     fi
-done < <(find "$root"/mcp/{configs,pipelines,tools,fixtures,pytest} -type f -not -path '*/__pycache__/*' -print0 | sort -z)
+done < <(find "$root"/mcp/{configs,pipeline_runner,tools,fixtures,pytest} -type f -not -path '*/__pycache__/*' \
+    -not -path '*/pipeline_runner/*.py' -print0 | sort -z)
 # The pipeline "hello" builds an example until there is a project.
 if [[ -d "$workspace/project-main" && -z "$(ls -A "$workspace/project-main")" ]]; then
     cp "$root"/examples/firmware/{Makefile,hello.s} "$workspace/project-main/"

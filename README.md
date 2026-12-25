@@ -771,7 +771,7 @@ project/
 ├── project-main/              # the project for the target board (Git)
 ├── mcp/                       # everything that automates the boards
 │   ├── configs/               # devices.toml: boards and instruments; server.toml: all other settings
-│   ├── pipelines/             # pipelines for all agents, one file for each board or purpose
+│   ├── pipeline_runner/       # pipelines for all agents, one file for each board or purpose
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
 │   ├── fixtures/              # what connects and measures the boards
 │   │   ├── test_interfaces/   # for example OpenOCD configurations
@@ -817,7 +817,7 @@ Each folder has **one kind of author**:
 | :--- | :--- | :--- |
 | `project-main/` | Developers and AI agents | It keeps its own structure. Its tests belong to the commit of the firmware, so an old version is tested with its own tests. With several boards, each project has its own folder next to it |
 | `mcp/configs/` | The user | Internal details of the boards and instruments, so it is never in Git |
-| **`mcp/pipelines/`** | The user and AI agents | The steps that build, flash, and test each board |
+| **`mcp/pipeline_runner/`** | The user and AI agents | The steps that build, flash, and test each board |
 | `mcp/tools/` | The user | Programs that pipelines and MCPs use; they are installed, not written |
 | `mcp/pytest/` | The user and AI agents | Tests of the boards that the pipelines run |
 | `mcp/fixtures/` | The user and AI agents | Configurations and scripts for debug probes and instruments, for all projects |

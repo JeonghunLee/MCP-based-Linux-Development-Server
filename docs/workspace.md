@@ -10,7 +10,7 @@
 flowchart LR
     subgraph IN["WHAT YOU FILL"]
         PROJ["PROJECT-MAIN <br/> source of the board"]
-        DEF["MCP <br/> configs, pipelines, tools <br/> fixtures, pytest"]
+        DEF["MCP <br/> configs, pipeline_runner <br/> tools, fixtures, pytest"]
     end
     subgraph RUN["WHAT RUNS"]
         PIPE["PIPELINE <br/> build, flash, test"]
@@ -50,7 +50,7 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 | 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
 | 4 | Debug probe, such as an OpenOCD configuration | `mcp/fixtures/test_interfaces/board-a.cfg` |
 | 5 | Scripts of the instruments | `mcp/fixtures/test_equipment/` |
-| **6** | **Build, flash, and test** | `mcp/pipelines/board-a.toml`, see [Pipeline](tools/pipeline.md#configure) |
+| **6** | **Build, flash, and test** | `mcp/pipeline_runner/board-a.toml`, see [Pipeline](tools/pipeline.md#configure) |
 | 7 | Tests in Python, if texts and limits are not enough | `mcp/pytest/board-a/` |
 | 8 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
 
@@ -84,13 +84,13 @@ The repository has the same `mcp/` folder as the server:
 | Folder | In the repository | On the server |
 |---|---|---|
 | `mcp/configs/` | Examples | `devices.toml` with your boards and instruments, `server.toml` with all other settings |
-| `mcp/pipelines/`, `mcp/fixtures/`, `mcp/pytest/` | What all servers can use | A copy, and your own files |
+| `mcp/pipeline_runner/`, `mcp/fixtures/`, `mcp/pytest/` | What all servers can use | A copy, and your own files |
 | `mcp/tools/` | A list | The programs |
 | `mcp/main_mcp/`, `mcp/sub_mcp/` | The source | Files of the running MCPs |
-| `mcp/pipeline_runner/` with the source that runs pipelines, `mcp/unittest/` with the tests of the MCPs themselves, `scripts/`, `docs/`, `examples/` | **Only here** | - |
+| `mcp/unittest/` with the tests of the MCPs themselves, `scripts/`, `docs/`, `examples/` | **Only here** | - |
 
 !!! note "Same names, other files"
-    The source in `mcp/main_mcp/`, `mcp/sub_mcp/`, and `mcp/pipeline_runner/` is not copied into the workspace. The installation puts it into `~/.local`.
+    The Python source in `mcp/main_mcp/`, `mcp/sub_mcp/`, and `mcp/pipeline_runner/` is not copied into the workspace. The installation puts it into `~/.local`.
 
 !!! note "Two kinds of tests"
     `mcp/pytest/` tests your **boards** and runs in pipelines on the server. `mcp/unittest/` tests the **MCPs** and runs only here, before an installation.
@@ -104,7 +104,7 @@ The names of the folders are in one place, `[folders]` in `mcp/configs/server.to
 ```toml
 lock_dir = "{mcp}"
 result_dir = "{result}"
-pipelines_dir = "{mcp}/pipelines"
+pipelines_dir = "{mcp}/pipeline_runner"
 
 [folders]
 workspace = "~/workspace"
@@ -124,7 +124,7 @@ A pipeline then has `directory = "{project}"`.
 | `mcp` | Settings, pipelines, tools, fixtures, tests, and the [files of the running MCPs](#files-of-each-mcp) |
 | `programs` | The installed commands, such as `linux-dev-pytest` |
 
-You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` and each `command` of a pipeline, also in `mcp/pipelines/`. A name can use the names above it.
+You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` and each `command` of a pipeline, also in `mcp/pipeline_runner/`. A name can use the names above it.
 
 !!! tip "Rename a folder"
     Wait until no job runs, rename the folder, and change its line in `[folders]`. The next run uses it. Only after a change of `lock_dir`, restart the Main MCP.
@@ -155,7 +155,7 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 | Folder | Git | If it is deleted |
 |---|---|---|
 | `project-main/` | Its own repository | Clone it again |
-| **`mcp/pipelines/`, `mcp/fixtures/`, `mcp/pytest/`** | **A local repository** in `mcp/`, without a remote | Lost without a backup |
+| **`mcp/pipeline_runner/`, `mcp/fixtures/`, `mcp/pytest/`** | **A local repository** in `mcp/`, without a remote | Lost without a backup |
 | `mcp/configs/` | No, internal details | Lost without a backup |
 | `mcp/tools/` | No, too large | Install the programs again |
 | `mcp/main_mcp/`, `mcp/sub_mcp/` | No | Created again; only the history of the local LLM is lost |
@@ -197,7 +197,7 @@ git add . && git commit -m "chore: start the history of the pipelines and fixtur
 `log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.
 
 !!! info "Tasks of each Sub MCP"
-    See [Sub MCP](tools/sub-mcp.md). `mcp/pipelines/` keeps the definitions of the pipelines. They run without MCP, so their logs are only in `result/`.
+    See [Sub MCP](tools/sub-mcp.md). `mcp/pipeline_runner/` keeps the definitions of the pipelines. They run without MCP, so their logs are only in `result/`.
 
 !!! warning "Do not delete them while the Main MCP runs"
     The agents would lose the connection and the list of what is in use.

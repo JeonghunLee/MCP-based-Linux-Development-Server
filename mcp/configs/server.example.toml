@@ -9,7 +9,7 @@ lock_dir = "{mcp}"
 result_dir = "{result}"
 
 # Pipelines in files of their own: <name>.toml has the settings of [pipelines.<name>] without this prefix.
-pipelines_dir = "{mcp}/pipelines"
+pipelines_dir = "{mcp}/pipeline_runner"
 
 # The names of the folders. Other paths use them as {name}, so a folder that is renamed is changed only here.
 [folders]

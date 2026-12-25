@@ -10,7 +10,7 @@
 
 <br/>
 
-The local LLM is a language model that runs **on your own machine** instead of in the cloud. Here it is the **Sub Agent**: it does the easy work that Claude Code or Codex gives it, and reports the result.
+The local LLM is a language model that runs **on your own machine** instead of in the cloud. Here it is the **Sub Agent**: it does the easy work that Claude Code or Codex gives it, and reports back.
 
 ```mermaid
 ---
@@ -21,33 +21,48 @@ config:
 ---
 flowchart LR
     AGENT["AI Agent"]
-    subgraph Work["SUB AGENT: Local LLM"]
-        QUEUE["QUEUE <br/> FIFO or Priority"]
-        LLM["Ollama"]
+    MAIN["MAIN MCP <br/> registers, reports"]
+    subgraph Link["Local LLM MCP"]
+        RQ["REQUEST QUEUE <br/> FIFO or Priority"]
+        RS["RESPONSE QUEUE <br/> FIFO"]
+        ST["STATUS <br/> idle, busy, error"]
     end
-    subgraph Easy["Easy work"]
-        E1["CI / CD / CT <br/> repeated tests"]
-        E2["Logs <br/> UART, /proc, /sys"]
-        E3["Git <br/> commit, pull request"]
-        E4["Summaries, drafts"]
-    end
-    REP["Report"]
-    AGENT -->|command| QUEUE --> LLM
-    LLM --> E1 & E2 & E3 & E4
-    E1 & E2 & E3 & E4 --> REP
-    REP -->|analysis| BACK["AI Agent <br/> finds the cause"]
+    LLM["LOCAL LLM: Sub Agent <br/> plans the work <br/> sorts and summarizes"]
+    PIPE["1. PIPELINE RUNNER <br/> CI / CD / CT <br/> repeated tests"]
+    SUB["2. SUB MCP <br/> single jobs: Git, <br/> logs, profiles"]
+    TOOLS["Linux native tools"]
+    AGENT -->|request| MAIN
+    AGENT a1@<-->|response, status| MAIN
+    MAIN -->|request| RQ --> LLM
+    %% Drawn from left to right for the layout, with only the left arrowhead
+    MAIN b1@<-->|plan, report| RS
+    RS b2@<--> LLM
+    MAIN b3@<-->|status| ST
+    ST b4@<--> LLM
+    MAIN <-->|registered plan| PIPE & SUB
+    PIPE & SUB <--> TOOLS
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
-    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
     classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
-    class AGENT,BACK entry
-    class QUEUE,LLM focus
-    class E1,E2,E3,E4 native
-    class REP result
-    style Work fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
-    style Easy fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+    classDef back marker-end:none
+    class AGENT,LLM entry
+    class MAIN,PIPE,SUB focus
+    class RQ,RS,ST mcp
+    class TOOLS native
+    class a1,b1,b2,b3,b4 back
+    style Link fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
+
+| | Direction | Content | Today |
+|---|---|---|---|
+| **Request** | AI agent to local LLM | What to run, how often, and which logs to read | `delegate_work`, `collect_logs`, `ask_local_llm` |
+| **Response** | Local LLM to AI agent | The result, the failure rate, and a summary | `get_delegated_work`, `get_local_llm_result`, `get_local_llm_report` |
+| **Status** | Local LLM to AI agent, at any time | `idle`, `busy`, or `error` when Ollama does not answer or the model is missing; the waiting jobs | `get_mcp_status`, `get_local_llm_jobs` |
+
+!!! info "Today without the Main MCP in between"
+    The picture shows the finished system. Today the server that the agent is connected to answers these calls itself, and the queue is kept in files that all agents share.
 
 ## Why Use a Local LLM
 
@@ -208,6 +223,14 @@ With `result_dir`, reports are also saved in `result/reports`. A result keeps it
 ## Place in the System
 
 <br/>
+
+The local LLM has the same **two ways** to the tools as an AI agent, and no third one:
+
+| | **1. Pipeline** | 2. Sub MCP |
+|---|---|---|
+| For | Known steps, often repeated: CI, CD, CT | A single job: commit, push, read a log, take a profile |
+| Native tools are used by | The [Pipeline Runner](pipeline.md), directly | The [Sub MCP](sub-mcp.md) of the area |
+| Today | `delegate_work` starts the pipeline | `collect_logs`, commit, and push run inside the one server `linux-dev-mcp`, because the Sub MCPs are not processes of their own yet |
 
 The local LLM is not an MCP server. It is the Sub Agent of the AI agents, and the Local LLM MCP, a [Sub MCP](sub-mcp.md), only connects it. In the finished system it also registers pipelines:
 

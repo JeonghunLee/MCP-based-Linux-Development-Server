@@ -82,7 +82,7 @@ else
     systemctl --user daemon-reload
     systemctl --user enable --quiet linux-dev-main
     systemctl --user restart linux-dev-main
-    loginctl enable-linger 2>/dev/null \
+    [[ "$(loginctl show-user "$(id -un)" -P Linger 2>/dev/null)" == yes ]] || loginctl enable-linger 2>/dev/null \
         || echo "   It stops when you log out. To keep it running: sudo loginctl enable-linger $USER"
     "$installed/.venv/bin/linux-dev-main" status | sed 's/^/   /'
 fi

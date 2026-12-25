@@ -92,7 +92,7 @@ linux-dev-main use --wait 600 board-a python -m pytest tests/hil
 
 | Goal | Command |
 |---|---|
-| **See what is in use, and by whom** | `linux-dev-main status` |
+| **See what is in use, by whom, and which Sub MCPs are free** | `linux-dev-main status` |
 | Reserve a device for one command | `linux-dev-main use board-a openocd -f board.cfg` |
 | Check the service | `systemctl --user status linux-dev-main` |
 | Run it without `systemd` | `linux-dev-main serve` |

@@ -9,7 +9,7 @@ import socket
 import threading
 import time
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
@@ -103,9 +103,9 @@ class MainClient:
             raise ToolError(f"The Main MCP reports: {answer['error']}")
         return answer
 
-    def claim(self, resource: str, holder: Holder) -> Claim | None:
+    def claim(self, resource: str, holder: Holder, mcps: Iterable[str] = ()) -> Claim | None:
         """Register the use of a resource. Return who uses it if it is not free."""
-        entry = {"resource": resource, **asdict(holder)}
+        entry = {"resource": resource, **asdict(holder), "mcps": list(mcps)}
         with self._mutex:
             answer = self._ask({"action": "claim", "claim": entry})
             if not answer["ok"]:
@@ -173,10 +173,19 @@ class LockManager:
     def _mutex(self, name: str) -> threading.Lock:
         return self._mutexes.setdefault(name, threading.Lock())
 
-    def acquire(self, name: str, agent: str, purpose: str, timeout_seconds: int, job: object | None = None) -> Holder:
+    def acquire(
+        self,
+        name: str,
+        agent: str,
+        purpose: str,
+        timeout_seconds: int,
+        job: object | None = None,
+        mcps: Iterable[str] = (),
+    ) -> Holder:
         """Lock a device, or extend the lock if this process already holds it.
 
         A background job passes itself as job. An agent that locks the device meanwhile takes over the lock.
+        A pipeline run passes the Sub MCPs that it uses as mcps.
         """
         with self._mutex(name):
             current = self._held.get(name)
@@ -190,7 +199,7 @@ class LockManager:
                 expires_at=(now + timedelta(seconds=timeout_seconds)).isoformat(timespec="seconds"),
             )
             client = self._clients.setdefault(name, main_client()) if current else main_client()
-            if other := client.claim(name, holder):
+            if other := client.claim(name, holder, mcps):
                 raise DeviceBusy(f"{name} is locked by {other.agent} for {other.purpose!r} until {other.expires_at}.")
             self._clients[name] = client
 

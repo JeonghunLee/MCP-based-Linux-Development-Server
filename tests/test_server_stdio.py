@@ -24,6 +24,7 @@ def test_get_system_info_over_stdio():
     assert read_only == {
         "get_system_info": True,
         "get_job_status": True,
+        "get_mcp_status": True,
         "get_devices": True,
         "lock_device": False,
         "unlock_device": False,

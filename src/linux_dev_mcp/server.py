@@ -38,6 +38,7 @@ from linux_dev_mcp.devices import (
 )
 from linux_dev_mcp.local_llm import JobList, LocalLlmResult, check_output_file, list_models, read_system_file, read_text_file, run_task
 from linux_dev_mcp.locks import DeviceBusy, Holder, main_client
+from linux_dev_mcp.mcp_status import McpStatus, read_mcp_status
 from linux_dev_mcp.pipeline import PipelineReport
 from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry, largest_processes, profile_process
 from linux_dev_mcp.system import SystemInfo, read_system_info
@@ -156,6 +157,17 @@ def get_job_status() -> list[JobStatus]:
         JobStatus(claim.resource, claim.agent, claim.purpose, claim.progress, claim.since)
         for claim in main_client().status()
     ]
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_mcp_status() -> list[McpStatus]:
+    """Show which areas are free: build, profiling, debug, and each board and instrument.
+
+    "pipeline" means that a pipeline run uses it, "busy" that someone holds the device, "idle" that nothing is
+    registered. It does not check whether the tools or the device work. Single calls such as run_gdb show only as a
+    busy device.
+    """
+    return read_mcp_status()
 
 
 @mcp.tool()

@@ -17,6 +17,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, load_config
 from linux_dev_mcp.gdb import run_gdb
 from linux_dev_mcp.locks import Holder, LockManager
+from linux_dev_mcp.mcp_status import BUILD, DEBUG, PROFILING, device_mcp
 from linux_dev_mcp.pipeline import NotAvailable, PipelineRuns
 from linux_dev_mcp.qemu import QemuTarget
 from linux_dev_mcp.scpi import PowerSupply, Scpi
@@ -224,6 +225,20 @@ def run_name(config: PipelineConfig) -> str:
     return f"pipeline/{config.name} in {config.directory}"
 
 
+def used_mcps(config: PipelineConfig) -> list[str]:
+    """Return the Sub MCPs that belong to a pipeline."""
+    steps = [*config.test, *config.check]
+    names = []
+    if config.build or not config.device:  # without a board, tests are unit tests or simulations
+        names.append(BUILD)
+    if any(step.profile_seconds for step in steps):
+        names.append(PROFILING)
+    if any(step.gdb for step in steps):
+        names.append(DEBUG)
+    devices = ([config.device] if config.device else []) + _other_devices(config)
+    return names + [device_mcp(name, find_device(name)) for name in devices]
+
+
 def uses_hardware(config: PipelineConfig) -> bool:
     """Return whether a pipeline uses anything real, so that the user has to approve it."""
     if _other_devices(config):
@@ -251,7 +266,8 @@ class PipelineActions:
                 locks.release_job(name, job)
 
         try:
-            locks.acquire(run_name(config), "pipeline", str(config.device or "no board"), JOB_LOCK_SECONDS, job)
+            board = str(config.device or "no board")
+            locks.acquire(run_name(config), "pipeline", board, JOB_LOCK_SECONDS, job, used_mcps(config))
             taken.append(run_name(config))
             for name in _other_devices(config):
                 find_device(name)

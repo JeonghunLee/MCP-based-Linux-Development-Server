@@ -55,13 +55,14 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 | | `request_queue.py` | Request and response queue of a Sub MCP; starts its process again |
 | | `sub_mcp.py` | Both ends of the queues: the loop of a Sub MCP, and how a client asks it |
 | | `area_mcp.py` | The Build MCP and the Profiling MCP: single jobs without a board |
-| | `board_mcp.py` | The Target Board MCP: single jobs of one reserved board |
+| | `board_mcp.py` | The Target Board MCP and the Equipment MCP: single jobs of one reserved device |
 | | `ssh.py` | Commands on the Linux of a board |
 | | `build_state.py` | Tells whether the source has changed since the last run |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
 | | `locks.py` | Connects a process with the Main MCP and keeps its device locks |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
 | | `scpi.py` | Controls power supplies |
+| | `digilent.py` | Measures with a Digilent device; it has no functions for outputs |
 | | `gdb.py` | Runs a limited set of GDB commands |
 | | `qemu.py` | Virtual Cortex-M3 board |
 | | `elf.py` | Checks firmware files and finds function names |

@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -27,6 +27,7 @@ from linux_dev_mcp.config import (
     select_worktree,
 )
 from linux_dev_mcp.cortex_m import CrashDump
+from linux_dev_mcp.digilent import ChannelResult
 from linux_dev_mcp.devices import (
     JOB_LOCK_SECONDS,
     board_job,
@@ -303,6 +304,74 @@ def profile_firmware(device: str, seconds: Annotated[float, Field(gt=0, le=30)] 
     Samples the running function. QEMU does not model cycle timing, so compare shares, not durations.
     """
     return [FunctionTime(percent, function) for percent, function in board_job(device, "profile", seconds=seconds)]
+
+
+@dataclass
+class Voltage:
+    volts: float  # the mean of 100 ms with a Digilent device
+    minimum: float | None  # None if the instrument gives only one value
+    maximum: float | None
+    out_of_range: bool  # the real voltage may be higher or lower
+
+
+Channel = Annotated[int | None, Field(ge=1, le=99, description="From 1; None is the first or the selected one")]
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
+def measure_voltage(device: str, channel: Channel = None) -> Voltage:
+    """Measure a DC voltage with a Digilent device, or at the output of an SCPI power supply. Requires lock_device.
+
+    It never switches an output on. Opening a Digilent device ends what another program has left running on it.
+    """
+    return Voltage(**board_job(device, "measure_voltage", channel=channel))
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
+def measure_current(device: str, channel: Channel = None) -> float:
+    """Measure the current in ampere at the output of an SCPI power supply. Requires lock_device."""
+    return board_job(device, "measure_current", channel=channel)
+
+
+@dataclass
+class Waveform:
+    file: str | None  # CSV with all samples on the development server; None without result_dir
+    sample_rate: float
+    samples: int
+    channels: list[ChannelResult]
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
+def capture_waveform(
+    device: str,
+    channels: Annotated[list[int], Field(min_length=1, max_length=4)] = [1],
+    sample_rate: Annotated[float, Field(gt=0, description="Samples per second")] = 1_000_000,
+    samples: Annotated[int, Field(ge=16, le=65536)] = 8000,
+    range_volts: Annotated[Literal[5, 50], Field(description="5 is about -2.5 V to +2.5 V, 50 is -25 V to +25 V")] = 50,
+    trigger_level: Annotated[float | None, Field(ge=-25, le=25, description="Start at an edge at this voltage")] = None,
+    trigger_edge: Literal["rising", "falling"] = "rising",
+    trigger_channel: Annotated[int | None, Field(ge=1, description="The first of channels if not set")] = None,
+    trigger_timeout_seconds: Annotated[float, Field(gt=0, le=30)] = 5,
+) -> Waveform:
+    """Record voltages with the oscilloscope of a Digilent device and return mean, limits, and frequency.
+
+    Requires lock_device. It only measures. Read the CSV file only if the values are not enough.
+    """
+    if len(set(channels)) != len(channels):
+        raise ToolError("Name each channel once.")
+    if samples / sample_rate > 15:
+        raise ToolError("The recording may last at most 15 seconds. Use fewer samples or a higher sample rate.")
+    trigger = None
+    if trigger_level is not None:
+        trigger = {
+            "channel": trigger_channel or channels[0], "level": trigger_level, "edge": trigger_edge,
+            "timeout_seconds": trigger_timeout_seconds,
+        }  # fmt: skip
+        if trigger["channel"] not in channels:
+            raise ToolError("trigger_channel must be one of channels.")
+    return Waveform(**board_job(
+        device, "capture_waveform", channels=channels, sample_rate=sample_rate, samples=samples,
+        range_volts=range_volts, trigger=trigger,
+    ))  # fmt: skip
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))

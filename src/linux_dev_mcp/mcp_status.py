@@ -58,6 +58,9 @@ def _missing(entry: DeviceEntry) -> str:
     for port in (entry.serial, entry.scpi):
         if port and port.startswith("/") and not Path(port).exists():
             return f"{port} does not exist. Is the cable connected?"
+    if entry.digilent:  # looks only for the SDK: the device itself must not be disturbed
+        found = any(any(Path(folder).glob("libdwf.so*")) for folder in ("/usr/lib", "/usr/local/lib"))
+        return "" if found else "The Digilent WaveForms SDK is not installed."
     return _missing_tool("ssh") if entry.ssh else ""
 
 

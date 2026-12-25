@@ -1,7 +1,7 @@
-"""The Target Board MCP: the single jobs of one board, for the agent that has reserved it.
+"""The Target Board MCP and the Equipment MCP: the single jobs of one device, for the agent that has reserved it.
 
-The Main MCP starts one process for each reserved board and ends it with the reservation. The process keeps the
-serial port or the virtual board, so GDB and firmware profiling of this board run here as well.
+The Main MCP starts one process for each reserved board or instrument and ends it with the reservation. The process
+keeps the connection, so GDB and firmware profiling of a board run here as well.
 """
 
 import sys

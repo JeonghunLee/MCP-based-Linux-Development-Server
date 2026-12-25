@@ -40,7 +40,8 @@ def supported_list() -> str:
     lines = ["Supported boards, chips, and instruments", "", "Written by: linux-dev-config --supported", ""]
     lines += ["BOARDS", ""]
     lines += ["  Virtual board   target = \"qemu-mps2-an385\"   UART, GDB, flash, reset, profile", ""]
-    lines += ["  Any real board  serial, gdb, ssh, power        UART, GDB, SSH, power supply", ""]
+    lines += ["  Any real board  serial, gdb, ssh, power        UART, GDB, SSH, power supply", "",
+              "  Board with a debug probe   openocd = \"board-a.cfg\"   flash, reset, registers, GDB; crash dump of a Cortex-M", ""]
     lines += ["PRODUCTS WITH AN FTDI CHIP   linux-dev-config --write --product ft2232=ESP-Prog", ""]
     for name, product in PRODUCTS.items():
         channels = ", ".join(f"{channel}: {' '.join(functions)}" for channel, functions in product.channels.items())

@@ -2,13 +2,14 @@
 # scripts/install_server.py copies this file to ~/workspace/mcp/configs/, if there is none. Add your boards only there:
 # the file in the repository is public.
 
-# A real board. serial and gdb are optional: gdb is the address of a GDB server such as OpenOCD.
+# A real board. All connections are optional.
 # Remove the "#" in front of the lines that you need.
 # [devices.board-a]
 # description = "Example target board"
 # serial = "/dev/ttyUSB0"
 # baudrate = 115200
-# gdb = "localhost:3333"
+# openocd = "board-a.cfg"      # debug probe: flash, reset, registers, GDB. The file is in mcp/pytest/test_interfaces/jtag/
+# gdb = "localhost:3333"       # instead of openocd: a GDB server that you start yourself, only for GDB
 # equipments = ["ft2232"]      # serial or gdb goes through this adapter of pytest.test_equipments.ftdi.toml; both are locked together
 # ssh = "root@board.example"   # a board with Linux; the login must work without a password
 # power = { supply = "psu-1", channel = 1, max_current = 0.5 }   # psu-1 is in pytest.test_equipments.power_supply.toml; above this current in ampere, the output is switched off

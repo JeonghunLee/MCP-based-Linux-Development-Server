@@ -78,7 +78,7 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
     Single calls such as `run_gdb` show only as a busy board. Git is not included yet. A device without any connection in `devices.toml` counts as an instrument.
 
 !!! info "Real and virtual boards"
-    `read_uart_log`, `write_uart`, and `run_gdb` work on both. The other tools of the Target Board MCP and the Debug MCP and `profile_firmware` need a [Virtual Board](virtual-board.md).
+    `read_uart_log`, `write_uart`, and `run_gdb` work on both. `flash_firmware`, `reset_target`, `read_register`, and `get_crash_dump` (Cortex-M) need a [Virtual Board](virtual-board.md), or a real board with [OpenOCD](serial-and-gdb.md#openocd). `profile_firmware` needs a virtual board.
 
 !!! danger "Tools that change device state"
     `flash_firmware` and `reset_target` replace or restart the running firmware.

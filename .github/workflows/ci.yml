@@ -29,7 +29,7 @@ jobs:
       - name: Install QEMU, ARM binutils, and GDB
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-arm binutils-arm-none-eabi gdb-multiarch valgrind strace ltrace gdb time procps tcpdump pandoc
+          sudo apt-get install -y --no-install-recommends qemu-system-arm binutils-arm-none-eabi gdb-multiarch valgrind strace ltrace gdb time procps tcpdump pandoc openocd
           sudo setcap cap_net_raw,cap_net_admin=eip "$(command -v tcpdump)"  # for the test of step --with tcpdump
 
       - name: Run tests

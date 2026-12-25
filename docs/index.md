@@ -83,7 +83,7 @@ flowchart LR
 | Local LLM | Runs pipelines, collects logs, commits, and writes pull requests on command of an agent |
 
 !!! note "Current state"
-    Real boards support locks, UART, and GDB. Flash, reset, crash dumps, and firmware profiling need the virtual board.
+    Real boards support locks, UART, and SSH, and with [OpenOCD](tools/serial-and-gdb.md#openocd) also flash, reset, registers, GDB, and the crash dump of a Cortex-M. Firmware profiling needs the virtual board. OpenOCD was not yet tried with a real board.
 
 ### More Than a Self-Hosted Runner
 

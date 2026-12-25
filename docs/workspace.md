@@ -48,7 +48,7 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 | 1 | Project of the board | `project-main/`, or a folder with the name of the project |
 | 2 | Compiler and other programs | `mcp/tools/` |
 | 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
-| 4 | Debug probe, such as an OpenOCD configuration | `mcp/pytest/test_interfaces/jtag/board-a.cfg` |
+| 4 | Debug probe: an [OpenOCD configuration](tools/serial-and-gdb.md#openocd) | `mcp/pytest/test_interfaces/jtag/board-a.cfg`, and `openocd = "board-a.cfg"` in `devices.toml` |
 | 5 | Instruments, and their combination with interfaces | `mcp/pytest/test_equipments/`, `mcp/pytest/fixtures/` |
 | **6** | **Build, flash, and test** | `mcp/pipeline_runner/board-a/`, with `board-a.toml` and `board-a.sh`, see [Pipeline](tools/pipeline.md#configure) |
 | 7 | Tests in Python, if texts and limits are not enough | `mcp/pytest/test_cases/`, see [Tests in Python](#tests-in-python) |
@@ -57,7 +57,7 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
 !!! note "Not automatic yet"
-    Programs directly in `mcp/tools/` are found. For a toolchain, add its `bin` folder to `tools` in `mcp/pipeline_runner/pipeline_runner.toml`. Start OpenOCD yourself, or in a step with a `command`.
+    Programs directly in `mcp/tools/` are found. For a toolchain, add its `bin` folder to `tools` in `mcp/pipeline_runner/pipeline_runner.toml`. OpenOCD starts by itself for a board with `openocd` in `devices.toml`.
 
 ## Tests in Python
 

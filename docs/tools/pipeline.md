@@ -263,7 +263,7 @@ Pipelines differ in what is connected to the board. Describe it once in `devices
 |---|---|---|
 | **FTDI or other USB to UART adapter** | `serial = "/dev/serial/by-id/..."` | `expect`, `send`, `uart_command` |
 | **Ethernet**, for a board with Linux | `ssh = "root@board.example"` | `ssh_command` |
-| FTDI JTAG with OpenOCD | `gdb = "localhost:3333"` | `gdb`; flash with a `deploy` command |
+| **Debug probe with OpenOCD**, such as FTDI JTAG | `openocd = "board-a.cfg"`, see [OpenOCD](serial-and-gdb.md#openocd) | `flash`, `gdb` |
 | Virtual board | `target = "qemu-mps2-an385"` | `expect`, `send`, `gdb`, `profile_seconds`, `power = "cycle"` |
 
 A `uart_command` needs an open shell on the console of the board. If the board asks for a login without a password, add a step before it: `login = { send = "root\n", expect = "# " }`. Never put a password into a pipeline.
@@ -307,14 +307,13 @@ description = "Digilent oscilloscope and logic analyzer"
 # devices.toml
 [devices.board-a]
 serial = "/dev/ttyUSB0"
+openocd = "board-a.cfg"
 power = { supply = "psu-1", channel = 1, max_current = 0.5 }
 
 [pipelines.board]
 directory = "~/workspace/project-main"
 device = "board-a"
-
-[pipelines.board.deploy]
-flash = { command = ["openocd", "-f", "board.cfg", "-c", "program app.elf verify reset exit"] }
+firmware = "app.elf"          # flashed with OpenOCD after the deploy steps
 
 [pipelines.board.test]
 boot = { power = "cycle", expect = "login:", timeout_seconds = 60 }

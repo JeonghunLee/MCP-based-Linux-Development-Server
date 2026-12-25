@@ -292,6 +292,6 @@ def test_rejects_bad_firmware_and_devices_without_a_target(connect, firmware, tm
                 assert "is truncated" in await error(codex, "flash_firmware", firmware=str(path))
             assert "nothing to load" in await error(codex, "flash_firmware", firmware=str(unlinked))
             await ok(codex, "lock_device", device="board-a", purpose="test")
-            assert "no target" in await error(codex, "flash_firmware", device="board-a", firmware=firmware)
+            assert "neither target nor openocd" in await error(codex, "flash_firmware", device="board-a", firmware=firmware)
 
     asyncio.run(scenario())

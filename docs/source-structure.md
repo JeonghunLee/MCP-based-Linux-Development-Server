@@ -80,6 +80,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `profiler.py` | CPU and memory use of processes |
 | | `system.py` | CPU, memory, and system information |
 | `sub_mcp/debug/` | `gdb.py` | Runs a limited set of GDB commands |
+| | `openocd.py` | Flashes, resets, and reads real boards with OpenOCD |
 | | `elf.py` | Checks firmware files and finds function names |
 | | `cortex_m.py` | Explains the fault registers after a crash |
 | `sub_mcp/equipment/` | `equipment_mcp.py` | The Equipment MCP: measurements of one reserved instrument |

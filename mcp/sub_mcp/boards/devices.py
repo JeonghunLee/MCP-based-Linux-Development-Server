@@ -8,6 +8,7 @@ all other processes away from the devices.
 import json
 import re
 import shlex
+import tempfile
 import time
 import uuid
 from collections.abc import Callable
@@ -27,6 +28,7 @@ from sub_mcp.boards.qemu import QemuTarget
 from sub_mcp.boards.ssh import run_ssh_command
 from sub_mcp.boards.uart import Uart, open_serial
 from sub_mcp.debug.cortex_m import to_hex
+from sub_mcp.debug import openocd
 from sub_mcp.debug.gdb import run_gdb
 from sub_mcp.equipment.capture_files import important_part, save_capture
 from sub_mcp.equipment.digilent import Digilent, Trigger, describe
@@ -79,7 +81,7 @@ def running_board(device: str) -> QemuTarget:
     if device not in boards:
         entry = find_device(device)
         if entry.target is None:
-            raise ToolError(f"{device} does not support this. Only virtual boards do.")
+            raise ToolError(f"{device} does not support this. It needs openocd in devices.toml, or target for a virtual board.")
         raise ToolError(f"{device} has no firmware. Call flash_firmware first.")
     return boards[device]
 
@@ -129,16 +131,31 @@ def _connect(device: str) -> None:
 
 def _flash(device: str, firmware: str) -> None:
     entry = find_device(device)
-    if entry.target is None:
-        raise ToolError(f"{device} has no target configured, so it cannot be flashed.")
+    if entry.target is None and not entry.openocd:
+        raise ToolError(f"{device} has neither target nor openocd in devices.toml, so it cannot be flashed.")
     with locks.holding(device):
+        if entry.openocd:
+            openocd.flash(entry.openocd, Path(firmware), lambda: _new_log(device))
+            return
         _stop_board(device)
         _begin[device] = 0  # the virtual board is new
         boards[device] = QemuTarget(Path(firmware))
 
 
+def _new_log(device: str) -> None:
+    """Forget what a real board has sent before its firmware starts again."""
+    if port := ports.get(device):
+        time.sleep(0.05)  # the last bytes are still on the way
+        port.clear()
+        _begin[device] = port.position
+
+
 def _reset(device: str) -> None:
+    probe = find_device(device).openocd
     with locks.holding(device):
+        if probe:
+            openocd.reset(probe, lambda: _new_log(device))
+            return
         running_board(device).reset()
 
 
@@ -165,14 +182,20 @@ def _parse_address(text: str) -> int:
 
 
 def _read_register(device: str, name: str) -> str:
+    probe = find_device(device).openocd
     with locks.holding(device):
+        if probe:
+            return openocd.read_register(probe, name, None if name in openocd.CORE else _parse_address(name))
         board = running_board(device)
         registers = board.read_registers()
         return to_hex(registers[name] if name in registers else board.read_word(_parse_address(name)))
 
 
 def _crash_dump(device: str) -> dict:
+    probe = find_device(device).openocd
     with locks.holding(device):
+        if probe:
+            return asdict(openocd.crash_dump(probe))
         return asdict(running_board(device).crash_dump())
 
 
@@ -182,6 +205,10 @@ def _debug(device: str, firmware: str, commands: list[str], timeout_seconds: flo
     with locks.holding(device):
         if entry.gdb:
             return run_gdb(entry.gdb, Path(firmware), commands, timeout_seconds)
+        if entry.openocd:
+            with tempfile.TemporaryDirectory(prefix="openocd-") as folder:
+                address = openocd.gdb_address(entry.openocd, f"{folder}/log")
+                return run_gdb(address, Path(firmware), commands, timeout_seconds)
         board = running_board(device)
         result = run_gdb(board.gdb_address, Path(firmware), commands, timeout_seconds)
         if board.running:
@@ -452,7 +479,14 @@ def _test(device: str, firmware: str | None, step: dict) -> tuple[str, str]:
 
 
 def _diagnose(device: str) -> tuple[str, str] | None:
+    probe = find_device(device).openocd
     with locks.holding(device):
+        if probe:
+            try:
+                dump = openocd.crash_dump(probe)
+            except ToolError:
+                return None  # not a Cortex-M, or not reachable; the step that failed has the reason
+            return (dump.summary, json.dumps(asdict(dump), indent=2)) if dump.crashed else None
         if device not in boards:
             return None
         dump = boards[device].crash_dump()

@@ -4,7 +4,7 @@
 
 !!! abstract "Crash Analysis"
     `get_crash_dump` explains why firmware stopped: the **fault type**, its **cause**, and the **instruction** that failed.
-    It works on the [Virtual Board](virtual-board.md).
+    It works on the [Virtual Board](virtual-board.md), and on a real Cortex-M board with [OpenOCD](serial-and-gdb.md#openocd).
 
 ```mermaid
 flowchart LR

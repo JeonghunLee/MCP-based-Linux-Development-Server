@@ -1,6 +1,6 @@
 """Add the test results of all db branches (db_result_00, db_result_01, ...) to docs/tests, before MkDocs builds the site.
 
-    python scripts/add_results.py            # GitHub Actions does this; to look at it on your computer, use a second clone
+    python scripts/add_results.py            # GitHub Actions does this; mkdocs serve uses scripts/show_results.py instead
     python scripts/add_results.py --index docs/tests/index.md
 
 The servers write these branches with mcp/pipeline_runner/db_branch.py. It uses only the standard library, because the
@@ -8,9 +8,11 @@ site can be built from an older release that does not have this file.
 """
 
 import argparse
+import io
 import json
 import re
 import subprocess
+import tarfile
 from pathlib import Path
 
 RESULTS = "docs/tests"
@@ -85,7 +87,7 @@ def row(data: dict) -> str:
     )
 
 
-def add_ways_back(results: list[dict]) -> None:
+def add_ways_back(results: list[dict], root: Path) -> None:
     """Every result page links to the list of all results and to the other results of the same test.
 
     The files on the db branches stay as they are, so this also works for older results.
@@ -94,7 +96,7 @@ def add_ways_back(results: list[dict]) -> None:
     for data in results:
         file, title = PAGES[kind_of(data)]
         back = f"Go Back to the [Test Results Index](../index.md) or to all [{title}](../{file})"
-        page = Path(RESULTS) / data["server"] / f"{data['job_id']}.md"
+        page = root / RESULTS / data["server"] / f"{data['job_id']}.md"
         lines = page.read_text(encoding="utf-8").rstrip().split("\n")
         same = [other for other in results if test_of(other) == test_of(data)]
         lines[1:1] = ["", f"{back} · See the [other results of this test](#other-results)"]
@@ -108,18 +110,20 @@ def add_ways_back(results: list[dict]) -> None:
         page.write_text("\n".join([*lines, "", back, ""]), encoding="utf-8")
 
 
-def tab(branch: str, results: list[dict]) -> str:
-    """Return one tab with the latest results of a branch, take over its files, and add their data to the results."""
+def tab(branch: str, results: list[dict], root: Path) -> str:
+    """Return one tab with the latest results of a branch, copy its files to root, and add their data to the results."""
     names = [name for name in git("ls-tree", "-r", "--name-only", f"origin/{branch}", f"{RESULTS}/").splitlines()]
     if names:
-        git("checkout", f"origin/{branch}", "--", RESULTS)
+        files = subprocess.run(["git", "archive", f"origin/{branch}", RESULTS], check=True, stdout=subprocess.PIPE).stdout
+        with tarfile.open(fileobj=io.BytesIO(files)) as archive:
+            archive.extractall(root, filter="data")
     rows = []
     for name in names:
         if name.endswith(".json"):
             try:
-                data = json.loads(Path(name).read_text(encoding="utf-8"))
+                data = json.loads((root / name).read_text(encoding="utf-8"))
                 rows.append((data["job_id"], row(data)))
-                if Path(name).with_suffix(".md").is_file():
+                if (root / name).with_suffix(".md").is_file():
                     results.append(data)
             except (OSError, ValueError, KeyError, TypeError):
                 print(f"{name} is not a report.")
@@ -130,20 +134,22 @@ def tab(branch: str, results: list[dict]) -> str:
     return f'=== "{branch}"\n\n' + "\n".join(f"    {line}" if line else "" for line in lines)
 
 
+def collect(root: Path) -> dict[str, str]:
+    """Copy the results of all db branches to docs/tests in root, and return the tables for the pages of the results."""
+    results: list[dict] = []
+    tabs = "\n\n".join(tab(branch, results, root) for branch in fetch()) or "There are no results yet."
+    add_ways_back(results, root)
+    return {"index.md": tabs} | {name: kind_page(results, kind) for kind, (name, _) in PAGES.items()}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Add the test results of all db branches to the documentation.")
     parser.add_argument("--index", type=Path, default=Path(RESULTS) / "index.md", help="the page that gets the tabs; the pages for tests and pipelines are next to it")
     index = parser.parse_args().index
-    page = index.read_text(encoding="utf-8")
-    results: list[dict] = []
-    tabs = "\n\n".join(tab(branch, results) for branch in fetch()) or "There are no results yet."
-    add_ways_back(results)
-    target = Path(RESULTS) / "index.md"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(page.replace(MARKER, tabs), encoding="utf-8")
-    for kind, (name, _) in PAGES.items():
-        page = index.with_name(name).read_text(encoding="utf-8")
-        target.with_name(name).write_text(page.replace(MARKER, kind_page(results, kind)), encoding="utf-8")
+    Path(RESULTS).mkdir(parents=True, exist_ok=True)
+    for name, tables in collect(Path()).items():
+        page = (index if name == "index.md" else index.with_name(name)).read_text(encoding="utf-8")
+        (Path(RESULTS) / name).write_text(page.replace(MARKER, tables), encoding="utf-8")
 
 
 if __name__ == "__main__":

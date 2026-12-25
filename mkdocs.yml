@@ -6,6 +6,10 @@ docs_dir: docs
 repo_url: https://github.com/JeonghunLee/MCP-based-Linux-Development-Server
 repo_name: JeonghunLee/MCP-based-Linux-Development-Server
 
+# mkdocs serve also shows the test results of the db branches
+hooks:
+  - scripts/show_results.py
+
 # Pages include sections of README.md, so reload when it changes
 watch:
   - README.md

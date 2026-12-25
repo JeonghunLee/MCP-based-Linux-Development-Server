@@ -223,7 +223,7 @@ The same steps in a terminal:
 | `Setup: Install` | Linux or WSL | Only to develop this server: create `.venv` and run its tests |
 | `Test: Pytest` | Linux or WSL | Only to develop this server: test its source |
 | `Firmware: Build Examples` | Linux or WSL | Build `hello.elf` and `crash.elf` in `examples/firmware` |
-| `Mkdocs: Serve 8000`, `Mkdocs: Build Strict` | Any | Show this site on port 8000, or build it and fail on warnings |
+| `Mkdocs: Serve 8000`, `Mkdocs: Build Strict` | Any, also Windows | Show this site with the [test results](tests/index.md) on port 8000, or build it and fail on warnings |
 
 !!! success "Next"
     Check the [Workspace](workspace.md#check-after-the-installation). Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).

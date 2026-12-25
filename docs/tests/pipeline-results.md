@@ -12,8 +12,5 @@
 
 <!-- result-tabs -->
 
-!!! note "Only on the website"
-    The results are not on `main`, so `mkdocs serve` shows none.
-
 !!! tip "Publish the results of a pipeline"
     Set `report = ["db-branch"]` in its TOML file, or in `pipeline_runner.toml` for all pipelines. Pipelines started from a GitHub issue need no setting.

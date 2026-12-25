@@ -23,9 +23,6 @@ Each result names its **Target Board**, the equipment, the mode (`mock` or `hil`
 
 <!-- result-tabs -->
 
-!!! note "Only on the website"
-    The results are not on `main`, so `mkdocs serve` shows none.
-
 ## Get the Results of a Server
 
 <br/>

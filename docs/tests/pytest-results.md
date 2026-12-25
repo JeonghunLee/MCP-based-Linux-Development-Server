@@ -11,6 +11,3 @@
 <br/>
 
 <!-- result-tabs -->
-
-!!! note "Only on the website"
-    The results are not on `main`, so `mkdocs serve` shows none.

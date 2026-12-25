@@ -18,9 +18,7 @@ nav:
   - Getting Started:
       - Set Up AI Agents: agent-setup.md
       - Install and Connect: mcp-server.md
-      - After Installation:
-          - Workspace: workspace.md
-          - Agents and Queue: agents.md
+      - Check the Workspace: workspace.md
   - MCP:
       - Tool Overview: tools/overview.md
       - Main MCP:
@@ -39,8 +37,8 @@ nav:
   - Target Board:
       - Boards: target-board.md
       - Virtual Board: tools/virtual-board.md
-  - Tests:
-      - Test Results: tests/index.md
+  - Test Results:
+      - Overview: tests/index.md
       - Supported Tests: tests/supported-tests.md
   - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
 

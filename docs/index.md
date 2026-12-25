@@ -109,7 +109,7 @@ A self-hosted runner of GitHub Actions runs fixed steps on a computer with board
 | Install Claude Code or Codex | [Set Up AI Agents](agent-setup.md) |
 | **Install the server and connect an agent** | [Install and Connect](mcp-server.md) |
 | Let the server work with GitHub issues and results | [GitHub Token](agent-setup.md#github-token) |
-| Understand AI Agents, the Sub Agent, and the queue | [Agents and Queue](agents.md) |
+| Give each AI agent a role | [Roles of the AI Agents](agent-setup.md#roles-of-the-ai-agents) |
 | Set up the folders for projects, tools, and results | [Workspace](workspace.md) |
 | Find your way in the source code | [Source Structure](source-structure.md) |
 | See every tool | [Tool Overview](tools/overview.md) |
@@ -427,7 +427,7 @@ flowchart LR
     style Link fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
 
-The local LLM takes a **request** and reports back a **response** and its **status**. Its main work is repeated tests. It never uses the native tools itself: it goes **1. through a pipeline** or **2. through a Sub MCP**. Details: [Agents and Queue](agents.md) and [Local LLM](tools/local-llm.md).
+The local LLM takes a **request** and reports back a **response** and its **status**. Its main work is repeated tests. It never uses the native tools itself: it goes **1. through a pipeline** or **2. through a Sub MCP**. Details: [Agents and Queue](tools/local-llm.md#queue) and [Local LLM](tools/local-llm.md).
 
 ### Target and Test Equipment
 

@@ -39,10 +39,19 @@ Run these on the server:
 
 | Check | Command | You should see |
 |---|---|---|
+| **The Main MCP runs** | `linux-dev-main status` | `The Main MCP is running` |
+| It starts again by itself | `systemctl --user is-enabled linux-dev-main` | `enabled` |
 | **The folders exist** | `ls ~/workspace` | `mcp`, `project-main`, `result` |
 | Your boards are registered | `linux-dev-main status` | A line `Target Board MCP` for each board, without `error` |
 | The pipelines can be used | `linux-dev-pipeline list` | `hello` and your own ones, and no line `Not usable` |
 | The tests are there | `linux-dev-board-test list` | `CT-UART-001` and the others |
+
+Then ask your AI agent:
+
+| Check | Ask | You should see |
+|---|---|---|
+| **The agent is connected** | "Show the devices of linux-dev" | Your boards and `sim-1` |
+| The local LLM is ready, if you use it | "Is the local LLM ready?" | The configured model is installed |
 
 !!! tip "Something is missing"
     Run the [installation](mcp-server.md#install) again. It creates what is missing and keeps your files.
@@ -257,4 +266,4 @@ git add . && git commit -m "chore: start the history of the pipelines and tests"
     The agents would lose the connection and the list of what is in use.
 
 !!! success "Next"
-    Check the AI agents in [Agents and Queue](agents.md), then build and test the project with a [Pipeline](tools/pipeline.md).
+    Build and test the project with a [Pipeline](tools/pipeline.md).

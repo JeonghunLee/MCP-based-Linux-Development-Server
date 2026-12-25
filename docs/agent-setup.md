@@ -5,7 +5,7 @@
 !!! abstract "Set Up AI Agents"
     Install **Claude Code** and **Codex**, sign in, connect them to the MCP server, and give them their first task.
     To start tests from GitHub issues, also create a [GitHub Token](#github-token).
-    Next: [Install and Connect](mcp-server.md) · [Agents and Queue](agents.md)
+    Next: [Install and Connect](mcp-server.md)
 
 ```mermaid
 flowchart LR
@@ -238,6 +238,34 @@ Write what you want in plain words, in any language. The agent chooses the tools
 !!! warning "Before you approve"
     Read what the agent wants to run, above all for flash, reset, and power control of a real board. Never put passwords or tokens in a prompt.
 
+## Roles of the AI Agents
+
+<br/>
+
+You give each AI Agent a role in the prompt. An agent can change its role, and both can have the same one.
+
+| Role | Work | Project |
+|---|---|---|
+| Developer | Designs and writes the change | `project-main` or the source of this server, on a work branch |
+| Reviewer | Looks for mistakes and other solutions, and changes nothing | Reads the branch of the developer |
+| Analyst | Finds the root cause from the reports of the Sub Agent | None |
+
+| Way of working | When | How |
+|---|---|---|
+| Split | The tasks are independent | Each agent gets its own project, or its own branch in the same project, one agent after the other |
+| Develop and review | A normal change | One agent is the developer, the other the reviewer |
+| **Two reviewers** | An important or unclear change | Both review the same branch independently |
+| Same task twice | The best solution is unknown | Both develop it one after the other, each on its own branch, and you choose |
+
+!!! tip "Why two reviewers"
+    Claude Code and Codex are different models, so they notice different problems. What both report is probably real, and where they disagree, look yourself.
+
+!!! example "Prompt for both agents"
+    You are a reviewer. Review the branch feat/uart-timeout against main, and write your findings to ~/workspace/result/reviews/uart-timeout-claude.md. Do not read the review of the other agent before yours is finished.
+
+!!! warning "Keep the first reviews independent"
+    An agent that has read the other review tends to agree with it. Compare the two only after both are finished.
+
 ## Troubleshooting
 
 <br/>
@@ -250,4 +278,4 @@ Write what you want in plain words, in any language. The agent chooses the tools
 | Claude Code finds the server only in one project | `claude mcp add` registers it for the current project. Add `--scope user` for all projects |
 
 !!! success "Next"
-    Install the server in [Install and Connect](mcp-server.md), then learn who does what in [Agents and Queue](agents.md). Set up the Sub Agent in [Local LLM](tools/local-llm.md#set-up).
+    Install the server in [Install and Connect](mcp-server.md), then check the [Workspace](workspace.md#check-after-the-installation). Set up the Sub Agent in [Local LLM](tools/local-llm.md#set-up).

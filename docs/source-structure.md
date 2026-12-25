@@ -57,6 +57,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `locks.py` | Connects a process with the Main MCP and keeps its device locks |
 | | `request_queue.py` | Request and response queue of a Sub MCP; starts its process again |
 | | `sub_mcp.py` | Both ends of the queues: the loop of a Sub MCP, and how a client asks it |
+| | `process_name.py` | The names of our processes in `ps` and `htop` |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
 | **`pipeline_runner/`** | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
 | | `pipeline_cli.py` | Runs pipelines without MCP |
@@ -103,6 +104,12 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | `linux-dev-config` | `make_config.py` | A person, to write the settings of connected devices |
 | `linux-dev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/repeat-tests.md#github-mcp) |
 | `linux-dev-mcp-issues` | `issues.py` | cron, see [Repeat Tests](tools/repeat-tests.md) |
+
+In `ps` and `htop`, the processes have the names of these commands, for example `linux-dev-main serve`. A Sub MCP is shown with its area and device, for example `linux-dev-board-mcp board-a`.
+
+```bash
+pgrep -af ^linux-dev
+```
 
 ## Example: Delegated Work
 

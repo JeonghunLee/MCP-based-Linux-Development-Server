@@ -12,6 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
 from main_mcp.locks import DeviceBusy
+from main_mcp.process_name import show_command
 from pipeline_runner.pipeline import PipelineReport, StepReport
 from pipeline_runner.reports import send_reports
 from pipeline_runner.results import ResultFolder, describe_statistics, measure
@@ -209,6 +210,7 @@ def main() -> int:
     command.add_argument("--approved", action="store_true", help="the user has approved this run on real hardware")
     command.add_argument("--json", action="store_true", help="print one JSON report at the end")
     arguments = parser.parse_args()
+    show_command()
 
     def interrupt(*_: object) -> None:
         raise KeyboardInterrupt

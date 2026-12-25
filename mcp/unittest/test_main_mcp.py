@@ -7,6 +7,7 @@ import socket
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -128,3 +129,14 @@ def test_state_that_cannot_be_read(service, tmp_path):
     (tmp_path / "run" / STATE).write_text("{")
     service()
     assert claims() == {}
+
+
+def test_names_in_the_process_list(service):
+    assert Path(f"/proc/{service().pid}/cmdline").read_bytes().rstrip(b"\0") == b"main_mcp.py serve"
+    code = (
+        "import sys; from pathlib import Path; from main_mcp.process_name import show_sub_mcp\n"
+        "sys.argv = ['/x/sub_mcp/boards/board_mcp.py', '/x/main.sock', 'sim-1']; show_sub_mcp()\n"
+        "print(Path('/proc/self/cmdline').read_text().rstrip('\\0'))"
+    )
+    shown = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
+    assert shown == "linux-dev-board-mcp sim-1\n"

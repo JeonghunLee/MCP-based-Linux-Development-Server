@@ -7,7 +7,8 @@ step build make
 step flash
 
 # CT
-step file linux-dev-pytest -q -p no:cacheprovider "$MCP_DIR/pytest/hello"
+step file linux-dev-pytest -q "$MCP_DIR/pytest/test_cases/test_firmware.py"
+step uart --max error=0.02 --max jitter=0.3 linux-dev-pytest -q "$MCP_DIR/pytest" --test-id CT-UART-001
 step boot --expect "tick"
 step echo --send "#" --expect "#"
 step print --gdb "break print" --gdb "continue" --gdb "bt" --expect "print"

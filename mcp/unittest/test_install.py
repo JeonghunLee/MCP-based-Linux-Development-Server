@@ -47,9 +47,9 @@ def test_install_and_update(install):
     workspace = home / "workspace"
     assert {path.name for path in workspace.iterdir()} == {"project-main", "mcp", "result"}
     assert {path.name for path in (workspace / "mcp").iterdir()} == {
-        "configs", "pipeline_runner", "tools", "fixtures", "pytest", "main_mcp", "sub_mcp"
+        "configs", "pipeline_runner", "tools", "pytest", "main_mcp", "sub_mcp"
     }
-    assert [path.name for path in (workspace / "mcp").rglob("*.py")] == ["test_firmware.py"] and (workspace / "project-main" / "hello.s").exists()
+    assert not [path for path in (workspace / "mcp").rglob("*.py") if "pytest" not in path.parts] and (workspace / "project-main" / "hello.s").exists()
     assert {path.name for path in (workspace / "mcp" / "configs").iterdir()} == {"devices.toml", "server.toml"}
 
     def pipelines():
@@ -58,7 +58,7 @@ def test_install_and_update(install):
 
     assert f"hello: MOCK sim-1, in {workspace}/project-main" in pipelines()
     assert "step boot" in pipelines()
-    pytest_command = [home / ".local/bin/linux-dev-pytest", "-q", workspace / "mcp/pytest/hello"]
+    pytest_command = [home / ".local/bin/linux-dev-pytest", "-q", workspace / "mcp/pytest"]
     (workspace / "project-main/hello.elf").write_bytes(b"\x7fELF\x01" + bytes(13) + b"\x28\x00")
     subprocess.run(pytest_command, cwd=workspace / "project-main", check=True, env={**os.environ, "HOME": str(home)})
 

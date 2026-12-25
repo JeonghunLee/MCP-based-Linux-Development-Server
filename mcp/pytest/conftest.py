@@ -1,0 +1,158 @@
+"""Common part of the board tests: loads fixtures/, checks the ct marker, selects mock or hil, and records results.
+
+Markers, fixtures, and classes have the same names as in the project AI-driven-CI-CT, so that tests can move between them.
+"""
+
+import importlib
+import json
+import os
+import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from datetime import datetime
+from fnmatch import fnmatchcase
+from pathlib import Path
+
+import pytest
+
+MODES = ("mock", "hil")
+FIELDS = ("test_id", "category", "fixture_id", "fixture_mode")
+RESULT = pytest.StashKey["CTResultRecorder"]()
+RESULTS = pytest.StashKey[list]()
+registry: dict[str, dict] = {}  # FIXTURE_META of each file in fixtures/
+
+
+@dataclass
+class CTResultRecorder:
+    metrics: dict[str, float] = field(default_factory=dict)  # what the interfaces have measured
+    statistics: dict[str, float] = field(default_factory=dict)  # what the equipment has measured
+    sub_tests: list[dict[str, str]] = field(default_factory=list)
+
+    @contextmanager
+    def sub_test(self, name: str, capture: str = "") -> Iterator[None]:
+        """Record the checks in this block as one sub test, with an optional SVG capture."""
+        entry = {"name": name, "status": "FAIL", "svg": capture}
+        self.sub_tests.append(entry)
+        yield
+        entry["status"] = "PASS"
+
+
+def pytest_addoption(parser):
+    parser.addoption("--fixture-mode", choices=MODES, help="instead of the mode in the ct marker")
+    parser.addoption("--test-id", help="run only this TEST ID, or a group such as CT-UART-*")
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "ct(test_id, category, fixture_id, fixture_mode): test of a board with a fixture")
+    config.stash[RESULTS] = []
+    registry.clear()
+    for path in sorted(Path(__file__).with_name("fixtures").glob("fixture_*.py")):
+        module = importlib.import_module(f"fixtures.{path.stem}")
+        meta = getattr(module, "FIXTURE_META", {})
+        number = path.stem.split("_")[1]
+        if meta.get("fixture_id") != f"FIXTURE-{number}" or set(meta.get("modes", {})) != set(MODES):
+            raise pytest.UsageError(f"{path.name} needs FIXTURE_META with FIXTURE-{number} and the modes mock and hil.")
+        registry[meta["fixture_id"]] = meta
+        config.pluginmanager.register(module, f"fixtures.{path.stem}")
+
+
+def _mode(item) -> str:
+    return item.config.getoption("--fixture-mode") or item.get_closest_marker("ct").kwargs["fixture_mode"]
+
+
+def _problem(item, known: set[str]) -> str:
+    """Return what is wrong with a test, or ""."""
+    marker = item.get_closest_marker("ct").kwargs
+    if missing := [name for name in FIELDS if not marker.get(name)]:
+        return f"the ct marker needs {', '.join(missing)}"
+    if marker["test_id"] in known:
+        return f"{marker['test_id']} is used twice"
+    fixture = marker["fixture_id"]
+    if fixture not in registry:
+        return f"{fixture} is not in fixtures/"
+    number = fixture.removeprefix("FIXTURE-")
+    if not re.match(rf"test_fixture_{number}_", item.path.name) or f"fixture_{number}" not in item.fixturenames:
+        return f"the name of the file, the fixture of the test, and {fixture} need the same number"
+    if marker["fixture_mode"] not in MODES:
+        return "fixture_mode must be mock or hil"
+    return ""
+
+
+def pytest_collection_modifyitems(config, items):
+    known: set[str] = set()
+    for item in items:
+        if item.get_closest_marker("ct"):
+            if problem := _problem(item, known):
+                raise pytest.UsageError(f"{item.nodeid}: {problem}.")
+            known.add(item.get_closest_marker("ct").kwargs["test_id"])
+    if wanted := config.getoption("--test-id"):
+        items[:] = [
+            item for item in items
+            if (marker := item.get_closest_marker("ct")) and fnmatchcase(marker.kwargs["test_id"], wanted)
+        ]  # fmt: skip
+        if "*" in wanted and config.getoption("--fixture-mode") == "hil":  # tests that need wires are run one by one
+            items[:] = [item for item in items if "wiring" not in item.get_closest_marker("ct").kwargs]
+        if not items:
+            raise pytest.UsageError(f"There is no test with the TEST ID {wanted}.")
+    for item in items:  # never use mock instead of hil without saying so
+        if marker := item.get_closest_marker("ct"):
+            fixture, mode = marker.kwargs["fixture_id"], _mode(item)
+            if not registry[fixture]["modes"][mode].get("enabled"):
+                raise pytest.UsageError(f"{item.nodeid}: {fixture} has no {mode} mode.")
+
+
+def effective_fixture_mode(request: pytest.FixtureRequest) -> str:
+    """Return "mock" or "hil" for a fixture: --fixture-mode, or else the mode in the ct marker."""
+    return _mode(request.node)
+
+
+@pytest.fixture
+def ct_result(request) -> CTResultRecorder:
+    return request.node.stash.setdefault(RESULT, CTResultRecorder())
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    report = (yield).get_result()
+    marker = item.get_closest_marker("ct")
+    if not marker or report.when == "teardown" and report.passed or report.when == "setup" and report.passed:
+        return
+    result, meta = item.stash.get(RESULT, CTResultRecorder()), registry[marker.kwargs["fixture_id"]]
+    item.config.stash[RESULTS].append(
+        {
+            "test_id": marker.kwargs["test_id"],
+            "category": marker.kwargs["category"],
+            "status": {"passed": "PASS", "failed": "FAIL", "skipped": "SKIP"}[report.outcome],
+            "mode": _mode(item),
+            "fixture_id": meta["fixture_id"],
+            "interfaces": meta["interfaces"],
+            "equipments": meta["equipments"],
+            "seconds": round(report.duration, 3),
+            "ended": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "metrics": result.metrics,
+            "statistics": result.statistics,
+            "sub_tests": result.sub_tests,
+        }
+    )
+
+
+def pytest_terminal_summary(terminalreporter, config):
+    """Print the measured numbers, so that a step of a pipeline can check them with --min and --max."""
+    for result in config.stash[RESULTS]:
+        terminalreporter.write_line(f"{result['status']} {result['test_id']} {result['mode'].upper()}")
+        for name, value in {**result["metrics"], **result["statistics"]}.items():
+            terminalreporter.write_line(f"  {name} {value}")
+
+
+def pytest_sessionfinish(session):
+    """In a pipeline, save each result in the folder of the run."""
+    if folder := os.environ.get("RUN_DIR"):
+        for result in session.config.stash[RESULTS]:
+            path = Path(folder) / "test" / f"{result['test_id']}.json"
+            path.parent.mkdir(exist_ok=True)
+            for number, entry in enumerate(result["sub_tests"], 1):
+                if svg := entry.pop("svg"):
+                    entry["capture"] = f"{result['test_id']}-{number}.svg"
+                    path.with_name(entry["capture"]).write_text(svg, encoding="utf-8")
+            path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

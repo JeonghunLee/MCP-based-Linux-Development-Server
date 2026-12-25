@@ -35,7 +35,7 @@ flowchart LR
 
 <br/>
 
-Run these on the server:
+### On the Server
 
 | Check | Command | You should see |
 |---|---|---|
@@ -46,7 +46,9 @@ Run these on the server:
 | The pipelines can be used | `linux-dev-pipeline list` | `hello` and your own ones, and no line `Not usable` |
 | The tests are there | `linux-dev-board-test list` | `CT-UART-001` and the others |
 
-Then ask your AI agent:
+### With the AI Agent
+
+Ask it in a new conversation:
 
 | Check | Ask | You should see |
 |---|---|---|
@@ -56,111 +58,17 @@ Then ask your AI agent:
 !!! tip "Something is missing"
     Run the [installation](mcp-server.md#install) again. It creates what is missing and keeps your files.
 
-## Structure and Roles
+## Folders
 
 <br/>
+
+What is where, who fills it, and what to back up.
+
+### Structure and Roles
 
 --8<-- "README.md:workspace"
 
-## Automate a Board
-
-<br/>
-
-Everything that belongs to a board has **the same name**, here `board-a`. So you see at once what belongs together, and a new board is a copy with another name.
-
-| Step | What | Where |
-|---|---|---|
-| 1 | Project of the board | `project-main/`, or a folder with the name of the project |
-| 2 | Compiler and other programs | `mcp/tools/` |
-| 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
-| 4 | Debug probe: an [OpenOCD configuration](tools/serial-and-gdb.md#openocd) | `mcp/configs/board-a.cfg`, and `openocd = "board-a.cfg"` in `devices.toml` |
-| 5 | Instruments, and their combination with interfaces | `mcp/pytest/test_equipments/`, `mcp/pytest/fixtures/` |
-| **6** | **Build, flash, and test** | `mcp/pipeline_runner/board-a/`, with `board-a.toml` and `board-a.sh`, see [Pipeline](tools/pipeline.md#configure) |
-| 7 | Tests in Python, if texts and limits are not enough | `mcp/pytest/test_cases/`, see [Tests in Python](#tests-in-python) |
-| 8 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
-
-The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
-
-!!! note "Not automatic yet"
-    Programs directly in `mcp/tools/` are found. For a toolchain, add its `bin` folder to `tools` in `mcp/pipeline_runner/pipeline_runner.toml`. OpenOCD starts by itself for a board with `openocd` in `devices.toml`.
-
-## Tests in Python
-
-<br/>
-
-A test in `mcp/pytest/` never opens a port or an instrument itself. It asks for a **fixture**, which connects them and disconnects them again, also after a failure.
-
-```mermaid
-flowchart LR
-    TC["TEST CASE <br/> CT-UART-001"] --> FIX["FIXTURE <br/> fixture_001"]
-    FIX --> IF["Test interface <br/> uart: mock, hil"]
-    FIX --> EQ["Test equipment <br/> saleae: mock, hil"]
-    TC --> RES["Result <br/> JSON in result/"]
-
-    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
-    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
-    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
-    class TC entry
-    class FIX focus
-    class IF,EQ mcp
-    class RES result
-```
-
-| Folder in `mcp/pytest/` | What |
-|---|---|
-| **`fixtures/`** | One file for each combination, such as `fixture_001_uart_saleae.py` |
-| `test_interfaces/`, `test_equipments/` | Communication and instruments, each with `mock/` and `hil/` |
-| `test_cases/` | The tests, with the number of their fixture in the name |
-
-```bash
-step uart linux-dev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mode mock
-```
-
-How it works, and how to add your own test: [Pytest](pytest_framework.md) and [Fixtures](test-framework/fixtures.md#add-your-own).
-
-!!! danger "Real hardware"
-    `--fixture-mode hil` needs the approval of the user and the lock of the devices. A pipeline with a real board asks for the approval and locks them. A fixture without a `hil` mode refuses it.
-
-## Development Environment
-
-<br/>
-
---8<-- "README.md:environment"
-
-## Create the Workspace
-
-<br/>
-
-1. Install the server from this repository on your PC, as in [Install and Connect](mcp-server.md#install). This creates the workspace.
-
-    ```bash
-    python scripts/install_server.py dev-server
-    ```
-
-2. Put your project for the target board into `~/workspace/project-main`. At first, it has the example firmware of the pipeline `hello`, so remove both. The name is only an example: use the name of your project, and set it in [Folder Names](#folder-names).
-
-3. Connect the agents to `~/.local/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
-
-The repository has the same `mcp/` folder as the server:
-
-| Folder | In the repository | On the server |
-|---|---|---|
-| `mcp/configs/` | Defaults, which work with a virtual board | `devices.toml` with your boards, `pytest.test_equipments.<name>.toml` with your instruments, `server.toml` with the settings of the server |
-| `mcp/pipeline_runner/`, `mcp/pytest/` | What all servers can use | A copy, and your own files |
-| `mcp/tools/` | A list | The programs |
-| `mcp/main_mcp/`, `mcp/sub_mcp/` | The source | Files of the running MCPs |
-| `mcp/unittest/` with the tests of the MCPs themselves, `scripts/`, `docs/`, `examples/` | **Only here** | - |
-
-!!! note "Same names, other files"
-    The Python source in `mcp/main_mcp/`, `mcp/sub_mcp/`, and `mcp/pipeline_runner/` is not copied into the workspace. The installation puts it into `~/.local`.
-
-!!! note "Two kinds of tests"
-    `mcp/pytest/` tests your **boards** and runs in pipelines on the server. `mcp/unittest/` tests the **MCPs** and runs only here, before an installation.
-
-## Folder Names
-
-<br/>
+### Folder Names
 
 The names of the folders are in one place, `[folders]` in `mcp/configs/server.toml`. Other paths use them as `{name}`:
 
@@ -192,28 +100,31 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 !!! tip "Rename a folder"
     Wait until no job runs, rename the folder, and change its line in `[folders]`. The next run uses it. Only after a change of `lock_dir`, restart the Main MCP.
 
-## Take Turns
+### Files of Each MCP
 
-<br/>
+`main_mcp/` is the Main MCP, and `sub_mcp/` has one folder for each Sub MCP. An MCP that is not a process of its own has no files yet, so its folder is only planned:
 
-| Step | Command |
-|---|---|
-| Check that nobody is working | `git status` shows no changes |
-| **Start a task** | `git switch -c feat/uart-timeout origin/main` |
-| Hand over to the other agent | Commit the work, then the other agent goes on with the same branch |
+| Folder | MCP | Files | Today |
+|---|---|---|---|
+| **`main_mcp/`** | Main MCP | Its socket, `state.json` with what is in use, and `results.json` with the latest results | Yes |
+| `sub_mcp/build/` | Build MCP | `log.txt` | Yes |
+| `sub_mcp/boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board | Yes |
+| `sub_mcp/debug/` | Debug MCP | - | Planned; its jobs run in the Target Board MCP, because only one process can hold the connection to a board |
+| `sub_mcp/profiling/` | Profiling MCP | `log.txt` | Yes |
+| `sub_mcp/equipment/<name>/` | Equipment MCP | `log.txt`, one folder for each instrument | Yes |
+| `sub_mcp/git/` | Git MCP | - | Planned; its jobs run through the local LLM |
+| `sub_mcp/monitor/` | Monitor MCP | The checks of the other Sub MCPs | Planned |
+| `sub_mcp/local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` | Yes |
 
-!!! tip "Update the installation"
-    Run `scripts/install_server.py` again with the new version of the repository.
+`log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.
 
-!!! warning "Only one agent at a time in each project"
-    The Main MCP refuses the same pipeline twice in one project, but it does not stop a second agent from editing files yet. Do not let Claude Code and Codex change the same project at the same time.
+!!! info "Tasks of each Sub MCP"
+    See [Sub MCP](tools/sub-mcp.md). `mcp/pipeline_runner/` keeps the definitions of the pipelines. They run without MCP, so their logs are only in `result/`.
 
-!!! tip "Why a separate server folder"
-    An agent can change the source without breaking the server that it is using.
+!!! warning "Do not delete them while the Main MCP runs"
+    The agents would lose the connection and the list of what is in use.
 
-## Version Control
-
-<br/>
+### Version Control
 
 | Folder | Git | If it is deleted |
 |---|---|---|
@@ -239,31 +150,80 @@ git add . && git commit -m "chore: start the history of the pipelines and tests"
 !!! tip "Backup"
     A local repository is on the same disk. Copy it, and `mcp/configs/`, to another place from time to time.
 
-## Files of Each MCP
+## Work in the Workspace
 
 <br/>
 
-`main_mcp/` is the Main MCP, and `sub_mcp/` has one folder for each Sub MCP. An MCP that is not a process of its own has no files yet, so its folder is only planned:
+From the first project to several agents.
 
-| Folder | MCP | Files | Today |
-|---|---|---|---|
-| **`main_mcp/`** | Main MCP | Its socket, `state.json` with what is in use, and `results.json` with the latest results | Yes |
-| `sub_mcp/build/` | Build MCP | `log.txt` | Yes |
-| `sub_mcp/boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board | Yes |
-| `sub_mcp/debug/` | Debug MCP | - | Planned; its jobs run in the Target Board MCP, because only one process can hold the connection to a board |
-| `sub_mcp/profiling/` | Profiling MCP | `log.txt` | Yes |
-| `sub_mcp/equipment/<name>/` | Equipment MCP | `log.txt`, one folder for each instrument | Yes |
-| `sub_mcp/git/` | Git MCP | - | Planned; its jobs run through the local LLM |
-| `sub_mcp/monitor/` | Monitor MCP | The checks of the other Sub MCPs | Planned |
-| `sub_mcp/local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` | Yes |
+### Create the Workspace
 
-`log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.
+1. Install the server from this repository on your PC, as in [Install and Connect](mcp-server.md#install). This creates the workspace.
 
-!!! info "Tasks of each Sub MCP"
-    See [Sub MCP](tools/sub-mcp.md). `mcp/pipeline_runner/` keeps the definitions of the pipelines. They run without MCP, so their logs are only in `result/`.
+    ```bash
+    python scripts/install_server.py dev-server
+    ```
 
-!!! warning "Do not delete them while the Main MCP runs"
-    The agents would lose the connection and the list of what is in use.
+2. Put your project for the target board into `~/workspace/project-main`. At first, it has the example firmware of the pipeline `hello`, so remove both. The name is only an example: use the name of your project, and set it in [Folder Names](#folder-names).
+
+3. Connect the agents to `~/.local/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
+
+The repository has the same `mcp/` folder as the server:
+
+| Folder | In the repository | On the server |
+|---|---|---|
+| `mcp/configs/` | Defaults, which work with a virtual board | `devices.toml` with your boards, `pytest.test_equipments.<name>.toml` with your instruments, `server.toml` with the settings of the server |
+| `mcp/pipeline_runner/`, `mcp/pytest/` | What all servers can use | A copy, and your own files |
+| `mcp/tools/` | A list | The programs |
+| `mcp/main_mcp/`, `mcp/sub_mcp/` | The source | Files of the running MCPs |
+| `mcp/unittest/` with the tests of the MCPs themselves, `scripts/`, `docs/`, `examples/` | **Only here** | - |
+
+!!! note "Same names, other files"
+    The Python source in `mcp/main_mcp/`, `mcp/sub_mcp/`, and `mcp/pipeline_runner/` is not copied into the workspace. The installation puts it into `~/.local`.
+
+!!! note "Two kinds of tests"
+    `mcp/pytest/` tests your **boards** and runs in pipelines on the server. `mcp/unittest/` tests the **MCPs** and runs only here, before an installation.
+
+### Automate a Board
+
+Everything that belongs to a board has **the same name**, here `board-a`. So you see at once what belongs together, and a new board is a copy with another name.
+
+| Step | What | Where |
+|---|---|---|
+| 1 | Project of the board | `project-main/`, or a folder with the name of the project |
+| 2 | Compiler and other programs | `mcp/tools/` |
+| 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
+| 4 | Debug probe: an [OpenOCD configuration](tools/serial-and-gdb.md#openocd) | `mcp/configs/board-a.cfg`, and `openocd = "board-a.cfg"` in `devices.toml` |
+| 5 | Instruments, and their combination with interfaces | `mcp/pytest/test_equipments/`, `mcp/pytest/fixtures/` |
+| **6** | **Build, flash, and test** | `mcp/pipeline_runner/board-a/`, with `board-a.toml` and `board-a.sh`, see [Pipeline](tools/pipeline.md#configure) |
+| 7 | Tests in Python, if texts and limits are not enough | `mcp/pytest/test_cases/`, see [Pytest](pytest_framework.md) and [Fixtures](test-framework/fixtures.md#add-your-own) |
+| 8 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
+
+The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
+
+!!! note "Not automatic yet"
+    Programs directly in `mcp/tools/` are found. For a toolchain, add its `bin` folder to `tools` in `mcp/pipeline_runner/pipeline_runner.toml`. OpenOCD starts by itself for a board with `openocd` in `devices.toml`.
+
+### Take Turns
+
+| Step | Command |
+|---|---|
+| Check that nobody is working | `git status` shows no changes |
+| **Start a task** | `git switch -c feat/uart-timeout origin/main` |
+| Hand over to the other agent | Commit the work, then the other agent goes on with the same branch |
+
+!!! tip "Update the installation"
+    Run `scripts/install_server.py` again with the new version of the repository.
+
+!!! warning "Only one agent at a time in each project"
+    The Main MCP refuses the same pipeline twice in one project, but it does not stop a second agent from editing files yet. Do not let Claude Code and Codex change the same project at the same time.
+
+!!! tip "Why a separate server folder"
+    An agent can change the source without breaking the server that it is using.
+
+### Development Environment
+
+--8<-- "README.md:environment"
 
 !!! success "Next"
     Build and test the project with a [Pipeline](tools/pipeline.md).

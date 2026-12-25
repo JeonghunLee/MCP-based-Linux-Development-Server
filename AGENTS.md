@@ -8,7 +8,7 @@ Claude Code loads this file through `@AGENTS.md` in `CLAUDE.md`. Keep shared rul
 This project exposes the build, debug, test, and hardware control features of a Linux development server to AI agents over MCP.
 See `README.md` for the architecture and the MCP tool list.
 
-- The MCP server is in `src/linux_dev_mcp/` and its tests are in `tests/`. The implemented tools are listed in `docs/tools/overview.md`; the others in the README are proposed.
+- The MCP server is in `mcp/main_mcp/` and `mcp/sub_mcp/`, the pipelines and the source that runs them are in `mcp/pipeline_runner/`, and its own tests are in `mcp/unittest/`. Tests of boards are in `mcp/pytest/`. The implemented tools are listed in `docs/tools/overview.md`; the others in the README are proposed.
 - The server uses the STDIO transport. Never write to stdout in server code, because it carries protocol messages.
 - Assume Ubuntu / Linux for development, execution, and testing, even if the current host is Windows. Write commands, scripts, and paths for Linux (bash), and verify them on Linux.
 - The project uses Python 3.11 or later. Build commands are undecided; add them here once they are chosen.
@@ -18,7 +18,7 @@ See `README.md` for the architecture and the MCP tool list.
 Always work in the `.venv` virtual environment. Never install packages into the system Python.
 
 ```bash
-bash scripts/setup.sh              # create .venv, install, and run the tests
+bash scripts/setup.sh              # create .venv, install, and run the tests; on Linux or WSL
 source .venv/bin/activate
 python -m pytest
 ```
@@ -122,24 +122,29 @@ Write commit messages in English as `<type>: <summary>`, for example `feat: add 
 
 ### Workspace
 
-There are two projects: `project-main` for the target board and `linux-dev-mcp`, the source of this server. Only one AI Agent works in each of them at a time.
+There are two projects: `project-main` for the target board, and the source of this server, which is only in this repository and not on the server. Only one AI Agent works in each of them at a time.
 
 ```text
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
-├── test_envs/                 # the MCP server, tools, settings, and equipment for all projects
-│   ├── linux-dev-mcp/         # source of this project (Git)
-│   ├── tools/                 # toolchains
-│   ├── configs/               # devices.toml, paths of toolchains and other tools
-│   ├── pipelines/             # pipelines for all agents, one file each
-│   ├── test_interfaces/       # for example OpenOCD configurations
-│   └── test_equipment/        # for example instrument drivers and scripts
-├── mcp/                       # files of the running MCPs, one folder each
-│   ├── main/                  # Main MCP: its socket and what is in use
-│   ├── build/                 # Build MCP: log
-│   ├── profiling/             # Profiling MCP: log
-│   ├── boards/                # Target Board MCP: one folder with a log for each board
-│   └── local-llm/             # Local LLM MCP: log, queue, and history
+├── mcp/                       # everything that automates the boards
+│   ├── configs/               # devices.toml: boards and instruments; server.toml: all other settings
+│   ├── pipeline_runner/       # pipelines for all agents, one file for each board or purpose
+│   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
+│   ├── fixtures/              # what connects and measures the boards
+│   │   ├── test_interfaces/   # for example OpenOCD configurations
+│   │   └── test_equipment/    # for example instrument drivers and scripts
+│   ├── pytest/                # tests of the boards, one folder for each board
+│   ├── main_mcp/              # Main MCP: its socket and what is in use
+│   └── sub_mcp/               # Sub MCPs
+│       ├── build/             # Build MCP: log
+│       ├── boards/            # Target Board MCP: one folder with a log for each board
+│       ├── debug/             # Debug MCP (planned; its jobs run in the Target Board MCP)
+│       ├── profiling/         # Profiling MCP: log
+│       ├── equipment/         # Equipment MCP: one folder with a log for each instrument
+│       ├── git/               # Git MCP (planned; its jobs run through the local LLM)
+│       ├── monitor/           # Monitor MCP: checks the other Sub MCPs (planned)
+│       └── local-llm/         # Local LLM MCP: log, queue, and history
 └── result/
     ├── <job_id>/              # for example 20260115-100000-hello
     │   ├── report.json        # statistics of all runs; report.md is for people
@@ -158,15 +163,15 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
 ```
 
 ```bash
-cd ~/workspace/test_envs/linux-dev-mcp
 git fetch origin
 git switch -c feat/build-tool origin/main                # one branch for each task
 ```
 
 - The local LLM writes its drafts in `result/drafts`. Claude Code or Codex reviews them, copies what is good into the project, then has it tested and committed with `delegate_work`.
 - Read the results of other agents in `result/`. Each pipeline job has its own folder with `report.json`.
-- `test_envs/` (except `linux-dev-mcp/`), `mcp/`, and `result/` are shared and outside Git. Never put secrets there, and never copy `test_envs/configs/devices.toml` into a repository.
-- Do not change the installed server in `~/.local/share/linux-dev-mcp` by hand. `scripts/setup_workspace.sh` updates it.
+- `mcp/` and `result/` are shared and not in the repository of a project. Never put secrets there, and never copy the files of `mcp/configs/` from the server into a repository. `mcp/` in this repository has only defaults for all servers.
+- Give everything that belongs to a board the same name: `[devices.board-a]`, `mcp/fixtures/test_interfaces/board-a.cfg`, `mcp/pipeline_runner/board-a.toml`, `mcp/pytest/board-a/`.
+- Do not change the installed server in `~/.local/share/linux-dev-mcp` by hand. Change it in this repository, and install it with `scripts/install_server.py`.
 - Before you start, run `git status`. If there are uncommitted changes that are not yours, another agent is still working: change nothing and ask the user.
 - When you hand over the project, tell the user what is not committed. Never discard changes of another agent.
 - A reviewer reads the branch and changes nothing in the project.

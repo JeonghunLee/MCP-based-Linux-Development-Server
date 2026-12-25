@@ -27,12 +27,12 @@ flowchart LR
 `crash.elf` reads an unmapped address after its first `tick`.
 
 !!! example "Prompt"
-    Flash /home/me/workspace/test_envs/linux-dev-mcp/examples/firmware/crash.elf on sim-1 and explain why it crashes.
+    Flash /home/me/workspace/project-main/crash.elf on sim-1 and explain why it crashes.
 
 Then find the instruction in the source or symbol table, using the reported `pc`:
 
 ```bash
-arm-none-eabi-addr2line -f -e examples/firmware/crash.elf 0x00000056
+arm-none-eabi-addr2line -f -e ~/workspace/project-main/crash.elf 0x00000056
 ```
 
 ## Read the Result

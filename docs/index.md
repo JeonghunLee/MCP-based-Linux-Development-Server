@@ -293,9 +293,9 @@ config:
 flowchart LR
     WD["WATCHDOG <br/> systemd"]
     MAIN["MAIN MCP"]
-    MON["MONITOR MCP <br/> planned"]
+    MON["MONITOR MCP <br/> a Sub MCP, planned"]
     subgraph Checked["Checked"]
-        SUB["Sub MCPs"]
+        SUB["Other Sub MCPs"]
         RUN["Pipeline runs"]
         DEV["Devices, cables"]
     end

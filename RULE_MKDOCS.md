@@ -110,7 +110,7 @@ Indent the body by 4 spaces.
 | Write commands for Linux (bash) | `python3 -m venv .venv` |
 | Show alternatives for the same step as content tabs | `=== "Claude Code (SSH)"` / `=== "Codex (SSH)"` |
 | Number multi-step procedures, with the command under each step | `1. Select the OS.` + indented code block |
-| Keep embedded copies of config files identical to the real file | Copy `configs/devices.example.toml` again after it changes |
+| Keep embedded copies of config files identical to the real file | Copy `mcp/configs/devices.example.toml` again after it changes |
 
 ```markdown
 === "Claude Code (SSH)"

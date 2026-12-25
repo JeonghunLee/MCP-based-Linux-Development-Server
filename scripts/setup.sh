@@ -27,9 +27,8 @@ fi
 
 cat <<MSG
 
-Setup complete. Register the server on the machine where the agent runs,
-replacing dev-server with your SSH host:
+Setup complete. This is the environment for development. Install the server with:
 
-  claude mcp add linux-dev -- ssh -T dev-server $root/.venv/bin/linux-dev-mcp
-  codex mcp add linux-dev -- ssh -T dev-server $root/.venv/bin/linux-dev-mcp
+  python3 scripts/install_server.py HOST      # through SSH
+  python3 scripts/install_server.py --local   # on this computer
 MSG

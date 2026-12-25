@@ -273,7 +273,7 @@ flowchart TD
 | :--- | :--- | :--- | :--- |
 | **Main MCP** | Master | Entry point for all agents, request queue, **response queue with the status of jobs and Sub MCPs**, **job status of each Sub MCP in real time**, statistics and time estimates, **scheduler that knows the status, all queues, and all jobs**, **a request and a response queue for each Sub MCP**, pipelines, reports, system information | - |
 | **Pipeline Runner** (a command, not an MCP server) | Runner | **Most of the work**: runs a defined pipeline directly, fast and repeatedly | The tools of its steps |
-| **Monitor MCP** | Monitor | Checks every Sub MCP and its devices, reports to the Main MCP, and **restarts a Sub MCP that is dead** | `systemctl`, `ps`, `lsusb`, `udevadm` |
+| **Monitor MCP** | Slave, monitor | Checks every other Sub MCP and its devices, reports to the Main MCP, and **restarts a Sub MCP that is dead** | `systemctl`, `ps`, `lsusb`, `udevadm` |
 | **Watchdog** (`systemd`, not an MCP server) | Watchdog | Restarts the Main MCP and the Monitor MCP when they crash or hang | `systemd` |
 | Build MCP | Slave | **CI**: build, unit test, RTL simulation | `make`, `cmake`, `ninja`, `gcc`, `clang`, `pytest`, `verilator`, `iverilog` |
 | Profiling MCP | Slave | **Evaluate profile**: CPU, memory, perf, ftrace, packet capture; the Target Board MCP or a pipeline records it on the board | `perf`, `trace-cmd` (ftrace), `tshark` (Wireshark) |
@@ -294,7 +294,7 @@ flowchart TD
 - **SSH and HTTP share the same two queues**, one for requests and one for responses. There is no separate queue for each transport, because two queues could accept the same work or give the same board to two jobs.
     - An agent has one agent ID, which belongs to its SSH key or HTTP token, not to the connection. It is the same agent through SSH and through HTTP, and can change between them without losing a job or a status.
     - Only the one Main MCP changes the queues, one request after another, so SSH and HTTP can use both queues at the same time without a conflict.
-- **Only one AI agent can use a project at a time.** The projects are `project-main` for the target board and `linux-dev-mcp` for this server. So two agents never change, build, or test the same files at once:
+- **Only one AI agent can use a project at a time.** The projects are `project-main` for the target board and `linux-dev-mcp`, the source of this server. So two agents never change, build, or test the same files at once:
     - The first request of an agent for a project reserves it. The Main MCP keeps the owner in the job list and refuses requests of every other agent for this project, with the name of the owner. It does not queue them.
     - This counts for each connection, not only for each agent ID: a second session of the same agent is also refused while the first one is connected. After a lost connection, the same agent can connect again and goes on.
     - The project becomes free when the agent releases it, or when it has been disconnected for a short time. It stays reserved while one of its jobs is waiting or running.
@@ -456,7 +456,7 @@ flowchart TD
 <!-- --8<-- [end:main-mcp-work] -->
 
 <!-- --8<-- [start:monitor] -->
-- **The Monitor MCP finds a Sub MCP that is dead and restarts it.** A Sub MCP that crashed cannot report it itself. The Monitor MCP therefore checks every Sub MCP at a short interval and sends the result to the Main MCP:
+- **The Monitor MCP is a Sub MCP that finds another one that is dead and restarts it.** A Sub MCP that crashed cannot report it itself. The Monitor MCP therefore checks every other Sub MCP at a short interval and sends the result to the Main MCP:
 
     | Check | Finds | State | Action |
     | :--- | :--- | :--- | :--- |
@@ -769,19 +769,24 @@ project/
 ```text
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
-├── test_envs/                 # the MCP server, tools, settings, and equipment for all projects
-│   ├── linux-dev-mcp/         # source of this project (Git)
-│   ├── tools/                 # toolchains
-│   ├── configs/               # devices.toml, paths of toolchains and other tools
-│   ├── pipelines/             # pipelines for all agents, one file each
-│   ├── test_interfaces/       # for example OpenOCD configurations
-│   └── test_equipment/        # for example instrument drivers and scripts
-├── mcp/                       # files of the running MCPs, one folder each
-│   ├── main/                  # Main MCP: its socket and what is in use
-│   ├── build/                 # Build MCP: log
-│   ├── profiling/             # Profiling MCP: log
-│   ├── boards/                # Target Board MCP: one folder with a log for each board
-│   └── local-llm/             # Local LLM MCP: log, queue, and history
+├── mcp/                       # everything that automates the boards
+│   ├── configs/               # devices.toml: boards and instruments; server.toml: all other settings
+│   ├── pipeline_runner/       # pipelines for all agents, one file for each board or purpose
+│   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
+│   ├── fixtures/              # what connects and measures the boards
+│   │   ├── test_interfaces/   # for example OpenOCD configurations
+│   │   └── test_equipment/    # for example instrument drivers and scripts
+│   ├── pytest/                # tests of the boards, one folder for each board
+│   ├── main_mcp/              # Main MCP: its socket and what is in use
+│   └── sub_mcp/               # Sub MCPs
+│       ├── build/             # Build MCP: log
+│       ├── boards/            # Target Board MCP: one folder with a log for each board
+│       ├── debug/             # Debug MCP (planned; its jobs run in the Target Board MCP)
+│       ├── profiling/         # Profiling MCP: log
+│       ├── equipment/         # Equipment MCP: one folder with a log for each instrument
+│       ├── git/               # Git MCP (planned; its jobs run through the local LLM)
+│       ├── monitor/           # Monitor MCP: checks the other Sub MCPs (planned)
+│       └── local-llm/         # Local LLM MCP: log, queue, and history
 └── result/
     ├── <job_id>/              # for example 20260115-100000-hello
     │   ├── report.json        # statistics of all runs; report.md is for people
@@ -801,17 +806,23 @@ project/
 
 | Who | Works in | Role |
 | :--- | :--- | :--- |
-| AI Agent: Claude Code or Codex | `project-main` **or** `linux-dev-mcp`, on a work branch | Development / Analysis |
+| AI Agent: Claude Code or Codex | `project-main` **or** the source of this server, on a work branch | Development / Analysis |
 | Sub Agent (Local LLM, Ollama) | The project of the AI agent that it works for; drafts in `result/drafts` | CI/CD/CT / Logs / Git |
 
-There are **two projects**, and **each one has one AI agent at a time**. So Claude Code can work on the target while Codex works on the MCP server. In the same project the agents take turns: the next one starts when the one before has committed its work.
+There are **two projects**: `project-main` in the workspace, and the source of this server, which is only in its own repository. **Each one has one AI agent at a time**. So Claude Code can work on the target while Codex works on the MCP server. In the same project the agents take turns: the next one starts when the one before has committed its work.
 
-| Folder | Why it is separate |
-| :--- | :--- |
-| `test_envs/linux-dev-mcp/` | Only the source. The server that runs is installed in `~/.local`, so work on the source does not change it |
-| `project-main/` | It keeps its own structure. Its tests belong to the commit of the firmware, so an old version is tested with its own tests |
-| `test_envs/` | Tools and equipment that all projects use |
-| `result/<job_id>/` | Everything about one job is in one place, also when it repeats 100 times |
+Each folder has **one kind of author**:
+
+| Folder | Filled by | Why it is separate |
+| :--- | :--- | :--- |
+| `project-main/` | Developers and AI agents | It keeps its own structure. Its tests belong to the commit of the firmware, so an old version is tested with its own tests. With several boards, each project has its own folder next to it |
+| `mcp/configs/` | The user | Internal details of the boards and instruments, so it is never in Git |
+| **`mcp/pipeline_runner/`** | The user and AI agents | The steps that build, flash, and test each board |
+| `mcp/tools/` | The user | Programs that pipelines and MCPs use; they are installed, not written |
+| `mcp/pytest/` | The user and AI agents | Tests of the boards that the pipelines run |
+| `mcp/fixtures/` | The user and AI agents | Configurations and scripts for debug probes and instruments, for all projects |
+| `mcp/main_mcp/`, `mcp/sub_mcp/` | The running MCPs | Nobody edits them by hand |
+| `result/<job_id>/` | Pipelines and jobs | Everything about one job is in one place, also when it repeats 100 times |
 
 The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `result/drafts`. The agents analyze its reports.
 <!-- --8<-- [end:workspace] -->
@@ -846,7 +857,7 @@ The local LLM works on command of Claude Code or Codex: it runs the pipelines, c
 | Linux Native Tools | Execution |
 | Main MCP (Master) | Single entry point / Request queue that prevents duplicate runs / Only one AI agent at a time for each project / Job status of each Sub MCP in real time / Status of every job and Sub MCP through the response queue / Statistics and time estimates / Scheduler that knows the status, all queues, duplicates, and devices in use / A request and a response queue for each Sub MCP / Storage of reports, logs, and summaries, Mock and HIL apart / Publishing to MkDocs, GitHub Issues, and reports |
 | Pipeline Runner | A command without MCP that does most of the work: runs a defined pipeline directly with the Linux native tools, repeats it fast, and reports to the Main MCP |
-| Monitor MCP | Checks every Sub MCP and its devices, reports to the Main MCP, and restarts a Sub MCP that is dead |
+| Monitor MCP | Checks every other Sub MCP and its devices, reports to the Main MCP, and restarts a Sub MCP that is dead |
 | Watchdog (`systemd`) | Restarts the Main MCP and the Monitor MCP when they crash or hang |
 | Sub MCP (Slave) | Keeps its own status, reports it to the Main MCP at every change and at an interval, and runs the single jobs of one area: build, profiling, target board (one Sub MCP for each board), debug, equipment (one for each instrument), Git, local LLM |
 | Test Framework | Test / Validation |

@@ -42,7 +42,7 @@ You give each AI Agent a role in the prompt. An agent can change its role, and b
 
 | Role | Work | Project |
 |---|---|---|
-| Developer | Designs and writes the change | `project-main` or `linux-dev-mcp`, on a work branch |
+| Developer | Designs and writes the change | `project-main` or the source of this server, on a work branch |
 | Reviewer | Looks for mistakes and other solutions, and changes nothing | Reads the branch of the developer |
 | Analyst | Finds the root cause from the reports of the Sub Agent | None |
 

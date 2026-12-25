@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# Create ~/workspace, install the server into ~/.local, and start the Main MCP. Safe to run again: it then updates
-# the installation to the commit that is checked out here, and never changes an existing devices.toml.
+# Runs on the Linux server, started by scripts/install_server.py. It creates ~/workspace, installs the server into
+# ~/.local, and starts the Main MCP. Safe to run again: it then updates the server and keeps every existing file.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 workspace="$HOME/workspace"
 service=true
-for argument in "$@"; do
-    case "$argument" in
+commit=unknown
+while (($#)); do
+    case "$1" in
         --no-service) service=false ;;
-        -*) echo "Usage: $0 [--no-service] [workspace]" >&2; exit 2 ;;
-        *) workspace="$argument" ;;
+        --commit) commit="${2:?}"; shift ;;
+        -*) echo "Usage: $0 [--no-service] [--commit ID] [workspace]" >&2; exit 2 ;;
+        *) workspace="$1" ;;
     esac
+    shift
 done
 
 fail() {
@@ -26,46 +29,58 @@ python3 -c 'import sys, ensurepip; sys.exit(sys.version_info < (3, 11))' 2>/dev/
     || fail "Python 3.11 or later with venv is required. On Ubuntu: sudo apt install python3 python3-venv"
 
 echo "1. Folders in $workspace"
-mkdir -p "$workspace"/mcp/{main,build,profiling,boards} \
-    "$workspace"/test_envs/{tools,configs,pipelines,test_interfaces,test_equipment} \
+mkdir -p "$workspace"/mcp/{configs,pipeline_runner,tools,pytest,main_mcp,sub_mcp/{build,profiling,boards,equipment}} \
+    "$workspace"/mcp/fixtures/{test_interfaces,test_equipment} \
     "$workspace"/result/{reports,reviews,captures,drafts}
 
 echo "2. Installation"
 installed="$HOME/.local/share/linux-dev-mcp"
 bin="$HOME/.local/bin"
-[[ -z "$(git -C "$root" status --porcelain)" ]] || echo "   Changes that are not committed are not installed."
 [[ -x "$installed/bin/python" ]] || python3 -m venv "$installed"
-# A copy, so that work on the source does not change the server that runs.
-source="$(mktemp -d)"
-trap 'rm -rf "$source"' EXIT
-git -C "$root" archive HEAD | tar -x -C "$source"
-"$installed/bin/python" -m pip install --quiet --disable-pip-version-check "$source"
-"$installed/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps --force-reinstall "$source"
+"$installed/bin/python" -m pip install --quiet --disable-pip-version-check "$root[pytest]"
+"$installed/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps --force-reinstall "$root"
 mkdir -p "$bin"
+ln -sfn "$installed/bin/pytest" "$bin/linux-dev-pytest"
 for command in linux-dev-mcp linux-dev-main linux-dev-pipeline linux-dev-mcp-pr linux-dev-mcp-issues; do
     ln -sfn "$installed/bin/$command" "$bin/$command"
 done
-echo "   $(git -C "$root" log -1 --format='%h %s')" | tee "$installed/commit"
-[[ ! -e "$workspace/installed" ]] || echo "   $workspace/installed is no longer used."
+echo "$commit" > "$installed/commit"
+echo "   $commit in $installed"
 
-echo "3. Configuration"
+echo "3. Files"
 config="$HOME/.config/linux-dev-mcp/devices.toml"
 if [[ -e "$config" ]]; then
     echo "   $config is kept."
 else
     [[ ! -L "$config" ]] || fail "$config is a link to a file that does not exist."
-    target="$workspace/test_envs/configs/devices.toml"
+    target="$workspace/mcp/configs/devices.toml"
     if [[ ! -e "$target" ]]; then
-        sed -e 's|^# result_dir = |result_dir = |' \
-            -e 's|^# pipelines_dir = |pipelines_dir = |' \
-            -e "s|^workspace = .*|workspace = \"$workspace\"|" \
-            -e "s|^server = .*|server = \"$root\"|" \
-            "$root/configs/devices.example.toml" > "$target"
-        chmod 600 "$target"
+        (umask 077; cp "$root/mcp/configs/devices.example.toml" "$target")
+        [[ -e "$workspace/mcp/configs/server.toml" ]] || (umask 077; sed "s|^workspace = .*|workspace = \"$workspace\"|" \
+            "$root/mcp/configs/server.example.toml" > "$workspace/mcp/configs/server.toml")
     fi
     mkdir -p "$(dirname "$config")"
     ln -s "$target" "$config"
     echo "   Describe your boards in $target"
+    mkdir -p "$workspace/project-main"
+fi
+# The files of mcp/ in the repository, without the source. What exists on the server is never changed.
+while IFS= read -r -d '' file; do
+    name="${file#"$root"/mcp/}"
+    [[ "$name" != configs/*.example.toml ]] || continue
+    if [[ ! -e "$workspace/mcp/$name" ]]; then
+        mkdir -p "$(dirname "$workspace/mcp/$name")"
+        cp "$file" "$workspace/mcp/$name"
+        echo "   mcp/$name is new."
+    elif ! cmp -s "$file" "$workspace/mcp/$name"; then
+        echo "   mcp/$name is kept. It differs from the repository."
+    fi
+done < <(find "$root"/mcp/{configs,pipeline_runner,tools,fixtures,pytest} -type f -not -path '*/__pycache__/*' \
+    -not -path '*/pipeline_runner/*.py' -print0 | sort -z)
+# The pipeline "hello" builds an example until there is a project.
+if [[ -d "$workspace/project-main" && -z "$(ls -A "$workspace/project-main")" ]]; then
+    cp "$root"/examples/firmware/{Makefile,hello.s} "$workspace/project-main/"
+    echo "   project-main has the example firmware. Replace it with your project."
 fi
 "$bin/linux-dev-pipeline" list >/dev/null || fail "correct $config first."
 
@@ -78,7 +93,7 @@ elif ! systemctl --user show-environment >/dev/null 2>&1; then
 else
     units="$HOME/.config/systemd/user"
     mkdir -p "$units"
-    sed "s|@INSTALLED@|$installed|" "$root/configs/linux-dev-main.service" > "$units/linux-dev-main.service"
+    sed "s|@INSTALLED@|$installed|" "$root/scripts/linux-dev-main.service" > "$units/linux-dev-main.service"
     systemctl --user daemon-reload
     systemctl --user enable --quiet linux-dev-main
     systemctl --user restart linux-dev-main

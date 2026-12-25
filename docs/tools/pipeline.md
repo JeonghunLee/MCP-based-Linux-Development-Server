@@ -99,11 +99,11 @@ An AI agent works in two ways, and chooses one for each task:
 
 <br/>
 
-Add pipelines to `~/.config/linux-dev-mcp/devices.toml`. This one builds and tests the example firmware on a [Virtual Board](virtual-board.md):
+Add pipelines to `~/workspace/mcp/configs/devices.toml`. This one builds and tests the example firmware on a [Virtual Board](virtual-board.md):
 
 ```toml
 [pipelines.hello]
-directory = "~/workspace/test_envs/linux-dev-mcp/examples/firmware"
+directory = "~/workspace/project-main"
 device = "sim-1"
 firmware = "hello.elf"
 
@@ -117,17 +117,19 @@ print = { gdb = ["break print", "continue", "bt"], expect = "print" }
 hot-spots = { profile_seconds = 3 }
 ```
 
-**One file for each pipeline** is easier to share and review. Set `pipelines_dir` in `devices.toml` once:
+**One file for each pipeline** is easier to share and review. Set `pipelines_dir` in `server.toml` once:
 
 ```toml
-pipelines_dir = "~/workspace/test_envs/pipelines"
+pipelines_dir = "~/workspace/mcp/pipeline_runner"
 ```
+
+The installation sets it and adds `hello` as such a file.
 
 The name of the file is the name of the pipeline, and its content is the same without `pipelines.<name>`:
 
 ```toml
-# ~/workspace/test_envs/pipelines/smoke.toml
-directory = "~/workspace/test_envs/linux-dev-mcp/examples/firmware"
+# ~/workspace/mcp/pipeline_runner/smoke.toml
+directory = "{project}"
 device = "sim-1"
 firmware = "hello.elf"
 
@@ -145,7 +147,7 @@ boot = { expect = "tick" }
 | Same name twice | In `devices.toml` and in a file: neither of them runs |
 
 !!! danger "Who may write there"
-    A pipeline runs commands on the development server. Only files that the user has reviewed belong in `test_envs/pipelines/`.
+    A pipeline runs commands on the development server. Only files that the user has reviewed belong in `mcp/pipeline_runner/`.
 
 | Setting | Meaning |
 |---|---|
@@ -157,7 +159,7 @@ boot = { expect = "tick" }
 
 | Step | Stage | Passes when |
 |---|---|---|
-| `command` | Any | The command exits with 0 |
+| `command` | Any | The command exits with 0. It can use the [names of folders](../workspace.md#folder-names), such as `{mcp}/pytest/board-a` |
 | `expect` | Test | The text appears on the UART |
 | `send` with `expect` | Test | The text appears after sending |
 | **`uart_command`**, optionally with `expect` | Test, check | The command on the console of the board exits with 0 and its output contains the text |
@@ -315,7 +317,7 @@ With `--continuous`, a run after the first one skips build, deploy, and flash:
 | End | Commands stop when the agent disconnects |
 
 !!! tip "Keep the results"
-    Set `result_dir = "~/workspace/result"` at the top of the file. Every job then keeps its folder `<job_id>` in the shared [Workspace](../workspace.md), with `report.json` for all runs and `run-001`, `run-002`, ... for the logs of each run.
+    Set `result_dir` in `server.toml`; the installation does it. Every job then keeps its folder `<job_id>` in the shared [Workspace](../workspace.md), with `report.json` for all runs and `run-001`, `run-002`, ... for the logs of each run.
     Without it, they are deleted when the agent disconnects.
 
 !!! warning "Issues are found by keywords"

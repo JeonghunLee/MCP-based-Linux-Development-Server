@@ -79,6 +79,17 @@ Copy the entry of `ports` to `serial` in `devices.toml`. If an adapter is not `u
 !!! example "Prompt"
     Lock board-a, send "version" over UART, and show the reply.
 
+### Watch It Yourself
+
+To see the output live in your own terminal, without an agent and without saving it, reserve the board and start the terminal of pyserial. Leave it with `Ctrl+]`.
+
+```bash
+linux-dev-main use board-a ~/.local/share/linux-dev-mcp/bin/python -m serial.tools.miniterm --rts 0 --dtr 0 /dev/ttyUSB1 115200
+```
+
+!!! note "Where UART output is saved"
+    `read_uart_log` keeps it only in memory, until `unlock_device`. A pipeline saves it in `result/<job_id>/`, so do not run one on a board whose output must not be kept. Opening the port can reset boards such as the ESP32.
+
 ## OpenOCD
 
 <br/>

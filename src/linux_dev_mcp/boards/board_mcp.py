@@ -10,9 +10,9 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from linux_dev_mcp import devices
-from linux_dev_mcp.pipeline import NotAvailable
-from linux_dev_mcp.sub_mcp import serve
+from linux_dev_mcp.boards import devices
+from linux_dev_mcp.main.sub_mcp import serve
+from linux_dev_mcp.pipeline.pipeline import NotAvailable
 
 
 class ReservedBoard:

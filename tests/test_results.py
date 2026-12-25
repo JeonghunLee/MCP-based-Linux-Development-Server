@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from linux_dev_mcp.pipeline import Issue, PipelineReport, StepReport
-from linux_dev_mcp.results import ResultFolder, estimate_end
+from linux_dev_mcp.pipeline.pipeline import Issue, PipelineReport, StepReport
+from linux_dev_mcp.pipeline.results import ResultFolder, estimate_end
 
 SINCE = "2026-01-15T10:00:00+00:00"
 

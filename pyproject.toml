@@ -11,10 +11,10 @@ dependencies = ["mcp>=2.4,<3", "pyserial>=3.5,<4"]
 
 [project.scripts]
 linux-dev-mcp = "linux_dev_mcp.server:main"
-linux-dev-main = "linux_dev_mcp.main_mcp:main"
-linux-dev-pipeline = "linux_dev_mcp.pipeline_cli:main"
-linux-dev-mcp-pr = "linux_dev_mcp.pull_request:main"
-linux-dev-mcp-issues = "linux_dev_mcp.issues:main"
+linux-dev-main = "linux_dev_mcp.main.main_mcp:main"
+linux-dev-pipeline = "linux_dev_mcp.pipeline.pipeline_cli:main"
+linux-dev-mcp-pr = "linux_dev_mcp.local_llm.pull_request:main"
+linux-dev-mcp-issues = "linux_dev_mcp.pipeline.issues:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

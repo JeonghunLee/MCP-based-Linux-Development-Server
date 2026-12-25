@@ -25,7 +25,7 @@ python -m pytest
 
 - The virtual board tests need `qemu-system-arm`, `binutils-arm-none-eabi`, and `gdb-multiarch`. They are skipped when these are missing, except in CI.
 - Add server dependencies to `pyproject.toml` and development tools to `requirements.txt`, each with a version range. Do not paste `pip freeze` output into it.
-- The source in `setup-automation/linux-dev-mcp` and the installed server in `installed` each have their own `.venv`.
+- The installed server is outside the workspace, in `~/.local/share/linux-dev-mcp`, with its commands in `~/.local/bin`. It does not use the `.venv` of the source.
 
 ## Working Rules
 
@@ -98,7 +98,7 @@ git push origin v0.1.0
   linux-dev-main status
   ```
 
-- Never stop the Main MCP or delete files in `run/` to get a device.
+- Never stop the Main MCP or delete files in `mcp/` to get a device.
 - Never force-release a lock held by another user.
 
 ## Git
@@ -129,18 +129,19 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
 ├── project-main/              # the project for the target board (Git)
 │   ├── pipelines/             # pipelines defined by an AI agent (planned)
 │   └── tests/                 # test specifications and fixtures
-├── setup-automation/
-│   └── linux-dev-mcp/         # source of this project (Git)
-├── installed/                 # one installation: MCP server and pipeline command
-├── envs/
+├── test_envs/                 # the MCP server, tools, settings, and equipment for all projects
+│   ├── linux-dev-mcp/         # source of this project (Git)
 │   ├── tools/                 # toolchains
 │   ├── configs/               # devices.toml, paths of toolchains and other tools
 │   ├── pipelines/             # pipelines for all agents, one file each
-│   └── scripts/
-├── test_envs/
 │   ├── test_interfaces/       # for example OpenOCD configurations
 │   └── test_equipment/        # for example instrument drivers and scripts
-├── run/                       # files of running programs, such as locks and the queue
+├── mcp/                       # files of the running MCPs, one folder each
+│   ├── main/                  # Main MCP: its socket and what is in use
+│   ├── build/                 # Build MCP: log
+│   ├── profiling/             # Profiling MCP: log
+│   ├── boards/                # Target Board MCP: one folder with a log for each board
+│   └── local-llm/             # Local LLM MCP: log, queue, and history
 └── result/
     ├── <job_id>/              # for example 20260115-100000-hello
     │   ├── report.json        # statistics of all runs; report.md is for people
@@ -159,16 +160,15 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
 ```
 
 ```bash
-cd ~/workspace/setup-automation/linux-dev-mcp
+cd ~/workspace/test_envs/linux-dev-mcp
 git fetch origin
 git switch -c feat/build-tool origin/main                # one branch for each task
-git worktree add --detach ../../installed origin/main    # once: the installed server
 ```
 
 - The local LLM writes its drafts in `result/drafts`. Claude Code or Codex reviews them, copies what is good into the project, then has it tested and committed with `delegate_work`.
 - Read the results of other agents in `result/`. Each pipeline job has its own folder with `report.json`.
-- `envs/`, `test_envs/`, `run/`, and `result/` are shared and outside Git. Never put secrets there, and never copy `envs/configs/devices.toml` into a repository.
-- Do not work in `installed/`. It changes only with an update.
+- `test_envs/` (except `linux-dev-mcp/`), `mcp/`, and `result/` are shared and outside Git. Never put secrets there, and never copy `test_envs/configs/devices.toml` into a repository.
+- Do not change the installed server in `~/.local/share/linux-dev-mcp` by hand. `scripts/setup_workspace.sh` updates it.
 - Before you start, run `git status`. If there are uncommitted changes that are not yours, another agent is still working: change nothing and ask the user.
 - When you hand over the project, tell the user what is not committed. Never discard changes of another agent.
 - A reviewer reads the branch and changes nothing in the project.

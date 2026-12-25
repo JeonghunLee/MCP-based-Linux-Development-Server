@@ -13,10 +13,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from linux_dev_mcp.config import ToolError, load_local_llm_config
-from linux_dev_mcp.local_llm import run_task
-from linux_dev_mcp.locks import main_client
-from linux_dev_mcp.request_queue import RequestQueue
-from linux_dev_mcp.work_queue import ticket
+from linux_dev_mcp.local_llm.local_llm import run_task
+from linux_dev_mcp.local_llm.work_queue import ticket
+from linux_dev_mcp.main.locks import main_client
+from linux_dev_mcp.main.request_queue import RequestQueue
 
 
 @pytest.fixture
@@ -126,8 +126,8 @@ def test_requests_of_an_agent_that_is_gone_are_stopped(main_mcp, ollama):
     seen, cut_off = ollama
     code = (
         "from linux_dev_mcp.config import load_local_llm_config as load\n"
-        "from linux_dev_mcp.local_llm import run_task\n"
-        "from linux_dev_mcp.work_queue import ticket\n"
+        "from linux_dev_mcp.local_llm.local_llm import run_task\n"
+        "from linux_dev_mcp.local_llm.work_queue import ticket\n"
         "with ticket(load(), 'gone', 'x') as job: run_task(job, load(), 'small', 'long 30', [('text', 'x')])\n"
     )
     process = subprocess.Popen([sys.executable, "-c", code])
@@ -145,7 +145,7 @@ def test_a_restart_of_the_main_mcp_loses_no_request(main_mcp, ollama):
     main_mcp.shutdown()
 
     def serve():
-        command = [sys.executable, "-m", "linux_dev_mcp.main_mcp", "serve"]
+        command = [sys.executable, "-m", "linux_dev_mcp.main.main_mcp", "serve"]
         process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
         assert "is running" in process.stdout.readline()
         return process

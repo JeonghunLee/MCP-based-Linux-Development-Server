@@ -4,15 +4,18 @@ A client submits a request and asks for its response. The Sub MCP takes the requ
 Nothing is saved: after a restart of the Main MCP, the clients submit again what has no response yet.
 """
 
+import os
 import subprocess
 import sys
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 PRIORITIES = ("high", "normal", "low")
 MOST_ATTEMPTS = 2  # a request that stops the Sub MCP twice is given up
+LOG_BYTES = 1024 * 1024  # a larger log.txt becomes log.old.txt at the next start
 SILENT_SECONDS = 30  # a Sub MCP that has not asked for work for so long hangs
 
 
@@ -143,20 +146,42 @@ class RequestQueue:
 class SubMcpProcess:
     """Starts a Sub MCP with its first request, and starts it again when it ends or hangs."""
 
-    def __init__(self, module: str, arguments: list[str], queue: RequestQueue) -> None:
+    def __init__(self, module: str, arguments: list[str], queue: RequestQueue, folder: Path) -> None:
         self._command = [sys.executable, "-m", module, *arguments]
         self._queue = queue
+        self._folder = folder
         self._mutex = threading.Lock()
         self._process: subprocess.Popen | None = None
         self._environment: dict[str, str] | None = None
         self._last_sign = 0.0
         self._closed = False
 
+    def _log(self) -> int | None:
+        """Open log.txt in the folder of the Sub MCP. Without it, messages go to the log of the Main MCP."""
+        path = self._folder / "log.txt"
+        try:
+            self._folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            if self._folder.lstat().st_uid != os.getuid():  # someone else could have created it in /tmp
+                raise PermissionError(f"{self._folder} belongs to another account.")
+            if path.exists() and path.stat().st_size > LOG_BYTES:
+                path.replace(path.with_name("log.old.txt"))
+            return os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        except OSError as exc:
+            print(f"Cannot write {path}: {exc}", file=sys.stderr, flush=True)
+            return None
+
     def _start(self) -> None:
-        # The Sub MCP ends when this pipe closes, so it never outlives the Main MCP.
-        self._process = subprocess.Popen(
-            self._command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, env=self._environment
-        )
+        log = self._log()
+        try:
+            if log is not None:
+                os.write(log, f"{datetime.now():%Y-%m-%d %H:%M:%S} {self._command[2]} is started.\n".encode())
+            # The Sub MCP ends when this pipe closes, so it never outlives the Main MCP.
+            self._process = subprocess.Popen(
+                self._command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log, env=self._environment
+            )
+        finally:
+            if log is not None:
+                os.close(log)
         self._last_sign = time.monotonic()
 
     def start(self, environment: dict[str, str] | None = None) -> None:

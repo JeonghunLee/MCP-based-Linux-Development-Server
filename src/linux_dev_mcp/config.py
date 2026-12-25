@@ -10,12 +10,14 @@ from pathlib import Path
 from mcp.server.mcpserver.exceptions import ToolError
 
 DEFAULT_PATH = Path("~/.config/linux-dev-mcp/devices.toml")
+DEFAULT_LOCK_DIR = Path("~/workspace/mcp")
 TARGETS = ("qemu-mps2-an385",)
 STAGES = ("build", "deploy", "test", "check")
 POWER = ("cycle", "on", "off", "measure")
 GDB_ADDRESS = re.compile(r"[A-Za-z0-9.-]+:[0-9]{1,5}")  # GDB would run "| command" as a program
 SSH_HOST = re.compile(r"(?:[A-Za-z0-9_][\w.-]*@)?[A-Za-z0-9][\w.-]*")  # ssh would read "-o..." as an option
 DEVICE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+FOLDER = re.compile(r"\{([A-Za-z0-9_-]+)\}")  # the name of an entry in [folders]
 
 
 @dataclass
@@ -111,6 +113,35 @@ def _read_config() -> tuple[Path, dict]:
         raise ToolError(f"Cannot read configuration {path}: {exc}") from exc
 
 
+def _load_folders(path: Path, data: dict) -> dict[str, str]:
+    """Return the paths in [folders]. Each one may use those above it."""
+    entries = data.get("folders", {})
+    if not isinstance(entries, dict):
+        raise ToolError(f"[folders] in {path} must be a table.")
+    folders: dict[str, str] = {}
+    for name, value in entries.items():
+        if not FOLDER.fullmatch(f"{{{name}}}") or name == "worktree":
+            raise ToolError(f"Invalid name {name!r} in [folders] in {path}.")
+        value = _expand(value, folders, f"{name} of [folders] in {path}")
+        if not isinstance(value, str) or not Path(value).expanduser().is_absolute():
+            raise ToolError(f"{name} of [folders] in {path} must be an absolute path.")
+        folders[name] = value
+    return folders
+
+
+def _expand(value: object, folders: dict[str, str], where: str) -> object:
+    """Replace {name} by the folder with this name. {worktree} stays, because each run replaces it."""
+
+    def folder(match: re.Match) -> str:
+        if match[1] == "worktree":
+            return match[0]
+        if match[1] not in folders:
+            raise ToolError(f"{where} uses {match[0]}, which is not in [folders]. Known: {', '.join(folders) or 'none'}.")
+        return folders[match[1]]
+
+    return FOLDER.sub(folder, value) if isinstance(value, str) else value
+
+
 def has_local_llm() -> bool:
     return "local_llm" in _read_config()[1]
 
@@ -137,6 +168,7 @@ def load_local_llm_config() -> LocalLlmConfig:
         if type(entry.get(name, default)) is not type(default):
             raise ToolError(f"{name} of [local_llm] in {path} must be of type {type(default).__name__}.")
     config = LocalLlmConfig(**{**defaults, **entry})
+    config.output_dir = _expand(config.output_dir, _load_folders(path, data), f"output_dir of [local_llm] in {path}")
     config.url = config.url.rstrip("/")
     if config.queue not in ("fifo", "priority"):
         raise ToolError(f'queue of [local_llm] in {path} must be "fifo" or "priority".')
@@ -163,7 +195,7 @@ def load_result_dir() -> Path | None:
 
 
 def _directory(key: str, path: Path, data: dict) -> Path | None:
-    value = data.get(key)
+    value = _expand(data.get(key), _load_folders(path, data), f"{key} in {path}")
     if value is None:
         return None
     if not isinstance(value, str) or not Path(value).expanduser().is_absolute():
@@ -205,10 +237,13 @@ def load_issues_config() -> IssuesConfig:
 def load_pipelines() -> tuple[dict[str, PipelineConfig], dict[str, str]]:
     """Return the pipelines, and why files in pipelines_dir cannot be used. A bad file does not stop the others."""
     path, data = _read_config()
+    folders = _load_folders(path, data)
     pipelines = data.get("pipelines", {})
     if not isinstance(pipelines, dict):
         raise ToolError(f"Each pipeline in {path} must be a [pipelines.<name>] table.")
-    good = {name: _parse_pipeline(f"[pipelines.{name}] in {path}", name, entry) for name, entry in pipelines.items()}
+    good = {
+        name: _parse_pipeline(f"[pipelines.{name}] in {path}", name, entry, folders) for name, entry in pipelines.items()
+    }
     bad: dict[str, str] = {}
     if folder := _directory("pipelines_dir", path, data):
         for file in sorted(folder.glob("*.toml")):
@@ -217,7 +252,7 @@ def load_pipelines() -> tuple[dict[str, PipelineConfig], dict[str, str]]:
                 if name in pipelines:
                     good.pop(name)
                     raise ToolError(f"Pipeline {name} is defined twice: in {path} and in {file}.")
-                good[name] = _parse_pipeline(str(file), name, tomllib.loads(file.read_text(encoding="utf-8")))
+                good[name] = _parse_pipeline(str(file), name, tomllib.loads(file.read_text(encoding="utf-8")), folders)
             except (OSError, ValueError) as exc:
                 bad[name] = f"Cannot read {file}: {exc}"
             except ToolError as exc:
@@ -234,7 +269,7 @@ def load_pipeline(name: str) -> PipelineConfig:
     return good[name]
 
 
-def _parse_pipeline(where: str, name: str, entry: object) -> PipelineConfig:
+def _parse_pipeline(where: str, name: str, entry: object, folders: dict[str, str]) -> PipelineConfig:
     if not DEVICE_NAME.fullmatch(name):
         raise ToolError(f"Invalid pipeline name in {where}.")
     if not isinstance(entry, dict):
@@ -244,7 +279,7 @@ def _parse_pipeline(where: str, name: str, entry: object) -> PipelineConfig:
     for key in ("directory", "device", "firmware"):
         if not isinstance(entry.get(key, ""), str):
             raise ToolError(f"{key} of {where} must be text.")
-    directory = Path(entry.get("directory", "")).expanduser()
+    directory = Path(_expand(entry.get("directory", ""), folders, f"directory of {where}")).expanduser()
     if not directory.is_absolute():
         raise ToolError(f"{where} needs a directory with an absolute path.")
     device, firmware = entry.get("device") or None, entry.get("firmware") or None
@@ -395,7 +430,7 @@ def load_config() -> DeviceConfig:
     power = {name: _parse_power(f"power of {name} in {path}", entry, devices) for name, entry in devices.items()}
 
     return DeviceConfig(
-        lock_dir=Path(str(data.get("lock_dir", "/tmp"))).expanduser(),
+        lock_dir=_directory("lock_dir", path, data) or DEFAULT_LOCK_DIR.expanduser(),
         devices={
             name: DeviceEntry(
                 description=str(entry.get("description", "")),

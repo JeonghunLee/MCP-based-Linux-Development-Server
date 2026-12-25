@@ -28,11 +28,11 @@ flowchart LR
 
 ```text
 MCP-based-Linux-Development-Server/
-├── src/linux_dev_mcp/     # the MCP server
+├── src/linux_dev_mcp/     # the MCP server, one folder for each MCP
 ├── tests/                 # one test file for each part of the server
 ├── configs/               # example of devices.toml, service of the Main MCP
 ├── examples/firmware/     # small firmware for the virtual board
-├── scripts/               # installation, workspace, and SSH keys
+├── scripts/               # only for this repository: installation, workspace, and SSH keys
 ├── docs/                  # this site, with mkdocs.yml
 ├── .vscode/tasks.json     # VS Code Tasks
 ├── .github/               # CI, site and release, issue and pull request templates
@@ -44,47 +44,47 @@ MCP-based-Linux-Development-Server/
 
 <br/>
 
-All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it defines every MCP tool in one short function and leaves the work to the other modules.
+All modules are in `src/linux_dev_mcp/`, with **one folder for each MCP**, like the folders of the running MCPs in the [Workspace](workspace.md#files-of-each-mcp). **Start reading at `server.py`**: it defines every MCP tool in one short function and leaves the work to the other modules.
 
-| Group | Module | Task |
+| Folder | Module | Task |
 |---|---|---|
-| **Entry** | **`server.py`** | Defines the MCP tools, and locks devices for delegated work |
+| **Top** | **`server.py`** | Defines the MCP tools, and locks devices for delegated work |
 | | `config.py` | Reads `devices.toml` again for every call |
-| Devices | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
-| **Main MCP** | **`main_mcp.py`** | The service that always runs: who uses which device and pipeline |
+| **`main/`** | **`main_mcp.py`** | The service that always runs: who uses which device and pipeline |
+| | `locks.py` | Connects a process with the Main MCP and keeps its device locks |
 | | `request_queue.py` | Request and response queue of a Sub MCP; starts its process again |
 | | `sub_mcp.py` | Both ends of the queues: the loop of a Sub MCP, and how a client asks it |
-| | `area_mcp.py` | The Build MCP and the Profiling MCP: single jobs without a board |
-| | `board_mcp.py` | The Target Board MCP and the Equipment MCP: single jobs of one reserved device |
-| | `ssh.py` | Commands on the Linux of a board |
-| | `build_state.py` | Tells whether the source has changed since the last run |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
-| | `locks.py` | Connects a process with the Main MCP and keeps its device locks |
+| `boards/` | `board_mcp.py` | The Target Board MCP and the Equipment MCP: single jobs of one reserved device |
+| | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
-| | `usb.py` | Tells apart FTDI chips and other USB adapters without opening them |
-| | `scpi.py` | Controls power supplies |
-| | `digilent.py` | Measures with a Digilent device; it has no functions for outputs |
-| | `gdb.py` | Runs a limited set of GDB commands |
+| | `ssh.py` | Commands on the Linux of a board |
 | | `qemu.py` | Virtual Cortex-M3 board |
+| `build/` | `area_mcp.py` | The Build MCP and the Profiling MCP: single jobs without a board |
+| | `build_state.py` | Tells whether the source has changed since the last run |
+| `profiling/` | `profiler.py` | CPU and memory use of processes |
+| | `system.py` | CPU, memory, and system information |
+| `debug/` | `gdb.py` | Runs a limited set of GDB commands |
 | | `elf.py` | Checks firmware files and finds function names |
 | | `cortex_m.py` | Explains the fault registers after a crash |
-| Linux | `system.py` | CPU, memory, and system information |
-| | `profiler.py` | CPU and memory use of processes |
-| CI / CD / CT | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
+| `equipment/` | `scpi.py` | Controls power supplies |
+| | `digilent.py` | Measures with a Digilent device; it has no functions for outputs |
+| | `usb.py` | Tells apart FTDI chips and other USB adapters without opening them |
+| `pipeline/` | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
 | | `pipeline_cli.py` | Runs pipelines without MCP |
 | | `results.py` | Failure rates, and the result folder of each job |
-| Sub Agent | `work_queue.py` | The jobs of all agents and their reports |
-| | `llm_mcp.py` | The Local LLM MCP: takes requests from the Main MCP and returns the responses |
-| | `work.py` | Delegated work: repeats, failure rate, summary, commit, push |
-| | `local_llm.py` | Talks to Ollama; the model gets and returns only text |
-| | `pull_request.py` | Writes pull requests |
 | | `issues.py` | Repeats pipelines for labeled GitHub issues |
+| `local_llm/` | `llm_mcp.py` | The Local LLM MCP: takes requests from the Main MCP and returns the responses |
+| | `local_llm.py` | Talks to Ollama; the model gets and returns only text |
+| | `work_queue.py` | The jobs of all agents and their reports |
+| | `work.py` | Delegated work: repeats, failure rate, summary, commit, push |
+| | `pull_request.py` | Writes pull requests |
 
 ## Commands
 
 <br/>
 
-`pyproject.toml` installs five commands into `.venv/bin`.
+`pyproject.toml` defines five commands. The setup script links them in `~/.local/bin`.
 
 | Command | Module | Started by |
 |---|---|---|
@@ -114,7 +114,7 @@ What happens when an agent calls `delegate_work`:
 
 <br/>
 
-1. Write the work in the module that fits. Raise `ToolError` for problems that the agent should read.
+1. Write the work in the folder of its MCP. Raise `ToolError` for problems that the agent should read.
 2. Add a short function with `@mcp.tool` in `server.py`. Its docstring tells the agents when to use it.
 3. Test it in `tests/`.
 4. Add it to `README.md` and the [Tool Overview](tools/overview.md).

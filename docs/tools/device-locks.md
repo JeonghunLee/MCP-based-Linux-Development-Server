@@ -39,7 +39,7 @@ flowchart LR
 2. List your devices. Changes apply to the next tool call.
 
     ```toml
-    lock_dir = "~/workspace/run"
+    lock_dir = "~/workspace/mcp"
 
     [devices.board-a]
     description = "Example target board"

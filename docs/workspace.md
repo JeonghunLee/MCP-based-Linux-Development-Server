@@ -3,16 +3,16 @@
 <br/>
 
 !!! abstract "Workspace"
-    There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. The installed server, tools, and results have their own folders.
+    There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. Tools and results have their own folders, and the installed server is outside, in `~/.local`.
     Set it up after [Install and Connect](mcp-server.md).
 
 ```mermaid
 flowchart LR
     A1["AI Agent"] --> MAIN["PROJECT-MAIN <br/> target board"]
     A2["AI Agent"] --> SRC["LINUX-DEV-MCP <br/> source of this server"]
-    MAIN -->|pipeline, MCP| INST["installed <br/> MCP server, pipeline"]
+    MAIN -->|pipeline, MCP| INST["~/.local <br/> MCP server, pipeline"]
     SRC -->|update| INST
-    ENV["envs, test_envs <br/> tools, settings"] --> INST
+    ENV["test_envs <br/> tools, settings"] --> INST
     INST --> RES["result <br/> one folder per job"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
@@ -42,20 +42,54 @@ flowchart LR
 1. Run the setup script in the source folder, or the Task `Setup: Workspace`, as in [Install and Connect](mcp-server.md#install).
 
     ```bash
-    cd ~/workspace/setup-automation/linux-dev-mcp
+    cd ~/workspace/test_envs/linux-dev-mcp
     bash scripts/setup_workspace.sh
     ```
 
-2. Put your project for the target board into `~/workspace/project-main`.
+2. Put your project for the target board into `~/workspace/project-main`. The name is only an example: use the name of your project, and set it in [Folder Names](#folder-names).
 
-3. Connect the agents to `~/workspace/installed/.venv/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
+3. Connect the agents to `~/.local/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
 
 | The script | Detail |
 |---|---|
 | Creates the folders | Those that exist are not changed |
-| Installs the server | The commit that is checked out in the source folder, as a separate Git worktree in `installed/` |
+| Installs the server | A copy of the commit that is checked out in the source folder, in `~/.local/share/linux-dev-mcp`, with its commands in `~/.local/bin` |
 | Creates `devices.toml` | Only if there is none; `~/.config/linux-dev-mcp/devices.toml` is a link to it |
 | **Starts the Main MCP** | As the service `linux-dev-main` of your account; `systemd` restarts it when it is dead |
+
+## Folder Names
+
+<br/>
+
+The names of the folders are in one place, `[folders]` in `devices.toml`. Other paths use them as `{name}`:
+
+```toml
+lock_dir = "{mcp}"
+result_dir = "{result}"
+pipelines_dir = "{workspace}/test_envs/pipelines"
+
+[folders]
+workspace = "~/workspace"
+server = "{workspace}/test_envs/linux-dev-mcp"
+project = "{workspace}/project-main"
+result = "{workspace}/result"
+mcp = "{workspace}/mcp"
+
+[pipelines.board]
+directory = "{project}"
+```
+
+| Name | Keeps |
+|---|---|
+| `server` | Source of this MCP server |
+| **`project`** | Your project for the target board |
+| `result` | Reports, logs, captures, and drafts of all jobs |
+| `mcp` | [Files of the running MCPs](#files-of-each-mcp) |
+
+You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` of a pipeline, also in `test_envs/pipelines/`. A name can use the names above it.
+
+!!! tip "Rename a folder"
+    Wait until no job runs, rename the folder, and change its line in `[folders]`. The next run uses it. Only after a change of `lock_dir`, restart the Main MCP.
 
 ## Take Turns
 
@@ -77,10 +111,28 @@ flowchart LR
     An agent can change the source without breaking the server that it is using.
 
 !!! warning "Keep shared files out of Git"
-    `envs/configs/devices.toml` describes internal equipment, and logs can contain internal details.
+    `test_envs/configs/devices.toml` describes internal equipment, and logs can contain internal details.
 
-!!! info "What is in run"
-    The socket of the Main MCP, the list of what is in use, and the queue of the local LLM. Do not delete them while the Main MCP runs.
+## Files of Each MCP
+
+<br/>
+
+Every MCP that is a process of its own has a folder in `mcp/`:
+
+| Folder | MCP | Files |
+|---|---|---|
+| **`main/`** | Main MCP | Its socket, and `state.json` with what is in use |
+| `build/`, `profiling/` | Build MCP, Profiling MCP | `log.txt` |
+| `boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board |
+| `local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` |
+
+`log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.
+
+!!! note "Debug and equipment"
+    They have no folder yet: debug jobs run in the Target Board MCP, and measurements in the server of the agent.
+
+!!! warning "Do not delete them while the Main MCP runs"
+    The agents would lose the connection and the list of what is in use.
 
 !!! success "Next"
     Build and test the project with a [Pipeline](tools/pipeline.md).

@@ -771,18 +771,19 @@ project/
 ├── project-main/              # the project for the target board (Git)
 │   ├── pipelines/             # pipelines defined by an AI agent (planned)
 │   └── tests/                 # test specifications and fixtures
-├── setup-automation/
-│   └── linux-dev-mcp/         # source of this project (Git)
-├── installed/                 # one installation: MCP server and pipeline command
-├── envs/
+├── test_envs/                 # the MCP server, tools, settings, and equipment for all projects
+│   ├── linux-dev-mcp/         # source of this project (Git)
 │   ├── tools/                 # toolchains
 │   ├── configs/               # devices.toml, paths of toolchains and other tools
 │   ├── pipelines/             # pipelines for all agents, one file each
-│   └── scripts/
-├── test_envs/
 │   ├── test_interfaces/       # for example OpenOCD configurations
 │   └── test_equipment/        # for example instrument drivers and scripts
-├── run/                       # files of running programs, such as locks and the queue
+├── mcp/                       # files of the running MCPs, one folder each
+│   ├── main/                  # Main MCP: its socket and what is in use
+│   ├── build/                 # Build MCP: log
+│   ├── profiling/             # Profiling MCP: log
+│   ├── boards/                # Target Board MCP: one folder with a log for each board
+│   └── local-llm/             # Local LLM MCP: log, queue, and history
 └── result/
     ├── <job_id>/              # for example 20260115-100000-hello
     │   ├── report.json        # statistics of all runs; report.md is for people
@@ -809,9 +810,9 @@ There are **two projects**, and **each one has one AI agent at a time**. So Clau
 
 | Folder | Why it is separate |
 | :--- | :--- |
-| `installed/` | Work on the source does not change the server that is running; there is only one installation, so the MCP server and the pipeline command always have the same version |
+| `test_envs/linux-dev-mcp/` | Only the source. The server that runs is installed in `~/.local`, so work on the source does not change it |
 | `project-main/tests/` | Tests belong to the commit of the firmware, so an old version is tested with its own tests |
-| `envs/`, `test_envs/` | Tools and equipment that all projects use |
+| `test_envs/` | Tools and equipment that all projects use |
 | `result/<job_id>/` | Everything about one job is in one place, also when it repeats 100 times |
 
 The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `result/drafts`. The agents analyze its reports.

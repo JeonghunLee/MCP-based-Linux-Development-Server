@@ -70,7 +70,7 @@
         {
             "label": "Main MCP: Status",
             "type": "process",
-            "command": "${userHome}/workspace/installed/.venv/bin/linux-dev-main",
+            "command": "${userHome}/.local/bin/linux-dev-main",
             "args": ["status"],
             "problemMatcher": []
         },
@@ -89,14 +89,14 @@
         {
             "label": "Pipeline: List",
             "type": "process",
-            "command": "${userHome}/workspace/installed/.venv/bin/linux-dev-pipeline",
+            "command": "${userHome}/.local/bin/linux-dev-pipeline",
             "args": ["list"],
             "problemMatcher": []
         },
         {
             "label": "Pipeline: Run",
             "type": "process",
-            "command": "${userHome}/workspace/installed/.venv/bin/linux-dev-pipeline",
+            "command": "${userHome}/.local/bin/linux-dev-pipeline",
             "args": ["run", "${input:pipeline}", "--repeat", "${input:repeat}"],
             "problemMatcher": []
         },

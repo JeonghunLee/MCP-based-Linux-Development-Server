@@ -10,7 +10,8 @@ from pathlib import Path
 import pytest
 
 from linux_dev_mcp.config import ToolError
-from linux_dev_mcp.locks import main_client
+from linux_dev_mcp.main.locks import main_client
+from linux_dev_mcp.main.request_queue import LOG_BYTES
 
 
 @pytest.fixture
@@ -113,7 +114,7 @@ def test_only_the_one_who_has_reserved_the_board(connect, board, main_mcp):
 
 def test_a_command_uses_the_board_directly(connect, board, main_mcp):
     environment = {**os.environ, "PYTHONUNBUFFERED": "1"}
-    command = ["python3", "-m", "linux_dev_mcp.pipeline_cli", "run", "boot", "--approved"]
+    command = ["python3", "-m", "linux_dev_mcp.pipeline.pipeline_cli", "run", "boot", "--approved"]
     command[0] = str(Path(os.sys.executable))
     process = subprocess.Popen(command, env=environment, stdout=subprocess.PIPE, text=True)
     while not main_mcp.registry.owner("board-s"):
@@ -127,3 +128,19 @@ def test_a_command_uses_the_board_directly(connect, board, main_mcp):
             assert not main_mcp.sub_mcps.boards
     assert process.returncode == 0, process.stdout.read()
     process.stdout.close()
+
+
+def test_each_board_has_its_own_log(connect, board, main_mcp, tmp_path):
+    log = tmp_path / "boards" / "board-s" / "log.txt"
+    log.parent.mkdir(parents=True)
+    log.write_text("x" * (LOG_BYTES + 1))
+
+    async def scenario():
+        async with connect("claude") as claude:
+            await ok(claude, "lock_device", purpose="test")
+
+    asyncio.run(scenario())
+    assert log.read_text().endswith("linux_dev_mcp.boards.board_mcp is started.\n") and len(log.read_text()) < 1000
+    assert (log.parent / "log.old.txt").stat().st_size > LOG_BYTES
+    message = {"board": "../x", "config": "", "request": {}}
+    assert "invalid name" in main_mcp.sub_mcps.submit("client", os.getuid(), message)["error"]

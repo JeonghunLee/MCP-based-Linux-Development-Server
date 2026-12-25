@@ -36,18 +36,18 @@ flowchart LR
 2. Clone the repository.
 
     ```bash
-    mkdir -p ~/workspace/setup-automation && cd ~/workspace/setup-automation
+    mkdir -p ~/workspace/test_envs && cd ~/workspace/test_envs
     git clone https://github.com/JeonghunLee/MCP-based-Linux-Development-Server.git linux-dev-mcp
     cd linux-dev-mcp
     ```
 
-3. Run the setup script. It creates the folders of the [Workspace](workspace.md), installs the server into `~/workspace/installed`, starts the **Main MCP** as a service that always runs, and prints the commands that connect an agent.
+3. Run the setup script. It creates the folders of the [Workspace](workspace.md), installs the server into `~/.local/share/linux-dev-mcp` with its commands in `~/.local/bin`, starts the **Main MCP** as a service that always runs, and prints the commands that connect an agent.
 
     ```bash
     bash scripts/setup_workspace.sh
     ```
 
-4. Describe your boards in `~/workspace/envs/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices). A virtual board is already there.
+4. Describe your boards in `~/workspace/test_envs/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices). A virtual board is already there.
 
 !!! tip "Update"
     After `git pull`, run `bash scripts/setup_workspace.sh` again. It installs the commit that is checked out, keeps your `devices.toml`, and restarts the Main MCP. Boards in use stay with the processes that use them.
@@ -64,25 +64,25 @@ Install the agent first, as in [Set Up AI Agents](agent-setup.md). Replace `dev-
 === "Claude Code (SSH)"
 
     ```bash
-    claude mcp add linux-dev -- ssh -T dev-server workspace/installed/.venv/bin/linux-dev-mcp
+    claude mcp add linux-dev -- ssh -T dev-server .local/bin/linux-dev-mcp
     ```
 
 === "Claude Code (local)"
 
     ```bash
-    claude mcp add linux-dev -- ~/workspace/installed/.venv/bin/linux-dev-mcp
+    claude mcp add linux-dev -- ~/.local/bin/linux-dev-mcp
     ```
 
 === "Codex (SSH)"
 
     ```bash
-    codex mcp add linux-dev -- ssh -T dev-server workspace/installed/.venv/bin/linux-dev-mcp
+    codex mcp add linux-dev -- ssh -T dev-server .local/bin/linux-dev-mcp
     ```
 
 === "Codex (local)"
 
     ```bash
-    codex mcp add linux-dev -- ~/workspace/installed/.venv/bin/linux-dev-mcp
+    codex mcp add linux-dev -- ~/.local/bin/linux-dev-mcp
     ```
 
 === "Windows to WSL"
@@ -90,7 +90,7 @@ Install the agent first, as in [Set Up AI Agents](agent-setup.md). Replace `dev-
     Run it in Windows, with your WSL user name and distribution. For Codex, write `codex` instead of `claude`.
 
     ```powershell
-    claude mcp add linux-dev -- wsl.exe -d Ubuntu -- /home/USER/workspace/installed/.venv/bin/linux-dev-mcp
+    claude mcp add linux-dev -- wsl.exe -d Ubuntu -- /home/USER/.local/bin/linux-dev-mcp
     ```
 
 !!! warning "SSH key login"
@@ -142,7 +142,7 @@ The same steps in a terminal:
 
 <br/>
 
-Connect with **Remote-SSH: Connect to Host**, open `~/workspace/setup-automation/linux-dev-mcp`, and choose **Tasks: Run Task**.
+Connect with **Remote-SSH: Connect to Host**, open `~/workspace/test_envs/linux-dev-mcp`, and choose **Tasks: Run Task**.
 
 | Task | Action |
 |---|---|

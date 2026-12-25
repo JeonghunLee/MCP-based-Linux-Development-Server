@@ -1,0 +1,16 @@
+# FTDI adapters that are used as an instrument, such as an FT2232H. Remove the "#" in front of the lines that you need.
+# scripts/install_server.py copies this file to ~/workspace/mcp/configs/, if there is none. Add your instruments only
+# there: the file in the repository is public.
+
+# The entry gives the adapter a name and a lock.
+# usb_id is "vendor:product", as lsusb shows it. The status then tells if it is connected. Only if several have the same
+# one, add serial_number = "...", which get_usb_adapters shows.
+# An adapter that is only the UART of a board does not belong here: use serial of the board in devices.toml.
+# [equipment.ft2232]
+# description = "FT2232H"
+# usb_id = "0403:6010"
+# board = "ESP-Prog"
+
+# Pins that the board drives. Never use them as outputs: two outputs on one pin can be damaged. get_devices shows them.
+# [equipment.ft2232.input_only_pins]
+# ADBUS2 = "The TDO buffer of the ESP-Prog drives this pin"

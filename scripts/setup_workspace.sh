@@ -63,10 +63,10 @@ else
     echo "   Describe your boards in $target"
     mkdir -p "$workspace/project-main"
 fi
-if [[ ! -e "$workspace/mcp/configs/pytest.test_equipments.toml" ]]; then
-    (umask 077; cp "$root/mcp/configs/pytest.test_equipments.toml" "$workspace/mcp/configs/pytest.test_equipments.toml")
-    echo "   Describe your instruments in $workspace/mcp/configs/pytest.test_equipments.toml"
-fi
+for file in "$root"/mcp/configs/pytest.test_equipments.*.toml; do
+    target="$workspace/mcp/configs/${file##*/}"
+    [[ -e "$target" ]] || { (umask 077; cp "$file" "$target"); echo "   Describe your instruments in $target"; }
+done
 # The files of mcp/ in the repository, without the source. What exists on the server is never changed.
 while IFS= read -r -d '' file; do
     name="${file#"$root"/mcp/}"

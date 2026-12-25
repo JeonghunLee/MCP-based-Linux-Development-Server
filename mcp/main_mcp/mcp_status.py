@@ -13,7 +13,7 @@ from main_mcp.config import DeviceEntry, has_local_llm, load_config, load_local_
 from main_mcp.locks import main_client
 from main_mcp.main_mcp import Claim
 from pipeline_runner.results import TimeEstimate, estimate_end
-from sub_mcp.equipment.usb import digilent_error
+from sub_mcp.equipment.usb import digilent_error, usb_error
 from sub_mcp.local_llm.local_llm import list_models
 from sub_mcp.local_llm.work_queue import Queue
 from sub_mcp.profiling.profiler import find_perf
@@ -75,6 +75,8 @@ def _missing(entry: DeviceEntry) -> str:
     if entry.digilent:  # does not open the device, because that could disturb a program that uses it
         found = any(any(Path(folder).glob("libdwf.so*")) for folder in ("/usr/lib", "/usr/local/lib"))
         return digilent_error(entry.digilent) if found else "The Digilent WaveForms SDK is not installed."
+    if entry.usb_id:
+        return usb_error(entry.usb_id, entry.serial_number)
     return _missing_tool("ssh") if entry.ssh else ""
 
 

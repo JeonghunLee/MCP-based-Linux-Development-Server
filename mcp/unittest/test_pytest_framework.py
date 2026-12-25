@@ -103,3 +103,39 @@ def test_names_and_ids(run):
     (folder / CASE).unlink()
     code, output = start()
     assert code == 4 and "same number" in output
+
+
+def test_usb_and_jtag_interfaces(run):
+    folder, start = run
+    (folder / "test_cases" / "test_usb.py").write_text("""
+import pytest
+from fixtures.compose import connected
+from test_interfaces.jtag import HILJTAGInterface, MockJTAGInterface
+from test_interfaces.usb import HILUSBInterface, MockUSBInterface
+
+
+def test_mock():
+    usb = MockUSBInterface(endpoint=2, max_packet_size=64)
+    with pytest.raises(RuntimeError, match="not connected"):
+        usb.write(b"x")
+    with connected(usb):
+        assert usb.write(bytes(65)) == 65
+        assert usb.read(60) + usb.read() == bytes(65)
+    assert (usb.transfers[0].endpoint, usb.transfers[0].packet_count) == (2, 2)
+
+
+def test_mock_jtag():
+    with connected(jtag := MockJTAGInterface()):
+        assert jtag.write(b"abc") == 3 and jtag.read(1) + jtag.read() == b"abc"
+
+
+@pytest.mark.parametrize("interface", [HILUSBInterface, HILJTAGInterface])
+def test_hil_uses_only_what_it_is_given(interface):
+    calls = []
+    usb = interface(lambda: calls.append("open"), lambda: calls.append("close"), lambda size: b"ok", len)
+    with connected(usb):
+        assert (usb.write(b"abc"), usb.read()) == (3, b"ok")
+    assert calls == ["open", "close"]
+""")
+    code, output = start("-k", "usb or mock or hil_uses")
+    assert code == 0 and "4 passed" in output, output

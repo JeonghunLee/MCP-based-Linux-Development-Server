@@ -121,7 +121,7 @@ The repository has the same `mcp/` folder as the server:
 
 | Folder | In the repository | On the server |
 |---|---|---|
-| `mcp/configs/` | Defaults, which work with a virtual board | `devices.toml` with your boards, `pytest.test_equipments.toml` with your instruments, `server.toml` with the settings of the server |
+| `mcp/configs/` | Defaults, which work with a virtual board | `devices.toml` with your boards, `pytest.test_equipments.<name>.toml` with your instruments, `server.toml` with the settings of the server |
 | `mcp/pipeline_runner/`, `mcp/pytest/` | What all servers can use | A copy, and your own files |
 | `mcp/tools/` | A list | The programs |
 | `mcp/main_mcp/`, `mcp/sub_mcp/` | The source | Files of the running MCPs |

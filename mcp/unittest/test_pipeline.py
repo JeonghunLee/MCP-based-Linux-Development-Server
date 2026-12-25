@@ -477,21 +477,32 @@ def test_settings_in_two_files(tmp_path, monkeypatch):
     with pytest.raises(ToolError, match="server.toml"):
         config.load_local_llm_config()
 
-    equipment = folder / "pytest.test_equipments.toml"
+    equipment = folder / "pytest.test_equipments.power_supply.toml"
     equipment.write_text('[equipment.psu-1]\nscpi = "psu.example:5025"\n')
     (folder / "devices.toml").write_text('[devices.board-a]\npower = { supply = "psu-1", max_current = 1 }\n')
     loaded = config.load_config()
     assert loaded.devices.keys() == {"board-a", "psu-1"} and loaded.devices["psu-1"].scpi == "psu.example:5025"
     for text, message in [
         ("[equipment.board-a]\n", "board-a is both in"),
-        ('[equipment.board-b]\nserial = "/dev/ttyUSB0"\n', "pytest.test_equipments.toml has serial, which is for a board"),
-        ('[equipment.psu-1]\nscpi = "x"\n', "scpi of psu-1 in .*pytest.test_equipments.toml"),
+        ('[equipment.board-b]\nserial = "/dev/ttyUSB0"\n', "power_supply.toml has serial, which is for a board"),
+        ('[equipment.psu-1]\nscpi = "x"\n', "scpi of psu-1 in .*power_supply.toml"),
         ("[devices.scope-1]\n", "can only have"),
+        ('[equipment.ftdi-1]\nusb_id = "6010"\n', "usb_id of ftdi-1"),
+        ('[equipment.ftdi-1]\nserial_number = "A"\n', "needs a usb_id"),
+        ("[equipment.ftdi-1]\ninput_only_pins = 2\n", "input_only_pins of ftdi-1"),
     ]:
         equipment.write_text(text)
         with pytest.raises(ToolError, match=message):
             config.load_config()
+    equipment.write_text('[equipment.psu-1]\nscpi = "psu.example:5025"\n')
+    other = folder / "pytest.test_equipments.saleae.toml"
+    other.write_text("[equipment.saleae-1]\n")
+    assert config.load_config().devices.keys() == {"board-a", "psu-1", "saleae-1"}
+    other.write_text("[equipment.psu-1]\n")
+    with pytest.raises(ToolError, match="psu-1 is both in .*power_supply.toml and in .*saleae.toml"):
+        config.load_config()
     equipment.unlink()
+    other.unlink()
 
     (folder / "devices.toml").write_text('lock_dir = "/other"\n')
     with pytest.raises(ToolError, match="lock_dir is both in"):

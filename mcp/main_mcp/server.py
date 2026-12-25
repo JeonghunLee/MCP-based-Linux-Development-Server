@@ -89,6 +89,8 @@ class Device:
     gdb: bool
     locked: bool
     holder: Holder | None
+    board: str  # the product that an instrument is built into or connected to
+    input_only_pins: dict[str, str]  # never use these pins as outputs, and why
 
 
 @dataclass
@@ -151,6 +153,8 @@ def get_devices() -> list[Device]:
                 gdb=bool(entry.target or entry.gdb),
                 locked=claim is not None,
                 holder=claim and Holder(claim.agent, claim.purpose, claim.since, claim.expires_at),
+                board=entry.board,
+                input_only_pins=entry.input_only_pins,
             )
         )
     return devices

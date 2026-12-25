@@ -236,7 +236,7 @@ There are two connections, and each one needs a key:
 ```mermaid
 flowchart LR
     PC["Your PC"] -->|"1. log in <br/> SSH key of the PC"| SRV["DEVELOPMENT <br/> SERVER"]
-    SRV -->|"2. commit, push <br/> own key, or the <br/> shared key of the PC"| GH["GitHub"]
+    SRV -->|"2. commit, push <br/> own key, or shared <br/> GitHub SSH key of the PC"| GH["GitHub"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
@@ -264,11 +264,11 @@ The AI agent and VS Code then log in without a password. Run the task `Setup: Co
 
 ### Server to GitHub
 
-There are two ways. Choose one for each repository:
+The remote server needs a GitHub SSH key to push. It can have **its own key**, or **share the GitHub SSH key of your PC** over the remote connection (SSH or VS Code Remote-SSH). Choose one for each repository:
 
-| | **Own key of the server** | Share the GitHub key of your PC |
+| | **Own key of the server** | **Share the GitHub SSH key of your PC with the remote server** |
 |---|---|---|
-| How | The server has its own deploy key | SSH lends the key while you are connected (*agent forwarding*) |
+| How | The server has its own deploy key | The remote server uses the key of your PC while you are connected (*SSH agent forwarding*) |
 | **Works without you** | **Yes**: the local LLM and `cron` can push at night | No, only while you are logged in |
 | Reaches | Only this one repository | Every repository of your GitHub account |
 | Private key | A second one, on the server | Stays on your PC, and is never copied |
@@ -285,7 +285,9 @@ There are two ways. Choose one for each repository:
     2. Add the key on the GitHub page that it names, and turn on **Allow write access**.
     3. Press Enter. The script checks that the server can push.
 
-=== "Share the key of your PC"
+=== "Share the GitHub SSH key of your PC"
+
+    The remote server then pushes to GitHub with the key of your PC. The key itself stays on your PC.
 
     1. On your PC, load your GitHub key into the SSH agent. On Windows, start the agent once in PowerShell as administrator: `Set-Service ssh-agent -StartupType Automatic; Start-Service ssh-agent`
 
@@ -301,7 +303,7 @@ There are two ways. Choose one for each repository:
             ForwardAgent yes
         ```
 
-    3. Log in again, and check it on the server:
+    3. Connect again, with `ssh dev-server` or **Remote-SSH: Connect to Host**, and check it on the remote server:
 
         ```bash
         ssh-add -l                     # shows the key of your PC

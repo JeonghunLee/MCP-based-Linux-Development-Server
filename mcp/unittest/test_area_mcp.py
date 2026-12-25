@@ -38,7 +38,7 @@ def project(tmp_path, connect, monkeypatch):
     path = tmp_path / "devices.toml"
     text = path.read_text()
     path.write_text(f'result_dir = "{tmp_path}/result"\n{text}{PIPELINES.replace("DIR", str(tmp_path))}')
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(path))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(path))
     return tmp_path
 
 
@@ -86,7 +86,7 @@ def test_build_only(connect, project, main_mcp, monkeypatch):
     (tools / "my-compiler").chmod(0o755)
     from mcp import Client, StdioServerParameters
 
-    environment = {"LINUX_DEV_MCP_CONFIG": str(project / "devices.toml"), "PATH": f"{tools}:{os.environ['PATH']}"}
+    environment = {"LNXDEV_MCP_CONFIG": str(project / "devices.toml"), "PATH": f"{tools}:{os.environ['PATH']}"}
     server = StdioServerParameters(command=sys.executable, args=["-m", "main_mcp"], env=environment)
 
     async def scenario():

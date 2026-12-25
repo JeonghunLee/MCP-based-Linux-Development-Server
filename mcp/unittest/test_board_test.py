@@ -22,7 +22,7 @@ def test_a():
 def settings(tmp_path, connect, monkeypatch):
     config = tmp_path / "devices.toml"
     config.write_text(f'result_dir = "{tmp_path}/result"\n{config.read_text()}\n[folders]\nmcp = "{tmp_path}/mcp"\n')
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
     (tmp_path / "mcp").mkdir()
     return tmp_path / "mcp" / "pytest"
 

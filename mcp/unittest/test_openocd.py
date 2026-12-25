@@ -84,7 +84,7 @@ def probe(tmp_path, connect, monkeypatch):
     (tmp_path / "configs" / "board-c.cfg").write_text("")
     config = tmp_path / "devices.toml"
     config.write_text(f'{config.read_text()}\n[devices.board-c]\nopenocd = "board-c.cfg"\n[folders]\nmcp = "{tmp_path}"\n')
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
     for name in ("good.elf", "bad.elf"):
         (tmp_path / name).write_bytes(b"\x7fELF" + bytes(60))
 
@@ -168,7 +168,7 @@ def test_gdb_starts_openocd_itself(connect, probe, tmp_path):
 def test_settings(tmp_path, monkeypatch, entry, reason):
     config = tmp_path / "devices.toml"
     config.write_text(f"[devices.board]\n{entry}\n")
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
     with pytest.raises(ToolError, match=reason):
         load_config()
 
@@ -189,7 +189,7 @@ def test_esp32_cfg_never_opens_an_analog_discovery():
 
 @needs_openocd
 def test_the_real_openocd_without_hardware(tmp_path, monkeypatch):
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(tmp_path / "missing.toml"))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(tmp_path / "missing.toml"))
     config = tmp_path / "board.cfg"
     config.write_text(
         "adapter driver dummy\nadapter speed 1000\ntransport select jtag\n"

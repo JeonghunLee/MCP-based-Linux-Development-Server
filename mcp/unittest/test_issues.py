@@ -101,7 +101,7 @@ repeat = 6
 """)
         environment = {
             **os.environ,
-            "LINUX_DEV_MCP_CONFIG": str(config),
+            "LNXDEV_MCP_CONFIG": str(config),
             "GITHUB_PERSONAL_ACCESS_TOKEN": "secret",
         }
         result = subprocess.run(
@@ -153,7 +153,7 @@ def test_success_and_busy_device(run, tmp_path, monkeypatch):
     assert output == "#7: test:passed\n" and edits[-1] == ["pipeline:good", "test:passed"]
     assert "0 of 6 runs failed: 0%" in comment
 
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(tmp_path / "devices.toml"))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(tmp_path / "devices.toml"))
     locks = LockManager(lambda _: None)
     locks.acquire("board-a", "codex", "debug", 60)
     output, edits, comments = run(["pipeline:good"])
@@ -176,7 +176,7 @@ def tools(tmp_path, monkeypatch):
     """A server that prints how it was started."""
     config = tmp_path / "devices.toml"
     config.write_text(f'[folders]\nmcp = "{tmp_path}"\n')
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.delenv("GITHUB_PERSONAL_ACCESS_TOKEN", raising=False)
     (tmp_path / "home/.config/lnxdev-mcp").mkdir(parents=True)
@@ -244,7 +244,7 @@ equipments = ["ft2232"]
 target = "qemu-mps2-an385"
 """)
     (tmp_path / "pytest.test_equipments.ftdi.toml").write_text('[equipment.ft2232]\nusb_id = "0403:6010"\n')
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
 
     def hardware(device, uses, mode):
         return tested_hardware(PipelineConfig("a", tmp_path, device, None, [], [], [], [], uses=uses, variables={"FIXTURE_MODE": mode}))

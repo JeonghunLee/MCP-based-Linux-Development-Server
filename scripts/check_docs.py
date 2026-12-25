@@ -36,7 +36,7 @@ def problems() -> list[str]:
             for name in re.findall(r"(?<!share/)(?<!config/)\blnxdev-[a-z][a-z_-]*[a-z]", line):
                 if name not in commands and not name.startswith("lnxdev-sub_mcp"):
                     found.append(f"{where} the command {name} does not exist")
-            if (old := OLD_COMMAND.search(line)) and "old name" not in line:
+            if old := OLD_COMMAND.search(line):
                 found.append(f"{where} {old[0]} is an old name, use {old[0].replace('linux-dev', 'lnxdev')}")
             found += [f"{where} write {new} instead of {word}" for word, new in OLD_WORDS.items() if word in line and "RULE_" not in where]
             found += [f"{where} the menu says {new}, not {name}" for name, new in MENU_NAMES.items() if f"[{name}](" in line]

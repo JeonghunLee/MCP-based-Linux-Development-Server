@@ -1094,7 +1094,7 @@ The local LLM works on command of Claude Code or Codex: it runs the pipelines, c
 
 | Project | Role |
 | :--- | :--- |
-| local-ai-agent-mcp | Linux Development MCP Server |
+| MCP-based-Linux-Development-Server | Linux Development MCP Server |
 | AI-driven-CI-CT | Embedded Test & Validation Framework |
 
 ## 11. Component Roles

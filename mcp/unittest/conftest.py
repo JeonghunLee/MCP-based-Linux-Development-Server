@@ -36,7 +36,7 @@ def connect(tmp_path):
 
     def _connect(agent):
         server = StdioServerParameters(
-            command=sys.executable, args=["-m", "main_mcp"], env={"LINUX_DEV_MCP_CONFIG": str(config)}
+            command=sys.executable, args=["-m", "main_mcp"], env={"LNXDEV_MCP_CONFIG": str(config)}
         )
         return Client(server, client_info=Implementation(name=agent, version="1"), read_timeout_seconds=20)
 

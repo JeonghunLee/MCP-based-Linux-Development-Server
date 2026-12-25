@@ -22,7 +22,7 @@ def board(tmp_path, connect, monkeypatch):
     with (tmp_path / "devices.toml").open("a") as config:
         config.write(f'\n[devices.board-s]\nserial = "{os.ttyname(slave)}"\n')
         config.write(f'[pipelines.boot]\ndirectory = "{tmp_path}"\ndevice = "board-s"\ntest = {{ boot = {{ expect = "ready" }}, end = {{ command = ["true"] }} }}\n')
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(tmp_path / "devices.toml"))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(tmp_path / "devices.toml"))
     yield master
     os.close(master)
     os.close(slave)

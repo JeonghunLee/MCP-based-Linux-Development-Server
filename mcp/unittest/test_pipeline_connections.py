@@ -74,7 +74,7 @@ def run(tmp_path):
         return [sys.executable, "-m", "pipeline_runner.pipeline_cli", *arguments]
 
     def _run(*arguments, start=False):
-        environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")}
+        environment = {**os.environ, "LNXDEV_MCP_CONFIG": str(tmp_path / "devices.toml")}
         options = {"env": environment, "stdin": subprocess.DEVNULL, "text": True}
         if start:
             return subprocess.Popen(command(*arguments), stdout=subprocess.PIPE, stderr=subprocess.PIPE, **options)
@@ -378,7 +378,7 @@ def test_supply_errors_and_instruments_in_use(powered, run, tmp_path):
     with subprocess.Popen([sys.executable, "-m", "main_mcp.main_mcp", "use", "psu-1", "sh", "-c", "echo; read x"],
         stdin=-1,
         stdout=-1,
-        env={**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")},
+        env={**os.environ, "LNXDEV_MCP_CONFIG": str(tmp_path / "devices.toml")},
     ) as other:
         other.stdout.readline()
         result = run("run", "power", "--approved")

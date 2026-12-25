@@ -1,10 +1,10 @@
-# Pipeline
+# Pipeline Runner
 
 <br/>
 
-!!! abstract "Pipeline"
-    Build (**CI**), deploy and flash (**CD**), and test (**CT**) with one command, **without MCP** or through it.
-    The steps run **one after another**, and the agent analyzes only the **errors and warnings** they report.
+!!! abstract "Pipeline Runner"
+    Runs **two or more steps in order**, from the first to the last, and reports the result: build (**CI**), deploy and flash (**CD**), and test (**CT**).
+    One command starts it, **without MCP** or through it. The agent analyzes only the **errors and warnings**. A single test is a job of [Pytest](../pytest_framework.md).
     [Pipeline Plan](../pipeline-plan.md) · [Repeat Tests](repeat-tests.md)
 
 ## What Is a Pipeline

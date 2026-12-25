@@ -41,7 +41,7 @@ nav:
           - Test Tools: test-framework/test-tools.md
           - Profiler: test-framework/profiler.md
           - Fixtures: test-framework/fixtures.md
-      - Pipeline: tools/pipeline.md
+      - Pipeline Runner: tools/pipeline.md
       - Repeat with GitHub Issues: tools/repeat-tests.md
   - Test Results:
       - Overview: tests/index.md

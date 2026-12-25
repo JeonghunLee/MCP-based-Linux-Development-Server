@@ -57,20 +57,20 @@ def test_install_and_update(install):
         return subprocess.run(command, env={**os.environ, "HOME": str(home)}, capture_output=True, text=True, check=True).stdout
 
     assert f"hello: MOCK sim-1, in {workspace}/project-main" in pipelines()
-    assert f"{home}/.local/bin/linux-dev-pytest -q" in pipelines() and f"{workspace}/mcp/pytest/hello" in pipelines()
+    assert "step boot" in pipelines()
     pytest_command = [home / ".local/bin/linux-dev-pytest", "-q", workspace / "mcp/pytest/hello"]
     (workspace / "project-main/hello.elf").write_bytes(b"\x7fELF\x01" + bytes(13) + b"\x28\x00")
     subprocess.run(pytest_command, cwd=workspace / "project-main", check=True, env={**os.environ, "HOME": str(home)})
 
     # An update keeps what belongs to the server, and a project with another name gets no second folder.
-    settings, hello = workspace / "mcp/configs/server.toml", workspace / "mcp/pipeline_runner/hello.toml"
+    settings, hello = workspace / "mcp/configs/server.toml", workspace / "mcp/pipeline_runner/hello/hello.toml"
     settings.write_text(settings.read_text().replace("project-main", "my-board"))
     hello.write_text("# mine\n" + hello.read_text())
     (workspace / "project-main").rename(workspace / "my-board")
     (workspace / "mcp/tools/README.md").unlink()
     second = run("me@server", "--no-service")
     assert second.returncode == 0, second.stdout + second.stderr
-    assert "hello.toml is kept" in second.stdout and "tools/README.md is new" in second.stdout
+    assert "hello/hello.toml is kept" in second.stdout and "tools/README.md is new" in second.stdout
     assert hello.read_text().startswith("# mine") and not (workspace / "project-main").exists()
     assert f"in {workspace}/my-board" in pipelines()
 

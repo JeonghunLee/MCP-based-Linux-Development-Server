@@ -4,7 +4,7 @@ import os
 import re
 import shlex
 import tomllib
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -13,6 +13,9 @@ DEFAULT_PATH = Path("~/.config/linux-dev-mcp/devices.toml")
 DEFAULT_LOCK_DIR = Path("~/workspace/mcp")
 TARGETS = ("qemu-mps2-an385",)
 STAGES = ("build", "deploy", "test", "check")
+REPORTS = ("local-llm",)  # where a pipeline can also report; the result folder and the Main MCP always get the result
+COMMON = "pipeline_runner.toml"  # in pipelines_dir: settings for all pipelines
+COMMON_SETTINGS = {"directory", "tools", "report", "timeout_seconds"}
 POWER = ("cycle", "on", "off", "measure")
 GDB_ADDRESS = re.compile(r"[A-Za-z0-9.-]+:[0-9]{1,5}")  # GDB would run "| command" as a program
 SSH_HOST = re.compile(r"(?:[A-Za-z0-9_][\w.-]*@)?[A-Za-z0-9][\w.-]*")  # ssh would read "-o..." as an option
@@ -88,6 +91,11 @@ class PipelineConfig:
     deploy: list[PipelineStep]
     test: list[PipelineStep]
     check: list[PipelineStep]  # only after a failure on the device, to find its cause
+    report: list[str] = field(default_factory=list)  # some of REPORTS
+    script: str = ""  # the text of <name>.sh, whose steps are known only when it runs, instead of the four stages
+    uses: list[str] = field(default_factory=list)  # instruments that the script uses; the run locks them
+    timeout_seconds: float = 3600  # of the whole script
+    variables: dict[str, str] = field(default_factory=dict)  # the folders and the search path of the tools, for the script
 
 
 @dataclass
@@ -270,15 +278,30 @@ def load_pipelines() -> tuple[dict[str, PipelineConfig], dict[str, str]]:
     }
     bad: dict[str, str] = {}
     if folder := _directory("pipelines_dir", path, data):
-        for file in sorted(folder.glob("*.toml")):
-            name = file.stem
+        common = _read_file(folder / COMMON) if (folder / COMMON).exists() else {}
+        if unknown := common.keys() - COMMON_SETTINGS:
+            raise ToolError(f"{folder / COMMON} cannot set {', '.join(sorted(unknown))} for all pipelines.")
+        for file in sorted(set(folder.glob("*.toml")) - {folder / COMMON}):
+            bad[file.stem] = f"Move {file} into a folder of its own: {file.stem}/{file.name}, with {file.stem}.sh."
+        for own in sorted(folder.iterdir()):
+            name = own.name
+            if not own.is_dir() or name.startswith((".", "_")):
+                continue
+            file, script = own / f"{name}.toml", own / f"{name}.sh"
             try:
+                if missing := [path.name for path in (file, script) if not path.is_file()]:
+                    raise ToolError(f"{own} needs {' and '.join(missing)}: the folder and its files have the same name.")
                 if name in pipelines:
                     good.pop(name)
                     raise ToolError(f"Pipeline {name} is defined twice: in {path} and in {file}.")
-                good[name] = _parse_pipeline(str(file), name, tomllib.loads(file.read_text(encoding="utf-8")), folders)
+                entry = tomllib.loads(file.read_text(encoding="utf-8"))
+                tools = [entry.get("tools", []), common.get("tools", [])]
+                if not all(isinstance(value, list) for value in tools):
+                    raise ToolError(f"tools of {file} must be a list of folders.")
+                good[name] = _parse_pipeline(str(file), name, common | entry | {"tools": sum(tools, [])}, folders,
+                                             script.read_text(encoding="utf-8"))  # fmt: skip
             except (OSError, ValueError) as exc:
-                bad[name] = f"Cannot read {file}: {exc}"
+                bad[name] = f"Cannot read {own}: {exc}"
             except ToolError as exc:
                 bad[name] = str(exc)
     return good, bad
@@ -293,22 +316,47 @@ def load_pipeline(name: str) -> PipelineConfig:
     return good[name]
 
 
-def _parse_pipeline(where: str, name: str, entry: object, folders: dict[str, str]) -> PipelineConfig:
+def _parse_pipeline(
+    where: str, name: str, entry: object, folders: dict[str, str], script: str | None = None
+) -> PipelineConfig:
     if not DEVICE_NAME.fullmatch(name):
         raise ToolError(f"Invalid pipeline name in {where}.")
     if not isinstance(entry, dict):
         raise ToolError(f"{where} must be a table.")
-    if unknown := entry.keys() - {"directory", "device", "firmware", *STAGES}:
+    if script is not None and (steps := entry.keys() & set(STAGES)):
+        raise ToolError(f"{where} has only settings. Write the steps of {', '.join(sorted(steps))} into {name}.sh.")
+    own = STAGES if script is None else ("uses", "timeout_seconds", "tools")
+    if unknown := entry.keys() - {"directory", "device", "firmware", "report", *own}:
         raise ToolError(f"Unknown setting in {where}: {', '.join(sorted(unknown))}.")
     for key in ("directory", "device", "firmware"):
         if not isinstance(entry.get(key, ""), str):
             raise ToolError(f"{key} of {where} must be text.")
+    for key in ("report", "uses", "tools"):
+        value = entry.get(key, [])
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            raise ToolError(f"{key} of {where} must be a list of texts.")
+    if wrong := set(entry.get("report", [])) - set(REPORTS):
+        raise ToolError(f"report of {where} can have only {', '.join(REPORTS)}, not {', '.join(sorted(wrong))}.")
     directory = Path(_expand(entry.get("directory", ""), folders, f"directory of {where}")).expanduser()
     if not directory.is_absolute():
         raise ToolError(f"{where} needs a directory with an absolute path.")
     device, firmware = entry.get("device") or None, entry.get("firmware") or None
     if firmware and not device:
         raise ToolError(f"{where} needs a device to flash the firmware onto.")
+    report = entry.get("report", [])
+    if script is not None:
+        timeout = entry.get("timeout_seconds", 3600)
+        if type(timeout) not in (int, float) or not 0 < timeout <= 7 * 86400:
+            raise ToolError(f"timeout_seconds of {where} must be a positive number.")
+        tools = [Path(_expand(tool, folders, f"tools of {where}")).expanduser() for tool in entry.get("tools", [])]
+        if missing := [str(tool) for tool in tools if not (tool.is_absolute() and tool.is_dir())]:
+            raise ToolError(f"tools of {where}: there is no folder {', '.join(missing)}.")
+        path = os.pathsep.join([*map(str, tools), os.environ.get("PATH", os.defpath)])
+        variables = {
+            f"{re.sub(r'[^A-Za-z0-9]', '_', key).upper()}_DIR": str(Path(value).expanduser())
+            for key, value in folders.items()
+        } | {"DEVICE": device or "", "FIRMWARE": firmware or "", "PATH": path}
+        return PipelineConfig(name, directory, device, firmware, [], [], [], [], report, script, entry.get("uses", []), timeout, variables)
 
     stages: dict[str, list[PipelineStep]] = {}
     for stage in STAGES:
@@ -319,16 +367,7 @@ def _parse_pipeline(where: str, name: str, entry: object, folders: dict[str, str
         for step in stages[stage]:
             step.command = _expand_command(step.command, folders)
         for step in stages[stage]:
-            if step.command:
-                continue
-            if stage not in ("test", "check"):
-                raise ToolError(f"{stage}.{step.name} of {where} needs a command.")
-            if not device:
-                raise ToolError(f"{stage}.{step.name} of {where} needs a device.")
-            if step.gdb and not firmware:
-                raise ToolError(f"{stage}.{step.name} of {where} needs firmware for its symbols.")
-            if stage == "check" and (step.send or step.power not in ("", "measure")):
-                raise ToolError(f"{stage}.{step.name} of {where} may only measure and read.")
+            _check_step(f"{stage}.{step.name} of {where}", stage, step, device, firmware)
     if same := {step.name for step in stages["test"]} & {step.name for step in stages["check"]}:
         raise ToolError(f"test and check of {where} both have a step {min(same)}. Their logs need different names.")
     if any(step.uses for stage in ("build", "deploy") for step in stages[stage]):
@@ -337,7 +376,28 @@ def _parse_pipeline(where: str, name: str, entry: object, folders: dict[str, str
         raise ToolError(f"deploy.flash of {where} is the built-in step that flashes the firmware. Use another name.")
     if not any(stages.values()) and not firmware:
         raise ToolError(f"{where} has no steps.")
-    return PipelineConfig(name, directory, device, firmware, **stages)
+    return PipelineConfig(name, directory, device, firmware, **stages, report=report)
+
+
+def _check_step(where: str, stage: str, step: PipelineStep, device: str | None, firmware: str | None) -> None:
+    if step.command:
+        return
+    if stage not in ("test", "check"):
+        raise ToolError(f"{where} needs a command.")
+    if not device:
+        raise ToolError(f"{where} needs a device.")
+    if step.gdb and not firmware:
+        raise ToolError(f"{where} needs firmware for its symbols.")
+    if stage == "check" and (step.send or step.power not in ("", "measure")):
+        raise ToolError(f"{where} may only measure and read.")
+
+
+def parse_script_step(config: PipelineConfig, stage: str, name: str, entry: dict) -> PipelineStep:
+    """Check a step that the script of a pipeline asks for."""
+    where = f"{stage}.{name} of {config.name}.sh"
+    step = _parse_step(where, name, entry)
+    _check_step(where, stage, step, config.device, config.firmware)
+    return step
 
 
 def _is_limit(limit: object) -> bool:

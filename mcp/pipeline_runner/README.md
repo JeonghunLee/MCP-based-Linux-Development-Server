@@ -1,44 +1,69 @@
-# Pipelines
+# Pipeline Runner
 
-One TOML file for each pipeline. The name of the file is the name of the pipeline, for example `board-a.toml` for the
-board `board-a` in `devices.toml`. Run it with `linux-dev-pipeline run board-a`.
+Each pipeline has its own folder, so that everyone can manage it separately:
 
-On a server, this folder has only the pipelines. In the repository, it also has the Python source that runs them.
+```text
+pipeline_runner/
+├── pipeline_runner.toml   # settings for all pipelines: where the tools are, where to report
+├── *.py                   # source that runs them, only in the repository
+└── board-a/
+    ├── board-a.toml       # settings of this pipeline: board, firmware
+    ├── board-a.sh         # its steps, from top to bottom
+    └── README.md          # what it is for
+```
+
+Run it with `linux-dev-pipeline run board-a`, and see all of them with `linux-dev-pipeline list`.
 
 ## Rules
 
 You decide what a pipeline does and how many there are. Only these rules apply:
 
-1. One file is one pipeline, and its name is the name of the file.
-2. Use only the stages that you need. They always run in this order: `[build]`, `[deploy]`, `[test]`.
-3. The steps of a stage run from top to bottom. The first failure ends the run.
-4. `[check]` runs only after a failure, and only measures and reads.
-5. `device` names a board in `devices.toml`. Without a board, leave it out.
+1. The folder, the TOML file, and the script have the same name. Otherwise the pipeline does not run.
+2. The TOML file has only settings, the script has the steps. A setting of the pipeline replaces the common one; its
+   `tools` are searched before the common ones.
+3. Do the work with `step`, so that each step gets a result and a log. The first step that fails ends the script.
+4. A step that failed makes the run fail, even if the script goes on after it. A script without a step fails too.
+5. `on_failure` can only measure and read.
 6. A pipeline for a real board needs the approval of the user before it runs.
 
-| Purpose | Stages |
+| Purpose | Steps |
 |---|---|
-| CI: only build | `[build]` |
-| CI / CD | `[build]`, `[deploy]` |
-| CI / CD / CT | `[build]`, `[deploy]`, `[test]` |
-| CT: only test | `[test]` |
+| CI: only build | `step build make` |
+| CI / CD | and `step flash` |
+| CI / CD / CT | and tests, such as `step boot --expect "login:"` |
+| CT: only test | only tests |
 
-With `firmware`, the built-in step `flash` is added to `[deploy]`. For CT with the firmware that is already on a real
-board, leave `firmware` out.
+## Steps
+
+| Step | Does |
+|---|---|
+| `step build make -j8` | Runs a command. Names with `build.` or `deploy.`, such as `build.kernel`, belong to that stage; others are tests |
+| `step flash` | Flashes the `firmware` of the TOML file onto a virtual board. For a real board, use a command, such as `step deploy.app openocd ...` |
+| `step boot --power cycle --expect "login:"` | Switches the power off and on, and waits for the text on the UART |
+| `step login --send $'root\n' --expect "# "` | Sends a text to the UART |
+| `step memory --uart "cat /proc/meminfo" --min MemAvailable=100000` | Runs a command on the console and checks a number |
+| `step link --ssh "ethtool eth0" --expect "Link detected: yes"` | Runs a command on the board through SSH |
+| `step print --gdb "break print" --gdb "continue" --expect "print"` | Runs GDB commands |
+| `step hot-spots --profile 3` | Measures where the firmware spends its time, on a virtual board |
+
+Each one can have `--timeout SECONDS`. The script knows the folders of `server.toml`, such as `$PROJECT_DIR` and
+`$MCP_DIR`, and also `$DEVICE`, `$FIRMWARE`, and `$RUN_DIR`.
 
 ## Example
 
-A real board: power on reset, then a command on its console. The `check` steps run only after a failure.
-
 ```toml
-directory = "{project}"
+# board-a/board-a.toml
 device = "board-a"
+report = ["local-llm"]
+```
 
-[test]
-boot = { power = "cycle", expect = "login:", timeout_seconds = 60 }
-login = { send = "root\n", expect = "# " }
-memory = { uart_command = ["cat", "/proc/meminfo"], values = { MemAvailable = { min = 100000 } } }
+```bash
+# board-a/board-a.sh
+on_failure() {
+    step supply --power measure
+}
 
-[check]
-supply = { power = "measure" }
+step boot --power cycle --expect "login:" --timeout 60
+step login --send $'root\n' --expect "# "
+step memory --uart "cat /proc/meminfo" --min MemAvailable=100000
 ```

@@ -13,6 +13,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from main_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
 from main_mcp.locks import DeviceBusy
 from pipeline_runner.pipeline import PipelineReport, StepReport
+from pipeline_runner.reports import send_reports
 from pipeline_runner.results import ResultFolder, describe_statistics, measure
 from sub_mcp.boards.devices import JOB_LOCK_SECONDS, board_label, lock_for, locks, pipeline_runs, uses_hardware
 from sub_mcp.build.build_state import SameBuild
@@ -47,8 +48,11 @@ def describe_step(step: PipelineStep) -> str:
 def describe_pipeline(config: PipelineConfig) -> str:
     stages = {"build": config.build, "deploy": config.deploy, "test": config.test, "check": config.check}
     lines = [f"{config.name}: {board_label(config)}, in {config.directory}"]
+    lines += [f"  | {line}" for line in config.script.splitlines() if line.strip()]
+    if config.report:
+        lines.append(f"  also reports to: {', '.join(config.report)}")
     for stage, steps in stages.items():
-        if stage == "test" and config.firmware:
+        if stage == "test" and config.firmware and not config.script:
             lines.append(f"  deploy.flash: {config.firmware}")
         lines += [f"  {stage}.{step.name}: {describe_step(step)}" for step in steps]
     return "\n".join(lines)
@@ -145,6 +149,8 @@ def run(arguments: argparse.Namespace) -> int:
         summarize(config, reports, stopped, str(results.path) if saved and results.path else None, text)
         if config.device and locks.held(config.device):
             locks.release(config.device)
+    for line in send_reports(config, results, reports, AGENT):  # the board is free again
+        print(line, file=sys.stdout if text else sys.stderr, flush=True)
     if stopped:
         return NOT_RUN
     return PASSED if all(report.passed for report in reports) else FAILED

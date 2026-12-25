@@ -624,7 +624,7 @@ Embedded Target / Test Equipment
 
 ## 4. MCP Tool Interface (Proposed)
 
-`get_system_info`, `get_job_status`, `get_mcp_status`, `get_devices`, `get_usb_adapters`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `delegate_work`, `get_delegated_work`, `collect_logs`, `get_local_llm_jobs`, `get_local_llm_report`, `get_pipelines`, `build_project`, `get_build_status`, `measure_voltage`, `measure_current`, `capture_waveform`, `run_pipeline`, `get_pipeline_result`, and `stop_pipeline` are implemented. The other tools are proposed. The UART tools and `run_gdb` also support real boards; the other target and debug tools and `profile_firmware` support a virtual QEMU board only.
+`get_system_info`, `get_job_status`, `get_job_results`, `get_mcp_status`, `get_devices`, `get_usb_adapters`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `delegate_work`, `get_delegated_work`, `collect_logs`, `get_local_llm_jobs`, `get_local_llm_report`, `get_pipelines`, `build_project`, `get_build_status`, `measure_voltage`, `measure_current`, `capture_waveform`, `run_pipeline`, `get_pipeline_result`, and `stop_pipeline` are implemented. The other tools are proposed. The UART tools and `run_gdb` also support real boards; the other target and debug tools and `profile_firmware` support a virtual QEMU board only.
 
 | MCP | Tool |
 | :--- | :--- |
@@ -632,6 +632,7 @@ Embedded Target / Test Equipment
 | **Main MCP** | `get_devices` |
 | **Main MCP** | `get_usb_adapters` |
 | **Main MCP** | `get_job_status` |
+| **Main MCP** | `get_job_results` |
 | **Main MCP** | `get_mcp_status` |
 | Build MCP | `build_project` |
 | Build MCP | `get_build_status` |
@@ -771,13 +772,14 @@ project/
 ├── project-main/              # the project for the target board (Git)
 ├── mcp/                       # everything that automates the boards
 │   ├── configs/               # devices.toml: boards and instruments; server.toml: all other settings
-│   ├── pipeline_runner/       # pipelines for all agents, one file for each board or purpose
+│   ├── pipeline_runner/       # settings for all pipelines, and one folder for each pipeline
+│   │   └── <name>/            # <name>.toml: settings; <name>.sh: steps; README.md
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
 │   ├── fixtures/              # what connects and measures the boards
 │   │   ├── test_interfaces/   # for example OpenOCD configurations
 │   │   └── test_equipment/    # for example instrument drivers and scripts
 │   ├── pytest/                # tests of the boards, one folder for each board
-│   ├── main_mcp/              # Main MCP: its socket and what is in use
+│   ├── main_mcp/              # Main MCP: its socket, what is in use, and the latest results
 │   └── sub_mcp/               # Sub MCPs
 │       ├── build/             # Build MCP: log
 │       ├── boards/            # Target Board MCP: one folder with a log for each board
@@ -817,7 +819,7 @@ Each folder has **one kind of author**:
 | :--- | :--- | :--- |
 | `project-main/` | Developers and AI agents | It keeps its own structure. Its tests belong to the commit of the firmware, so an old version is tested with its own tests. With several boards, each project has its own folder next to it |
 | `mcp/configs/` | The user | Internal details of the boards and instruments, so it is never in Git |
-| **`mcp/pipeline_runner/`** | The user and AI agents | The steps that build, flash, and test each board |
+| **`mcp/pipeline_runner/`** | The user and AI agents | One folder for each pipeline, with its settings and its steps |
 | `mcp/tools/` | The user | Programs that pipelines and MCPs use; they are installed, not written |
 | `mcp/pytest/` | The user and AI agents | Tests of the boards that the pipelines run |
 | `mcp/fixtures/` | The user and AI agents | Configurations and scripts for debug probes and instruments, for all projects |

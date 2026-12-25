@@ -382,37 +382,14 @@ An AI agent writes a pipeline as soon as it needs the same steps more than once,
 
 ### Add a Pipeline
 
-1. Create one file in `mcp/pipeline_runner/`. The name of the file is the name of the pipeline.
+1. Create one folder in `mcp/pipeline_runner/`, with a TOML file and a script of the same name.
 
-    ```toml
-    # mcp/pipeline_runner/smoke.toml (planned format)
-    version = 1
-    description = "Short check after every commit"
-    stage = "ct"
-    boards = ["sim-linux", "board-a"]    # Mock first, then HIL
-
-    [[steps]]
-    use = "flash"
-
-    [[steps]]
-    use = "power_on_reset"
-
-    [[steps]]
-    use = "uart_analysis"
-    expect = "login:"
-    timeout_seconds = 60
-
-    [[steps]]
-    use = "uart_command"
-    command = ["cat", "/proc/meminfo"]
-    values = { MemAvailable = { min_kb = 100000 } }
-    timeout_seconds = 5
-
-    [[steps]]
-    use = "ssh_analysis"
-    command = ["ethtool", "eth0"]
-    expect = "Link detected: yes"
-    timeout_seconds = 10
+    ```bash
+    # mcp/pipeline_runner/smoke/smoke.sh, with the board in smoke.toml
+    step flash
+    step boot --power cycle --expect "login:" --timeout 60
+    step memory --uart "cat /proc/meminfo" --min MemAvailable=100000
+    step link --ssh "ethtool eth0" --expect "Link detected: yes" --timeout 10
     ```
 
 2. Check it with `get_pipelines`. The Main MCP reads the file without a restart.
@@ -515,7 +492,7 @@ The same pipelines run on a virtual board in QEMU (**Mock**) and on a real board
 
 | Part | Rule |
 |---|---|
-| Definition | One file for each pipeline, in `mcp/pipeline_runner/`, separate from the device settings, with a version, the steps, their time limits, and the devices |
+| Definition | One folder for each pipeline, in `mcp/pipeline_runner/`, separate from the device settings, with a version, the steps, their time limits, and the devices |
 | Run | Every start has its own job ID, status, logs, and report, and records the version of the definition; a run that fails or is stopped does not change another |
 | Order | A step starts only when the steps that it needs have passed; after a failure the later steps are skipped, but logs are still collected |
 | Control | With the command, or through MCP: `get_pipelines` lists the definitions, `run_pipeline` starts a run, `get_pipeline_result` returns its result, and `stop_pipeline` ends it |
@@ -548,7 +525,7 @@ Repeated tests are the main work of the local LLM.
     The command **`linux-dev-pipeline`** runs pipelines without MCP and repeats them. Its steps run strictly one after another: build, deploy, flash, UART log, UART commands with limits, power on reset with an SCPI power supply, SSH commands, GDB, and any command, for example a script for a Digilent device. See [Pipeline](tools/pipeline.md).
     With `--continuous`, only the tests are repeated while the source stays the same. The checks of the toolchain and of the firmware checksum on the board are planned.
     After a failure on the board, `check` steps measure with the instruments. `run_pipeline` and `delegate_work` use the same code through MCP.
-    Pipelines are defined in `devices.toml` or in one file each in `mcp/pipeline_runner/`, both in the format of [Pipeline](tools/pipeline.md#configure).
+    Each pipeline has its own folder in `mcp/pipeline_runner/`, with its settings and a script, as in [Pipeline](tools/pipeline.md#configure).
 
     **Planned:** network commands on the UART after SSH has failed; steps of their own for Digilent, Saleae, SPI, and I2C; the format with `use` and `boards`, and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; the ARM64 virtual board with Linux; the priority over single jobs, which needs the Sub MCPs. Today the Main MCP already registers every run and keeps two runs off the same board. `linux-dev-main status` shows the current step and which Sub MCPs have the status `pipeline`.
 

@@ -99,55 +99,101 @@ An AI agent works in two ways, and chooses one for each task:
 
 <br/>
 
-Add pipelines to `~/workspace/mcp/configs/devices.toml`. This one builds and tests the example firmware on a [Virtual Board](virtual-board.md):
+**Each pipeline has its own folder** in `~/workspace/mcp/pipeline_runner/`, so it is managed separately. The folder, the settings, and the script have the same name:
+
+```text
+mcp/pipeline_runner/
+├── pipeline_runner.toml   # settings for all pipelines
+└── hello/
+    ├── hello.toml         # settings of this pipeline
+    ├── hello.sh           # its steps, from top to bottom
+    └── README.md          # what it is for
+```
+
+This one builds and tests the example firmware on a [Virtual Board](virtual-board.md). The installation adds it:
 
 ```toml
-[pipelines.hello]
-directory = "~/workspace/project-main"
+# hello.toml
 device = "sim-1"
 firmware = "hello.elf"
-
-[pipelines.hello.build]
-firmware = { command = ["make"] }
-
-[pipelines.hello.test]
-boot = { expect = "tick" }
-echo = { send = "#", expect = "#" }
-print = { gdb = ["break print", "continue", "bt"], expect = "print" }
-hot-spots = { profile_seconds = 3 }
 ```
 
-**One file for each pipeline** is easier to share and review. Set `pipelines_dir` in `server.toml` once:
-
-```toml
-pipelines_dir = "~/workspace/mcp/pipeline_runner"
+```bash
+# hello.sh
+step build make                                  # CI
+step flash                                       # CD
+step boot --expect "tick"                        # CT
+step echo --send "#" --expect "#"
+step print --gdb "break print" --gdb "continue" --gdb "bt" --expect "print"
+step hot-spots --profile 3
 ```
 
-The installation sets it and adds `hello` as such a file.
-
-The name of the file is the name of the pipeline, and its content is the same without `pipelines.<name>`:
-
-```toml
-# ~/workspace/mcp/pipeline_runner/smoke.toml
-directory = "{project}"
-device = "sim-1"
-firmware = "hello.elf"
-
-[build]
-firmware = { command = ["make"] }
-
-[test]
-boot = { expect = "tick" }
-```
+**You decide what is in it:** only CI, CI / CD, CI / CD / CT, or only CT.
 
 | Rule | Detail |
 |---|---|
-| Change | Used by the next run, without a restart; a running one keeps its version |
+| Names | Without a TOML file and a script with the name of the folder, the pipeline does not run |
+| **Failure** | The first step that fails ends the script. It counts, even if the script goes on with `|| true` |
+| Nothing tested | A script without a step fails |
+| `on_failure` | A function of the script that runs once after a failure, to find its cause; it can only measure and read |
+| Change | Used by the next run, without a restart; a running one keeps its version, which is also in its result folder |
 | Mistake in a file | Only this pipeline cannot run; `get_pipelines` and `linux-dev-pipeline list` show the reason |
-| Same name twice | In `devices.toml` and in a file: neither of them runs |
 
 !!! danger "Who may write there"
-    A pipeline runs commands on the development server. Only files that the user has reviewed belong in `mcp/pipeline_runner/`.
+    A script can run anything on the development server. Only files that the user has reviewed belong in `mcp/pipeline_runner/`.
+
+### Settings
+
+`pipeline_runner.toml` has the settings that all pipelines share. A pipeline can set them again for itself.
+
+| Setting | For all | Meaning |
+|---|---|---|
+| **`tools`** | Yes | Folders with programs, such as compilers. Those of the pipeline are searched first, then the common ones |
+| **`report`** | Yes | Where to report besides the result folder, see [Reports](#reports) |
+| `directory` | Yes | Where the script starts |
+| `timeout_seconds` | Yes | Limit of the whole script, 3600 by default |
+| `device` | No | The board under test. `linux-dev-pipeline` and `delegate_work` lock it; before `run_pipeline`, the agent locks it |
+| `firmware` | No | ELF file for `step flash` and for the symbols of GDB |
+| `uses` | No | Instruments that the script uses besides the power supply of the board; the run locks them |
+
+### Reports
+
+The report goes to these places after a run. A report that fails never changes the result.
+
+| Place | When | What |
+|---|---|---|
+| **`result/<job_id>/`** | Always | `report.md` for people, `report.json` for agents, and all logs |
+| Who started it | Always | Each step, and the result folder |
+| **Main MCP** | Always | The latest 50 jobs, in `get_job_results` and `linux-dev-main status` |
+| Local LLM | `report = ["local-llm"]` | A summary of the errors and warnings in `report.md`, once after the last run |
+| GitHub issue | Label `test:repeat` | See [Repeat Tests](repeat-tests.md); not in `report` yet |
+
+### Steps
+
+A step has a name and does one thing. A name can tell its stage, such as `build.kernel` or `deploy.app`; `build`, `deploy`, and `flash` do so by themselves. All others are tests. With `--continuous`, the steps of build and deploy are skipped while the source stays the same.
+
+| Option of `step` | In the table below |
+|---|---|
+| No option, only a command | `command` |
+| `--expect`, `--send`, `--power`, `--gdb` | The same name |
+| `--uart "..."`, `--ssh "..."` | `uart_command`, `ssh_command` |
+| `--profile`, `--timeout`, `--off-seconds` | `profile_seconds`, `timeout_seconds`, `off_seconds` |
+| `--min NAME=NUMBER`, `--max NAME=NUMBER` | `values` |
+
+Scripts know the folders of `server.toml` as variables, such as `$PROJECT_DIR` and `$MCP_DIR`, and also `$DEVICE`, `$FIRMWARE`, and `$RUN_DIR`.
+
+### Steps in devices.toml
+
+The older format, with all steps in `[pipelines.<name>]` of `devices.toml`, still works. The examples in the rest of this page use it.
+
+```toml
+[pipelines.smoke]
+directory = "~/workspace/project-main"
+device = "sim-1"
+firmware = "hello.elf"
+build = { firmware = { command = ["make"] } }
+test = { boot = { expect = "tick" } }
+```
 
 | Setting | Meaning |
 |---|---|

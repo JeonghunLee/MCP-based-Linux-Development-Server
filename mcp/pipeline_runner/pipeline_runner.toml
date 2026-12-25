@@ -1,0 +1,14 @@
+# Settings for all pipelines. The TOML file of a pipeline can set them again for itself.
+
+# Where the commands run
+directory = "{project}"
+
+# Where the programs are, such as compilers. A pipeline can add its own folders, which are searched first.
+tools = ["{mcp}/tools", "{programs}"]
+
+# Where to report after the last run. The result folder and the Main MCP always get the result.
+# "local-llm": the local LLM adds a summary of the errors and warnings to report.md
+report = []
+
+# Time limit of a run
+timeout_seconds = 3600

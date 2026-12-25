@@ -6,10 +6,10 @@ import sys
 
 import pytest
 
+from linux_dev_mcp.boards.devices import used_mcps
 from linux_dev_mcp.config import load_local_llm_config, load_pipelines
-from linux_dev_mcp.devices import used_mcps
-from linux_dev_mcp.mcp_status import McpStatus, read_mcp_status
-from linux_dev_mcp.work_queue import ticket
+from linux_dev_mcp.local_llm.work_queue import ticket
+from linux_dev_mcp.main.mcp_status import McpStatus, read_mcp_status
 
 EXTRA = """
 [devices.meter]
@@ -79,7 +79,7 @@ def test_expected_end(config, connect, tmp_path):
             assert jobs["sim-1"]["estimate"] is None
             estimate = jobs["pipeline/measure"]["estimate"]
             assert estimate["runs"] == 5 and estimate["usual_seconds"] <= estimate["slow_seconds"] < 10
-            command = [sys.executable, "-m", "linux_dev_mcp.main_mcp", "status"]
+            command = [sys.executable, "-m", "linux_dev_mcp.main.main_mcp", "status"]
             text = (await asyncio.to_thread(subprocess.run, command, capture_output=True, text=True, timeout=20)).stdout
             assert ", usually " in text
             (tmp_path / "go").touch()
@@ -90,7 +90,7 @@ def test_expected_end(config, connect, tmp_path):
 def test_missing_cables_and_tools(config, tmp_path, monkeypatch):
     with (tmp_path / "devices.toml").open("a") as file:
         file.write(f'\n[devices.board-u]\nserial = "{tmp_path}/ttyUSB0"\n[devices.psu]\nscpi = "{tmp_path}/ttyUSB1"\n')
-    monkeypatch.setattr("linux_dev_mcp.mcp_status.which", lambda name: None if "gdb" in name else name)
+    monkeypatch.setattr("linux_dev_mcp.main.mcp_status.which", lambda name: None if "gdb" in name else name)
     (tmp_path / "ttyUSB1").touch()
     status = {entry.name: entry for entry in read_mcp_status()}
     board = status["Target Board MCP board-u"]
@@ -105,9 +105,9 @@ def test_local_llm(config, tmp_path, monkeypatch):
         file.write('\n[local_llm]\nmodel = "a"\nurl = "http://127.0.0.1:9"\n')
     stopped = read_mcp_status()[-1]  # nothing listens on this port
     assert stopped.status == "error" and "127.0.0.1:9" in stopped.error
-    monkeypatch.setattr("linux_dev_mcp.mcp_status.list_models", lambda config, timeout: ["b:latest"])
+    monkeypatch.setattr("linux_dev_mcp.main.mcp_status.list_models", lambda config, timeout: ["b:latest"])
     assert read_mcp_status()[-1].error == "The model a is not installed in Ollama."
-    monkeypatch.setattr("linux_dev_mcp.mcp_status.list_models", lambda config, timeout: ["a:latest"])
+    monkeypatch.setattr("linux_dev_mcp.main.mcp_status.list_models", lambda config, timeout: ["a:latest"])
     assert read_mcp_status()[-1] == McpStatus("Local LLM MCP", "idle", [])
     with ticket(load_local_llm_config(), "codex", "Summarize the log"):
         assert read_mcp_status()[-1] == McpStatus("Local LLM MCP", "busy", ["codex: Summarize the log (running)"])
@@ -136,7 +136,7 @@ def test_status_during_a_lock_and_a_pipeline(config, connect, tmp_path):
                 assert user.startswith("pipeline/measure in ") and user.endswith("run-001, build.wait")
             assert running["Debug MCP"][0] in ("idle", "error")
 
-            command = [sys.executable, "-m", "linux_dev_mcp.main_mcp", "status"]
+            command = [sys.executable, "-m", "linux_dev_mcp.main.main_mcp", "status"]
             text = (await asyncio.to_thread(subprocess.run, command, capture_output=True, text=True, timeout=20)).stdout
             assert "  pipeline  Equipment MCP meter\n" in text and " Debug MCP" in text
 

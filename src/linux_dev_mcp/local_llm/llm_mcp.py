@@ -6,8 +6,8 @@ The Main MCP starts it with the first request and starts it again if it ends. It
 import sys
 from pathlib import Path
 
-from linux_dev_mcp.local_llm import answer_request, stop_request
-from linux_dev_mcp.sub_mcp import serve
+from linux_dev_mcp.local_llm.local_llm import answer_request, stop_request
+from linux_dev_mcp.main.sub_mcp import serve
 
 if __name__ == "__main__":
     sys.exit(serve(Path(sys.argv[1]), answer_request, stop_request))

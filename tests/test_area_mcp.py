@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from linux_dev_mcp.config import ToolError
-from linux_dev_mcp.locks import main_client
+from linux_dev_mcp.main.locks import main_client
 
 PIPELINES = """
 [pipelines.good]

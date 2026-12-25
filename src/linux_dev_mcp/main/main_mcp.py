@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from linux_dev_mcp.config import DEVICE_NAME
-from linux_dev_mcp.request_queue import RequestQueue, SubMcpProcess
+from linux_dev_mcp.main.request_queue import RequestQueue, SubMcpProcess
 
 # Each MCP has a folder of its own in lock_dir
 SOCKET = "main/main.sock"
@@ -165,7 +165,7 @@ class SubMcps:
         self._socket = str(directory / SOCKET)
         self._registry = registry
         self._mutex = threading.Lock()
-        self.local_llm = SubMcp("linux_dev_mcp.llm_mcp", [self._socket], directory / "local-llm")
+        self.local_llm = SubMcp("linux_dev_mcp.local_llm.llm_mcp", [self._socket], directory / "local-llm")
         self.boards: dict[str, SubMcp] = {}
         self.areas: dict[tuple[str, str], SubMcp] = {}  # by area and configuration file
 
@@ -207,7 +207,7 @@ class SubMcps:
                 key = area, message["config"]
                 if key not in self.areas:
                     arguments = [self._socket, area]
-                    self.areas[key] = SubMcp("linux_dev_mcp.area_mcp", arguments, self._directory / area, attempts=1)
+                    self.areas[key] = SubMcp("linux_dev_mcp.build.area_mcp", arguments, self._directory / area, attempts=1)
                 sub_mcp = self.areas[key]
         elif board is not None:
             if not isinstance(board, str) or not DEVICE_NAME.fullmatch(board):  # it becomes the name of a folder
@@ -219,7 +219,7 @@ class SubMcps:
                     # A job that was cut off is never repeated: it may have changed the board.
                     arguments = [self._socket, board]
                     folder = self._directory / "boards" / board
-                    self.boards[board] = SubMcp("linux_dev_mcp.board_mcp", arguments, folder, client, attempts=1)
+                    self.boards[board] = SubMcp("linux_dev_mcp.boards.board_mcp", arguments, folder, client, attempts=1)
                 sub_mcp = self.boards[board]
         answer = sub_mcp.queue.submit(client, message["request"])
         sub_mcp.process.start(environment)
@@ -370,8 +370,8 @@ def _serve(directory: Path) -> int:
 
 
 def _print_status() -> int:
-    from linux_dev_mcp.locks import main_client
-    from linux_dev_mcp.mcp_status import read_mcp_status, run_estimate
+    from linux_dev_mcp.main.locks import main_client
+    from linux_dev_mcp.main.mcp_status import read_mcp_status, run_estimate
 
     claims = main_client().status()
     print("The Main MCP is running." + ("" if claims else " Nothing is in use."))
@@ -390,7 +390,7 @@ def _print_status() -> int:
 
 def _use(arguments: argparse.Namespace) -> int:
     from linux_dev_mcp.config import load_config
-    from linux_dev_mcp.locks import DeviceBusy, LockManager
+    from linux_dev_mcp.main.locks import DeviceBusy, LockManager
 
     if arguments.device not in load_config().devices:
         raise SystemExit(f"Unknown device {arguments.device!r}.")

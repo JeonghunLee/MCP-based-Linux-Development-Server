@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from linux_dev_mcp.locks import LockManager
+from linux_dev_mcp.main.locks import LockManager
 
 FAKE_GH = """#!{python}
 import json, sys
@@ -57,7 +57,7 @@ repeat = 6
             "PATH": f"{gh.parent}:{os.environ['PATH']}",
         }
         result = subprocess.run(
-            [sys.executable, "-m", "linux_dev_mcp.issues"], env=environment, capture_output=True, text=True, timeout=60
+            [sys.executable, "-m", "linux_dev_mcp.pipeline.issues"], env=environment, capture_output=True, text=True, timeout=60
         )
         assert result.returncode == 0, result.stderr
         calls = [json.loads(line) for line in (tmp_path / "gh.log").read_text().splitlines()]

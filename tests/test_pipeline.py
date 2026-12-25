@@ -11,7 +11,7 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp import config
-from linux_dev_mcp.pipeline import check_values, find_issues
+from linux_dev_mcp.pipeline.pipeline import check_values, find_issues
 
 FIRMWARE = Path(__file__).parent.parent / "examples" / "firmware"
 TOOLS = ("qemu-system-arm", "arm-none-eabi-as", "arm-none-eabi-ld", "make", "gdb-multiarch")

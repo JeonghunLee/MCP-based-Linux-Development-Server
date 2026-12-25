@@ -2,7 +2,7 @@
 
 import pytest
 
-from linux_dev_mcp import usb
+from linux_dev_mcp.equipment import usb
 
 
 @pytest.fixture

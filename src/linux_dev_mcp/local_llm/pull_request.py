@@ -12,8 +12,8 @@ from pathlib import Path
 from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp.config import LocalLlmConfig, load_local_llm_config
-from linux_dev_mcp.local_llm import run_task
-from linux_dev_mcp.work_queue import Ticket, ticket
+from linux_dev_mcp.local_llm.local_llm import run_task
+from linux_dev_mcp.local_llm.work_queue import Ticket, ticket
 
 TITLE = re.compile(r"(?:feat|fix|docs|refactor|test|chore): \S.{0,90}")
 TITLE_TASK = (

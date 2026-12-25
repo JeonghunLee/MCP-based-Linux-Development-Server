@@ -18,6 +18,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import config_path
 from main_mcp.locks import MainClient, main_client
+from main_mcp.process_name import show_sub_mcp
 
 PARALLEL_JOBS = 8
 
@@ -82,6 +83,7 @@ def serve(
         responses.request("respond", id=request_id, response=response)
         running.pop(request_id, None)
 
+    show_sub_mcp()
     threading.Thread(target=wait_for_the_end, daemon=True).start()
     requests, responses = MainClient(path), MainClient(path)  # a response does not wait for the next request
     running: dict[str, threading.Thread] = {}

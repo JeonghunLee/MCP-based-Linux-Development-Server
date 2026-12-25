@@ -25,6 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 from main_mcp.config import DEVICE_NAME
+from main_mcp.process_name import show_command
 from main_mcp.request_queue import RequestQueue, SubMcpProcess
 
 # Each MCP has a folder of its own in lock_dir
@@ -481,6 +482,7 @@ def main() -> int:
     use.add_argument("device")
     use.add_argument("command", nargs=argparse.REMAINDER, help="the command and its arguments")
     arguments = parser.parse_args()
+    show_command()
     from mcp.server.mcpserver.exceptions import ToolError
 
     try:

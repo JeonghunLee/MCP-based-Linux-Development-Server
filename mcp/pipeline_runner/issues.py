@@ -22,6 +22,7 @@ from main_mcp.config import (
     load_result_dir,
     select_worktree,
 )
+from main_mcp.process_name import show_command
 from pipeline_runner import github
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.results import describe_statistics, measure
@@ -165,6 +166,7 @@ def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
 
 
 def main() -> int:
+    show_command()
     try:
         config = load_issues_config()
         # Only one runner at a time, even if cron starts the next one early.

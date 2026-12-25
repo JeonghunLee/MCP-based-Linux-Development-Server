@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OLD_COMMAND = re.compile(r"\blinux-dev(?:-[a-z-]*[a-z])?\b")
 OLD_WORDS = {"Set Up": "Setup", "Set up": "Setup, or Create", "Supported Tests": "Pytest", "Repeat Tests]": "Repeat with GitHub Issues]"}
-MENU_NAMES = {"Pipeline": "Pipeline Runner", "Workspace": "Check the Workspace", "Profiling": "Profiler"}  # or in small letters
+MENU_NAMES = {"Pipeline": "Pipeline Runner", "Workspace": "Check Workspace", "Profiling": "Profiler"}  # or in small letters
 
 
 def read(path: str | Path) -> str:

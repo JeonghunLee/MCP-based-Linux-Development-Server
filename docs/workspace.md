@@ -1,8 +1,8 @@
-# Check the Workspace
+# Check Workspace
 
 <br/>
 
-!!! abstract "Check the Workspace"
+!!! abstract "Check Workspace"
     There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. The workspace has the project of the board, everything that automates it, and the results. The source of this server and the installed server are outside.
     [Install and Connect](mcp-server.md) creates it. Check it afterwards.
     [Check](#check-after-the-installation) · [Folders](#folders) · [Work in the Workspace](#work-in-the-workspace) · [Names](#names)
@@ -230,7 +230,39 @@ The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
 <br/>
 
-Every program of this server starts with **`lnxdev-`**. Each program has **one name**: you type the same name that `ps -aux` and `htop` show. **Select a name to open its page.**
+A **name** is what a program of this server is called. You need it for two things: to **start** the program in a terminal, and to **find** it in the list of running programs.
+
+```mermaid
+flowchart LR
+    NAME["NAME <br/> lnxdev-pipeline"] --> CMD["Command <br/> you type it <br/> to start the program"]
+    NAME --> PROC["Process <br/> ps and htop show it <br/> while the program runs"]
+    NAME --> PAGE["Page <br/> explains <br/> what it does"]
+
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class NAME focus
+    class CMD,PROC,PAGE result
+```
+
+### What a Name Tells You
+
+A name has up to three parts, for example `lnxdev-sub_mcp_boards board-a`:
+
+| Part | Example | Meaning |
+|---|---|---|
+| **Prefix** | `lnxdev-` | Short for *Linux development*. Every program of this server has it, so you can tell it apart from all others |
+| **Program** | `sub_mcp_boards` | What it does. `main_mcp` is the Main MCP, `agent_mcp` the connection of an agent, and `sub_mcp_...` a Sub MCP |
+| Device | `board-a` | Only if the program works for one board or instrument: its name in `devices.toml` |
+
+There are two groups:
+
+| Group | Who starts it | Do you type it? |
+|---|---|---|
+| **[Commands](#commands)** | You, an AI agent, `cron`, or `systemd` | Yes |
+| [Sub MCPs](#sub-mcps) | The Main MCP | No, you only see it in `ps` and `htop` |
+
+!!! tip "One name for one program"
+    The command and the process have the same name. **Select a name in the tables to open its page.**
 
 ### Commands
 

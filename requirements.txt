@@ -5,6 +5,7 @@
 
 # Test
 pytest>=9.2,<10
+pytest-xdist>=3.8,<4  # -n 3 --dist loadfile runs the test files side by side
 
 # Documentation
 mkdocs>=1.6,<2

@@ -1,0 +1,63 @@
+{
+  "job_id": "20261226-085004-board-test",
+  "server": "server-a",
+  "kind": "test",
+  "pipeline": "CT-JTAG-001",
+  "test_id": "CT-JTAG-001",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "esp32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 1,
+    "failure_percent": 10.0,
+    "lowest_percent": 1.8,
+    "highest_percent": 40.4,
+    "failures_by_step": {
+      "test.tests": 1
+    }
+  },
+  "failed_steps": [
+    "test.tests"
+  ],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.5,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.5,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-JTAG-001": {
+      "mode": "hil",
+      "passed": 9,
+      "failed": 1,
+      "skipped": 0,
+      "seconds": 0.086,
+      "values": {
+        "reads": [
+          10,
+          10,
+          10
+        ],
+        "different": [
+          1,
+          2,
+          1
+        ]
+      },
+      "description": "Read the chip number of the target board 10 times through JTAG",
+      "category": "communication",
+      "fixture_id": "FIXTURE-015"
+    }
+  }
+}

@@ -454,26 +454,5 @@ Everything about one job is in one folder. A summary never replaces its log. Det
 
 --8<-- "README.md:roles"
 
-## Native Tools and MCP Tools
-
-<br/>
-
---8<-- "README.md:native-tools"
-
-## Development Environment
-
-<br/>
-
---8<-- "README.md:environment"
-
-## Links
-
-<br/>
-
-| Link | Address |
-|---|---|
-| :fontawesome-brands-github: **GitHub** | <https://github.com/JeonghunLee/MCP-based-Linux-Development-Server> |
-| :fontawesome-solid-user: **My Profile** | <https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server> |
-
 !!! success "Next"
     [Set Up AI Agents](agent-setup.md), then [Install and Connect](mcp-server.md)

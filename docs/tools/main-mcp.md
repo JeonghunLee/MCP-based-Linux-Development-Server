@@ -6,6 +6,12 @@
     The **Master**: the only entry for AI agents and the only part that decides what runs. It always runs, also while no agent is connected.
     [Sub MCP](sub-mcp.md) · [System Architecture](../index.md#main-mcp)
 
+## What Is the Main MCP
+
+<br/>
+
+The Main MCP is the **control center** of the server. It knows which boards and instruments are in use and what runs now, and it decides who may start. It does not build, flash, or test: the [Pipeline Runner](pipeline.md) and the [Sub MCPs](sub-mcp.md) do that.
+
 ```mermaid
 ---
 config:
@@ -43,6 +49,18 @@ flowchart LR
     style Main fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
     style Pair fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
+
+## Why Use a Main MCP
+
+<br/>
+
+| Reason | Without it |
+|---|---|
+| **One user for each board** | Two agents flash the same board, and both results are wrong |
+| **One place for the status** | Every agent has to ask every part what is free |
+| No duplicate runs | The same pipeline runs twice at the same time |
+| Time estimate | Nobody knows when a run ends |
+| Always on | What is in use is forgotten when an agent disconnects |
 
 ## Tools
 

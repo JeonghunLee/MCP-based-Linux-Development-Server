@@ -29,6 +29,12 @@ flowchart LR
 
 --8<-- "README.md:workspace"
 
+## Development Environment
+
+<br/>
+
+--8<-- "README.md:environment"
+
 ## Create the Workspace
 
 <br/>

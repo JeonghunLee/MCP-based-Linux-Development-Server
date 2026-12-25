@@ -152,7 +152,8 @@ test = {{ boot = {{ expect = "tick" }}, count = {{ command = ["sh", "-c", {json.
     assert second["test.boot"]["status"] == "passed"  # the board was reset, so this output is new
     assert Path(second["test.boot"]["log"]).read_text().count("Hello") <= 1
 
-    assert report(run("run", "ct", "--json", "--minutes", "0.001"))["statistics"]["runs"] == 1
+    # Shorter than any run: a run on the virtual board can end within 0.1 seconds.
+    assert report(run("run", "ct", "--json", "--minutes", "0.00001"))["statistics"]["runs"] == 1
     assert run("run", "ct", "--minutes", "0").returncode == 2
 
 

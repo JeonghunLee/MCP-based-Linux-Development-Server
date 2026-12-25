@@ -6,6 +6,12 @@
     Claude Code and Codex **command and analyze**. A local LLM served by [Ollama](https://ollama.com) does **all easy work** in parallel: CI/CD/CT, Git, and logs.
     All agents share its queue, and it reports who asked, when, what, and every result.
 
+## What Is the Local LLM
+
+<br/>
+
+The local LLM is a language model that runs **on your own machine** instead of in the cloud. Here it is the **Sub Agent**: it does the easy work that Claude Code or Codex gives it, and reports the result.
+
 ```mermaid
 ---
 config:
@@ -42,6 +48,20 @@ flowchart LR
     style Work fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
     style Easy fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
 ```
+
+## Why Use a Local LLM
+
+<br/>
+
+| Reason | What it means |
+|---|---|
+| **Fewer tokens** | Claude Code and Codex read a short report instead of long logs |
+| **Work in parallel** | It repeats tests and collects logs while the AI agent writes code |
+| Data stays local | The model reads the logs on your machine; only what the AI agent opens goes to the cloud |
+| No cost for each request | Repeated work can go on during the night |
+
+!!! warning "Its answers can be wrong"
+    A small model makes more mistakes. The AI agent checks important facts and finds the root cause itself.
 
 ## Configure
 

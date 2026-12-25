@@ -7,6 +7,12 @@
     The steps run **one after another**, and the agent analyzes only the **errors and warnings** they report.
     [Pipeline Plan](../pipeline-plan.md) · [Repeat Tests](repeat-tests.md)
 
+## What Is a Pipeline
+
+<br/>
+
+A pipeline is a **macro**: a fixed list of steps, written once in a file and started with one command. Each step starts only when the one before has ended.
+
 ```mermaid
 flowchart LR
     AGENT["AI Agent"] -->|linux-dev-pipeline| CI["CI <br/> Build"]
@@ -24,6 +30,16 @@ flowchart LR
     class CI,CD,T1,T2 result
     class ISSUES focus
 ```
+
+| Part | What it does | Example |
+|---|---|---|
+| **CI** | Builds the firmware | `make` |
+| **CD** | Deploys the files and flashes the board | `hello.elf` on `sim-1` |
+| **CT** | Tests the running board, once or many times | Wait for `tick` on the UART |
+| Check | Looks for the cause, only after a failure | Measure the supply voltage |
+| **Report** | Lists errors, warnings, and the failure rate | `report.md`, `report.json` |
+
+Not every part is needed: a pipeline can also consist of tests only.
 
 ## Why Use a Pipeline
 

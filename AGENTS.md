@@ -127,14 +127,14 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
 ```text
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
-├── test_envs/                 # the MCP server, tools, settings, and equipment for all projects
+├── test_envs/                 # the MCP server, settings, and equipment for all projects
 │   ├── linux-dev-mcp/         # source of this project (Git)
-│   ├── tools/                 # toolchains
 │   ├── configs/               # devices.toml, paths of toolchains and other tools
 │   ├── test_interfaces/       # for example OpenOCD configurations
 │   └── test_equipment/        # for example instrument drivers and scripts
-├── mcp/                       # pipelines, and the files of the running MCPs
+├── mcp/                       # pipelines, tools, and the files of the running MCPs
 │   ├── pipelines/             # pipelines for all agents, one file for each board or purpose
+│   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
 │   ├── main/                  # Main MCP: its socket and what is in use
 │   └── sub/                   # Sub MCPs
 │       ├── build/             # Build MCP: log

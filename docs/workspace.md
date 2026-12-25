@@ -10,16 +10,16 @@
 flowchart LR
     subgraph IN["WHAT YOU FILL"]
         PROJ["PROJECT-MAIN <br/> source of the board"]
-        ENV["TEST_ENVS <br/> settings, tools <br/> equipment"]
-        DEF["MCP/PIPELINES <br/> steps of each board"]
+        ENV["TEST_ENVS <br/> settings <br/> equipment"]
+        DEF["MCP <br/> pipelines, tools"]
     end
     subgraph RUN["WHAT RUNS"]
         PIPE["PIPELINE <br/> build, flash, test"]
-        MCP["MCP <br/> main, sub"]
+        MCP["MAIN MCP, <br/> SUB MCPS"]
     end
     PROJ -->|1. source| PIPE
-    DEF -->|2. steps| PIPE
-    ENV -->|3. connections, tools| PIPE
+    DEF -->|2. steps, programs| PIPE
+    ENV -->|3. connections| PIPE
     PIPE <-->|4. who uses the board| MCP
     PIPE -->|5. logs, report| RES["RESULT <br/> one folder per job"]
 
@@ -48,7 +48,7 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 | Step | What | Where |
 |---|---|---|
 | 1 | Project of the board | `project-main/`, or a folder with the name of the project |
-| 2 | Compiler and other programs | `test_envs/tools/` |
+| 2 | Compiler and other programs | `mcp/tools/` |
 | 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `test_envs/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
 | 4 | Debug probe, such as an OpenOCD configuration | `test_envs/test_interfaces/board-a.cfg` |
 | 5 | Scripts of the instruments | `test_envs/test_equipment/` |
@@ -58,7 +58,7 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 The log of its Target Board MCP is in `mcp/sub/boards/board-a/`.
 
 !!! note "Not automatic yet"
-    Programs in `test_envs/tools/` are not found by themselves: write their full path in the pipeline. Start OpenOCD yourself, or in a step with a `command`.
+    Programs in `mcp/tools/` are not found by themselves: write their full path in the pipeline. Start OpenOCD yourself, or in a step with a `command`.
 
 ## Development Environment
 
@@ -115,7 +115,7 @@ directory = "{project}"
 | `server` | Source of this MCP server |
 | **`project`** | Your project for the target board |
 | `result` | Reports, logs, captures, and drafts of all jobs |
-| `mcp` | Pipelines, and the [files of the running MCPs](#files-of-each-mcp) |
+| `mcp` | Pipelines, tools, and the [files of the running MCPs](#files-of-each-mcp) |
 
 You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` of a pipeline, also in `mcp/pipelines/`. A name can use the names above it.
 
@@ -151,6 +151,7 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 | `test_envs/linux-dev-mcp/` | The repository of this server | Clone it again |
 | **`test_envs/`** | **A local repository**, without a remote | Lost without a backup |
 | **`mcp/pipelines/`** | **A local repository**, without a remote | Lost without a backup |
+| `mcp/tools/` | No, too large | Install the programs again |
 | `mcp/main/`, `mcp/sub/` | No | Created again; only the history of the local LLM is lost |
 | `result/` | No | Old results are lost |
 
@@ -159,7 +160,7 @@ Pipelines, interfaces, and equipment scripts are your work, so keep their histor
 ```bash
 cd ~/workspace/test_envs
 git init
-printf '%s\n' /linux-dev-mcp/ /tools/ /configs/ > .gitignore
+printf '%s\n' /linux-dev-mcp/ /configs/ > .gitignore
 git add . && git commit -m "chore: start the history of the test environment"
 
 cd ~/workspace/mcp/pipelines

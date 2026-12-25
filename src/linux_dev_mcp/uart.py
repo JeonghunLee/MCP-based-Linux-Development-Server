@@ -1,5 +1,6 @@
 """UART output collected in the background, from a virtual board or a serial port."""
 
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -8,6 +9,7 @@ import serial
 from mcp.server.mcpserver.exceptions import ToolError
 
 LOG_LIMIT = 32 * 1024
+ANSWER_LIMIT = 1024 * 1024
 
 
 class Uart:
@@ -25,6 +27,7 @@ class Uart:
         self._truncated = False
         self._total = 0  # bytes received so far
         self._closed = False
+        self._answers: list[bytearray] = []  # being received by exchange()
         self._changed = threading.Condition()
         self._thread = threading.Thread(target=self._collect, daemon=True)
         self._thread.start()
@@ -65,6 +68,30 @@ class Uart:
         with self._changed:
             return self._find(text.encode(), since)
 
+    def exchange(self, data: bytes, hint: bytes, done: re.Pattern[bytes], timeout_seconds: float) -> bytes:
+        """Send data and return all output after it, until done matches or the time runs out.
+
+        done is only tried when hint is near the end, so that long output stays cheap. Unlike the log,
+        the answer may be longer than LOG_LIMIT.
+        """
+        answer = bytearray()
+
+        def finished() -> bool:
+            if self._closed or len(answer) > ANSWER_LIMIT:
+                return True
+            return answer.rfind(hint, max(0, len(answer) - 8192)) >= 0 and done.search(answer) is not None
+
+        with self._changed:
+            self._answers.append(answer)
+        try:
+            self.write(data)
+            with self._changed:
+                self._changed.wait_for(finished, timeout_seconds)
+                return bytes(answer)
+        finally:
+            with self._changed:
+                self._answers = [other for other in self._answers if other is not answer]
+
     def _find(self, needle: bytes, since: int) -> bool:
         start = max(0, len(self._log) - (self._total - since))
         return self._log.find(needle, start) >= 0
@@ -95,6 +122,8 @@ class Uart:
             if data:
                 self._log += data
                 self._total += len(data)
+                for answer in self._answers:
+                    answer += data
                 if len(self._log) > LOG_LIMIT:
                     del self._log[:-LOG_LIMIT]
                     self._truncated = True

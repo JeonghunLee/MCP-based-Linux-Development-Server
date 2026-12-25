@@ -112,7 +112,7 @@ def test_collect_logs_and_report(connect, ollama, tmp_path):
     with (tmp_path / "devices.toml").open("r+") as config:
         text = config.read()
         config.seek(0)
-        config.write(f'artifacts_dir = "{tmp_path}/artifacts"\n{text}')
+        config.write(f'result_dir = "{tmp_path}/result"\n{text}')
 
     async def scenario():
         async with connect("codex") as codex:
@@ -129,7 +129,7 @@ def test_collect_logs_and_report(connect, ollama, tmp_path):
             assert report.startswith("A. AI Agent: codex\nB. Date and Time: 20")
             assert "C. Request\n   1. Request: check the boot log and proc\n   1. Request Time: 20" in report
             assert "   4. Result: " in report and "      boot ok\n   4. Result Time: 20" in report
-            [saved] = (tmp_path / "artifacts" / "reports").iterdir()
+            [saved] = (tmp_path / "result" / "reports").iterdir()
             assert saved.read_text() == report
 
     asyncio.run(scenario())

@@ -3,23 +3,24 @@
 <br/>
 
 !!! abstract "Workspace"
-    Every agent works in **its own Git worktree**. The MCP server, device settings, and results are shared.
+    There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. The installed server, tools, and results have their own folders.
     Set it up after [Install and Connect](mcp-server.md).
 
 ```mermaid
 flowchart LR
-    CX["project-codex"] --> SERVER["common <br/> MCP server, devices"]
-    CL["project-claude"] --> SERVER
-    OL["project-ollama"] --> SERVER
-    SERVER --> ART["artifacts <br/> logs and reports"]
-    CX & CL & OL -->|pull request| MAIN["project-main <br/> integration, release"]
+    A1["AI Agent"] --> MAIN["PROJECT-MAIN <br/> target board"]
+    A2["AI Agent"] --> SRC["LINUX-DEV-MCP <br/> source of this server"]
+    MAIN -->|pipeline, MCP| INST["installed <br/> MCP server, pipeline"]
+    SRC -->|update| INST
+    ENV["envs, test_envs <br/> tools, settings"] --> INST
+    INST --> RES["result <br/> one folder per job"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    class CX,CL,OL entry
-    class ART,MAIN result
-    class SERVER focus
+    class A1,A2,ENV entry
+    class INST,RES result
+    class MAIN,SRC focus
 ```
 
 ## Structure and Roles
@@ -32,48 +33,48 @@ flowchart LR
 
 <br/>
 
-1. Create the shared directories.
+1. Run the setup script in the source folder, or the Task `Setup: Workspace`, as in [Install and Connect](mcp-server.md#install).
 
     ```bash
-    cd ~/workspace
-    mkdir -p common/{toolchains,test_interfaces,test_equipment,resource_manager}
-    mkdir -p artifacts/{build,deploy,test,debug,profiling,logs,reports}
+    cd ~/workspace/setup-automation/linux-dev-mcp
+    bash scripts/setup_workspace.sh
     ```
 
-2. Create a worktree for each agent, and one for the MCP server.
+2. Put your project for the target board into `~/workspace/project-main`.
 
-    ```bash
-    cd ~/workspace/project-main
-    git fetch origin
-    git worktree add ../project-codex  -b feat/codex-task  origin/main
-    git worktree add ../project-claude -b feat/claude-task origin/main
-    git worktree add ../project-ollama -b feat/ollama-task origin/main
-    git worktree add --detach ../common/mcp_server origin/main
-    ```
+3. Connect the agents to `~/workspace/installed/.venv/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
 
-3. Install the server, and make the shared configuration the default one.
+| The script | Detail |
+|---|---|
+| Creates the folders | Those that exist are not changed |
+| Installs the server | The commit that is checked out in the source folder, as a separate Git worktree in `installed/` |
+| Creates `devices.toml` | Only if there is none; `~/.config/linux-dev-mcp/devices.toml` is a link to it |
+| **Starts the Main MCP** | As the service `linux-dev-main` of your account; `systemd` restarts it when it is dead |
 
-    ```bash
-    bash ~/workspace/common/mcp_server/scripts/setup.sh
-    cp ~/workspace/common/mcp_server/configs/devices.example.toml ~/workspace/common/resource_manager/devices.toml
-    mkdir -p ~/.config/linux-dev-mcp
-    ln -s ~/workspace/common/resource_manager/devices.toml ~/.config/linux-dev-mcp/devices.toml
-    ```
+## Take Turns
 
-4. Set the shared paths at the top of `devices.toml`.
+<br/>
 
-    ```toml
-    lock_dir = "~/workspace/common/resource_manager"
-    artifacts_dir = "~/workspace/artifacts"
-    ```
+| Step | Command |
+|---|---|
+| Check that nobody is working | `git status` shows no changes |
+| **Start a task** | `git switch -c feat/uart-timeout origin/main` |
+| Hand over to the other agent | Commit the work, then the other agent goes on with the same branch |
 
-5. Connect the agents to `~/workspace/common/mcp_server/.venv/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
+!!! tip "Update the installation"
+    Check out the new version in the source folder and run the script again.
 
-!!! tip "Why a separate server worktree"
-    Agents can change the server code in their own worktrees without breaking the server they are using.
+!!! warning "Only one agent at a time in each project"
+    The Main MCP refuses the same pipeline twice in one project, but it does not stop a second agent from editing files yet. Do not let Claude Code and Codex change the same project at the same time.
+
+!!! tip "Why a separate server folder"
+    An agent can change the source without breaking the server that it is using.
 
 !!! warning "Keep shared files out of Git"
-    `common/resource_manager` describes internal equipment, and logs can contain internal details.
+    `envs/configs/devices.toml` describes internal equipment, and logs can contain internal details.
+
+!!! info "What is in run"
+    The socket of the Main MCP, the list of what is in use, and the queue of the local LLM. Do not delete them while the Main MCP runs.
 
 !!! success "Next"
-    Run the same build and tests in every worktree with a [Pipeline](tools/pipeline.md).
+    Build and test the project with a [Pipeline](tools/pipeline.md).

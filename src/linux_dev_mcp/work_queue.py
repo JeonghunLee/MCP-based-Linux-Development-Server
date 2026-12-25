@@ -19,8 +19,8 @@ from typing import Literal
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import LocalLlmConfig, load_artifacts_dir, load_config
-from linux_dev_mcp.locks import process_start
+from linux_dev_mcp.config import LocalLlmConfig, load_config, load_result_dir
+from linux_dev_mcp.main_mcp import process_start
 
 Priority = Literal["high", "normal", "low"]
 PRIORITIES = ("high", "normal", "low")
@@ -226,8 +226,8 @@ class Ticket:
         with self._queue._locked():
             self._queue._finish(self._data, "failed" if error else "finished")
         try:
-            if artifacts := load_artifacts_dir():
-                folder = artifacts / "reports"
+            if results := load_result_dir():
+                folder = results / "reports"
                 folder.mkdir(parents=True, exist_ok=True)
                 name = f"{datetime.now():%Y%m%d-%H%M%S}-local-llm-{self._data['id']}.txt"
                 (folder / name).write_text(format_report(self.record), encoding="utf-8")

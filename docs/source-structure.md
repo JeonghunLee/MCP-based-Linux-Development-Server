@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     AGENT["AI Agent"] -->|MCP| SERVER["server.py <br/> all MCP tools"]
-    SERVER --> LOCKS["Devices <br/> locks, uart, gdb, qemu"]
+    SERVER --> LOCKS["Devices <br/> devices, locks, uart, <br/> scpi, gdb, qemu"]
     SERVER --> PIPE["CI / CD / CT <br/> pipeline.py"]
     SERVER --> LLM["Sub Agent <br/> work_queue, work, local_llm"]
     CONFIG["config.py <br/> devices.toml"] --> SERVER
@@ -30,9 +30,9 @@ flowchart LR
 MCP-based-Linux-Development-Server/
 ├── src/linux_dev_mcp/     # the MCP server
 ├── tests/                 # one test file for each part of the server
-├── configs/               # example of devices.toml
+├── configs/               # example of devices.toml, service of the Main MCP
 ├── examples/firmware/     # small firmware for the virtual board
-├── scripts/               # installation and SSH keys
+├── scripts/               # installation, workspace, and SSH keys
 ├── docs/                  # this site, with mkdocs.yml
 ├── .vscode/tasks.json     # VS Code Tasks
 ├── .github/               # CI, site and release, issue and pull request templates
@@ -50,8 +50,11 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 |---|---|---|
 | **Entry** | **`server.py`** | Defines the MCP tools, and locks devices for delegated work |
 | | `config.py` | Reads `devices.toml` again for every call |
-| Devices | `locks.py` | Exclusive device locks with `flock` |
+| Devices | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
+| **Main MCP** | **`main_mcp.py`** | The service that always runs: who uses which device and pipeline |
+| | `locks.py` | Connects a process with the Main MCP and keeps its device locks |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
+| | `scpi.py` | Controls power supplies |
 | | `gdb.py` | Runs a limited set of GDB commands |
 | | `qemu.py` | Virtual Cortex-M3 board |
 | | `elf.py` | Checks firmware files and finds function names |
@@ -59,6 +62,8 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 | Linux | `system.py` | CPU, memory, and system information |
 | | `profiler.py` | CPU and memory use of processes |
 | CI / CD / CT | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
+| | `pipeline_cli.py` | Runs pipelines without MCP |
+| | `results.py` | Failure rates, and the result folder of each job |
 | Sub Agent | `work_queue.py` | The shared queue and the reports |
 | | `work.py` | Delegated work: repeats, failure rate, summary, commit, push |
 | | `local_llm.py` | Talks to Ollama; the model gets and returns only text |
@@ -69,11 +74,13 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 
 <br/>
 
-`pyproject.toml` installs three commands into `.venv/bin`.
+`pyproject.toml` installs five commands into `.venv/bin`.
 
 | Command | Module | Started by |
 |---|---|---|
 | **`linux-dev-mcp`** | `server.py` | The AI agent, one process for each connection |
+| **`linux-dev-pipeline`** | `pipeline_cli.py` | An agent, you, cron, or GitHub Actions, see [Pipeline](tools/pipeline.md) |
+| **`linux-dev-main`** | `main_mcp.py` | `systemd`, always running; you, for `status` and `use` |
 | `linux-dev-mcp-pr` | `pull_request.py` | An agent or you, see [Local LLM](tools/local-llm.md) |
 | `linux-dev-mcp-issues` | `issues.py` | cron, see [Repeat Tests](tools/repeat-tests.md) |
 
@@ -84,14 +91,14 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 What happens when an agent calls `delegate_work`:
 
 1. `server.py` records the request in `work_queue.py`. The agent is free again.
-2. `locks.py` locks the device, as soon as no other job uses it.
+2. `locks.py` gets the device from the Main MCP, as soon as no other job uses it.
 3. `pipeline.py` builds, flashes, and tests, as often as requested.
 4. `work.py` calculates the failure rate, and `local_llm.py` lets the model summarize the errors and warnings when its turn in the queue comes.
 5. `work.py` commits and pushes, if the agent asked for it and every run passed.
 6. `work_queue.py` keeps every result with its time for the report.
 
 !!! info "State between processes"
-    Every connection has its own server process. They share only files: the locks and the queue in `lock_dir`, and the results in `artifacts_dir`.
+    Every connection has its own server process. They share the Main MCP, and files: the queue in `lock_dir` and the results in `result_dir`.
 
 ## Add an MCP Tool
 

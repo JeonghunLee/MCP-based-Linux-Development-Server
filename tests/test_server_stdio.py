@@ -23,6 +23,7 @@ def test_get_system_info_over_stdio():
     read_only = {tool.name: bool(tool.annotations and tool.annotations.read_only_hint) for tool in tools}
     assert read_only == {
         "get_system_info": True,
+        "get_job_status": True,
         "get_devices": True,
         "lock_device": False,
         "unlock_device": False,

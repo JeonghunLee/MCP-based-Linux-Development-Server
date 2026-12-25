@@ -1,7 +1,6 @@
 """Flash, reset, and read the virtual board through the MCP server."""
 
 import asyncio
-import json
 import os
 import shutil
 import signal
@@ -50,9 +49,9 @@ async def error(client, tool, **kwargs):
     return result.content[0].text
 
 
-def qemu_processes(lock_file):
+def qemu_processes(main_mcp):
     """Return the PIDs of the QEMU processes started by the server that holds the lock."""
-    server = json.loads(lock_file.read_text())["pid"]
+    [server] = [claim["pid"] for claim in main_mcp.registry.status()["claims"] if claim["resource"] == "sim-1"]
     children = [
         int(pid) for task in Path(f"/proc/{server}/task").iterdir() for pid in (task / "children").read_text().split()
     ]
@@ -107,14 +106,14 @@ def test_requires_the_lock(connect, firmware):
     asyncio.run(scenario())
 
 
-def test_board_stops_with_the_lock(connect, firmware, tmp_path):
+def test_board_stops_with_the_lock(connect, firmware, main_mcp):
     async def scenario():
         async with connect("codex") as codex:
             await ok(codex, "lock_device", purpose="test")
             await ok(codex, "flash_firmware", firmware=firmware)
-            _, [first] = qemu_processes(tmp_path / "sim-1.lock")
+            _, [first] = qemu_processes(main_mcp)
             await ok(codex, "flash_firmware", firmware=firmware)
-            _, [second] = qemu_processes(tmp_path / "sim-1.lock")
+            _, [second] = qemu_processes(main_mcp)
             assert not is_running(first)
 
             await ok(codex, "unlock_device")
@@ -122,7 +121,7 @@ def test_board_stops_with_the_lock(connect, firmware, tmp_path):
 
             await ok(codex, "lock_device", purpose="test")
             await ok(codex, "flash_firmware", firmware=firmware)
-            _, [third] = qemu_processes(tmp_path / "sim-1.lock")
+            _, [third] = qemu_processes(main_mcp)
             await asyncio.sleep(11)  # longer than an idle tool thread lives
             assert is_running(third)
             await ok(codex, "lock_device", purpose="test", timeout_seconds=1)
@@ -131,12 +130,12 @@ def test_board_stops_with_the_lock(connect, firmware, tmp_path):
     asyncio.run(scenario())
 
 
-def test_board_stops_when_the_server_is_killed(connect, firmware, tmp_path):
+def test_board_stops_when_the_server_is_killed(connect, firmware, main_mcp):
     async def scenario():
         async with connect("codex") as codex:
             await ok(codex, "lock_device", purpose="test")
             await ok(codex, "flash_firmware", firmware=firmware)
-            server, [qemu] = qemu_processes(tmp_path / "sim-1.lock")
+            server, [qemu] = qemu_processes(main_mcp)
             os.kill(server, signal.SIGKILL)
             await wait_until_stopped(qemu)
 

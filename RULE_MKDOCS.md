@@ -118,7 +118,7 @@ Indent the body by 4 spaces.
     1. Register the server.
 
         ```bash
-        claude mcp add linux-dev -- ssh -T dev-server workspace/project-main/.venv/bin/linux-dev-mcp
+        claude mcp add linux-dev -- ssh -T dev-server workspace/installed/.venv/bin/linux-dev-mcp
         ```
 
 === "Codex (SSH)"
@@ -126,7 +126,7 @@ Indent the body by 4 spaces.
     1. Register the server.
 
         ```bash
-        codex mcp add linux-dev -- ssh -T dev-server workspace/project-main/.venv/bin/linux-dev-mcp
+        codex mcp add linux-dev -- ssh -T dev-server workspace/installed/.venv/bin/linux-dev-mcp
         ```
 ```
 
@@ -134,34 +134,107 @@ Indent the body by 4 spaces.
 
 ## 6. Mermaid diagrams
 
-Draw flows with Mermaid, not with `↓` text arrows.
+Draw flows with Mermaid, not with `↓` text arrows. There are two types; choose one before drawing.
+
+| | General diagram | Functional diagram |
+|---|---|---|
+| Shows | One flow, from start to result | How the functions of a system are grouped and connected |
+| Use for | The overview at the top of a page | System architecture, or several components with their own parts |
+| Direction | `flowchart LR` | `flowchart TD` |
+| Layout | Default, no header | ELK header, straight lines |
+| `subgraph` | No | One for each functional group |
+| Classes | `entry`, `result`, `focus` | The same three, `mcp`, `native`, `testing`, and `target` |
+| Example | `docs/tools/device-locks.md` | `architecture` section of `README.md` |
+
+Use the general diagram by default. Use the functional diagram only when the groups matter to the reader.
+
+### Common rules
 
 | Rule | Example |
 |---|---|
-| Break long labels with `<br/>` | `["Fails at once <br/> and names the holder"]` |
-| Emphasize one node with the `focus` class, not with `**…**` | `class SERVER focus` |
 | Quote every label | `NODE["label"]` |
-| Do not use `<`, `>`, or `*` patterns inside labels | `{execution-id}` instead of `<execution-id>` |
-| Color nodes with the three shared classes below | — |
+| Break long labels with `<br/>` | `["Fails at once <br/> and names the holder"]` |
+| Emphasize with the `focus` class, not with `**…**` | `class SERVER focus` |
+| Do not use `<`, `>`, or `*` patterns inside labels, except `<br/>` | `{execution-id}` instead of `<execution-id>` |
+| Color nodes with the shared classes below, not with new colors | `class START entry` |
 | Keep the fills transparent and set no text color, so labels stay readable in light and dark mode | `fill:#1c7ed633` |
 | Do not add the `mermaid2` plugin; Material renders the diagrams | — |
-| Start large diagrams with the ELK header, which draws straight lines; `docs/javascripts/mermaid-elk.mjs` adds ELK to the site | See the README diagram |
 
-| Class | Color | Use for |
-|---|---|---|
-| `entry` | Blue | Where the flow starts: AI agent, source file, fault |
-| `result` | Green | Intermediate steps and results: lock, firmware, log |
-| `focus` | Yellow, thick border | What the page is about: MCP server, virtual board, crash dump |
+| Class | Color | Use for | Type |
+|---|---|---|---|
+| `entry` | Blue | Where the flow starts: AI agent, source file, fault | Both |
+| `result` | Green | Intermediate steps and results: lock, firmware, log | Both |
+| `focus` | Yellow, thick border | What the page is about: MCP server, virtual board, crash dump | Both |
+| `mcp` | Orange, thin border | Sub MCP servers and the parts of the Main MCP; the Main MCP itself is `focus` | Functional |
+| `native` | Teal | Linux native tools that a Sub MCP runs: `make`, `perf`, `openocd` | Functional |
+| `testing` | Purple | Test side: test interface, test equipment | Functional |
+| `target` | Pink | Device under test: embedded target | Functional |
 
-Copy this block to the end of every diagram:
+### General diagram
+
+Keep it to one short flow and emphasize one or two nodes with `focus`.
 
 ```text
+flowchart LR
+    START["Start"] --> MIDDLE["Step"] --> END["Result"]
+
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
     class START entry
     class MIDDLE result
     class END focus
+```
+
+### Functional diagram
+
+| Rule | Example |
+|---|---|
+| Start with the ELK header; `docs/javascripts/mermaid-elk.mjs` adds ELK to the site | `layout: elk` |
+| Put each functional group in a titled `subgraph` | `subgraph Target["Embedded Target"]` |
+| Give each group a dashed border and a lighter fill (`11`) in the color of its nodes; use a thick solid border for the groups that must stand out | `style Target fill:#e6498011,…` |
+| Connect a line to the group when it is for all of its nodes, so it does not cross the title | `MCP --> Target` |
+| Use `focus` only for the one to three key nodes | `class MCP focus` |
+| Label a line only when its meaning is not clear; use a dotted line for a physical connection such as power | `-.->\|power / measure\|` |
+
+```text
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart TD
+    subgraph Agent["AI Agent"]
+        A1["Claude Code"]
+        A2["Codex"]
+    end
+
+    MCP["MCP Server"]
+    LOG["Log"]
+
+    subgraph Target["Embedded Target"]
+        T1["SoC"]
+        T2["FPGA"]
+    end
+
+    A1 & A2 -->|command| MCP
+    MCP --> Target
+    MCP --> LOG
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    classDef testing fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class A1,A2 entry
+    class LOG result
+    class MCP focus
+    class T1,T2 target
+    style Agent fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
+    style Target fill:#e6498011,stroke:#e64980,stroke-width:3px
 ```
 
 ---
@@ -177,7 +250,7 @@ Copy this block to the end of every diagram:
 | List every implemented tool in the overview | `docs/tools/overview.md` |
 | Add every new page to `nav` in `mkdocs.yml` | `- Device Locks: tools/device-locks.md` |
 | Keep the last `nav` item as the link to the profile page | `Go To My Profile Page` |
-| Keep names identical to `.vscode/tasks.json` and workflows | `Docs: Build Strict` |
+| Keep names identical to `.vscode/tasks.json` and workflows | `Mkdocs: Build Strict` |
 
 ---
 

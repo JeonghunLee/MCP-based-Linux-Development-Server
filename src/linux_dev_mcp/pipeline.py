@@ -1,11 +1,11 @@
 """Build (CI), deploy and flash (CD), and test (CT) in the background.
 
-The stages run in order. The steps of one stage run at the same time.
+The steps run strictly one after another, and the first failure ends the run. If something failed on the
+device, the check steps then look for the cause.
 """
 
 import atexit
 import copy
-import json
 import os
 import re
 import signal
@@ -14,14 +14,14 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Protocol
 
 from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp.config import PipelineConfig, PipelineStep
+from linux_dev_mcp.results import ResultFolder
 
 MAX_ISSUES = 50
 LOG_READ_LIMIT = 8 * 1024 * 1024
@@ -51,14 +51,19 @@ class Issue:
 
 @dataclass
 class StepReport:
-    stage: Literal["build", "deploy", "test", "diagnose"]
+    stage: Literal["build", "deploy", "test", "check", "diagnose"]
     name: str
     status: Literal["waiting", "running", "passed", "failed", "skipped"] = "waiting"
     seconds: float = 0
-    failure: str = ""
+    failure: str = ""  # also why a step that was not available is skipped
     issues: list[Issue] = field(default_factory=list)  # errors first
     log: str = ""  # path on the development server
     log_end: str = ""  # only for failed steps
+    values: dict[str, float] = field(default_factory=dict)  # numbers in the output that have limits
+
+
+class NotAvailable(Exception):
+    """A step could not run because the board or the setup lacks something. This is not a failure of the board."""
 
 
 @dataclass
@@ -66,6 +71,7 @@ class PipelineReport:
     run_id: int
     pipeline: str
     directory: str
+    folder: str  # logs and report of this run on the development server
     finished: bool
     passed: bool
     steps: list[StepReport]
@@ -75,6 +81,8 @@ class DeviceActions(Protocol):
     """What a pipeline does with a device. Each action returns why it failed, or "", and its log."""
 
     def require_lock(self, device: str) -> None: ...
+    def reserve(self, config: PipelineConfig) -> Callable[[], None]: ...
+    def progress(self, config: PipelineConfig, text: str) -> None: ...
     def flash(self, device: str, firmware: Path) -> tuple[str, str]: ...
     def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]: ...
     def diagnose(self, device: str) -> tuple[str, str] | None: ...
@@ -95,6 +103,27 @@ def find_issues(log: str) -> list[Issue]:
         elif level:
             issues[text] = Issue(level, number, 1, text)
     return sorted(issues.values(), key=lambda issue: issue.level != "error")[:MAX_ISSUES]
+
+
+def check_values(text: str, limits: dict[str, dict[str, float]]) -> tuple[dict[str, float], str]:
+    """Return the numbers that follow the names in a text, and why they are not within their limits, or "".
+
+    The last one counts if a name appears more than once. The name "number" is the first number of the text.
+    """
+    values, failures = {}, []
+    for name, limit in limits.items():
+        number = r"(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)"
+        pattern = number if name == "number" else rf"(?<![\w.]){re.escape(name)}(?!\w)[^\d\n]*?{number}"
+        found = re.findall(pattern, text)
+        if not found:
+            failures.append(f"No value for {name} in the output.")
+            continue
+        values[name] = value = float(found[0] if name == "number" else found[-1])
+        if value < limit.get("min", value):
+            failures.append(f"{name} is {value:g}, below {limit['min']:g}.")
+        if value > limit.get("max", value):
+            failures.append(f"{name} is {value:g}, above {limit['max']:g}.")
+    return values, " ".join(failures)
 
 
 def _kill(process: subprocess.Popen) -> None:
@@ -137,22 +166,26 @@ def run_command(command: list[str], directory: Path, timeout_seconds: float, log
 
 
 class Run:
-    def __init__(self, run_id: int, config: PipelineConfig, actions: DeviceActions, artifacts: Path) -> None:
+    def __init__(self, run_id: int, config: PipelineConfig, actions: DeviceActions, results: ResultFolder) -> None:
         self.config = config
+        self._release = actions.reserve(config)
         self._actions = actions
-        self._artifacts = artifacts
-        # Agents share the artifacts, so the name must be unique across connections.
-        self._prefix = f"{datetime.now():%Y%m%d-%H%M%S}-{config.name}-{os.getpid()}-{run_id}"
-        self._folders = {step.name: _test_folder(step) for step in config.test}
+        self._results = results
+        try:
+            self._folder = results.add_run()
+        except ToolError:
+            self._release()
+            raise
+        self._folders = {step.name: _test_folder(step) for step in [*config.test, *config.check]}
         self._firmware = config.directory / config.firmware if config.firmware else None
         self._mutex = threading.Lock()
         self._done = threading.Event()
-        stages = {"build": config.build, "deploy": config.deploy, "test": config.test}
+        stages = {"build": config.build, "deploy": config.deploy, "test": config.test, "check": config.check}
         steps = [StepReport(stage, step.name) for stage, group in stages.items() for step in group]
         if self._firmware:
             position = len(config.build) + len(config.deploy)
             steps.insert(position, StepReport("deploy", "flash"))
-        self._report = PipelineReport(run_id, config.name, str(config.directory), False, False, steps)
+        self._report = PipelineReport(run_id, config.name, str(config.directory), str(self._folder), False, False, steps)
         threading.Thread(target=self._run, daemon=True).start()
 
     @property
@@ -171,28 +204,28 @@ class Run:
             if passed and self._firmware:
                 passed = self._device_step(self._find("deploy", "flash"), self._flash)
             passed = passed and self._stage("test", config.test)
-            if not passed and config.device and self._find_started("test"):
-                self._diagnose()
+            if not passed and (self._find_started("deploy") or self._find_started("test")):
+                for step in config.check:  # each one is a separate hint, so go on after a failure
+                    self._run_step("check", step)
+                if config.device:
+                    self._diagnose()
         except Exception as exc:  # a bug here must not leave the run unfinished
             passed = False
             with self._mutex:
                 self._report.steps.append(StepReport("diagnose", "pipeline", "failed", failure=repr(exc)))
+        finally:
+            self._release()
         with self._mutex:
             for step in self._report.steps:
                 if step.status in ("waiting", "running"):
                     step.status = "skipped"
             self._report.passed, self._report.finished = passed, True
-            report = json.dumps(asdict(self._report), indent=2)
+            report = copy.deepcopy(self._report)
         try:
-            self._artifact("reports", "json").write_text(report, encoding="utf-8")
+            self._results.finish_run(self._folder, report)
         except OSError:
             pass  # the agent still gets the report
         self._done.set()
-
-    def _artifact(self, folder: str, suffix: str) -> Path:
-        directory = self._artifacts / folder
-        directory.mkdir(parents=True, exist_ok=True)
-        return directory / f"{self._prefix}.{suffix}"
 
     def _find(self, stage: str, name: str) -> StepReport:
         return next(step for step in self._report.steps if (step.stage, step.name) == (stage, name))
@@ -201,23 +234,14 @@ class Run:
         return any(step.stage == stage and step.status != "waiting" for step in self._report.steps)
 
     def _stage(self, stage: str, steps: list[PipelineStep]) -> bool:
-        """Run steps at the same time and return whether all of them passed."""
-        results: list[bool] = []
+        """Run steps one after another until one fails, and return whether all of them passed."""
+        return all(self._run_step(stage, step) for step in steps)
 
-        def run(step: PipelineStep) -> None:
-            report = self._find(stage, step.name)
-            if step.command:
-                results.append(self._step(report, lambda log: self._command(stage, step, log)))
-            else:
-                results.append(self._device_step(report, lambda: self._test(step)))
-
-        # Daemon threads do not keep the server alive after the agent has disconnected.
-        threads = [threading.Thread(target=run, args=(step,), daemon=True) for step in steps]
-        for thread in threads:
-            thread.start()
-        for thread in threads:
-            thread.join()
-        return len(results) == len(steps) and all(results)
+    def _run_step(self, stage: str, step: PipelineStep) -> bool:
+        report = self._find(stage, step.name)
+        if step.command:
+            return self._step(report, lambda log: self._command(stage, step, log), step.values)
+        return self._device_step(report, lambda: self._test(step), step)
 
     def _command(self, stage: str, step: PipelineStep, log: Path) -> str:
         if self.config.device and stage != "build":
@@ -241,38 +265,50 @@ class Run:
                 self._report.steps.append(report)
             self._device_step(report, lambda: result)
 
-    def _device_step(self, report: StepReport, action: Callable[[], tuple[str, str]]) -> bool:
+    def _device_step(self, report: StepReport, action: Callable[[], tuple[str, str]], step: PipelineStep | None = None) -> bool:
         def run(log: Path) -> str:
             failure, text = action()
             log.write_text(text, encoding="utf-8")
             return failure
 
-        return self._step(report, run)
+        return self._step(report, run, step.values if step else None)
 
-    def _step(self, report: StepReport, action: Callable[[Path], str]) -> bool:
-        folder = {"test": self._folders.get(report.name, "test"), "diagnose": "debug"}.get(report.stage, report.stage)
+    def _step(
+        self, report: StepReport, action: Callable[[Path], str], limits: dict[str, dict[str, float]] | None = None
+    ) -> bool:
+        folder = report.stage
+        if folder in ("test", "check"):
+            folder = self._folders[report.name]
+        elif folder == "diagnose":
+            folder = "debug"
         try:
-            log = self._artifact(folder, f"{report.name}.log")
+            log = self._folder / folder / f"{report.name}.log"
+            log.parent.mkdir(exist_ok=True)
             log.touch()
         except OSError as exc:
             with self._mutex:
-                report.status, report.failure = "failed", f"Cannot write to {self._artifacts}: {exc.strerror}"
+                report.status, report.failure = "failed", f"Cannot write to {self._folder}: {exc.strerror}"
             return False
         with self._mutex:
             report.status, report.log = "running", str(log)
-        start = time.monotonic()
+        self._actions.progress(self.config, f"{self._folder.name}, {report.stage}.{report.name}")
+        start, skipped = time.monotonic(), ""
         try:
             failure = action(log)
+        except NotAvailable as exc:
+            failure, skipped = "", str(exc)
         except Exception as exc:
             failure = str(exc) or repr(exc)
         with log.open("rb") as file:
             file.seek(max(0, log.stat().st_size - LOG_READ_LIMIT))
             text = file.read().decode(errors="replace")
-        issues = find_issues(text)
+        issues, values = find_issues(text), {}
+        if limits and not failure and not skipped:
+            values, failure = check_values(text, limits)
         with self._mutex:
-            report.status = "failed" if failure else "passed"
+            report.status = "failed" if failure else "skipped" if skipped else "passed"
             report.seconds = round(time.monotonic() - start, 1)
-            report.failure, report.issues = failure, issues
+            report.failure, report.issues, report.values = failure or skipped, issues, values
             report.log_end = _ANSI.sub("", text)[-LOG_END:] if failure else ""
         return not failure
 
@@ -282,11 +318,11 @@ def _test_folder(step: PipelineStep) -> str:
         return "debug"
     if step.profile_seconds:
         return "profiling"
-    return "test" if step.command else "logs"
+    return "test" if step.command or step.power else "logs"
 
 
 class PipelineRuns:
-    """The runs of one agent connection. Without an artifacts directory, results are deleted when it closes."""
+    """The runs of one agent connection. Without a result directory, results are deleted when it closes."""
 
     def __init__(self, actions: DeviceActions) -> None:
         self._actions = actions
@@ -294,7 +330,18 @@ class PipelineRuns:
         self._mutex = threading.Lock()
         self._temporary: tempfile.TemporaryDirectory | None = None
 
-    def start(self, config: PipelineConfig, artifacts: Path | None) -> int:
+    def result_folder(self, config: PipelineConfig, results: Path | None) -> ResultFolder:
+        """Return the folder for one or more runs of a pipeline that belong together."""
+        with self._mutex:
+            if results is None:
+                if self._temporary is None:
+                    self._temporary = tempfile.TemporaryDirectory(
+                        prefix="linux-dev-mcp-result-", ignore_cleanup_errors=True
+                    )
+                results = Path(self._temporary.name)
+        return ResultFolder(config.name, results)
+
+    def start(self, config: PipelineConfig, results: ResultFolder) -> int:
         if config.device:
             self._actions.require_lock(config.device)
         with self._mutex:
@@ -305,14 +352,8 @@ class PipelineRuns:
                     raise ToolError(f"Pipeline {config.name} is still running in {config.directory}.")
                 if config.device and run.config.device == config.device:
                     raise ToolError(f"Pipeline {run.config.name} is still using {config.device}.")
-            if artifacts is None:
-                if self._temporary is None:
-                    self._temporary = tempfile.TemporaryDirectory(
-                        prefix="linux-dev-mcp-artifacts-", ignore_cleanup_errors=True
-                    )
-                artifacts = Path(self._temporary.name)
             run_id = len(self._runs) + 1
-            self._runs[run_id] = Run(run_id, config, self._actions, artifacts)
+            self._runs[run_id] = Run(run_id, config, self._actions, results)
             return run_id
 
     def report(self, run_id: int, wait_seconds: float) -> PipelineReport:

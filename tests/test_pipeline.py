@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from linux_dev_mcp.pipeline import find_issues
+from linux_dev_mcp.pipeline import check_values, find_issues
 
 FIRMWARE = Path(__file__).parent.parent / "examples" / "firmware"
 TOOLS = ("qemu-system-arm", "arm-none-eabi-as", "arm-none-eabi-ld", "make", "gdb-multiarch")
@@ -47,32 +47,35 @@ def statuses(report):
     return {f"{step['stage']}.{step['name']}": step["status"] for step in report["steps"]}
 
 
-def test_steps_run_in_parallel_and_stages_in_order(connect, configure, tmp_path):
-    # Each step of a pair waits for the other one, so the pair passes only when both run at the same time.
+def test_steps_run_one_after_another(connect, configure, tmp_path):
+    # Each step fails if another step of the same run is active, or if the order is wrong.
+    def alone(name, before=""):
+        return shell(f"mkdir busy && sleep 0.2 && [ \"$(cat order)\" = '{before}' ] && printf {name} >> order; rmdir busy")
+
     def meet(mine, other):
         return shell(f"touch {mine}; until [ -e {other} ]; do sleep 0.05; done", timeout_seconds=10)
 
     configure(f"""
 [pipelines.one]
 directory = "DIR"
-build = {{ a = {meet("a", "b")}, b = {meet("b", "a")} }}
-deploy = {{ copy = {shell("test -e a && test -e b && touch deployed")} }}
-test = {{ c = {meet("c", "two")}, d = {shell("test -e deployed")} }}
+build = {{ first = {shell("touch order")}, b = {alone("b")}, a = {alone("a", "b")} }}
+deploy = {{ copy = {alone("c", "ba")} }}
+test = {{ e = {alone("e", "bac")}, d = {alone("d", "bace")}, meet = {meet("one", "two")} }}
 
 [pipelines.two]
 directory = "DIR"
-build = {{ e = {meet("two", "c")} }}
+build = {{ meet = {meet("two", "one")} }}
 """)
 
     async def scenario():
         async with connect("claude") as claude:
             [one, _] = (await ok(claude, "get_pipelines"))["result"]
-            assert (one["build"], one["deploy"], one["test"]) == (["a", "b"], ["copy"], ["c", "d"])
+            assert (one["build"], one["deploy"], one["test"]) == (["first", "b", "a"], ["copy"], ["e", "d", "meet"])
 
             first = await ok(claude, "run_pipeline", pipeline="one")
             assert not first["finished"]
             assert "still running" in await error(claude, "run_pipeline", pipeline="one")
-            second = await ok(claude, "run_pipeline", pipeline="two")
+            second = await ok(claude, "run_pipeline", pipeline="two")  # different pipelines run at the same time
             for run in (first, second):
                 report = await ok(claude, "get_pipeline_result", run_id=run["run_id"], wait_seconds=20)
                 assert report["finished"] and report["passed"], report
@@ -81,6 +84,7 @@ build = {{ e = {meet("two", "c")} }}
             assert "No pipeline run" in await error(claude, "get_pipeline_result", run_id=9)
 
     asyncio.run(scenario())
+    assert (tmp_path / "order").read_text() == "baced"
 
 
 def test_failure_stops_later_stages_and_reports_issues(connect, configure, tmp_path):
@@ -89,16 +93,24 @@ def test_failure_stops_later_stages_and_reports_issues(connect, configure, tmp_p
     configure(f"""
 [pipelines.one]
 directory = "DIR"
-build = {{ bad = {shell(script + "; exit 2")}, slow = {shell("sleep 60 & wait", timeout_seconds=1)} }}
+build = {{ bad = {shell(script + "; exit 2")}, next = {shell("touch deployed")} }}
 deploy = {{ copy = {shell("touch deployed")} }}
+check = {{ hint = {shell("touch deployed")} }}
+
+[pipelines.slow]
+directory = "DIR"
+build = {{ slow = {shell("sleep 60 & wait", timeout_seconds=1)} }}
 """)
 
     async def scenario():
         async with connect("claude") as claude:
             report = await ok(claude, "run_pipeline", pipeline="one", wait_seconds=20)
             assert report["finished"] and not report["passed"]
-            assert statuses(report) == {"build.bad": "failed", "build.slow": "failed", "deploy.copy": "skipped"}
-            bad, slow, _ = report["steps"]
+            assert statuses(report) == {
+                "build.bad": "failed", "build.next": "skipped", "deploy.copy": "skipped", "check.hint": "skipped",
+            }  # fmt: skip
+            bad = report["steps"][0]
+            [slow] = (await ok(claude, "run_pipeline", pipeline="slow", wait_seconds=20))["steps"]
             assert bad["failure"] == "Exit code 2."
             assert [(issue["level"], issue["line"]) for issue in bad["issues"]] == [("error", 2), ("warning", 1)]
             assert "expected" in bad["log_end"] and "expected" in Path(bad["log"]).read_text()
@@ -110,9 +122,9 @@ deploy = {{ copy = {shell("touch deployed")} }}
     assert not log_file.exists()  # deleted when the connection closed
 
 
-def test_worktrees_and_artifacts(connect, configure, tmp_path):
+def test_worktrees_and_results(connect, configure, tmp_path):
     config = tmp_path / "devices.toml"
-    config.write_text(f'artifacts_dir = "{tmp_path}/artifacts"\n' + config.read_text())
+    config.write_text(f'result_dir = "{tmp_path}/result"\n' + config.read_text())
     for name in ("project-claude", "project-codex"):
         (tmp_path / name).mkdir()
     configure(f"""
@@ -134,13 +146,50 @@ test = {{ unit = {shell("echo tested")} }}
                 assert Path(report["steps"][0]["log"]).read_text().strip() == str(tmp_path / name)
 
     asyncio.run(scenario())
-    artifacts = tmp_path / "artifacts"  # kept after the connection has closed
-    assert {folder.name: len(list(folder.iterdir())) for folder in artifacts.iterdir()} == {
-        "build": 2,
-        "test": 2,
-        "reports": 2,
-    }
-    assert all(json.loads(report.read_text())["passed"] for report in (artifacts / "reports").iterdir())
+    jobs = list((tmp_path / "result").iterdir())  # kept after the connection has closed
+    assert len(jobs) == 2 and all("-one" in job.name for job in jobs)  # also when both start in the same second
+    for job in jobs:
+        assert json.loads((job / "report.json").read_text())["statistics"]["runs"] == 1
+        files = {str(path.relative_to(job)) for path in job.rglob("*") if path.is_file()}
+        run = "run-001"
+        assert files == {"report.json", f"{run}/build/where.log", f"{run}/test/unit.log", f"{run}/reports/report.json"}
+        assert json.loads((job / run / "reports" / "report.json").read_text())["passed"]
+
+
+def test_same_pipeline_of_two_agents_runs_once(connect, configure):
+    configure(f"""
+[pipelines.one]
+directory = "DIR"
+build = {{ wait = {shell("until [ -e go ]; do sleep 0.05; done", timeout_seconds=20)} }}
+test = {{ end = {shell("true")} }}
+""")
+
+    async def scenario():
+        async with connect("claude") as claude, connect("codex") as codex:
+            await ok(claude, "run_pipeline", pipeline="one")
+            async with asyncio.timeout(10):
+                while not (jobs := (await ok(codex, "get_job_status"))["result"]) or not jobs[0]["progress"]:
+                    await asyncio.sleep(0.05)
+            assert jobs[0]["resource"].startswith("pipeline/one in ")
+            assert jobs[0]["progress"] == "run-001, build.wait"
+            assert "is locked by pipeline" in await error(codex, "run_pipeline", pipeline="one")
+            Path(jobs[0]["resource"].split(" in ")[1], "go").touch()
+            assert (await ok(claude, "get_pipeline_result", run_id=1, wait_seconds=20))["passed"]
+            assert (await ok(codex, "run_pipeline", pipeline="one", wait_seconds=20))["passed"]
+
+    asyncio.run(scenario())
+
+
+def test_old_name_of_the_result_directory(connect, configure, tmp_path):
+    config = tmp_path / "devices.toml"
+    config.write_text('artifacts_dir = "/tmp"\n' + config.read_text())
+    configure(f'[pipelines.one]\ndirectory = "DIR"\nbuild = {{ a = {shell("true")} }}')
+
+    async def scenario():
+        async with connect("claude") as claude:
+            assert "now called result_dir" in await error(claude, "run_pipeline", pipeline="one")
+
+    asyncio.run(scenario())
 
 
 def test_commands_end_with_the_connection(connect, configure, tmp_path):
@@ -234,6 +283,12 @@ alive = {{ send = "#", expect = "#", timeout_seconds = 2 }}
         ('directory = "/tmp"\ntest = { a = { expect = "x" } }', "needs a device"),
         ('directory = "/tmp"\ntest = { a = { command = ["x"], expect = "x" } }', "cannot combine"),
         ('directory = "/tmp"\nbiuld = {}', "Unknown setting"),
+        ('directory = "/tmp"\ntest = { a = { command = ["x"], name = "x" } }', "Unknown setting"),
+        ('directory = "/tmp"\ndevice = "sim-1"\ntest = { a = { power = "burn" } }', "must be one of"),
+        ('directory = "/tmp"\ndevice = "sim-1"\ncheck = { a = { power = "cycle" } }', "only measure"),
+        ('directory = "/tmp"\ndevice = "sim-1"\ntest = { a = { uart_command = ["a\\nb"] } }', "line breaks"),
+        ('directory = "/tmp"\ntest = { a = { command = ["x"], values = { b = { low = 1 } } } }', "with min, max"),
+        ('directory = "/tmp"\ntest = { a = { command = ["x"] } }\ncheck = { a = { command = ["x"] } }', "both have"),
     ],
 )
 def test_bad_configuration(connect, configure, settings, message):
@@ -266,3 +321,15 @@ def test_find_issues():
         ("warning", 3, 1),
         ("warning", 5, 1),
     ]
+
+
+def test_check_values():
+    text = "MemTotal:  900 kB\nMemAvailable:     512 kB\nvoltage: 4.9 V, current: 0.2 A\nvoltage: 5.1 V, current: -1e-3 A\n"
+    limits = {"MemAvailable": {"min": 500}, "voltage": {"min": 5, "max": 5.2}, "current": {"max": 0.1}, "number": {}}
+    assert check_values(text, limits) == (
+        {"MemAvailable": 512, "voltage": 5.1, "current": -0.001, "number": 900},
+        "",
+    )
+    values, failure = check_values(text, {"MemTotal": {"max": 100}, "Mem": {"min": 1}, "voltage": {"min": 6}})
+    assert values == {"MemTotal": 900, "voltage": 5.1}
+    assert failure == "MemTotal is 900, above 100. No value for Mem in the output. voltage is 5.1, below 6."

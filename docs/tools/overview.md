@@ -30,6 +30,7 @@ flowchart LR
 | Group | Tool | Purpose | Needs lock |
 |---|---|---|---|
 | System | `get_system_info` | OS, kernel, CPU, memory, root disk, and uptime | No |
+| System | `get_job_status` | What runs now for all agents: pipelines with their current step, and devices in use | No |
 | Device | `get_devices` | Shared devices and who has locked them | No |
 | Device | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
 | Device | `unlock_device` | Release a device; a virtual board stops | Yes |
@@ -44,7 +45,7 @@ flowchart LR
 | Profiling | `get_cpu_profile` | Functions in which a Linux process spends its CPU time | No |
 | Profiling | `get_memory_usage` | Linux processes that use the most memory | No |
 | Pipeline | `get_pipelines` | Configured pipelines and their steps | No |
-| Pipeline | `run_pipeline` | Build, deploy, flash, and test in the background | If it uses a device |
+| Pipeline | `run_pipeline` | Build, deploy, flash, and test in the background, one step after another | If it uses a device |
 | Pipeline | `get_pipeline_result` | State of a run, with the errors and warnings of each step | No |
 | Local LLM | `get_local_llm` | Configured model and installed models | No |
 | Local LLM | `ask_local_llm` | Start an easy task; the answer is returned or written to a file | No |

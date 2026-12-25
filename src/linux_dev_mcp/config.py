@@ -2,14 +2,17 @@
 
 import os
 import re
+import shlex
 import tomllib
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
 DEFAULT_PATH = Path("~/.config/linux-dev-mcp/devices.toml")
 TARGETS = ("qemu-mps2-an385",)
+STAGES = ("build", "deploy", "test", "check")
+POWER = ("cycle", "on", "off", "measure")
 GDB_ADDRESS = re.compile(r"[A-Za-z0-9.-]+:[0-9]{1,5}")  # GDB would run "| command" as a program
 DEVICE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
@@ -21,6 +24,15 @@ class DeviceEntry:
     serial: str | None  # path of the serial port
     baudrate: int
     gdb: str | None  # host:port of a GDB server such as OpenOCD
+    scpi: str | None = None  # host:port or serial port of an instrument
+    power: "PowerConfig | None" = None  # what switches the power of a board
+
+
+@dataclass
+class PowerConfig:
+    supply: str  # a device with scpi
+    channel: int | None
+    max_current: float  # in ampere; above it, pipelines switch the output off
 
 
 @dataclass
@@ -44,7 +56,7 @@ class LocalLlmConfig:
 
 @dataclass
 class PipelineStep:
-    """Runs a command, or else tests the device: GDB, profiling, or text on its UART."""
+    """Runs a command, or else tests the device: power, a command on its console, GDB, profiling, or UART text."""
 
     name: str
     command: list[str]
@@ -53,6 +65,11 @@ class PipelineStep:
     send: str
     expect: str
     timeout_seconds: float
+    uart_command: list[str]  # runs in the shell on the serial console of the board
+    power: str  # "cycle", "on", "off", or "measure"
+    off_seconds: float  # how long the power stays off in a cycle
+    values: dict[str, dict[str, float]]  # limits "min" and "max" of numbers in the output
+    uses: list[str]  # instruments that a command uses; the run locks them
 
 
 @dataclass
@@ -64,6 +81,7 @@ class PipelineConfig:
     build: list[PipelineStep]
     deploy: list[PipelineStep]
     test: list[PipelineStep]
+    check: list[PipelineStep]  # only after a failure on the device, to find its cause
 
 
 @dataclass
@@ -124,14 +142,16 @@ def load_local_llm_config() -> LocalLlmConfig:
     return config
 
 
-def load_artifacts_dir() -> Path | None:
+def load_result_dir() -> Path | None:
     """Return where pipelines keep their results, or None to delete them with the connection."""
     path, data = _read_config()
-    value = data.get("artifacts_dir")
+    if "artifacts_dir" in data:
+        raise ToolError(f"artifacts_dir in {path} is now called result_dir.")
+    value = data.get("result_dir")
     if value is None:
         return None
     if not isinstance(value, str) or not Path(value).expanduser().is_absolute():
-        raise ToolError(f"artifacts_dir in {path} must be an absolute path.")
+        raise ToolError(f"result_dir in {path} must be an absolute path.")
     return Path(value).expanduser()
 
 
@@ -143,7 +163,7 @@ def select_worktree(config: PipelineConfig, worktree: str | None) -> PipelineCon
             raise ToolError(f"Pipeline {config.name} does not use a worktree.")
         return config
     if not worktree or not DEVICE_NAME.fullmatch(worktree):
-        raise ToolError(f"Pipeline {config.name} needs the directory name of a worktree, such as project-claude.")
+        raise ToolError(f"Pipeline {config.name} needs the directory name of a worktree, such as project-main.")
     return replace(config, directory=Path(template.replace("{worktree}", worktree)))
 
 
@@ -179,7 +199,7 @@ def _parse_pipeline(where: str, name: str, entry: object) -> PipelineConfig:
         raise ToolError(f"Invalid pipeline name in {where}.")
     if not isinstance(entry, dict):
         raise ToolError(f"{where} must be a table.")
-    if unknown := entry.keys() - {"directory", "device", "firmware", "build", "deploy", "test"}:
+    if unknown := entry.keys() - {"directory", "device", "firmware", *STAGES}:
         raise ToolError(f"Unknown setting in {where}: {', '.join(sorted(unknown))}.")
     for key in ("directory", "device", "firmware"):
         if not isinstance(entry.get(key, ""), str):
@@ -192,7 +212,7 @@ def _parse_pipeline(where: str, name: str, entry: object) -> PipelineConfig:
         raise ToolError(f"{where} needs a device to flash the firmware onto.")
 
     stages: dict[str, list[PipelineStep]] = {}
-    for stage in ("build", "deploy", "test"):
+    for stage in STAGES:
         steps = entry.get(stage, {})
         if not isinstance(steps, dict):
             raise ToolError(f"{stage} of {where} must be a table of steps.")
@@ -200,12 +220,18 @@ def _parse_pipeline(where: str, name: str, entry: object) -> PipelineConfig:
         for step in stages[stage]:
             if step.command:
                 continue
-            if stage != "test":
+            if stage not in ("test", "check"):
                 raise ToolError(f"{stage}.{step.name} of {where} needs a command.")
             if not device:
                 raise ToolError(f"{stage}.{step.name} of {where} needs a device.")
             if step.gdb and not firmware:
                 raise ToolError(f"{stage}.{step.name} of {where} needs firmware for its symbols.")
+            if stage == "check" and (step.send or step.power not in ("", "measure")):
+                raise ToolError(f"{stage}.{step.name} of {where} may only measure and read.")
+    if same := {step.name for step in stages["test"]} & {step.name for step in stages["check"]}:
+        raise ToolError(f"test and check of {where} both have a step {min(same)}. Their logs need different names.")
+    if any(step.uses for stage in ("build", "deploy") for step in stages[stage]):
+        raise ToolError(f"{where} can set uses only in test and check.")
     if firmware and any(step.name == "flash" for step in stages["deploy"]):
         raise ToolError(f"deploy.flash of {where} is the built-in step that flashes the firmware. Use another name.")
     if not any(stages.values()) and not firmware:
@@ -213,28 +239,53 @@ def _parse_pipeline(where: str, name: str, entry: object) -> PipelineConfig:
     return PipelineConfig(name, directory, device, firmware, **stages)
 
 
+def _is_limit(limit: object) -> bool:
+    if not isinstance(limit, dict) or not limit or limit.keys() - {"min", "max"}:
+        return False
+    return all(type(number) in (int, float) for number in limit.values())
+
+
 def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
     if not DEVICE_NAME.fullmatch(name):
         raise ToolError(f"Invalid name of {where}.")
     if not isinstance(entry, dict):
         raise ToolError(f'{where} must be a table such as {{ command = ["make"] }}.')
-    if unknown := entry.keys() - {"command", "gdb", "profile_seconds", "send", "expect", "timeout_seconds"}:
+    if unknown := entry.keys() - {field.name for field in fields(PipelineStep)} | entry.keys() & {"name"}:
         raise ToolError(f"Unknown setting in {where}: {', '.join(sorted(unknown))}.")
-    for key in ("command", "gdb"):
+    for key in ("command", "gdb", "uart_command", "uses"):
         value = entry.get(key, [])
         if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
             raise ToolError(f'{key} of {where} must be a list of texts such as ["make", "all"].')
-    for key in ("send", "expect"):
+    for key in ("send", "expect", "power"):
         if not isinstance(entry.get(key, ""), str):
             raise ToolError(f"{key} of {where} must be text.")
-    for key in ("profile_seconds", "timeout_seconds"):
+    for key in ("profile_seconds", "timeout_seconds", "off_seconds"):
         if type(entry.get(key, 1)) not in (int, float) or not 0 < entry.get(key, 1) <= 86400:
             raise ToolError(f"{key} of {where} must be a positive number.")
-    kinds = [key for key in ("command", "gdb", "profile_seconds") if entry.get(key)]
+    kinds = [key for key in ("command", "uart_command", "power", "gdb", "profile_seconds") if entry.get(key)]
     if len(kinds) > 1 or not (kinds or entry.get("expect")):
-        raise ToolError(f"{where} needs one of command, gdb, profile_seconds, or expect.")
-    if entry.get("send") and kinds or entry.get("expect") and kinds not in ([], ["gdb"]):
-        raise ToolError(f"{where} cannot combine {kinds[0]} with send or expect.")
+        raise ToolError(f"{where} needs one of command, uart_command, power, gdb, profile_seconds, or expect.")
+    kind = kinds[0] if kinds else ""
+    if entry.get("send") and kind or entry.get("expect") and kind in ("command", "profile_seconds"):
+        raise ToolError(f"{where} cannot combine {kind} with send or expect.")
+    if kind == "uart_command" and any(ord(char) < 32 or ord(char) == 127 for item in entry[kind] for char in item):
+        raise ToolError(f"uart_command of {where} must not contain line breaks or control characters.")
+    if kind == "uart_command" and len(shlex.join(entry[kind]).encode()) > 900:
+        raise ToolError(f"uart_command of {where} is too long for a console.")
+    if kind == "power":
+        if entry["power"] not in POWER:
+            raise ToolError(f"power of {where} must be one of {', '.join(POWER)}.")
+        if entry.get("expect") and entry["power"] not in ("cycle", "on"):
+            raise ToolError(f"{where} can combine expect only with power that is switched on.")
+    if "off_seconds" in entry and entry.get("power") != "cycle":
+        raise ToolError(f'off_seconds of {where} needs power = "cycle".')
+    if entry.get("uses") and kind != "command":
+        raise ToolError(f"uses of {where} needs a command.")
+    values = entry.get("values", {})
+    if values and (kind not in ("command", "uart_command", "power") or entry.get("power") == "off"):
+        raise ToolError(f"values of {where} needs a command, uart_command, or power that is measured.")
+    if not isinstance(values, dict) or not all(_is_limit(limit) for limit in values.values()):
+        raise ToolError(f"values of {where} must look like {{ MemAvailable = {{ min = 100000 }} }}, with min, max, or both.")
     return PipelineStep(
         name=name,
         command=entry.get("command", []),
@@ -243,7 +294,30 @@ def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
         send=entry.get("send", ""),
         expect=entry.get("expect", ""),
         timeout_seconds=entry.get("timeout_seconds", 600 if entry.get("command") else 10),
+        uart_command=entry.get("uart_command", []),
+        power=entry.get("power", ""),
+        off_seconds=entry.get("off_seconds", 2),
+        values=values,
+        uses=entry.get("uses", []),
     )
+
+
+def _parse_power(where: str, entry: dict, devices: dict) -> PowerConfig | None:
+    power = entry.get("power")
+    if power is None:
+        return None
+    if entry.get("target"):
+        raise ToolError(f"{where}: a virtual board has no power supply.")
+    if not isinstance(power, dict) or power.keys() - {"supply", "channel", "max_current"}:
+        raise ToolError(f'{where} must look like {{ supply = "psu-1", channel = 1, max_current = 0.5 }}.')
+    supply, channel, limit = power.get("supply"), power.get("channel"), power.get("max_current")
+    if not isinstance(supply, str) or not devices.get(supply, {}).get("scpi"):
+        raise ToolError(f"{where} needs a supply, which is the name of a device with scpi.")
+    if channel is not None and (type(channel) is not int or not 1 <= channel <= 99):
+        raise ToolError(f"channel of {where} must be a number from 1.")
+    if type(limit) not in (int, float) or not 0 < limit < 1000:
+        raise ToolError(f"{where} needs max_current in ampere. It protects the board from a short circuit.")
+    return PowerConfig(supply, channel, limit)
 
 
 def load_config() -> DeviceConfig:
@@ -265,6 +339,12 @@ def load_config() -> DeviceConfig:
             raise ToolError(f"baudrate of {name} in {path} must be a number.")
         if "gdb" in entry and not GDB_ADDRESS.fullmatch(str(entry["gdb"])):
             raise ToolError(f"gdb of {name} in {path} must look like localhost:3333.")
+        if "scpi" in entry:
+            if entry.keys() & {"target", "serial", "gdb", "power"}:
+                raise ToolError(f"{name} in {path} is an instrument with scpi, so it cannot also be a board.")
+            if not re.fullmatch(r"/\S+|[A-Za-z0-9.-]+:[0-9]{1,5}", str(entry["scpi"])):
+                raise ToolError(f"scpi of {name} in {path} must look like psu.example:5025 or /dev/ttyUSB1.")
+    power = {name: _parse_power(f"power of {name} in {path}", entry, devices) for name, entry in devices.items()}
 
     return DeviceConfig(
         lock_dir=Path(str(data.get("lock_dir", "/tmp"))).expanduser(),
@@ -275,6 +355,8 @@ def load_config() -> DeviceConfig:
                 serial=entry.get("serial"),
                 baudrate=entry.get("baudrate", 115200),
                 gdb=entry.get("gdb"),
+                scpi=entry.get("scpi"),
+                power=power[name],
             )
             for name, entry in devices.items()
         },

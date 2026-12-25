@@ -25,14 +25,15 @@ python -m pytest
 
 - The virtual board tests need `qemu-system-arm`, `binutils-arm-none-eabi`, and `gdb-multiarch`. They are skipped when these are missing, except in CI.
 - Add server dependencies to `pyproject.toml` and development tools to `requirements.txt`, each with a version range. Do not paste `pip freeze` output into it.
-- Create a separate `.venv` in each Git worktree.
+- The source in `setup-automation/linux-dev-mcp` and the installed server in `installed` each have their own `.venv`.
 
 ## Working Rules
 
 - Change only what was requested.
 - Use the Linux CLI directly for file management, Git, builds, and unit tests. Use MCP tools for hardware, test equipment, shared resources, and external services.
 - Give every easy task to the local LLM first, as described in [Division of Work](#division-of-work).
-- Run configured pipelines with `run_pipeline` (build, then deploy and flash, then test) and do other work meanwhile. Analyze from the errors and warnings in `get_pipeline_result`, and read code or logs only where they point.
+- Work in two ways: **1. pipelines** for known steps that repeat, **2. MCP tools** for a single new question. Prefer a pipeline.
+- Run configured pipelines with the command `linux-dev-pipeline run <name>`, or with `run_pipeline` if you have no shell (build, then deploy and flash, then test), and do other work meanwhile. Analyze from the errors and warnings in the report, and read code or logs only where they point.
 - When adding or changing an MCP tool, update the tool lists in `README.md` and `docs/tools/overview.md` as well.
 - Never report a build or test as passing unless it was run. State clearly what was not verified.
 
@@ -52,7 +53,7 @@ Claude Code and Codex are the AI Agents: they give commands and analyze. The loc
 - All agents share one queue, `fifo` or `priority`. When it is short, use the local LLM. When a call says that it is busy, do the task yourself.
 - Set `commit` and `push` in `delegate_work` only when the user asked for it.
 - Every job is recorded with who asked, when, what, and each result with its time. Pass on the report from `get_local_llm_report` as it is, and add your analysis separately.
-- Name the input with `files`, and let it write files with `output_file` in `project-ollama`. Do not read long input or retype output yourself.
+- Name the input with `files`, and let it write files with `output_file` in `result/drafts`. Do not read long input or retype output yourself.
 - Summaries and drafts can be wrong. Check important facts in the results, and review the diff before committing.
 - If an answer is wrong twice, or `[local_llm]` is not configured, do the task yourself.
 - Never send it secrets.
@@ -61,8 +62,8 @@ Claude Code and Codex are the AI Agents: they give commands and analyze. The loc
 
 The user gives each AI Agent a role. Both can have the same role or work on the same task.
 
-- **Developer:** designs and writes the change in its own worktree.
-- **Reviewer:** looks for mistakes and other solutions, and changes nothing. With two reviewers, finish and save your own review as `artifacts/reports/review-<branch>-<agent>.md` before you read the other one. Then compare: say where you agree, and keep a different opinion with its reason instead of adopting the other one.
+- **Developer:** designs and writes the change in the project, on a work branch.
+- **Reviewer:** looks for mistakes and other solutions, and changes nothing. With two reviewers, finish and save your own review as `result/reviews/<branch>-<agent>.md` before you read the other one. Then compare: say where you agree, and keep a different opinion with its reason instead of adopting the other one.
 - **Analyst:** finds the root cause from the reports of the Sub Agent.
 
 ## Documentation
@@ -85,16 +86,19 @@ git push origin v0.1.0
 
 ## Hardware Safety
 
-- Get user approval before any operation that changes device state, such as `flash_firmware`, `reset_target`, `write_uart`, `run_gdb`, `run_pipeline`, `delegate_work`, or power control. Virtual QEMU boards do not need approval.
+- Get user approval before any operation that changes device state, such as `flash_firmware`, `reset_target`, `write_uart`, `run_gdb`, `run_pipeline`, `linux-dev-pipeline`, `delegate_work`, or power control. Virtual QEMU boards do not need approval.
 - Lock shared devices (boards, JTAG, UART, test equipment) before use. Only one agent may use a device at a time.
-- `delegate_work` and `collect_logs` lock the device themselves, wait while another agent uses it, and release it after the runs. Do not lock it for them.
+- Set `--approved` of `linux-dev-pipeline` only after the user has approved this pipeline and the number of runs.
+- `linux-dev-pipeline`, `delegate_work`, and `collect_logs` lock the device themselves and release it after the runs. Do not lock it for them. The last two wait while another agent uses it; `linux-dev-pipeline` waits only with `--wait <seconds>`.
 - To work on a device yourself, for example to debug it, lock it with `lock_device` and release it with `unlock_device`, even on failure. The lock also ends at its timeout or when the connection closes, so extend it before a long operation.
-- Commands run without the MCP server must use `flock` on the same lock file. Do not use both for the same device at once: the `flock` command would wait for your own lock.
+- The Main MCP (`linux-dev-main`) always runs and gives each device to one process. Commands in a terminal that use a device must go through it. Do not use this for a device that you have locked yourself: it would wait for your own lock.
 
   ```bash
-  flock -w 600 /tmp/board-a.lock python -m pytest tests/hil
+  linux-dev-main use --wait 600 board-a python -m pytest tests/hil
+  linux-dev-main status
   ```
 
+- Never stop the Main MCP or delete files in `run/` to get a device.
 - Never force-release a lock held by another user.
 
 ## Git
@@ -116,49 +120,57 @@ Name branches `<type>/<short-description>`, for example `feat/build-tool` or `fi
 
 Write commit messages in English as `<type>: <summary>`, for example `feat: add build_project tool`.
 
-### Parallel Development
+### Workspace
 
-When several agents work at the same time, give each one its own worktree and branch.
+There are two projects: `project-main` for the target board and `linux-dev-mcp`, the source of this server. Only one AI Agent works in each of them at a time.
 
 ```text
 ~/workspace/
-├── project-main/          # integration and release, kept clean
-├── project-codex/         # Codex worktree
-├── project-claude/        # Claude Code worktree
-├── project-ollama/        # worktree for work done by the local LLM
-├── common/
-│   ├── mcp_server/        # the installed MCP server that all agents use
-│   ├── toolchains/
-│   ├── test_interfaces/   # for example OpenOCD configurations
-│   ├── test_equipment/    # for example instrument drivers and scripts
-│   └── resource_manager/  # devices.toml and the lock files
-└── artifacts/             # written by run_pipeline
-    ├── build/
-    ├── deploy/
-    ├── test/
-    ├── debug/             # GDB output and crash dumps
-    ├── profiling/
-    ├── logs/              # UART output
-    └── reports/           # result of each run as JSON
+├── project-main/              # the project for the target board (Git)
+│   ├── pipelines/             # pipelines defined by an AI agent (planned)
+│   └── tests/                 # test specifications and fixtures
+├── setup-automation/
+│   └── linux-dev-mcp/         # source of this project (Git)
+├── installed/                 # one installation: MCP server and pipeline command
+├── envs/
+│   ├── tools/                 # toolchains
+│   ├── configs/               # devices.toml, paths of toolchains and other tools
+│   ├── pipelines/             # pipelines for all agents (planned)
+│   └── scripts/
+├── test_envs/
+│   ├── test_interfaces/       # for example OpenOCD configurations
+│   └── test_equipment/        # for example instrument drivers and scripts
+├── run/                       # files of running programs, such as locks and the queue
+└── result/
+    ├── <job_id>/              # for example 20260115-100000-hello
+    │   ├── report.json        # statistics of all runs
+    │   └── run-001/           # one folder for each run
+    │       ├── build/
+    │       ├── deploy/
+    │       ├── test/
+    │       ├── debug/         # GDB output and crash dumps
+    │       ├── profiling/
+    │       ├── logs/          # UART output
+    │       └── reports/       # result of the run as JSON
+    ├── reports/               # reports of the local LLM and of GitHub issues
+    ├── reviews/               # reviews by the AI agents
+    └── drafts/                # files written by the local LLM
 ```
 
 ```bash
-cd ~/workspace/project-main
+cd ~/workspace/setup-automation/linux-dev-mcp
 git fetch origin
-git worktree add ../project-codex  -b feat/codex-task  origin/main
-git worktree add ../project-claude -b feat/claude-task origin/main
-git worktree add ../project-ollama -b feat/ollama-task origin/main
-git worktree add --detach ../common/mcp_server origin/main
-
-git worktree remove ../project-codex   # clean up after merge
+git switch -c feat/build-tool origin/main                # one branch for each task
+git worktree add --detach ../../installed origin/main    # once: the installed server
 ```
 
-- The local LLM writes its drafts in `project-ollama`. Claude Code or Codex reviews them, then has them tested and committed with `delegate_work`.
-- Pass your worktree to `run_pipeline`, for example `worktree="project-claude"`. Read the results of other agents in `artifacts/reports/`.
-- `common/` and `artifacts/` are shared and outside Git. Never put secrets there, and never copy `common/resource_manager/` into the repository.
-- Work only inside your own worktree. Never edit another agent's worktree.
-- Split tasks so that agents do not edit the same files. Worktrees isolate files but do not prevent merge conflicts.
-- `git worktree lock` only protects a worktree from being pruned, moved, or removed. It does not stop concurrent work.
+- The local LLM writes its drafts in `result/drafts`. Claude Code or Codex reviews them, copies what is good into the project, then has it tested and committed with `delegate_work`.
+- Read the results of other agents in `result/`. Each pipeline job has its own folder with `report.json`.
+- `envs/`, `test_envs/`, `run/`, and `result/` are shared and outside Git. Never put secrets there, and never copy `envs/configs/devices.toml` into a repository.
+- Do not work in `installed/`. It changes only with an update.
+- Before you start, run `git status`. If there are uncommitted changes that are not yours, another agent is still working: change nothing and ask the user.
+- When you hand over the project, tell the user what is not committed. Never discard changes of another agent.
+- A reviewer reads the branch and changes nothing in the project.
 
 ## GitHub
 

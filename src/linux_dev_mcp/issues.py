@@ -19,16 +19,16 @@ from mcp.server.mcpserver.exceptions import ToolError
 from linux_dev_mcp.config import (
     IssuesConfig,
     PipelineConfig,
-    load_artifacts_dir,
-    load_config,
     load_issues_config,
     load_local_llm_config,
     load_pipelines,
+    load_result_dir,
     select_worktree,
 )
+from linux_dev_mcp.devices import lock_for, locks, pipeline_runs
 from linux_dev_mcp.pipeline import PipelineReport
-from linux_dev_mcp.server import lock_for, locks, pipeline_runs
-from linux_dev_mcp.work import describe_problems, describe_statistics, measure, summarize
+from linux_dev_mcp.results import describe_statistics, measure
+from linux_dev_mcp.work import describe_problems, summarize
 from linux_dev_mcp.work_queue import ticket
 
 AGENT = "issue-runner"
@@ -64,11 +64,11 @@ def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
 
 
 def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str) -> list[PipelineReport]:
-    reports = []
+    reports, results = [], pipeline_runs.result_folder(pipeline, load_result_dir())
     for _ in range(count):
         if pipeline.device:
             lock_for(pipeline.device, AGENT, purpose, LOCK_SECONDS)  # extends the lock
-        run_id = pipeline_runs.start(pipeline, load_artifacts_dir())
+        run_id = pipeline_runs.start(pipeline, results)
         while not (report := pipeline_runs.report(run_id, 60)).finished:
             pass
         reports.append(report)
@@ -135,12 +135,12 @@ def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
                 if LOCAL_LLM in labels:
                     summary = summarize_issue(number, failures)
                     details += f"\n## Summary by the local LLM (unverified)\n\n```text\n{summary}\n```\n"
-            if artifacts := load_artifacts_dir():
-                folder = artifacts / "reports"
+            if results := load_result_dir():
+                folder = results / "reports"
                 folder.mkdir(parents=True, exist_ok=True)
                 name = f"{datetime.now():%Y%m%d-%H%M%S}-issue-{number}.md"
                 (folder / name).write_text(comment + details, encoding="utf-8")
-                comment += f"\nFull report: `artifacts/reports/{name}` on the development server.\n"
+                comment += f"\nFull report: `result/reports/{name}` on the development server.\n"
             if config.publish_details:
                 comment += redact(details)[:50_000]
             if all(report.passed for report in reports):
@@ -163,7 +163,7 @@ def main() -> int:
     try:
         config = load_issues_config()
         # Only one runner at a time, even if cron starts the next one early.
-        locks.acquire(AGENT, load_config().lock_dir / f"{AGENT}.lock", AGENT, "issues", 7 * 86400)
+        locks.acquire(f"runner/{AGENT}", AGENT, "issues", 7 * 86400)
         output = gh(config, "issue", "list", "--label", REPEAT, "--state", "open", "--json", "number,labels")
         for issue in sorted(json.loads(output), key=lambda issue: issue["number"]):
             labels = {label["name"] for label in issue["labels"]}

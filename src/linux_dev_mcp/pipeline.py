@@ -6,7 +6,6 @@ device, the check steps then look for the cause.
 
 import atexit
 import copy
-import json
 import os
 import re
 import signal
@@ -15,14 +14,14 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Protocol
 
 from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp.config import PipelineConfig, PipelineStep
+from linux_dev_mcp.results import ResultFolder
 
 MAX_ISSUES = 50
 LOG_READ_LIMIT = 8 * 1024 * 1024
@@ -72,6 +71,7 @@ class PipelineReport:
     run_id: int
     pipeline: str
     directory: str
+    folder: str  # logs and report of this run on the development server
     finished: bool
     passed: bool
     steps: list[StepReport]
@@ -165,13 +165,16 @@ def run_command(command: list[str], directory: Path, timeout_seconds: float, log
 
 
 class Run:
-    def __init__(self, run_id: int, config: PipelineConfig, actions: DeviceActions, artifacts: Path) -> None:
+    def __init__(self, run_id: int, config: PipelineConfig, actions: DeviceActions, results: ResultFolder) -> None:
         self.config = config
         self._release = actions.reserve(config)
         self._actions = actions
-        self._artifacts = artifacts
-        # Agents share the artifacts, so the name must be unique across connections.
-        self._prefix = f"{datetime.now():%Y%m%d-%H%M%S}-{config.name}-{os.getpid()}-{run_id}"
+        self._results = results
+        try:
+            self._folder = results.add_run()
+        except ToolError:
+            self._release()
+            raise
         self._folders = {step.name: _test_folder(step) for step in [*config.test, *config.check]}
         self._firmware = config.directory / config.firmware if config.firmware else None
         self._mutex = threading.Lock()
@@ -181,7 +184,7 @@ class Run:
         if self._firmware:
             position = len(config.build) + len(config.deploy)
             steps.insert(position, StepReport("deploy", "flash"))
-        self._report = PipelineReport(run_id, config.name, str(config.directory), False, False, steps)
+        self._report = PipelineReport(run_id, config.name, str(config.directory), str(self._folder), False, False, steps)
         threading.Thread(target=self._run, daemon=True).start()
 
     @property
@@ -216,17 +219,12 @@ class Run:
                 if step.status in ("waiting", "running"):
                     step.status = "skipped"
             self._report.passed, self._report.finished = passed, True
-            report = json.dumps(asdict(self._report), indent=2)
+            report = copy.deepcopy(self._report)
         try:
-            self._artifact("reports", "json").write_text(report, encoding="utf-8")
+            self._results.finish_run(self._folder, report)
         except OSError:
             pass  # the agent still gets the report
         self._done.set()
-
-    def _artifact(self, folder: str, suffix: str) -> Path:
-        directory = self._artifacts / folder
-        directory.mkdir(parents=True, exist_ok=True)
-        return directory / f"{self._prefix}.{suffix}"
 
     def _find(self, stage: str, name: str) -> StepReport:
         return next(step for step in self._report.steps if (step.stage, step.name) == (stage, name))
@@ -283,11 +281,12 @@ class Run:
         elif folder == "diagnose":
             folder = "debug"
         try:
-            log = self._artifact(folder, f"{report.name}.log")
+            log = self._folder / folder / f"{report.name}.log"
+            log.parent.mkdir(exist_ok=True)
             log.touch()
         except OSError as exc:
             with self._mutex:
-                report.status, report.failure = "failed", f"Cannot write to {self._artifacts}: {exc.strerror}"
+                report.status, report.failure = "failed", f"Cannot write to {self._folder}: {exc.strerror}"
             return False
         with self._mutex:
             report.status, report.log = "running", str(log)
@@ -321,7 +320,7 @@ def _test_folder(step: PipelineStep) -> str:
 
 
 class PipelineRuns:
-    """The runs of one agent connection. Without an artifacts directory, results are deleted when it closes."""
+    """The runs of one agent connection. Without a result directory, results are deleted when it closes."""
 
     def __init__(self, actions: DeviceActions) -> None:
         self._actions = actions
@@ -329,7 +328,18 @@ class PipelineRuns:
         self._mutex = threading.Lock()
         self._temporary: tempfile.TemporaryDirectory | None = None
 
-    def start(self, config: PipelineConfig, artifacts: Path | None) -> int:
+    def result_folder(self, config: PipelineConfig, results: Path | None) -> ResultFolder:
+        """Return the folder for one or more runs of a pipeline that belong together."""
+        with self._mutex:
+            if results is None:
+                if self._temporary is None:
+                    self._temporary = tempfile.TemporaryDirectory(
+                        prefix="linux-dev-mcp-result-", ignore_cleanup_errors=True
+                    )
+                results = Path(self._temporary.name)
+        return ResultFolder(config.name, results)
+
+    def start(self, config: PipelineConfig, results: ResultFolder) -> int:
         if config.device:
             self._actions.require_lock(config.device)
         with self._mutex:
@@ -340,14 +350,8 @@ class PipelineRuns:
                     raise ToolError(f"Pipeline {config.name} is still running in {config.directory}.")
                 if config.device and run.config.device == config.device:
                     raise ToolError(f"Pipeline {run.config.name} is still using {config.device}.")
-            if artifacts is None:
-                if self._temporary is None:
-                    self._temporary = tempfile.TemporaryDirectory(
-                        prefix="linux-dev-mcp-artifacts-", ignore_cleanup_errors=True
-                    )
-                artifacts = Path(self._temporary.name)
             run_id = len(self._runs) + 1
-            self._runs[run_id] = Run(run_id, config, self._actions, artifacts)
+            self._runs[run_id] = Run(run_id, config, self._actions, results)
             return run_id
 
     def report(self, run_id: int, wait_seconds: float) -> PipelineReport:

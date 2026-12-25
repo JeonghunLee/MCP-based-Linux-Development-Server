@@ -6,7 +6,7 @@
 lock_dir = "/tmp"
 
 # Where pipelines keep logs and reports. Without it, they are deleted when the agent disconnects.
-# artifacts_dir = "~/workspace/artifacts"
+# result_dir = "~/workspace/result"
 
 # A real board. serial and gdb are optional: gdb is the address of a GDB server such as OpenOCD.
 [devices.board-a]
@@ -39,11 +39,11 @@ queue = "fifo"          # or "priority": high before normal before low
 queue_limit = 3         # with this many waiting jobs, agents do the work themselves
 think = false           # some models reason anyway
 # The only directory that the local LLM may write files to
-# output_dir = "~/workspace/artifacts/drafts"
+# output_dir = "~/workspace/result/drafts"
 
 # Build (CI), deploy and flash (CD), and test (CT), one step after another. Also run by linux-dev-pipeline.
 [pipelines.hello]
-directory = "~/workspace/project-main/examples/firmware"
+directory = "~/workspace/setup-automation/linux-dev-mcp/examples/firmware"
 device = "sim-1"
 firmware = "hello.elf"
 

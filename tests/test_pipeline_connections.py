@@ -58,7 +58,7 @@ class SupplyHandler(socketserver.StreamRequestHandler):
 def config(tmp_path):
     path = tmp_path / "devices.toml"
     path.write_text(
-        f'lock_dir = "{tmp_path}"\nartifacts_dir = "{tmp_path}/artifacts"\n[devices.sim-1]\ntarget = "qemu-mps2-an385"\n'
+        f'lock_dir = "{tmp_path}"\nresult_dir = "{tmp_path}/result"\n[devices.sim-1]\ntarget = "qemu-mps2-an385"\n'
     )
 
     def add(text):
@@ -156,6 +156,10 @@ test = { hang = { uart_command = ["sleep", "60"], timeout_seconds = 1 } }
     result = run("run", "info", "--approved", "--json", "--repeat", "2")
     assert result.returncode == 0, result.stdout + result.stderr
     assert report(result)["board"] == "HIL board-l" and report(result)["statistics"]["runs"] == 2
+    folder = Path(report(result)["folder"])
+    assert folder.parent == tmp_path / "result" and folder.name.endswith("-info")
+    assert {path.name for path in folder.iterdir()} == {"report.json", "run-001", "run-002"}
+    assert json.loads((folder / "report.json").read_text())["statistics"]["runs"] == 2
     done = steps(result, 1)
     assert [step["status"] for step in done.values()] == ["passed", "passed", "passed", "skipped", "passed", "passed"]
     assert done["test.memory"]["values"]["MemTotal"] > 1000
@@ -168,6 +172,8 @@ test = { hang = { uart_command = ["sleep", "60"], timeout_seconds = 1 } }
     assert bad.returncode == 1 and report(bad)["statistics"]["runs"] == 1
     assert steps(bad)["test.code"]["failure"] == "Exit code 3."
     assert Path(steps(bad)["test.code"]["log"]).read_text() == "broken\n"
+    saved = json.loads((Path(report(bad)["folder"]) / "report.json").read_text())
+    assert saved["failed_runs"] == ["run-001"] and saved["statistics"]["failures_by_step"] == {"test.code": 1}
     assert steps(bad)["test.later"]["status"] == "skipped"
 
     assert "above 1." in steps(run("run", "limit", "--approved", "--json"))["test.memory"]["failure"]
@@ -248,6 +254,7 @@ def test_supply_errors_and_instruments_in_use(powered, run, tmp_path):
         result = run("run", "power", "--approved")
         assert result.returncode == 2 and "psu-1 is in use" in result.stdout, result.stdout + result.stderr
         other.communicate(b"\n")
+    assert len(list((tmp_path / "result").iterdir())) == 1  # nothing for the run that did not start
     assert not powered.commands
 
 

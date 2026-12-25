@@ -32,7 +32,7 @@ def run(tmp_path):
         config = tmp_path / "devices.toml"
         config.write_text(f"""
 lock_dir = "{tmp_path}"
-artifacts_dir = "{tmp_path}/artifacts"
+result_dir = "{tmp_path}/result"
 [devices.board-a]
 [pipelines.flaky]
 directory = "{tmp_path}"
@@ -78,7 +78,7 @@ def test_failures_are_counted(run, tmp_path):
     assert "2 of 6 runs failed: 33.3% (95% confidence: 9.7% to 70%)" in comment
     assert "| `test.unit` | 4 | 2 | 0 |" in comment
     assert "10.1.2.3" not in comment and "ERROR" not in comment  # details stay on the server
-    [report] = (tmp_path / "artifacts" / "reports").glob("*-issue-7.md")
+    [report] = (tmp_path / "result" / "reports").glob("*-issue-7.md")
     assert "2x test.unit: Exit code 1. | ERROR 10.1.2.3" in report.read_text()
     assert "No [local_llm] table" in report.read_text()
 

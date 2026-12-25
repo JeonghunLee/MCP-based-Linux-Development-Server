@@ -10,11 +10,11 @@ from dataclasses import asdict
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import PipelineConfig, PipelineStep, load_artifacts_dir, load_pipelines, select_worktree
+from linux_dev_mcp.config import PipelineConfig, PipelineStep, load_pipelines, load_result_dir, select_worktree
 from linux_dev_mcp.devices import JOB_LOCK_SECONDS, find_device, lock_for, locks, pipeline_runs, uses_hardware
 from linux_dev_mcp.locks import DeviceBusy
 from linux_dev_mcp.pipeline import PipelineReport, StepReport
-from linux_dev_mcp.work import describe_statistics, measure
+from linux_dev_mcp.results import ResultFolder, describe_statistics, measure
 
 AGENT = "linux-dev-pipeline"
 PASSED, FAILED, NOT_RUN, INTERRUPTED = 0, 1, 2, 130
@@ -83,8 +83,8 @@ def lock_board(config: PipelineConfig, wait_seconds: float) -> None:
         time.sleep(0.5)
 
 
-def run_once(config: PipelineConfig, progress: bool) -> PipelineReport:
-    run_id, printed = pipeline_runs.start(config, load_artifacts_dir()), 0
+def run_once(config: PipelineConfig, results: ResultFolder, progress: bool) -> PipelineReport:
+    run_id, printed = pipeline_runs.start(config, results), 0
     while True:
         report = pipeline_runs.report(run_id, 0.2)
         for step in report.steps[printed:]:
@@ -116,6 +116,8 @@ def run(arguments: argparse.Namespace) -> int:
         raise ToolError(f"Unknown pipeline {arguments.pipeline!r}. Known: {', '.join(pipelines) or 'none'}.")
     config = select_worktree(pipelines[arguments.pipeline], arguments.worktree)
     approve(config, arguments.repeat, arguments.approved)
+    saved = load_result_dir()
+    results = pipeline_runs.result_folder(config, saved)
     if config.device:
         lock_board(config, arguments.wait)
     reports, stopped, text = [], "", not arguments.json
@@ -126,7 +128,7 @@ def run(arguments: argparse.Namespace) -> int:
             if config.device:
                 lock_for(config.device, AGENT, f"pipeline {config.name}"[:200], JOB_LOCK_SECONDS)  # extends the lock
             try:
-                reports.append(run_once(config, text))
+                reports.append(run_once(config, results, text))
             except ToolError as exc:
                 stopped = str(exc)
                 break
@@ -136,7 +138,7 @@ def run(arguments: argparse.Namespace) -> int:
         stopped = "Interrupted. A run that was not finished is not counted."
         return INTERRUPTED
     finally:
-        summarize(config, reports, stopped, text)
+        summarize(config, reports, stopped, str(results.path) if saved and results.path else None, text)
         if config.device and locks.held(config.device):
             locks.release(config.device)
     if stopped:
@@ -144,13 +146,14 @@ def run(arguments: argparse.Namespace) -> int:
     return PASSED if all(report.passed for report in reports) else FAILED
 
 
-def summarize(config: PipelineConfig, reports: list[PipelineReport], stopped: str, text: bool) -> None:
+def summarize(config: PipelineConfig, reports: list[PipelineReport], stopped: str, folder: str | None, text: bool) -> None:
     if not text:
         result = {
             "pipeline": config.name,
             "board": board(config),
             "statistics": asdict(measure(reports)) if reports else None,
             "stopped": stopped,
+            "folder": folder,
             "runs": [asdict(report) for report in reports],
         }
         print(json.dumps(result, indent=2), flush=True)
@@ -159,6 +162,8 @@ def summarize(config: PipelineConfig, reports: list[PipelineReport], stopped: st
         print(f"Stopped: {stopped}")
     if reports:
         print(f"{board(config)}: {describe_statistics(measure(reports))}", flush=True)
+    if folder:
+        print(f"Results: {folder}", flush=True)
 
 
 def _positive(text: str) -> int:

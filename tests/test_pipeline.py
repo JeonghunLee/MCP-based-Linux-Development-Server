@@ -122,9 +122,9 @@ build = {{ slow = {shell("sleep 60 & wait", timeout_seconds=1)} }}
     assert not log_file.exists()  # deleted when the connection closed
 
 
-def test_worktrees_and_artifacts(connect, configure, tmp_path):
+def test_worktrees_and_results(connect, configure, tmp_path):
     config = tmp_path / "devices.toml"
-    config.write_text(f'artifacts_dir = "{tmp_path}/artifacts"\n' + config.read_text())
+    config.write_text(f'result_dir = "{tmp_path}/result"\n' + config.read_text())
     for name in ("project-claude", "project-codex"):
         (tmp_path / name).mkdir()
     configure(f"""
@@ -146,13 +146,26 @@ test = {{ unit = {shell("echo tested")} }}
                 assert Path(report["steps"][0]["log"]).read_text().strip() == str(tmp_path / name)
 
     asyncio.run(scenario())
-    artifacts = tmp_path / "artifacts"  # kept after the connection has closed
-    assert {folder.name: len(list(folder.iterdir())) for folder in artifacts.iterdir()} == {
-        "build": 2,
-        "test": 2,
-        "reports": 2,
-    }
-    assert all(json.loads(report.read_text())["passed"] for report in (artifacts / "reports").iterdir())
+    jobs = list((tmp_path / "result").iterdir())  # kept after the connection has closed
+    assert len(jobs) == 2 and all("-one" in job.name for job in jobs)  # also when both start in the same second
+    for job in jobs:
+        assert json.loads((job / "report.json").read_text())["statistics"]["runs"] == 1
+        files = {str(path.relative_to(job)) for path in job.rglob("*") if path.is_file()}
+        run = "run-001"
+        assert files == {"report.json", f"{run}/build/where.log", f"{run}/test/unit.log", f"{run}/reports/report.json"}
+        assert json.loads((job / run / "reports" / "report.json").read_text())["passed"]
+
+
+def test_old_name_of_the_result_directory(connect, configure, tmp_path):
+    config = tmp_path / "devices.toml"
+    config.write_text('artifacts_dir = "/tmp"\n' + config.read_text())
+    configure(f'[pipelines.one]\ndirectory = "DIR"\nbuild = {{ a = {shell("true")} }}')
+
+    async def scenario():
+        async with connect("claude") as claude:
+            assert "now called result_dir" in await error(claude, "run_pipeline", pipeline="one")
+
+    asyncio.run(scenario())
 
 
 def test_commands_end_with_the_connection(connect, configure, tmp_path):

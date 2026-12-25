@@ -4,7 +4,6 @@ Programs do each step, and the model only writes the texts: the log summary and 
 So a wrong answer of a small model cannot start a wrong command.
 """
 
-import math
 import re
 from collections import Counter
 from collections.abc import Callable
@@ -18,6 +17,7 @@ from linux_dev_mcp.config import LocalLlmConfig
 from linux_dev_mcp.local_llm import run_task
 from linux_dev_mcp.pipeline import PipelineReport
 from linux_dev_mcp.pull_request import TITLE, git
+from linux_dev_mcp.results import Statistics, describe_statistics, measure
 from linux_dev_mcp.work_queue import Ticket
 
 SUMMARY_TASK = (
@@ -29,44 +29,6 @@ COMMIT_TASK = (
     "at most 70 characters. <type> is one of feat, fix, docs, refactor, test, chore."
 )
 SECRET_FILES = re.compile(r"\.env(\..*)?|id_(rsa|dsa|ecdsa|ed25519)|.*\.(pem|key|p12|pfx)|credentials.*", re.IGNORECASE)
-
-
-@dataclass
-class Statistics:
-    runs: int
-    failed_runs: int
-    failure_percent: float
-    # The true rate is in this range with 95 % confidence. More runs make it narrower.
-    lowest_percent: float
-    highest_percent: float
-    failures_by_step: dict[str, int]
-
-
-def measure(reports: list[PipelineReport]) -> Statistics:
-    """Estimate how likely a run fails, with the Wilson score interval."""
-    runs = len(reports)
-    failed = sum(not report.passed for report in reports)
-    rate, z = failed / runs, 1.96
-    center = (rate + z * z / (2 * runs)) / (1 + z * z / runs)
-    margin = z * math.sqrt(rate * (1 - rate) / runs + z * z / (4 * runs * runs)) / (1 + z * z / runs)
-    steps = Counter(
-        f"{step.stage}.{step.name}" for report in reports for step in report.steps if step.status == "failed"
-    )
-    return Statistics(
-        runs=runs,
-        failed_runs=failed,
-        failure_percent=round(100 * rate, 1),
-        lowest_percent=round(100 * max(0, center - margin), 1),
-        highest_percent=round(100 * min(1, center + margin), 1),
-        failures_by_step=dict(steps.most_common()),
-    )
-
-
-def describe_statistics(statistics: Statistics) -> str:
-    return (
-        f"{statistics.failed_runs} of {statistics.runs} runs failed: {statistics.failure_percent:g}% "
-        f"(95% confidence: {statistics.lowest_percent:g}% to {statistics.highest_percent:g}%)"
-    )
 
 
 @dataclass

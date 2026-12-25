@@ -17,10 +17,10 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from linux_dev_mcp.config import (
-    load_artifacts_dir,
     load_config,
     load_local_llm_config,
     load_pipelines,
+    load_result_dir,
     select_worktree,
 )
 from linux_dev_mcp.cortex_m import CrashDump, to_hex
@@ -435,7 +435,8 @@ def run_pipeline(
     if pipeline not in pipelines:
         raise ToolError(f"Unknown pipeline {pipeline!r}. Use get_pipelines to list the pipelines.")
     config = select_worktree(pipelines[pipeline], worktree)
-    return pipeline_runs.report(pipeline_runs.start(config, load_artifacts_dir()), wait_seconds)
+    results = pipeline_runs.result_folder(config, load_result_dir())
+    return pipeline_runs.report(pipeline_runs.start(config, results), wait_seconds)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -602,8 +603,10 @@ def delegate_work(
     if config.device:
         find_device(config.device)
 
+    results = pipeline_runs.result_folder(config, load_result_dir())
+
     def run() -> PipelineReport:
-        run_id = pipeline_runs.start(config, load_artifacts_dir())
+        run_id = pipeline_runs.start(config, results)
         while not (report := pipeline_runs.report(run_id, 60)).finished:
             pass
         return report

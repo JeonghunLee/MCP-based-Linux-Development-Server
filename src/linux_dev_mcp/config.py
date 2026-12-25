@@ -142,14 +142,16 @@ def load_local_llm_config() -> LocalLlmConfig:
     return config
 
 
-def load_artifacts_dir() -> Path | None:
+def load_result_dir() -> Path | None:
     """Return where pipelines keep their results, or None to delete them with the connection."""
     path, data = _read_config()
-    value = data.get("artifacts_dir")
+    if "artifacts_dir" in data:
+        raise ToolError(f"artifacts_dir in {path} is now called result_dir.")
+    value = data.get("result_dir")
     if value is None:
         return None
     if not isinstance(value, str) or not Path(value).expanduser().is_absolute():
-        raise ToolError(f"artifacts_dir in {path} must be an absolute path.")
+        raise ToolError(f"result_dir in {path} must be an absolute path.")
     return Path(value).expanduser()
 
 

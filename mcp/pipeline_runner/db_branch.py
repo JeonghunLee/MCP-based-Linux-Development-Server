@@ -115,6 +115,7 @@ def public_data(config: PipelineConfig, results: ResultFolder, reports: list[Pip
     return {
         "job_id": results.path.name,
         "server": server,
+        "kind": config.kind,
         "pipeline": config.name if config.kind == "pipeline" else config.variables["TEST_ID"],
         "test_id": config.variables.get("TEST_ID", ""),
         "fixture_mode": config.variables.get("FIXTURE_MODE", ""),

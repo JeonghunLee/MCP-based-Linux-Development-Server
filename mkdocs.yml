@@ -39,6 +39,8 @@ nav:
       - Virtual Board: tools/virtual-board.md
   - Test Results:
       - Overview: tests/index.md
+      - Pytest Results: tests/pytest-results.md
+      - Pipeline Results: tests/pipeline-results.md
       - Supported Tests: tests/supported-tests.md
   - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
 

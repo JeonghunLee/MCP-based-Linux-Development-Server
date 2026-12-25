@@ -48,12 +48,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The script and the page come from main, because an older tag does not have them.
+      # The script and the pages come from main, because an older tag does not have them.
       - name: Select the tag
         env:
           TAG: ${{ inputs.tag }}
         run: |
-          cp scripts/add_results.py docs/tests/index.md "$RUNNER_TEMP"
+          cp scripts/add_results.py docs/tests/index.md docs/tests/pytest-results.md docs/tests/pipeline-results.md "$RUNNER_TEMP"
           tag="${TAG:-$(git tag --list 'v*' --sort=-v:refname | head -n 1)}"
           git checkout --quiet --detach "refs/tags/$tag"
 

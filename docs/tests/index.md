@@ -6,6 +6,15 @@
     The results of the development servers, each on a **DB Branch**: a Git branch that stores only test results, like a database.
     [Pipeline reports](../tools/pipeline.md#reports) · [Repeat tests with GitHub issues](../tools/repeat-tests.md)
 
+## Result Pages
+
+<br/>
+
+| Page | Shows |
+|---|---|
+| **[Pytest Results](pytest-results.md)** | Tests of the boards and instruments, by Test ID |
+| **[Pipeline Results](pipeline-results.md)** | Several steps in order, such as build, flash, and test, by pipeline |
+
 ## Results by DB Branch
 
 <br/>

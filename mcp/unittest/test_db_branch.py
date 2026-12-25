@@ -211,15 +211,19 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     git("init", "--quiet", folder=clone)
     git("remote", "add", "origin", str(remote), folder=clone)
     index = tmp_path / "index.md"
-    index.write_text("# Test Results\n\n<!-- result-tabs -->\n")
+    for name in ("index.md", "pytest-results.md", "pipeline-results.md"):
+        (tmp_path / name).write_text("# Test Results\n\n<!-- result-tabs -->\n")
     script = Path(__file__).parents[2] / "scripts" / "add_results.py"
     subprocess.run([sys.executable, str(script), "--index", str(index)], cwd=clone, check=True)
     page = (clone / "docs/tests/index.md").read_text()
     assert page.index('=== "db_result_01"') < page.index('=== "db_result_00"')
     assert f"[hello](server-a/{names[1]}.md) | server-a | none | - | **failed** | 1 of 1 |" in page
+    page = (clone / "docs/tests/pipeline-results.md").read_text()
+    assert page.count(f"[hello](server-a/{names[1]}.md)") == 2 and page.count(f"[hello](server-a/{names[0]}.md)") == 1
+    assert "no results yet" in (clone / "docs/tests/pytest-results.md").read_text()
     for name, other in (names, names[::-1]):
         text = (clone / f"docs/tests/server-a/{name}.md").read_text()
-        assert text.split("\n")[2].startswith("Go Back to the [Test Results Index](../index.md)")
+        assert text.split("\n")[2].startswith("Go Back to the [Test Results Index](../index.md) or to all [Pipeline Results](../pipeline-results.md)")
         assert f"](../server-a/{other}.md) | server-a |" in text and text.count("this page") == 1
         assert (clone / f"docs/tests/server-a/{name}/run-001-wave_1.svg").exists()
 

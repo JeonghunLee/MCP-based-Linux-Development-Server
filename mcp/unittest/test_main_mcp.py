@@ -23,7 +23,7 @@ def service(tmp_path, monkeypatch):
     directory.mkdir()
     config = tmp_path / "devices.toml"
     config.write_text(f'lock_dir = "{directory}"\n[devices.board-a]\n[devices.board-b]\n')
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
     started = []
 
     def start(**environment):
@@ -139,13 +139,10 @@ def test_names_in_the_process_list(service, tmp_path):
         "show_sub_mcp() if 'sub_mcp' in sys.argv[0] else show_command()\n"
         "print(Path('/proc/self/cmdline').read_text().rstrip('\\0'))"
     )
-    old_name = tmp_path / "linux-dev-pipeline"
-    old_name.symlink_to("/x/bin/lnxdev-pipeline")
     for arguments, name in (
         (["/x/sub_mcp/equipment/equipment_mcp.py", "digilent"], "lnxdev-sub_mcp_equipment digilent"),
         (["/x/sub_mcp/local_llm/llm_mcp.py"], "lnxdev-sub_mcp_local_llm"),
         (["/x/bin/lnxdev-pipeline", "run", "hello"], "lnxdev-pipeline run hello"),
-        ([str(old_name), "run", "hello"], "lnxdev-pipeline run hello"),
     ):
         command = [sys.executable, "-c", code, *arguments]
         assert subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip() == name

@@ -89,7 +89,7 @@ def test_lock_expires_unless_extended(connect):
 
 def test_command_in_a_terminal(connect, tmp_path):
     use = [sys.executable, "-m", "main_mcp.main_mcp", "use"]
-    environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")}
+    environment = {**os.environ, "LNXDEV_MCP_CONFIG": str(tmp_path / "devices.toml")}
 
     async def scenario():
         async with connect("codex") as codex:

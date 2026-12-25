@@ -433,7 +433,7 @@ def test_check_values():
 
 def test_folder_names(tmp_path, monkeypatch):
     path = tmp_path / "devices.toml"
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(path))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(path))
     (tmp_path / "pipelines").mkdir()
     step = 'test = { step = { command = ["true"] } }\n'
     for name, directory in (("file", "{project}/{worktree}"), ("typo", "{projekt}")):
@@ -471,7 +471,7 @@ def test_settings_in_two_files(tmp_path, monkeypatch):
     (folder / "devices.toml").write_text('[devices.board-a]\n')
     (folder / "server.toml").write_text('lock_dir = "{mcp}"\nresult_dir = "{mcp}/result"\n[folders]\nmcp = "/mcp"\n')
     link.symlink_to(folder / "devices.toml")  # like ~/.config/lnxdev-mcp/devices.toml
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(link))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(link))
     loaded = config.load_config()
     assert loaded.lock_dir == Path("/mcp") and loaded.devices.keys() == {"board-a"}
     assert config.load_result_dir() == Path("/mcp/result")

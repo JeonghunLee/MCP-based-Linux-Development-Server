@@ -44,7 +44,7 @@ def repository(tmp_path):
     gh.write_text(FAKE_GH.format(python=sys.executable, log=tmp_path / "gh.json"))
     gh.chmod(0o755)
     work = tmp_path / "work"
-    environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(config), "PATH": f"{gh.parent}:{os.environ['PATH']}"}
+    environment = {**os.environ, "LNXDEV_MCP_CONFIG": str(config), "PATH": f"{gh.parent}:{os.environ['PATH']}"}
     for role in ("AUTHOR", "COMMITTER"):
         environment |= {f"GIT_{role}_NAME": "Test", f"GIT_{role}_EMAIL": "test@example.com"}
 

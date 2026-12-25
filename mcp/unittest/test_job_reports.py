@@ -86,7 +86,7 @@ def test_times_of_a_request():
 def test_one_file_for_people(job, tmp_path, monkeypatch):
     config = tmp_path / "devices.toml"
     config.write_text(f'result_dir = "{tmp_path}/result"\n')
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
     with (job.path / "report.md").open("a") as file:
         file.write("\n<script>alert(1)</script>\n\ntext <img src=x onerror=alert(2)>\n")
     page = documents.convert(documents.find_job(None), "html").read_text()
@@ -100,7 +100,7 @@ def test_one_file_for_people(job, tmp_path, monkeypatch):
 def test_jobs_are_only_in_the_result_folder(tmp_path, monkeypatch):
     config = tmp_path / "devices.toml"
     config.write_text(f'result_dir = "{tmp_path}/result"\n')
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
     for name in ("../x", "..", "missing", None):
         with pytest.raises(ToolError, match="There is no"):
             documents.find_job(name)

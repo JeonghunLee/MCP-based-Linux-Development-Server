@@ -143,7 +143,7 @@ class IssuesConfig:
 
 
 def config_path() -> Path:
-    return Path(os.environ.get("LINUX_DEV_MCP_CONFIG", DEFAULT_PATH)).expanduser()
+    return Path(os.environ.get("LNXDEV_MCP_CONFIG", DEFAULT_PATH)).expanduser()
 
 
 def _read_file(path: Path) -> dict:

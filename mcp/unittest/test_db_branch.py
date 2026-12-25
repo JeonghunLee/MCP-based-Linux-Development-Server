@@ -45,7 +45,7 @@ test = {{ unit = {{ command = ["true"] }}, end = {{ command = ["true"] }} }}
 repository = "owner/name"
 {settings}
 """)
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
 
 
 def job(tmp_path, failure="", image=False):

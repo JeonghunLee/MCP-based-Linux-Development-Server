@@ -158,7 +158,7 @@ If a board is connected through an instrument, such as the UART of an FTDI adapt
 A name can be used only once. Instruments in `devices.toml`, as in older versions, still work.
 
 !!! warning "Keep the real file private"
-    It describes internal equipment, so do not commit it. Set `LINUX_DEV_MCP_CONFIG` to use another path.
+    It describes internal equipment, so do not commit it. Set `LNXDEV_MCP_CONFIG` to use another path.
 
 ## Use from a Terminal
 

@@ -39,7 +39,7 @@ def config(tmp_path, connect, monkeypatch):
     path = tmp_path / "devices.toml"
     with path.open("a") as file:
         file.write(EXTRA.replace("DIR", str(tmp_path)))
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(path))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(path))
 
 
 async def read(client):

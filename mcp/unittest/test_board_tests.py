@@ -25,7 +25,7 @@ def start(tmp_path, *arguments, ftdi="", devices=""):
     (tmp_path / "pytest.test_equipments.ftdi.toml").write_text(FTDI.format(ftdi))
     clean = {key: value for key, value in os.environ.items() if not key.startswith("PYTEST")}
     command = [sys.executable, "-m", "pytest", "-q", str(SOURCE / "test_cases"), *arguments]
-    environment = {**clean, "LINUX_DEV_MCP_CONFIG": str(config), "RUN_DIR": str(tmp_path)}
+    environment = {**clean, "LNXDEV_MCP_CONFIG": str(config), "RUN_DIR": str(tmp_path)}
     process = subprocess.run(command, cwd=tmp_path, env=environment, capture_output=True, text=True, timeout=90)
     return process.returncode, process.stdout + process.stderr
 
@@ -62,7 +62,7 @@ def test_several_test_ids(tmp_path):
 def test_outputs_and_input_only_pins_are_protected(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(SOURCE)
     config = tmp_path / "devices.toml"
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
     pytest.importorskip("usb")
     from test_equipments.ftdi.buses import GPIO
     from test_equipments.ftdi.hil import HILFTDIController

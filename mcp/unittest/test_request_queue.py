@@ -55,7 +55,7 @@ def ollama(tmp_path, monkeypatch):
     config.write_text(
         f'lock_dir = "{tmp_path}"\n[local_llm]\nurl = "http://127.0.0.1:{server.server_port}"\nmodel = "small"\n'
     )
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
     yield seen, cut_off
     server.shutdown()
     server.server_close()

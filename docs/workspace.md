@@ -249,9 +249,6 @@ They are in `~/.local/bin`.
 | `lnxdev-config` | Writes the settings of connected devices | You |
 | `lnxdev-mcp-pr` | Pull requests, only if you want them | The AI agent |
 
-!!! note "Old names"
-    The old names, such as `linux-dev-main` and `~/.config/linux-dev-mcp`, still work for a while, so that connected agents and `cron` do not stop. Do not use them in anything new.
-
 ### Sub MCPs
 
 The Main MCP starts them, so you never type their names. The part after `sub_mcp_` is the folder of the source.

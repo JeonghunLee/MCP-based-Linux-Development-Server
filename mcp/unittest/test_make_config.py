@@ -18,7 +18,7 @@ def make(tmp_path, monkeypatch, capsys):
     folder.mkdir()
     (folder / "devices.toml").write_text("# mine\n[devices.sim-1]\ntarget = \"qemu-mps2-an385\"\n")
     (folder / "pytest.test_equipments.ftdi.toml").write_text("# only a comment\n")
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(folder / "devices.toml"))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(folder / "devices.toml"))
 
     def run(*arguments):
         monkeypatch.setattr(sys, "argv", ["lnxdev-config", *arguments])

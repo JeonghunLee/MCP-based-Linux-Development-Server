@@ -30,7 +30,7 @@ def install(tmp_path):
     (programs / "ssh").write_text(f'#!/bin/sh\n[ "$1" = me@server ] || exit 9\nshift\nHOME={home} exec sh -c "$*"\n')
     (programs / "ssh").chmod(0o755)
     cache = subprocess.run([sys.executable, "-m", "pip", "cache", "dir"], capture_output=True, text=True).stdout.strip()
-    environment = {key: value for key, value in os.environ.items() if key != "LINUX_DEV_MCP_CONFIG"}
+    environment = {key: value for key, value in os.environ.items() if key != "LNXDEV_MCP_CONFIG"}
     environment |= {"PATH": f"{programs}:{os.environ['PATH']}", "PIP_CACHE_DIR": cache or str(tmp_path / "cache")}
 
     def run(*arguments):
@@ -77,24 +77,16 @@ def test_install_and_update(install):
     newest = conftest.read_text()
     for path in (conftest, home / ".local/share/lnxdev-mcp/files/pytest/conftest.py"):
         path.write_text("# an older version that nobody has changed\n")
-    # Before the update, the folders have their old names.
-    settings_folder, old_folder = home / ".config/lnxdev-mcp", home / ".config/linux-dev-mcp"
-    settings_folder.rename(old_folder)
-    (old_folder / "github-token").write_text("secret\n")
-    (old_folder / "github-token").chmod(0o600)
-    (home / ".local/share/linux-dev-mcp").mkdir()
-    (home / ".local/share/lnxdev-mcp/files").rename(home / ".local/share/linux-dev-mcp/files")
+    token = home / ".config/lnxdev-mcp/github-token"
+    token.write_text("secret\n")
+    token.chmod(0o600)
     second = run("me@server", "--no-service")
     assert second.returncode == 0, second.stdout + second.stderr
     assert "pytest/conftest.py is updated" in second.stdout and conftest.read_text() == newest
     assert "hello/hello.toml is kept" in second.stdout and "tools/README.md is new" in second.stdout
     assert hello.read_text().startswith("# mine") and not (workspace / "project-main").exists()
     assert f"in {workspace}/my-board" in pipelines()
-    token = settings_folder / "github-token"
     assert token.read_text() == "secret\n" and token.stat().st_mode & 0o777 == 0o600 and "secret" not in second.stdout
-    assert old_folder.is_symlink() and (old_folder / "devices.toml").exists()  # the old names still work
-    for old, new in (("linux-dev-pipeline", "lnxdev-pipeline"), ("linux-dev-main", "lnxdev-main_mcp"), ("linux-dev-mcp", "lnxdev-agent_mcp")):
-        assert (home / ".local/bin" / old).resolve() == home / ".local/share/lnxdev-mcp/bin" / new
 
 
 def test_wrong_target(install):

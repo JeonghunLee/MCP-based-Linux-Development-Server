@@ -20,7 +20,7 @@ from test_pipeline import FIRMWARE, needs_board
 def pipeline(tmp_path, connect, monkeypatch):
     """Write the script of a pipeline and return its command."""
     config = tmp_path / "devices.toml"
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
     config.write_text(
         f'pipelines_dir = "{tmp_path}/pipelines"\nresult_dir = "{tmp_path}/result"\n{config.read_text()}'
         f'\n[folders]\nproject = "{tmp_path}/project"\n'

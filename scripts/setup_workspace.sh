@@ -35,33 +35,19 @@ mkdir -p "$workspace"/mcp/{configs,pipeline_runner,tools,pytest,main_mcp,sub_mcp
 echo "2. Installation"
 installed="$HOME/.local/share/lnxdev-mcp"
 bin="$HOME/.local/bin"
-old="$HOME/.local/share/linux-dev-mcp"  # the old name; connected agents may still run from there
 [[ -x "$installed/bin/python" ]] || python3 -m venv "$installed"
-if [[ -d "$old/files" && ! -e "$installed/files" ]]; then  # what tells whether a file was changed on the server
-    cp -r "$old/files" "$installed/files"
-    echo "   $old is not used any more. Delete it when all agents have connected again."
-fi
 "$installed/bin/python" -m pip install --quiet --disable-pip-version-check "$root[pytest]"
 "$installed/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps --force-reinstall "$root"
 mkdir -p "$bin"
 for command in lnxdev-agent_mcp lnxdev-main_mcp lnxdev-config lnxdev-pipeline lnxdev-board-test lnxdev-mcp-pr lnxdev-mcp-issues lnxdev-github-mcp \
     lnxdev-thermal lnxdev-report lnxdev-pytest; do
     ln -sfn "$installed/bin/$command" "$bin/$command"
-    old="linux-dev-${command#lnxdev-}"  # the old name, for a while
-    case "$old" in linux-dev-agent_mcp) old=linux-dev-mcp ;; linux-dev-main_mcp) old=linux-dev-main ;; esac
-    ln -sfn "$installed/bin/$command" "$bin/$old"
 done
 echo "$commit" > "$installed/commit"
 echo "   $commit in $installed"
 
 echo "3. Files"
 config="$HOME/.config/lnxdev-mcp/devices.toml"
-old="$HOME/.config/linux-dev-mcp"  # the old name; the settings and the GitHub token move, and a link stays for a while
-if [[ -d "$old" && ! -L "$old" && ! -e "$HOME/.config/lnxdev-mcp" ]]; then
-    mv "$old" "$HOME/.config/lnxdev-mcp"
-    ln -s lnxdev-mcp "$old"
-    echo "   $old is now $HOME/.config/lnxdev-mcp"
-fi
 if [[ -e "$config" ]]; then
     echo "   $config is kept."
 else
@@ -121,10 +107,6 @@ else
     units="$HOME/.config/systemd/user"
     mkdir -p "$units"
     sed "s|@INSTALLED@|$installed|" "$root/scripts/lnxdev-main_mcp.service" > "$units/lnxdev-main_mcp.service"
-    if [[ -f "$units/linux-dev-main.service" && ! -L "$units/linux-dev-main.service" ]]; then  # the old name of the service
-        systemctl --user disable --quiet --now linux-dev-main
-        rm "$units/linux-dev-main.service"
-    fi
     systemctl --user daemon-reload
     systemctl --user enable --quiet lnxdev-main_mcp
     systemctl --user restart lnxdev-main_mcp

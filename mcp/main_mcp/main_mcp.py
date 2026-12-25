@@ -239,7 +239,7 @@ class SubMcps:
         else:
             if uid != os.getuid():  # the process has the rights of this account, for example its SSH keys
                 return {"ok": False, "error": "this Sub MCP is only for the account of the Main MCP"}
-            environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(message["config"])}
+            environment = {**os.environ, "LNXDEV_MCP_CONFIG": str(message["config"])}
         if area is not None:
             if area not in AREAS:
                 return {"ok": False, "error": f"unknown area {area!r}"}

@@ -193,7 +193,7 @@ def test_a_power_supply_is_only_measured(connect, bench):
 def test_wrong_configuration(tmp_path, monkeypatch, entry):
     path = tmp_path / "devices.toml"
     path.write_text(f"[devices.scope]\n{entry}\n")
-    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(path))
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(path))
     with pytest.raises(ToolError, match="digilent|Digilent"):
         load_config()
 

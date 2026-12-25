@@ -7,8 +7,8 @@ from setproctitle import setproctitle
 
 
 def show_command() -> None:
-    """Show a command without the paths: lnxdev-pipeline run hello. A link with an old name shows the new one."""
-    setproctitle(" ".join([Path(sys.argv[0]).resolve().name, *sys.argv[1:]]))
+    """Show a command without the paths: lnxdev-pipeline run hello."""
+    setproctitle(" ".join([Path(sys.argv[0]).name, *sys.argv[1:]]))
 
 
 def run_pytest() -> int:

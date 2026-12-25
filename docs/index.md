@@ -10,6 +10,47 @@
 
 <br/>
 
+It started with another project, so that one comes first: **AI-driven-CI-CT** has the tests, and this project gives them a Linux server that AI agents work on.
+
+### First: AI-driven-CI-CT
+
+<br/>
+
+[AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/) is a **test framework for embedded software**. Every test has a **Test ID**, such as `CT-UART-001`, and runs in one of two modes: `mock` without hardware, or `hil` with real hardware.
+
+```mermaid
+flowchart LR
+    VS["VS Code"] --> RUN["Tests with a Test ID <br/> mock or hil"]
+    AI["AI Agent <br/> local MCP"] --> RUN
+    GH["GitHub <br/> issue, self-hosted runner"] --> RUN
+    RUN --> RES["Report <br/> with MkDocs"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class VS,AI,GH entry
+    class RES result
+    class RUN focus
+```
+
+It tells **whether** a test passes. Two needs were left open: many agents that share the same boards, and the search for the **cause** of a failure.
+
+### Then: This Project
+
+<br/>
+
+This server takes over the tests, with the same Test IDs, and adds what is around them:
+
+| | AI-driven-CI-CT | This project |
+|---|---|---|
+| **What it is** | The tests and their framework | The server that runs them for AI agents |
+| Runs on | A PC with Windows, Linux, or macOS, or a runner | One Linux development server, always on |
+| Used by | A person, an agent, or a GitHub workflow | Several agents at the same time, which share boards with [locks](tools/device-locks.md) and queues |
+| Steps | Tests | Build, deploy, flash, tests, and checks after a failure, in a [pipeline](tools/pipeline.md) |
+| Result | Pass or fail, with a report | Also how likely a failure is, and what points to its cause |
+
+See [Supported Tests](tests/supported-tests.md) for all tests that came from there.
+
 Give AI agents such as **Claude Code** and **Codex** controlled access to a Linux development server over **MCP**. The agents give commands and analyze; a **Sub Agent**, the local LLM Ollama, does the easy work. A **virtual QEMU board** makes all of this work without hardware.
 
 ```mermaid

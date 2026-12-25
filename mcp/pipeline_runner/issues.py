@@ -9,7 +9,7 @@ import re
 import sys
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -30,6 +30,7 @@ from main_mcp.process_name import show_command
 from pipeline_runner import db_branch, github
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.results import ResultFolder, describe_statistics, measure, redact
+from pipeline_runner.test_results import test_table
 from sub_mcp.boards.devices import lock_for, locks, pipeline_runs
 from sub_mcp.local_llm.work import describe_problems, summarize
 from sub_mcp.local_llm.work_queue import ticket
@@ -39,6 +40,7 @@ REPEAT, RUNNING, PASSED, NEEDS_AGENT = "test:repeat", "test:running", "test:pass
 PIPELINE_PREFIX, TEST_PREFIX, MODE_PREFIX, REPEAT_PREFIX = "pipeline:", "id:", "mode:", "repeat:"
 LOCAL_LLM = "local-llm"
 LOCK_SECONDS = 3600
+MOST_LINES = 200  # of the table of tests in a comment; the result page has all
 
 
 @dataclass
@@ -52,13 +54,39 @@ class Links:
     result: str = ""  # the item "MkDocs Result": the link, or why there is none
 
 
-def open_issues(config: IssuesConfig) -> list[tuple[int, set[str]]]:
-    """Return the issues to test and their labels. Their text is not even asked for."""
+@dataclass
+class Times:
+    """When a request came in, and what the server did when."""
+
+    received: datetime | None  # the last change of the issue: normally the label test:repeat
+    started: datetime
+    tested: datetime
+    answered: datetime
+
+    def table(self) -> list[str]:
+        stages = [("Waiting for the server", self.received, self.started), ("Runs", self.started, self.tested),
+                  ("Report and result page", self.tested, self.answered)]  # fmt: skip
+        stages = [stage for stage in stages if stage[1]]
+        lines = ["## Times", "", "| Stage | Start | Duration |", "|---|---|---|"]
+        lines += [f"| {name} | {_time(start)} | {_duration(end - start)} |" for name, start, end in stages]
+        return [*lines, f"| **Total** | | **{_duration(self.answered - stages[0][1])}** |"]
+
+
+def open_issues(config: IssuesConfig) -> list[tuple[int, set[str], datetime | None]]:
+    """Return the issues to test, their labels, and when they were changed. Their text is not even asked for."""
     answer = github.call(
-        "list_issues", config.repository, state="OPEN", labels=[REPEAT], fields=["number", "labels"], perPage=100
+        "list_issues", config.repository, state="OPEN", labels=[REPEAT], fields=["number", "labels", "updated_at"], perPage=100
     )
-    issues = [(int(issue["number"]), set(issue.get("labels", []))) for issue in answer["issues"]]
-    return sorted((number, labels) for number, labels in issues if REPEAT in labels)
+    issues = [(int(issue["number"]), set(issue.get("labels", [])), _moment(issue.get("updated_at"))) for issue in answer["issues"]]
+    return sorted((issue for issue in issues if REPEAT in issue[1]), key=lambda issue: issue[0])
+
+
+def _moment(text: object) -> datetime | None:
+    try:
+        moment = datetime.fromisoformat(str(text)).astimezone()
+    except ValueError:
+        return None
+    return min(moment, datetime.now().astimezone())  # the clocks can differ
 
 
 def comment(config: IssuesConfig, number: int, text: str) -> None:
@@ -130,13 +158,18 @@ def _time(moment: datetime) -> str:
     return f"{moment:%Y-%m-%d %H:%M:%S} (UTC{zone[:3]}:{zone[3:]})"
 
 
-def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[PipelineReport], started: datetime, links: Links) -> str:
+def _duration(time: timedelta) -> str:
+    minutes, seconds = divmod(round(max(0, time.total_seconds())), 60)
+    hours, minutes = divmod(minutes, 60)
+    return " ".join(f"{value} {unit}" for value, unit in ((hours, "h"), (minutes, "min"), (seconds, "s")) if value) or "0 s"
+
+
+def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[PipelineReport], times: Times, links: Links) -> str:
     """Return the answer to an issue: the result, the links to its pages, and the counts of each step."""
     counts: dict[str, Counter[str]] = {}
     for report in reports:
         for step in report.steps:
             counts.setdefault(f"{step.stage}.{step.name}", Counter())[step.status] += 1
-    ended = datetime.now().astimezone()
     lines = [f"# Test Result: {sum(report.passed for report in reports)} of {len(reports)} runs passed", ""]
     if links.page:
         lines += [f"**[Open this result on the documentation site]({links.page})**", "", f"Go to all [Test Results]({links.index})", ""]
@@ -153,9 +186,9 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
         f"| Fixture Mode | {pipeline.variables.get('FIXTURE_MODE', 'as in the pipeline')} |",
         f"| Board | {job.board} |",
         f"| Failure rate | {describe_statistics(measure(reports))} |",
-        f"| Started | {_time(started)} |",
-        f"| Completed | {_time(ended)} |",
-        f"| Duration | {(ended - started).total_seconds():.0f} s |",
+        "",
+        *times.table(),
+        *(redact(line) for line in test_table(job.tests)[:MOST_LINES]),
         "",
         "## Steps",
         "",
@@ -194,7 +227,7 @@ def release(pipeline: PipelineConfig) -> None:
             pass  # expired
 
 
-def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
+def handle(config: IssuesConfig, number: int, labels: set[str], received: datetime | None = None) -> str:
     try:
         pipeline, repeat = select_pipeline(config, labels), select_repeat(config, labels)
     except ToolError as exc:
@@ -215,7 +248,10 @@ def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
             started = datetime.now().astimezone()
             reports, job = repeat_pipeline(pipeline, repeat, purpose)
             release(pipeline)  # the board is not needed for the report
-            text = write_comment(pipeline, job, reports, started, link_result(pipeline, job, reports, number))
+            tested = datetime.now().astimezone()
+            links = link_result(pipeline, job, reports, number)
+            times = Times(received, started, tested, datetime.now().astimezone())
+            text = write_comment(pipeline, job, reports, times, links)
             details = ""
             if failures := describe_problems(reports):
                 details = f"\n## Failures\n\n```text\n{failures}\n```\n"
@@ -248,8 +284,8 @@ def main() -> int:
         config = load_issues_config()
         # Only one runner at a time, even if cron starts the next one early.
         locks.acquire(f"runner/{AGENT}", AGENT, "issues", 7 * 86400)
-        for number, labels in open_issues(config):
-            print(f"#{number}: {handle(config, number, labels)}", flush=True)
+        for number, labels, received in open_issues(config):
+            print(f"#{number}: {handle(config, number, labels, received)}", flush=True)
     except ToolError as exc:
         print(exc, file=sys.stderr)
         return 1

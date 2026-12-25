@@ -17,11 +17,14 @@ from urllib.parse import quote
 
 from mcp.server.mcpserver.exceptions import ToolError
 
+from pipeline_runner.test_results import TestStatistics, read_tests, test_table
+
 if TYPE_CHECKING:
     from pipeline_runner.pipeline import PipelineReport
 
 MIN_RUNS = 5  # with fewer runs, an estimate would be a guess
 MAX_FAILURES = 50  # in the page for people; report.json names all failed runs
+MAX_CAPTURES = 60  # in the page for people; all of them are in the folders of the runs
 MAX_RUNS = 30  # only the latest ones, because the build time changes with the code
 
 
@@ -128,6 +131,8 @@ class ResultFolder:
         self._failed: list[str] = []
         self._failures: list[tuple[str, PipelineReport]] = []  # the first ones, for the page
         self._steps: Counter[str] = Counter()
+        self._tests: dict[str, TestStatistics] = {}
+        self.captures: list[tuple[str, Path]] = []  # titles and SVG files of the last run
         self._text = ""  # of the page, without the summary
         self.planned: int | None = None  # number of runs, if it is known
         self.path: Path | None = None  # created by the first run
@@ -169,6 +174,7 @@ class ResultFolder:
             self._failed.append(folder.name)
             if len(self._failures) < MAX_FAILURES:
                 self._failures.append((folder.name, report))
+        self._read_tests(folder)
         statistics = estimate(self._finished, len(self._failed), self._steps)
         self.summary = {
             "job_id": self.path.name,
@@ -178,10 +184,25 @@ class ResultFolder:
             "board": self.board,
             "statistics": asdict(statistics),
             "failed_runs": self._failed,
+            "tests": self.tests,
         }
         _write(self.path / "report.json", self.summary)
         self._text = self._page(statistics, folder.name, report)
         _replace(self.path / "report.md", self._text)
+
+    @property
+    def tests(self) -> dict[str, dict]:
+        """The results of each test in all finished runs, as in report.json."""
+        return {name: asdict(test) for name, test in self._tests.items()}
+
+    def _read_tests(self, folder: Path) -> None:
+        self.captures = []
+        for test in read_tests(folder):
+            self._tests.setdefault(test.name, TestStatistics()).add(test)
+            self.captures += [(f"{test.name}: {title}", path) for title, path in test.captures if path.is_file()]
+        known = {path for _, path in self.captures}
+        others = [path for path in sorted(folder.rglob("*.svg")) if path not in known]
+        self.captures += [(path.stem, path) for path in others]
 
     def progress(self, folder: Path) -> str:
         """Return for example "run-037 of 100, 2 failed"."""
@@ -219,10 +240,16 @@ class ResultFolder:
                         lines.append(f"| {name} | {step.stage}.{step.name} | {_code(step.failure)} | {issue} | {log} |")
             if len(self._failed) > len(self._failures):
                 lines += ["", f"Only the first {len(self._failures)} of {len(self._failed)} failed runs are listed."]
+        lines += test_table(self.tests)
         lines += ["", f"## Last Run: {last}", "", "| Step | Result | Seconds | Values |", "|---|---|---|---|"]
         for step in report.steps:
             values = ", ".join(f"{name} = {value:g}" for name, value in step.values.items())
             lines.append(f"| {step.stage}.{step.name} | {step.status} | {step.seconds:g} | {values} |")
+        if self.captures:
+            lines += ["", f"## Captures: {last}"]
+        for title, path in self.captures[:MAX_CAPTURES]:
+            title = re.sub(r"[\[\]\n|`]", " ", title)
+            lines += ["", f"**{title}**", "", f"![{title}]({_link(self.path, str(path))})"]
         return "\n".join(lines) + "\n"
 
 

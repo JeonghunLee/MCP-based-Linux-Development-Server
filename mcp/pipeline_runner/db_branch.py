@@ -21,6 +21,7 @@ from main_mcp.config import DbBranchConfig, PipelineConfig, load_db_branch_confi
 from pipeline_runner.github import read_token
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.results import ResultFolder, Statistics, describe_statistics, failed_steps, measure, redact
+from pipeline_runner.test_results import test_table
 from sub_mcp.local_llm.work import describe_problems
 
 PLACE = "db-branch"  # in "report" of a pipeline
@@ -28,7 +29,7 @@ API = "https://api.github.com"
 FOLDER = "docs/tests"  # as in AI-driven-CI-CT
 MOST_REPORTS = 1000  # on one branch; then the next one starts, so that no branch grows without end
 MOST_ROWS = 100  # in the overview of a branch
-MOST_IMAGES, IMAGE_BYTES = 20, 1_000_000
+MOST_IMAGES, IMAGE_BYTES = 60, 1_000_000
 ATTEMPTS = 6  # other servers may push at the same time
 GIT_SECONDS = 120
 PAGE_SECONDS = 420  # until GitHub has built the site again; it usually needs one or two minutes
@@ -53,7 +54,7 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
             page += f"\n## Errors and Warnings\n\n{_block(redact(problems))}"
         if summary:
             page += f"\n## Summary by the Local LLM (unverified)\n\n{_block(redact(summary))}"
-    images = [path for path in sorted(results.path.rglob("*.svg")) if path.stat().st_size <= IMAGE_BYTES][:MOST_IMAGES]
+    images = [(title, path) for title, path in results.captures if path.stat().st_size <= IMAGE_BYTES][:MOST_IMAGES]
     for attempt in range(1, ATTEMPTS + 1):
         with tempfile.TemporaryDirectory(prefix="db-branch-") as folder:
             branch = _open(Path(folder), settings)
@@ -116,6 +117,7 @@ def public_data(config: PipelineConfig, results: ResultFolder, reports: list[Pip
             {"step": f"{step.stage}.{step.name}", "status": step.status, "seconds": step.seconds, "values": step.values}
             for step in reports[-1].steps
         ],
+        "tests": {redact(name): test for name, test in results.tests.items()},
     }
 
 
@@ -133,6 +135,7 @@ def public_page(data: dict) -> str:
     lines += [f"| {title} | {data[key]} |" for key, title in (("test_id", "Test ID"), ("fixture_mode", "Fixture Mode")) if data[key]]
     if data["failed_steps"]:
         lines.append(f"| Failed steps | {', '.join(data['failed_steps'])} |")
+    lines += test_table(data.get("tests", {}))
     lines += ["", "## Last Run", "", "| Step | Result | Seconds | Values |", "|---|---|---|---|"]
     for step in data["last_run"]:
         values = ", ".join(f"{name} = {value:g}" for name, value in step["values"].items())
@@ -210,16 +213,17 @@ def _open(folder: Path, settings: DbBranchConfig) -> str:
     return branch
 
 
-def _add(folder: Path, data: dict, page: str, images: list[Path], job: Path) -> None:
+def _add(folder: Path, data: dict, page: str, images: list[tuple[str, Path]], job: Path) -> None:
     target = folder / FOLDER / data["server"]
     target.mkdir(parents=True, exist_ok=True)
     if images:
         page += "\n## Captures\n"
         (target / data["job_id"]).mkdir(exist_ok=True)
-    for image in images:
+    for title, image in images:
         name = re.sub(r"[^\w.-]", "_", "-".join(image.relative_to(job).parts))
         (target / data["job_id"] / name).write_bytes(image.read_bytes())
-        page += f"\n![{name}]({data['job_id']}/{name})\n"
+        title = re.sub(r"[\[\]\n|`<>*]", " ", redact(title))
+        page += f"\n### {title}\n\n![{title}]({data['job_id']}/{name})\n"
     (target / f"{data['job_id']}.md").write_text(page, encoding="utf-8")
     (target / f"{data['job_id']}.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     (folder / "README.md").write_text(_overview(folder), encoding="utf-8")

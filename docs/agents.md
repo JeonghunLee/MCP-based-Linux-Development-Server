@@ -4,7 +4,7 @@
 
 !!! abstract "Agents and Queue"
     **AI Agents** (Claude Code, Codex) command and analyze. The **Sub Agent**, a local LLM, does the easy work that waits in a shared **Queue**.
-    Set up the Sub Agent in [Local LLM](tools/local-llm.md#configure).
+    Set up the Sub Agent in [Local LLM](tools/local-llm.md#set-up).
 
 ```mermaid
 flowchart LR

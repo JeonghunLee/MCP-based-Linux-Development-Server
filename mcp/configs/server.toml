@@ -26,7 +26,7 @@ programs = "~/.local/bin"
 # The local LLM (Ollama) that agents give all easy work to. Changes apply to the next call.
 [local_llm]
 url = "http://127.0.0.1:11434"
-model = "deepseek-r1:7b"
+model = "qwen3.5:4b"
 context_tokens = 8192   # input and answer together; more needs more GPU memory
 timeout_seconds = 300   # for one job
 parallel_jobs = 1       # Ollama also needs OLLAMA_NUM_PARALLEL and enough GPU memory

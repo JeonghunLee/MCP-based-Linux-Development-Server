@@ -14,13 +14,14 @@ DEFAULT_PATH = Path("~/.config/linux-dev-mcp/devices.toml")
 DEFAULT_LOCK_DIR = Path("~/workspace/mcp")
 TARGETS = ("qemu-mps2-an385",)
 STAGES = ("build", "deploy", "test", "check")
-REPORTS = ("local-llm", "db-branch")  # where a pipeline can also report; the result folder and the Main MCP always get the result
+REPORTS = ("local-llm", "db-branch", "html", "docx")  # where a pipeline can also report; the result folder and the Main MCP always get the result
 COMMON = "pipeline_runner.toml"  # in pipelines_dir: settings for all pipelines
 COMMON_SETTINGS = {"directory", "tools", "report", "timeout_seconds"}
 GITHUB_TOOLSETS = ("issues", "pull_requests")
 EQUIPMENT_FILES = "pytest.test_equipments.*.toml"  # like the folders mcp/pytest/test_equipments/*
 FIXTURE_MODES = ("mock", "hil")
 TEST_ID = re.compile(r"CT-[A-Z0-9]+-(\d{3}|\*)")
+TEST_GROUP = re.compile(r"[a-z][a-z0-9-]*")
 PROFILERS = ("perf", "memcheck", "helgrind", "massif", "strace", "ltrace", "gdb", "time", "vmstat", "tcpdump", "usbmon")
 POWER = ("cycle", "on", "off", "measure")
 GDB_ADDRESS = re.compile(r"[A-Za-z0-9.-]+:[0-9]{1,5}")  # GDB would run "| command" as a program
@@ -44,6 +45,12 @@ class DeviceEntry:
     board: str = ""  # the product that an instrument is built into or connected to
     channels: dict[str, list[str]] = field(default_factory=dict)  # of an FTDI chip, and what each one can do
     input_only_pins: dict[str, str] = field(default_factory=dict)  # never use these pins as outputs, and why
+    query: str = ""  # what an instrument with scpi measures, such as "MEAS:VOLT:DC?"
+    logic2: str | None = None  # host:port of the automation server in the Saleae program Logic 2
+    sample_rate: int = 10_000_000  # of a Saleae capture, digital
+    analog_sample_rate: int = 625_000
+    capture_seconds: float = 1.0
+    limits: dict[str, dict[str, float]] = field(default_factory=dict)  # "min" and "max" of what the bench measures on a board
     allow_outputs: bool = False  # tests may drive the pins and supplies of this instrument
     equipments: list[str] = field(default_factory=list)  # instruments that a board is connected through; locked with it
     power: "PowerConfig | None" = None  # what switches the power of a board
@@ -118,6 +125,7 @@ class PipelineConfig:
     uses: list[str] = field(default_factory=list)  # instruments that the script uses; the run locks them
     timeout_seconds: float = 3600  # of the whole script
     uses_hil: dict[str, list[str]] = field(default_factory=dict)  # instruments of a Test ID or group, used only in hil mode
+    test_groups: dict[str, list[str]] = field(default_factory=dict)  # own names for several Test IDs
     variables: dict[str, str] = field(default_factory=dict)  # the folders and the search path of the tools, for the script
 
 
@@ -249,7 +257,7 @@ def load_local_llm_config() -> LocalLlmConfig:
     if not re.fullmatch(r"https?://[^\s/?#]+", config.url):
         raise ToolError(f"url of [local_llm] in {path} must look like http://127.0.0.1:11434.")
     if not config.model:
-        raise ToolError(f"[local_llm] in {path} needs a model, such as deepseek-r1:7b.")
+        raise ToolError(f"[local_llm] in {path} needs a model, such as qwen3.5:4b.")
     if config.context_tokens < 1024 or config.timeout_seconds < 1 or config.parallel_jobs < 1 or config.queue_limit < 1:
         raise ToolError(
             f"[local_llm] in {path} needs context_tokens >= 1024, timeout_seconds >= 1, parallel_jobs >= 1, "
@@ -356,16 +364,18 @@ def select_test(config: PipelineConfig, test_id: str | None, mode: str | None) -
     """Give the script $TEST_ID and $FIXTURE_MODE, which it passes on to pytest."""
     if not test_id and not mode:
         return config
-    if test_id and not TEST_ID.fullmatch(test_id):
-        raise ToolError(f"{test_id!r} is not a Test ID such as CT-UART-001 or CT-UART-*.")
+    wanted = config.test_groups.get(test_id, [test_id]) if test_id else []
+    if wrong := [name for name in wanted if not TEST_ID.fullmatch(name)]:
+        groups = f" or a group of {config.name}: {', '.join(config.test_groups)}" if config.test_groups else ""
+        raise ToolError(f"{wrong[0]!r} is not a Test ID such as CT-UART-001 or CT-UART-*{groups}.")
+    test_id = ",".join(wanted)
     chosen = {name: value for name, value in (("TEST_ID", test_id), ("FIXTURE_MODE", mode)) if value}
     if missing := [f"${name}" for name in chosen if name not in config.script]:
         raise ToolError(f"The script of {config.name} does not use {' and '.join(missing)}, so it always runs the same tests.")
     uses = config.uses
     if mode == "hil" and config.uses_hil:
-        wanted = test_id or ""
-        names = [names for key, names in config.uses_hil.items() if fnmatchcase(wanted, key)]
-        if not names:
+        names = [names for name in wanted for key, names in config.uses_hil.items() if fnmatchcase(name, key)]
+        if not wanted or not all(any(fnmatchcase(name, key) for key in config.uses_hil) for name in wanted):
             raise ToolError(f"{config.name} needs one of these Test IDs for hil: {', '.join(config.uses_hil)}.")
         uses = list(dict.fromkeys(uses + sum(names, [])))
     return replace(config, uses=uses, variables={**config.variables, **chosen})
@@ -430,7 +440,7 @@ def _parse_pipeline(
         raise ToolError(f"{where} must be a table.")
     if script is not None and (steps := entry.keys() & set(STAGES)):
         raise ToolError(f"{where} has only settings. Write the steps of {', '.join(sorted(steps))} into {name}.sh.")
-    own = STAGES if script is None else ("uses", "uses_hil", "timeout_seconds", "tools")
+    own = STAGES if script is None else ("uses", "uses_hil", "test_groups", "timeout_seconds", "tools")
     if unknown := entry.keys() - {"directory", "device", "firmware", "report", *own}:
         raise ToolError(f"Unknown setting in {where}: {', '.join(sorted(unknown))}.")
     for key in ("directory", "device", "firmware"):
@@ -467,8 +477,17 @@ def _parse_pipeline(
             for key, names in uses_hil.items()
         ):
             raise ToolError(f'uses_hil of {where} must look like {{ "CT-FTDI-*" = ["ft2232"] }}.')
-        uses = entry.get("uses", [])
-        return PipelineConfig(name, directory, device, firmware, [], [], [], [], report, script, uses, timeout, uses_hil, variables)
+        groups = entry.get("test_groups", {})
+        if not isinstance(groups, dict) or not all(
+            TEST_GROUP.fullmatch(key) and isinstance(ids, list) and ids
+            and all(isinstance(item, str) and TEST_ID.fullmatch(item) for item in ids)
+            for key, ids in groups.items()
+        ):  # fmt: skip
+            raise ToolError(f'test_groups of {where} must look like {{ smoke = ["CT-UART-001", "CT-USB-*"] }}, with small letters.')
+        return PipelineConfig(
+            name, directory, device, firmware, [], [], [], [], report, script, entry.get("uses", []), timeout,
+            uses_hil, groups, variables,
+        )  # fmt: skip
 
     stages: dict[str, list[PipelineStep]] = {}
     for stage in STAGES:
@@ -597,6 +616,24 @@ def _parse_power(where: str, entry: dict, devices: dict) -> PowerConfig | None:
     return PowerConfig(supply, channel, limit)
 
 
+def _check_bench(where: str, entry: dict, equipment: bool) -> None:
+    """Check what the tests CT-BENCH-* use: limits of a board, a query of an instrument, and the settings of a Saleae."""
+    limits = entry.get("limits", {})
+    if not isinstance(limits, dict) or not all(_is_limit(limit) for limit in limits.values()):
+        raise ToolError(f"limits of {where} must look like {{ voltage = {{ min = 3.2, max = 3.4 }} }}, with min, max, or both.")
+    if limits and equipment:
+        raise ToolError(f"limits of {where} is only for boards.")
+    if "query" in entry and (not isinstance(entry["query"], str) or not re.fullmatch(r"[ -~]*\?[ -~]*", entry["query"]) or "scpi" not in entry):
+        raise ToolError(f'query of {where} needs scpi, and must be a question such as "MEAS:VOLT:DC?".')
+    if "logic2" in entry and not GDB_ADDRESS.fullmatch(str(entry["logic2"])):
+        raise ToolError(f"logic2 of {where} must look like 127.0.0.1:10430.")
+    for key in ("sample_rate", "analog_sample_rate"):
+        if type(entry.get(key, 1)) is not int or entry.get(key, 1) < 1:
+            raise ToolError(f"{key} of {where} must be a whole number of samples in a second.")
+    if type(entry.get("capture_seconds", 1)) not in (int, float) or not 0 < entry.get("capture_seconds", 1) <= 600:
+        raise ToolError(f"capture_seconds of {where} must be from 0 to 600.")
+
+
 def load_config() -> DeviceConfig:
     path, data = _read_config()
     devices = data.get("devices", {})
@@ -632,6 +669,7 @@ def load_config() -> DeviceConfig:
             raise ToolError(f"serial_number of {name} in {path} must be text in quotes and needs a usb_id.")
         if type(entry.get("allow_outputs", False)) is not bool:
             raise ToolError(f"allow_outputs of {name} in {path} must be true or false.")
+        _check_bench(f"{name} in {path}", entry, name in equipment)
         used = entry.get("equipments", [])
         if not isinstance(used, list) or not all(isinstance(other, str) for other in used):
             raise ToolError(f'equipments of {name} in {path} must be a list of names such as ["ft2232"].')
@@ -674,6 +712,12 @@ def load_config() -> DeviceConfig:
                 serial_number=entry.get("serial_number"),
                 board=str(entry.get("board", "")),
                 equipments=entry.get("equipments", []),
+                query=entry.get("query", ""),
+                logic2=entry.get("logic2"),
+                sample_rate=entry.get("sample_rate", 10_000_000),
+                analog_sample_rate=entry.get("analog_sample_rate", 625_000),
+                capture_seconds=entry.get("capture_seconds", 1.0),
+                limits=entry.get("limits", {}),
                 allow_outputs=entry.get("allow_outputs", False),
                 channels=entry.get("channels", {}),
                 input_only_pins=entry.get("input_only_pins", {}),

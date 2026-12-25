@@ -64,9 +64,7 @@ flowchart LR
 !!! info "What works today"
     The two queues and the Local LLM MCP, a process of its own, work as in the picture: every text that the model reads or writes goes through them. The pipelines, commits, and logs of a job are still started by the server that the agent is connected to.
 
-## Why Use a Local LLM
-
-<br/>
+### Why Use It
 
 | Reason | What it means |
 |---|---|
@@ -78,14 +76,45 @@ flowchart LR
 !!! warning "Its answers can be wrong"
     A small model makes more mistakes. The AI agent checks important facts and finds the root cause itself.
 
-## Configure
+### Division of Work
+
+| Local LLM (Ollama) | AI agent (Claude Code / Codex) |
+|---|---|
+| Run and repeat pipelines: build, deploy, flash, test | Decide what to run, and find the root cause of failures |
+| Collect UART logs, `/proc`, and `/sys` | Analyze what the errors and warnings point to |
+| Commit, push, and write pull requests | Decide when to commit, check the diff, and merge |
+| Summaries, documentation, simple code and tests | Architecture, difficult code, and review |
+
+!!! info "Agents know these rules"
+    The MCP server sends them to every agent that connects, and `AGENTS.md` describes them in detail.
+
+!!! note "The model never chooses a command"
+    Programs run the pipeline, Git, and the log collection. The model writes only texts, such as summaries and commit messages, so a wrong answer cannot start a wrong command.
+
+### Place in the System
+
+The local LLM has the same **two ways** to the tools as an AI agent, and no third one:
+
+| | **1. Pipeline** | 2. Sub MCP |
+|---|---|---|
+| For | Known steps, often repeated: CI, CD, CT | A single job: commit, push, read a log, take a profile |
+| Native tools are used by | The [Pipeline Runner](pipeline.md), directly | The [Sub MCP](sub-mcp.md) of the area |
+| Today | `delegate_work` starts the pipeline | `collect_logs`, commit, and push run inside the server `linux-dev-mcp`, because these Sub MCPs are not processes of their own yet |
+
+The local LLM is not an MCP server. It is the Sub Agent of the AI agents, and the Local LLM MCP, a [Sub MCP](sub-mcp.md), only connects it. In the finished system it also registers pipelines:
+
+--8<-- "README.md:local-llm"
+
+## Set Up
 
 <br/>
+
+### Install a Model
 
 1. Install a model on the machine that runs Ollama.
 
     ```bash
-    ollama pull deepseek-r1:7b
+    ollama pull qwen3.5:4b
     ```
 
 2. Set it in `~/workspace/mcp/configs/server.toml`.
@@ -93,7 +122,7 @@ flowchart LR
     ```toml
     [local_llm]
     url = "http://127.0.0.1:11434"
-    model = "deepseek-r1:7b"
+    model = "qwen3.5:4b"
     context_tokens = 8192
     timeout_seconds = 300
     parallel_jobs = 1
@@ -102,6 +131,8 @@ flowchart LR
     think = false
     output_dir = "~/workspace/result/drafts"
     ```
+
+### Settings
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -118,29 +149,110 @@ flowchart LR
 !!! tip "Change the model at any time"
     Edit the file. The next call uses the new settings, without a restart.
 
-!!! note "Models that always reason"
-    `deepseek-r1` can reason even with `think = false`, which takes time and context. A model without reasoning answers faster.
+### Which Model
 
-## Division of Work
+Three models had the same four tasks of this server: one summary of errors, and three commit messages. The graphics card had 6 GB of memory.
+
+| Model | Size | Summary | Commit message | Right form |
+|---|---|---|---|---|
+| **`qwen3.5:4b`** | 3.3 GB | 26 s, of which 16 s to load | **3 to 4 s** | **3 of 3** |
+| `qwen2.5-coder:7b` | 4.7 GB | 28 s, of which 16 s to load | 3 to 5 s | 2 of 3 |
+| `deepseek-r1:7b` | 4.7 GB | 55 s, of which 12 s to load | 17 to 24 s | 2 of 3 |
+
+`deepseek-r1` reasons even with `think = false`, which takes time and context, and easy work gains little from it.
+
+!!! warning "None of them counts well"
+    All three gave wrong counts in the summary. Use the numbers in `report.md`, which a program has counted. Four tasks are a small sample: with other hardware or texts, compare again.
+
+### Ollama on Windows, Server in WSL
+
+By default, WSL cannot reach an Ollama that listens on `127.0.0.1` of Windows. On Windows 11, let both share one network:
+
+1. Add this to `%USERPROFILE%\.wslconfig`.
+
+    ```ini
+    [wsl2]
+    networkingMode=mirrored
+    ```
+
+2. Run `wsl --shutdown` in PowerShell, then open WSL again. This stops everything that runs in WSL.
+
+3. Check the connection from WSL.
+
+    ```bash
+    curl http://127.0.0.1:11434/api/version
+    ```
+
+## Use It
 
 <br/>
 
-| Local LLM (Ollama) | AI agent (Claude Code / Codex) |
+### Delegate Work
+
+| Tool | Work |
 |---|---|
-| Run and repeat pipelines: build, deploy, flash, test | Decide what to run, and find the root cause of failures |
-| Collect UART logs, `/proc`, and `/sys` | Analyze what the errors and warnings point to |
-| Commit, push, and write pull requests | Decide when to commit, check the diff, and merge |
-| Summaries, documentation, simple code and tests | Architecture, difficult code, and review |
+| `delegate_work` | Run a [Pipeline](pipeline.md) once or many times, summarize its logs, and optionally commit and push; with `continuous`, it only tests again while the source stays the same |
+| `collect_logs` | Read the UART log of a locked board, or listen to its serial port; read `/proc`, `/sys`, and log files, and check them |
+| `ask_local_llm` | Any other easy task on text or files |
 
-!!! info "Agents know these rules"
-    The MCP server sends them to every agent that connects, and `AGENTS.md` describes them in detail.
+!!! example "Prompt"
+    Let the local LLM run the hello pipeline, and commit it if everything passes.
 
-!!! note "The model never chooses a command"
-    Programs run the pipeline, Git, and the log collection. The model writes only texts, such as summaries and commit messages, so a wrong answer cannot start a wrong command.
+!!! example "Prompt"
+    Let the local LLM list every warning and error in /home/me/logs/build.log, then check the important ones yourself.
 
-## Queue
+### Behavior and Limits
+
+| Behavior | Detail |
+|---|---|
+| Background | `ask_local_llm` returns a job number at once; the agent works on and collects the answers later |
+| Device | The job locks it, waits while it is in use, and releases it after the runs |
+| End | Jobs end when the agent disconnects |
+| Files | The server reads them, so the agent does not spend its own context on them |
+| Files to write | `output_file` replaces a file in `output_dir`; the agent reviews the diff instead of retyping the text |
+| Long input | Split at line ends; every part gets its own answer with its line numbers. Input for `output_file` must fit at once |
+| Time limit | Finished answers are kept, and `unprocessed` lists the parts that are left |
+| Limits | Text files up to 1 MiB and 50 parts per job |
+
+!!! tip "Find failures that happen only sometimes"
+    Ask for repeated runs, for example 50. The result has the failure rate, its likely range (95 % confidence), and the failures of each step.
+    No failure in 50 runs still means a rate of up to about 7 %.
+
+!!! warning "Commits"
+    `delegate_work` commits the changes that were there when it started, only if every run passed, and never on `main`. It refuses files that look like secrets, such as `.env` and private keys.
+
+!!! warning "Answers are drafts"
+    A small model can miss lines or invent details. The agent checks important facts at the source.
+
+!!! danger "Files are sent to the configured address"
+    Use an Ollama server that you trust. Hidden files and directories, such as `.env` and `.ssh`, are refused.
+
+### Write Pull Requests
+
+`linux-dev-mcp-pr` gives the commits and the diff of the current branch to Ollama, which writes the title and the summary.
+
+1. Write a draft. The first line of the file is the title.
+
+    ```bash
+    linux-dev-mcp-pr --issue 12 --output /tmp/pr.md
+    ```
+
+2. Review it. Correct mistakes and fill in the verification.
+
+3. Push the branch and open a draft pull request. This needs the GitHub CLI and `gh auth login`.
+
+    ```bash
+    linux-dev-mcp-pr --create --from-file /tmp/pr.md
+    ```
+
+!!! note "Large changes"
+    Only the start of a long diff fits into the context, so the summary relies on the commit messages.
+
+## Queue and Reports
 
 <br/>
+
+### Queue
 
 | Queue | What happens |
 |---|---|
@@ -152,9 +264,7 @@ flowchart LR
 
 Pipelines do not wait for the model. They wait only while another job uses the same [device](device-locks.md#who-locks); the texts that the model writes wait in the queue.
 
-## Reports
-
-<br/>
+### Reports
 
 `get_local_llm_report` returns the request and every result with its time. The logs in it are unchanged.
 
@@ -181,106 +291,6 @@ With `result_dir`, reports are also saved in `result/reports`. A result keeps it
 
 !!! warning "Check the answers"
     Results named "Answer about ..." are written by the model and can be wrong. In a test it took a process ID in `/proc/loadavg` for the available memory. Compare important values with the unchanged log above the answer.
-
-## Delegate Work
-
-<br/>
-
-| Tool | Work |
-|---|---|
-| `delegate_work` | Run a [Pipeline](pipeline.md) once or many times, summarize its logs, and optionally commit and push; with `continuous`, it only tests again while the source stays the same |
-| `collect_logs` | Read the UART log of a locked board, or listen to its serial port; read `/proc`, `/sys`, and log files, and check them |
-| `ask_local_llm` | Any other easy task on text or files |
-
-!!! example "Prompt"
-    Let the local LLM run the hello pipeline, and commit it if everything passes.
-
-!!! example "Prompt"
-    Let the local LLM list every warning and error in /home/me/logs/build.log, then check the important ones yourself.
-
-| Behavior | Detail |
-|---|---|
-| Background | `ask_local_llm` returns a job number at once; the agent works on and collects the answers later |
-| Device | The job locks it, waits while it is in use, and releases it after the runs |
-| End | Jobs end when the agent disconnects |
-| Files | The server reads them, so the agent does not spend its own context on them |
-| Files to write | `output_file` replaces a file in `output_dir`; the agent reviews the diff instead of retyping the text |
-| Long input | Split at line ends; every part gets its own answer with its line numbers. Input for `output_file` must fit at once |
-| Time limit | Finished answers are kept, and `unprocessed` lists the parts that are left |
-| Limits | Text files up to 1 MiB and 50 parts per job |
-
-!!! tip "Find failures that happen only sometimes"
-    Ask for repeated runs, for example 50. The result has the failure rate, its likely range (95 % confidence), and the failures of each step.
-    No failure in 50 runs still means a rate of up to about 7 %.
-
-!!! warning "Commits"
-    `delegate_work` commits the changes that were there when it started, only if every run passed, and never on `main`. It refuses files that look like secrets, such as `.env` and private keys.
-
-!!! warning "Answers are drafts"
-    A small model can miss lines or invent details. The agent checks important facts at the source.
-
-!!! danger "Files are sent to the configured address"
-    Use an Ollama server that you trust. Hidden files and directories, such as `.env` and `.ssh`, are refused.
-
-## Place in the System
-
-<br/>
-
-The local LLM has the same **two ways** to the tools as an AI agent, and no third one:
-
-| | **1. Pipeline** | 2. Sub MCP |
-|---|---|---|
-| For | Known steps, often repeated: CI, CD, CT | A single job: commit, push, read a log, take a profile |
-| Native tools are used by | The [Pipeline Runner](pipeline.md), directly | The [Sub MCP](sub-mcp.md) of the area |
-| Today | `delegate_work` starts the pipeline | `collect_logs`, commit, and push run inside the server `linux-dev-mcp`, because these Sub MCPs are not processes of their own yet |
-
-The local LLM is not an MCP server. It is the Sub Agent of the AI agents, and the Local LLM MCP, a [Sub MCP](sub-mcp.md), only connects it. In the finished system it also registers pipelines:
-
---8<-- "README.md:local-llm"
-
-## Write Pull Requests
-
-<br/>
-
-`linux-dev-mcp-pr` gives the commits and the diff of the current branch to Ollama, which writes the title and the summary.
-
-1. Write a draft. The first line of the file is the title.
-
-    ```bash
-    linux-dev-mcp-pr --issue 12 --output /tmp/pr.md
-    ```
-
-2. Review it. Correct mistakes and fill in the verification.
-
-3. Push the branch and open a draft pull request. This needs the GitHub CLI and `gh auth login`.
-
-    ```bash
-    linux-dev-mcp-pr --create --from-file /tmp/pr.md
-    ```
-
-!!! note "Large changes"
-    Only the start of a long diff fits into the context, so the summary relies on the commit messages.
-
-## Ollama on Windows, Server in WSL
-
-<br/>
-
-By default, WSL cannot reach an Ollama that listens on `127.0.0.1` of Windows. On Windows 11, let both share one network:
-
-1. Add this to `%USERPROFILE%\.wslconfig`.
-
-    ```ini
-    [wsl2]
-    networkingMode=mirrored
-    ```
-
-2. Run `wsl --shutdown` in PowerShell, then open WSL again. This stops everything that runs in WSL.
-
-3. Check the connection from WSL.
-
-    ```bash
-    curl http://127.0.0.1:11434/api/version
-    ```
 
 !!! success "Next"
     See every tool in [Tool Overview](overview.md).

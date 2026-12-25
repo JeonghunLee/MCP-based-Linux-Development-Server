@@ -54,9 +54,9 @@ def job(tmp_path, failure="", image=False):
     folder = results.add_run()
     step = StepReport("test", "unit", "failed" if failure else "passed", failure=failure, seconds=1.5, values={"volt": 3.3})
     report = PipelineReport(run_id=1, pipeline="hello", directory=str(tmp_path), folder=str(folder), steps=[step], finished=True, passed=not failure)
-    results.finish_run(folder, report)
     if image:
         (folder / "wave 1.svg").write_text("<svg/>")
+    results.finish_run(folder, report)
     return results, [report]
 
 
@@ -231,7 +231,8 @@ def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, sit
 
     def answer():
         links = issues.link_result(pipeline, results, reports, 7)
-        return issues.write_comment(pipeline, results, reports, datetime.now().astimezone(), links)
+        now = datetime.now().astimezone()
+        return issues.write_comment(pipeline, results, reports, issues.Times(None, now, now, now), links)
 
     text, name = answer(), results.path.name
     page = f"https://owner.github.io/name/tests/server-a/{name}.html"
@@ -239,7 +240,7 @@ def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, sit
     assert f"| **MkDocs Result** | [{name}]({page}) |" in text and "| Server | server-a |" in text
     assert f"/blob/db_result_00/docs/tests/server-a/{name}.md) |" in text and "| Board | MOCK sim-1 |" in text
 
-    monkeypatch.setattr(db_branch, "API", "http://127.0.0.1:9")  # the report is there, but not the page
+    monkeypatch.setattr(db_branch, "API", "nothing://site")  # the report is there, but not the page
     text = answer()
     assert "| **MkDocs Result** | not available yet, see the report on GitHub |" in text and page not in text
     monkeypatch.setattr(db_branch, "remote_url", lambda repository: str(tmp_path / "missing"))

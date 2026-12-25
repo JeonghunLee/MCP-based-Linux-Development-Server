@@ -64,6 +64,8 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `script.py`, `step.py` | Run the script of a pipeline, and its command `step` |
 | | `reports.py` | Reports after the last run, for example to the local LLM |
 | | `db_branch.py` | Publishes reports on the branches `db_result_00`, ..., see [Test Results](tests/index.md) |
+| | `documents.py` | The report as one HTML or Word file |
+| | `test_results.py` | Results of the single tests, also from JUnit files |
 | | `results.py` | Failure rates, and the result folder of each job |
 | | `issues.py` | Repeats pipelines for labeled GitHub issues |
 | | `github.py` | Installs and starts the official GitHub MCP |
@@ -94,7 +96,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 
 <br/>
 
-`pyproject.toml` defines seven commands. The setup script links them in `~/.local/bin`.
+`pyproject.toml` defines nine commands. The setup script links them in `~/.local/bin`.
 
 | Command | Module | Started by |
 |---|---|---|
@@ -104,7 +106,8 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | `linux-dev-mcp-pr` | `pull_request.py` | An agent or you, see [Local LLM](tools/local-llm.md) |
 | `linux-dev-config` | `make_config.py` | A person, to write the settings of connected devices |
 | `linux-dev-thermal` | `sub_mcp/equipment/thermal.py` | A step of a pipeline or a person, to analyze thermal images |
-| `linux-dev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/repeat-tests.md#github-mcp) |
+| `linux-dev-report` | `documents.py` | You, to get the report of a job as HTML or Word, see [Reports](tools/pipeline.md#reports) |
+| `linux-dev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/github-mcp.md) |
 | `linux-dev-mcp-issues` | `issues.py` | cron, see [Repeat Tests](tools/repeat-tests.md) |
 
 ### Names in the Process List

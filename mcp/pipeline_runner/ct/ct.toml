@@ -6,3 +6,8 @@ timeout_seconds = 600
 [uses_hil]
 "CT-FTDI-*" = ["ft2232"]
 "CT-DIGILENT-*" = ["digilent"]
+"CT-BENCH-*" = ["board-a"]   # your board with limits; its power supply and equipments are locked with it
+
+# Your own names for several tests, for example: linux-dev-pipeline run ct --test-id smoke
+[test_groups]
+smoke = ["CT-UART-001", "CT-USB-001", "CT-NETWORK-001", "CT-FTDI-001", "CT-DIGILENT-001"]

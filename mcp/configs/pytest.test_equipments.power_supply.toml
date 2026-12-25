@@ -7,3 +7,9 @@
 # [equipment.psu-1]
 # description = "Power supply of board-a"
 # scpi = "psu.example:5025"
+
+# Another instrument with SCPI, such as a multimeter. A limit with its name in devices.toml checks the answer.
+# [equipment.dmm-1]
+# description = "Multimeter"
+# scpi = "dmm.example:5025"
+# query = "MEAS:VOLT:DC?"

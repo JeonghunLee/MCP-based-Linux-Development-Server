@@ -62,7 +62,8 @@ To repeat the tests, add `test:repeat` again.
 
 | Behavior | Detail |
 |---|---|
-| Result | A comment with the failure rate, its likely range (95 % confidence), and the counts of each step |
+| Result | A comment with the failure rate, its likely range (95 % confidence), the board, the times, and the counts of each step |
+| **MkDocs Result** | The first item of the comment: a link to the page of this job in the [Test Results](../tests/index.md). It needs `[db_branch]` in `server.toml` |
 | Full report | `result/reports`, with the failures and the summary, if `result_dir` is set; the logs of each run are in `result/<job_id>` |
 | Device in use | The issue keeps its label and waits for the next start |
 
@@ -105,7 +106,7 @@ flowchart LR
 | Step | Command |
 |---|---|
 | **1. Install it** into `mcp/tools/` | `~/.local/bin/linux-dev-github-mcp install` |
-| 2. Create a token | On GitHub: **Settings**, **Developer settings**, **Fine-grained tokens**; only this repository, **Issues: Read and write** |
+| 2. Create a token | On GitHub: **Settings**, **Developer settings**, **Fine-grained tokens**; only this repository, **Issues: Read and write**; for the [Test Results](../tests/index.md) also **Contents: Read and write** |
 | 3. Save it | `install -m 600 /dev/null ~/.config/linux-dev-mcp/github-token`, then paste it with an editor |
 | 4. Connect an agent | Like `linux-dev`, with the command `~/.local/bin/linux-dev-github-mcp` |
 

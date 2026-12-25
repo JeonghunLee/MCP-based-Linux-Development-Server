@@ -3,6 +3,7 @@
 The STDIO transport uses stdout for protocol messages, so never print to stdout.
 """
 
+import sys
 import time
 import threading
 from collections.abc import Callable, Iterator
@@ -622,7 +623,8 @@ def run_pipeline(
             while not (ended := pipeline_runs.report(run_id, 60)).finished:
                 pass
             if not ended.stopped:
-                send_reports(config, results, [ended], agent)
+                for line in send_reports(config, results, [ended], agent):
+                    print(line, file=sys.stderr, flush=True)  # never stdout, which carries the protocol
 
         threading.Thread(target=report, daemon=True).start()
     return pipeline_runs.report(run_id, wait_seconds)

@@ -63,6 +63,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `pipeline_cli.py` | Runs pipelines without MCP |
 | | `script.py`, `step.py` | Run the script of a pipeline, and its command `step` |
 | | `reports.py` | Reports after the last run, for example to the local LLM |
+| | `db_branch.py` | Publishes reports on the branches `db_result_00`, ..., see [Test Results](tests/index.md) |
 | | `results.py` | Failure rates, and the result folder of each job |
 | | `issues.py` | Repeats pipelines for labeled GitHub issues |
 | | `github.py` | Installs and starts the official GitHub MCP |

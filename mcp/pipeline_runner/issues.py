@@ -1,21 +1,22 @@
 """Repeat pipelines for GitHub issues that carry the label test:repeat.
 
-It reads and writes the issues with the official GitHub MCP. Runs once and exits, so start it from cron or a systemd timer. Issue titles, bodies, and comments
-are never read: anyone can write them. Labels, which need write access, select a configured pipeline.
+It reads and writes the issues with the official GitHub MCP. Runs once and exits, so start it from cron or a systemd
+timer. Issue titles, bodies, and comments are never read: anyone can write them. Labels, which need write access,
+select a configured pipeline.
 """
 
-import getpass
-import re
 import sys
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import (
     IssuesConfig,
     PipelineConfig,
+    has_db_branch,
+    load_db_branch_config,
     load_issues_config,
     load_local_llm_config,
     load_pipelines,
@@ -23,9 +24,9 @@ from main_mcp.config import (
     select_worktree,
 )
 from main_mcp.process_name import show_command
-from pipeline_runner import github
+from pipeline_runner import db_branch, github
 from pipeline_runner.pipeline import PipelineReport
-from pipeline_runner.results import describe_statistics, measure
+from pipeline_runner.results import ResultFolder, describe_statistics, measure, redact
 from sub_mcp.boards.devices import lock_for, locks, pipeline_runs
 from sub_mcp.local_llm.work import describe_problems, summarize
 from sub_mcp.local_llm.work_queue import ticket
@@ -35,6 +36,17 @@ REPEAT, RUNNING, PASSED, NEEDS_AGENT = "test:repeat", "test:running", "test:pass
 PIPELINE_PREFIX = "pipeline:"
 LOCAL_LLM = "local-llm"
 LOCK_SECONDS = 3600
+
+
+@dataclass
+class Links:
+    """Where the result of a job can be read. Empty without [db_branch]."""
+
+    page: str = ""
+    index: str = ""
+    address: str = ""  # on the db branch
+    server: str = ""
+    result: str = ""  # the item "MkDocs Result": the link, or why there is none
 
 
 def open_issues(config: IssuesConfig) -> list[tuple[int, set[str]]]:
@@ -68,7 +80,7 @@ def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
     return select_worktree(pipeline, config.worktree or None if "{worktree}" in str(pipeline.directory) else None)
 
 
-def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str) -> list[PipelineReport]:
+def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str) -> tuple[list[PipelineReport], ResultFolder]:
     reports, results = [], pipeline_runs.result_folder(pipeline, load_result_dir())
     results.planned = count
     for _ in range(count):
@@ -78,7 +90,7 @@ def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str) -> list[
         while not (report := pipeline_runs.report(run_id, 60)).finished:
             pass
         reports.append(report)
-    return reports
+    return reports, results
 
 
 def summarize_issue(number: int, failures: str) -> str:
@@ -92,27 +104,71 @@ def summarize_issue(number: int, failures: str) -> str:
         return f"The local LLM gave no summary: {exc}"
 
 
-def redact(text: str) -> str:
-    """Hide what identifies this server. Issues of a public repository are public."""
-    text = text.replace(str(Path.home()), "~")
-    text = re.sub(rf"\b{re.escape(getpass.getuser())}\b", "<user>", text)
-    text = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<address>", text)
-    return text.replace("```", "'''").replace("@", "@\u200b")  # do not end the code block or notify anyone
+def _time(moment: datetime) -> str:
+    zone = f"{moment:%z}"
+    return f"{moment:%Y-%m-%d %H:%M:%S} (UTC{zone[:3]}:{zone[3:]})"
 
 
-def write_comment(pipeline: str, reports: list[PipelineReport]) -> str:
+def write_comment(pipeline: str, job: ResultFolder, reports: list[PipelineReport], started: datetime, links: Links) -> str:
+    """Return the answer to an issue: the result, the links to its pages, and the counts of each step."""
     counts: dict[str, Counter[str]] = {}
     for report in reports:
         for step in report.steps:
             counts.setdefault(f"{step.stage}.{step.name}", Counter())[step.status] += 1
-    lines = [
-        f"Pipeline `{pipeline}`: {describe_statistics(measure(reports))}.",
+    ended = datetime.now().astimezone()
+    lines = [f"# Test Result: {sum(report.passed for report in reports)} of {len(reports)} runs passed", ""]
+    if links.page:
+        lines += [f"**[Open this result on the documentation site]({links.page})**", "", f"Go to all [Test Results]({links.index})", ""]
+    lines += [
+        "## Test Summary",
+        "",
+        "| Item | Value |",
+        "|---|---|",
+        *([f"| **MkDocs Result** | {links.result} |"] if links.result else []),
+        *([f"| DB Branch | [report on GitHub]({links.address}) |"] if links.address else []),
+        *([f"| Server | {links.server} |"] if links.server else []),
+        f"| Pipeline | `{pipeline}` |",
+        f"| Board | {job.board} |",
+        f"| Failure rate | {describe_statistics(measure(reports))} |",
+        f"| Started | {_time(started)} |",
+        f"| Completed | {_time(ended)} |",
+        f"| Duration | {(ended - started).total_seconds():.0f} s |",
+        "",
+        "## Steps",
         "",
         "| Step | Passed | Failed | Skipped |",
         "|---|---|---|---|",
         *(f"| `{name}` | {count['passed']} | {count['failed']} | {count['skipped']} |" for name, count in counts.items()),
     ]
     return "\n".join(lines) + "\n"
+
+
+def link_result(pipeline: PipelineConfig, job: ResultFolder, reports: list[PipelineReport], number: int) -> Links:
+    """Publish the report on the db branch, and wait until the site shows it."""
+    if not has_db_branch():
+        return Links()
+    try:
+        settings = load_db_branch_config()
+        published = db_branch.publish(pipeline, job, reports)
+    except Exception as exc:  # the result of the runs is more important
+        print(f"#{number}: No report on GitHub: {exc}", file=sys.stderr)
+        return Links(result="not published, see the output of the issue runner on the server")
+    links = Links(address=published.address, server=settings.server)
+    if db_branch.wait_for_page(published):
+        links.page, links.index = published.page, f"{settings.site}/tests/index.html"
+        links.result = f"[{job.path.name}]({published.page})"
+    elif published.page:
+        print(f"#{number}: {published.problem or 'The result page is not available yet.'}", file=sys.stderr)
+        links.result = "not available yet, see the report on GitHub"
+    return links
+
+
+def release(pipeline: PipelineConfig) -> None:
+    if pipeline.device and locks.held(pipeline.device):
+        try:
+            locks.release(pipeline.device)
+        except ToolError:
+            pass  # expired
 
 
 def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
@@ -133,8 +189,10 @@ def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
     try:
         change_labels(config, number, REPEAT, RUNNING)
         try:
-            reports = repeat_pipeline(pipeline, config.repeat, purpose)
-            text = write_comment(pipeline.name, reports)
+            started = datetime.now().astimezone()
+            reports, job = repeat_pipeline(pipeline, config.repeat, purpose)
+            release(pipeline)  # the board is not needed for the report
+            text = write_comment(pipeline.name, job, reports, started, link_result(pipeline, job, reports, number))
             details = ""
             if failures := describe_problems(reports):
                 details = f"\n## Failures\n\n```text\n{failures}\n```\n"
@@ -157,11 +215,7 @@ def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
         comment(config, number, text)
         change_labels(config, number, RUNNING, result)
     finally:
-        if pipeline.device:
-            try:
-                locks.release(pipeline.device)
-            except ToolError:
-                pass  # expired
+        release(pipeline)
     return result
 
 

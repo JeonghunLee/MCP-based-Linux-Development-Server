@@ -166,6 +166,7 @@ The report goes to these places after a run. A report that fails never changes t
 | Who started it | Always | Each step, and the result folder |
 | **Main MCP** | Always | The latest 50 jobs, in `get_job_results` and `linux-dev-main status` |
 | Local LLM | `report = ["local-llm"]` | A summary of the errors and warnings in `report.md`, once after the last run |
+| **DB Branch on GitHub** | `report = ["db-branch"]` | The report and SVG captures, on this site as well, see [Test Results](../tests/index.md) |
 | GitHub issue | Label `test:repeat` | See [Repeat Tests](repeat-tests.md); not in `report` yet |
 
 ### Steps

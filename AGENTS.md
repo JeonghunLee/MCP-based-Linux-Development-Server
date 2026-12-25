@@ -77,7 +77,7 @@ python -m mkdocs build --strict
 
 Follow `RULE_MKDOCS.md` when adding or editing a page.
 
-The site is public at <https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/>. It is published by `.github/workflows/github_pages.yaml` only when a `v*` tag is pushed, not on merges to `main`. The same workflow then creates the GitHub release, whose version the site header shows. Create and push tags only when the user asks.
+The site is public at <https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/>. It is published by `.github/workflows/github_pages.yaml` only when a `v*` tag is pushed, not on merges to `main`. When a server has pushed test results to a DB Branch (`db_result_00`, ...), it is built again from the latest tag with these results; never merge, edit, or delete these branches. The same workflow then creates the GitHub release, whose version the site header shows. Create and push tags only when the user asks.
 
 ```bash
 git tag -a v0.1.0 -m "v0.1.0" origin/main

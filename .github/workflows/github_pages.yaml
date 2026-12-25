@@ -4,6 +4,9 @@ name: Deploy (mkdocs) to GitHub Pages
 #
 # The github-pages environment accepts deployments from main only. A pushed v* tag
 # therefore starts this workflow again on main, which builds and deploys that tag.
+#
+# A development server that has pushed test results to a db branch sends db-result. Then the latest tag is built again,
+# with the results of all db branches (scripts/add_results.py).
 on:
   push:
     tags: ["v*"]
@@ -12,6 +15,8 @@ on:
       tag:
         description: Existing v* tag to deploy
         required: true
+  repository_dispatch:
+    types: [db-result]
 
 permissions:
   contents: read
@@ -35,13 +40,22 @@ jobs:
         run: gh workflow run github_pages.yaml --ref main -f tag="$TAG"
 
   build:
-    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.tag, 'v')
+    if: github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && startsWith(inputs.tag, 'v'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+
+      # The script and the page come from main, because an older tag does not have them.
+      - name: Select the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          cp scripts/add_results.py docs/tests/index.md "$RUNNER_TEMP"
+          tag="${TAG:-$(git tag --list 'v*' --sort=-v:refname | head -n 1)}"
+          git checkout --quiet --detach "refs/tags/$tag"
 
       - uses: actions/setup-python@v7
         with:
@@ -52,6 +66,9 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Add the test results of all db branches
+        run: python "$RUNNER_TEMP/add_results.py" --index "$RUNNER_TEMP/index.md"
 
       - name: Build documentation
         run: .venv/bin/python -m mkdocs build --strict
@@ -76,6 +93,7 @@ jobs:
 
   # The site header shows the version of the latest GitHub release, not of the latest tag.
   release:
+    if: github.event_name == 'workflow_dispatch'
     needs: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 5

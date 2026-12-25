@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PRIORITIES = ("high", "normal", "low")
-MOST_ATTEMPTS = 2  # a request that stops the Sub MCP twice is not tried again
+MOST_ATTEMPTS = 2  # a request that stops the Sub MCP twice is given up
 SILENT_SECONDS = 30  # a Sub MCP that has not asked for work for so long hangs
 
 
@@ -29,7 +29,8 @@ class Request:
 
 
 class RequestQueue:
-    def __init__(self) -> None:
+    def __init__(self, attempts: int = MOST_ATTEMPTS) -> None:
+        self._attempts = attempts
         self._changed = threading.Condition()
         self._requests: dict[str, Request] = {}
         self._by_priority = False
@@ -127,33 +128,37 @@ class RequestQueue:
             for request in list(self._requests.values()):
                 if request.state == "cancelled":
                     del self._requests[request.id]
-                elif request.state == "running" and request.attempts < MOST_ATTEMPTS:
+                elif request.state == "running" and request.attempts < self._attempts:
                     request.state = "waiting"
                 elif request.state == "running":
                     request.state = "answered"
-                    request.response = {"error": "The Sub MCP stopped twice while it worked on this request."}
+                    request.response = {"error": f"The Sub MCP stopped while it worked on this request (attempt {request.attempts})."}
             self._changed.notify_all()
 
 
 class SubMcpProcess:
     """Starts a Sub MCP with its first request, and starts it again when it ends or hangs."""
 
-    def __init__(self, module: str, socket: Path, queue: RequestQueue) -> None:
-        self._command = [sys.executable, "-m", module, str(socket)]
+    def __init__(self, module: str, arguments: list[str], queue: RequestQueue) -> None:
+        self._command = [sys.executable, "-m", module, *arguments]
         self._queue = queue
         self._mutex = threading.Lock()
         self._process: subprocess.Popen | None = None
+        self._environment: dict[str, str] | None = None
         self._last_sign = 0.0
         self._closed = False
 
     def _start(self) -> None:
         # The Sub MCP ends when this pipe closes, so it never outlives the Main MCP.
-        self._process = subprocess.Popen(self._command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+        self._process = subprocess.Popen(
+            self._command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, env=self._environment
+        )
         self._last_sign = time.monotonic()
 
-    def start(self) -> None:
+    def start(self, environment: dict[str, str] | None = None) -> None:
         with self._mutex:
             if self._process is None and not self._closed:
+                self._environment = environment
                 self._start()
 
     def is_process(self, pid: int) -> bool:
@@ -164,6 +169,14 @@ class SubMcpProcess:
             self._last_sign = time.monotonic()
             return True
 
+    def _end(self, wait_seconds: float) -> None:
+        self._process.stdin.close()
+        try:
+            self._process.wait(wait_seconds)
+        except subprocess.TimeoutExpired:
+            self._process.kill()
+            self._process.wait()
+
     def check(self) -> None:
         with self._mutex:
             if self._process is None:
@@ -171,20 +184,17 @@ class SubMcpProcess:
             if self._process.poll() is None:
                 if time.monotonic() - self._last_sign < SILENT_SECONDS:
                     return
-                self._process.kill()
-                self._process.wait()
             elif time.monotonic() - self._last_sign < 1:
                 return  # it ended right after its last sign: do not start it in a tight loop
             print(f"{self._command[2]} has ended or hangs. It is started again.", file=sys.stderr, flush=True)
-            self._process.stdin.close()
+            self._end(0)
             self._queue.start_again()
             self._start()
 
     def close(self) -> None:
+        """End it, and give it time to release its devices."""
         with self._mutex:
             self._closed = True
             if self._process:
-                self._process.kill()
-                self._process.wait()
-                self._process.stdin.close()
+                self._end(3)
                 self._process = None

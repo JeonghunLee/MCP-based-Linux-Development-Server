@@ -96,8 +96,12 @@ class IssuesConfig:
     publish_details: bool  # post error lines and the summary, not only the counts
 
 
+def config_path() -> Path:
+    return Path(os.environ.get("LINUX_DEV_MCP_CONFIG", DEFAULT_PATH)).expanduser()
+
+
 def _read_config() -> tuple[Path, dict]:
-    path = Path(os.environ.get("LINUX_DEV_MCP_CONFIG", DEFAULT_PATH)).expanduser()
+    path = config_path()
     try:
         return path, tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:

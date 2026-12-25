@@ -52,7 +52,9 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 | | `config.py` | Reads `devices.toml` again for every call |
 | Devices | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | **Main MCP** | **`main_mcp.py`** | The service that always runs: who uses which device and pipeline |
-| | `request_queue.py` | Request and response queue of the local LLM; starts its Sub MCP again |
+| | `request_queue.py` | Request and response queue of a Sub MCP; starts its process again |
+| | `sub_mcp.py` | The loop of a Sub MCP that is a process of its own |
+| | `board_mcp.py` | The Target Board MCP: single jobs of one reserved board |
 | | `ssh.py` | Commands on the Linux of a board |
 | | `build_state.py` | Tells whether the source has changed since the last run |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |

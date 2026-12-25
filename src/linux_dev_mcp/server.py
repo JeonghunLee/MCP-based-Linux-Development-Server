@@ -25,18 +25,15 @@ from linux_dev_mcp.config import (
     load_result_dir,
     select_worktree,
 )
-from linux_dev_mcp.cortex_m import CrashDump, to_hex
+from linux_dev_mcp.cortex_m import CrashDump
 from linux_dev_mcp.devices import (
     JOB_LOCK_SECONDS,
+    board_job,
     connected_uart,
-    debug,
     find_device,
-    flash,
     lock_for,
     locks,
     pipeline_runs,
-    profile,
-    running_board,
 )
 from linux_dev_mcp.local_llm import JobList, LocalLlmResult, check_output_file, list_models, read_system_file, read_text_file, run_task
 from linux_dev_mcp.locks import DeviceBusy, Holder, main_client
@@ -192,7 +189,7 @@ def lock_device(
     The lock is released by unlock_device, at the timeout, or when this connection closes.
     In a terminal, reserve a device with: linux-dev-main use <device> <command>
     """
-    return lock_for(device, _agent(ctx), purpose, timeout_seconds)
+    return lock_for(device, _agent(ctx), purpose, timeout_seconds, sub_mcp=True)
 
 
 @mcp.tool()
@@ -208,15 +205,14 @@ def flash_firmware(
     firmware: Annotated[str, Field(description="Absolute path of an ELF file on the Linux development server")],
 ) -> str:
     """Load firmware onto a device and start it. Requires lock_device."""
-    flash(device, Path(firmware))
+    board_job(device, "flash", firmware=firmware)
     return f"{device} is running {firmware}."
 
 
 @mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
 def reset_target(device: str) -> str:
     """Reset a device, restart its firmware, and start a new UART log. Requires lock_device."""
-    with locks.holding(device):
-        running_board(device).reset()
+    board_job(device, "reset")
     return f"{device} was reset."
 
 
@@ -233,10 +229,7 @@ def read_uart_log(
     Requires lock_device.
     If wait_for does not appear in time, the log so far is returned without an error.
     """
-    with locks.holding(device):
-        uart = connected_uart(device)
-    text, truncated = uart.read_log(wait_for, timeout_seconds)
-    return UartLog(text, truncated, running=not uart.closed)
+    return UartLog(**board_job(device, "read_uart", wait_for=wait_for, timeout_seconds=timeout_seconds))
 
 
 @mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
@@ -245,20 +238,8 @@ def write_uart(
     text: Annotated[str, Field(min_length=1, max_length=4096, description="Sent as is; end a command with \\n or \\r")],
 ) -> str:
     """Send text to a device over its UART. Requires lock_device. Read the reply with read_uart_log."""
-    data = text.encode()
-    with locks.holding(device):
-        connected_uart(device).write(data)
-    return f"Sent {len(data)} bytes to {device}."
-
-
-def _parse_address(text: str) -> int:
-    try:
-        address = int(text, 16) if text.startswith("0x") else -1
-    except ValueError:
-        address = -1
-    if not 0 <= address <= 0xFFFFFFFC or address % 4:
-        raise ToolError(f"{text!r} is neither a core register nor a word-aligned address such as 0x40004004.")
-    return address
+    board_job(device, "write_uart", text=text)
+    return f"Sent {len(text.encode())} bytes to {device}."
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
@@ -272,12 +253,7 @@ def read_register(
 
     The processor is paused for an instant. Reading some peripheral registers changes their state.
     """
-    name = register.strip().lower()
-    with locks.holding(device):
-        board = running_board(device)
-        registers = board.read_registers()
-        value = registers[name] if name in registers else board.read_word(_parse_address(name))
-    return to_hex(value)
+    return board_job(device, "read_register", name=register.strip().lower())
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -286,8 +262,7 @@ def get_crash_dump(device: str) -> CrashDump:
 
     Look up the source of an address with: arm-none-eabi-addr2line -f -e <firmware.elf> <pc>
     """
-    with locks.holding(device):
-        return running_board(device).crash_dump()
+    return CrashDump(**board_job(device, "crash_dump"))
 
 
 @dataclass
@@ -308,7 +283,9 @@ def run_gdb(
     The device is paused while GDB is attached and runs again afterwards. Breakpoints are removed.
     Only commands that inspect or control the device are allowed.
     """
-    return GdbResult(*debug(device, Path(firmware), commands, timeout_seconds))
+    return GdbResult(
+        *board_job(device, "gdb", firmware=firmware, commands=commands, timeout_seconds=timeout_seconds)
+    )
 
 
 @dataclass
@@ -323,7 +300,7 @@ def profile_firmware(device: str, seconds: Annotated[float, Field(gt=0, le=30)] 
 
     Samples the running function. QEMU does not model cycle timing, so compare shares, not durations.
     """
-    return [FunctionTime(percent, function) for percent, function in profile(device, seconds)]
+    return [FunctionTime(percent, function) for percent, function in board_job(device, "profile", seconds=seconds)]
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -573,7 +550,9 @@ def collect_logs(
     config = load_local_llm_config()
     if uart_device:
         entry = find_device(uart_device)
-        if locks.held(uart_device) or not entry.serial:  # a virtual board runs only while it is locked
+        if locks.held(uart_device):
+            board_job(uart_device, "read_uart")
+        elif not entry.serial:  # a virtual board runs only while it is locked
             connected_uart(uart_device)
     ticket = Ticket(config, _agent(ctx), request, priority, waits=analyze)
 
@@ -581,13 +560,11 @@ def collect_logs(
         inputs = []
         if uart_device:
             if locks.held(uart_device):
-                with locks.holding(uart_device):
-                    uart = connected_uart(uart_device)
-                log = uart.read_log(None, 0)[0]
+                log = board_job(uart_device, "read_uart")["text"]
             else:
                 with _device_for(ticket, uart_device):
                     time.sleep(uart_seconds)
-                    log = connected_uart(uart_device).read_log(None, 0)[0]
+                    log = board_job(uart_device, "read_uart")["text"]
             inputs.append((f"UART log of {uart_device}", log))
             ticket.add(*inputs[-1])
         for name in files:

@@ -145,10 +145,14 @@ flowchart LR
 | 3 | The **Target Board MCP** reads the boot log and returns it as its response |
 | **4** | The difference to a pipeline: the agent looks at the answer and chooses the next job |
 | 5 | The **Debug MCP** reads the registers and the stack of the same board. On a real board, use `run_gdb` instead |
-| 6, 7 | The board is free again. This also happens at the time limit or when the connection closes |
+| 6, 7 | The process of the board ends, and the board is free again. This also happens at the time limit or when the connection closes |
 
 !!! info "Today and later"
-    Today the tools of these Sub MCPs run in the server that the agent is connected to, and only the reservation goes through the Main MCP. Later each request also goes through the queues of the Main MCP, as it already does for the [Local LLM](tools/local-llm.md#queue).
+    Every reserved board has a **Target Board MCP**, a process of its own. Each job goes through its request and response queue in the Main MCP. Only one process can hold the connection to a board, so its GDB and firmware profiling jobs run there as well; a Debug MCP of its own is planned.
+    Boards of a Main MCP that runs in another Linux account are used directly by the server of the agent.
+
+!!! warning "A job that was cut off is never repeated"
+    If the Target Board MCP ends during a job, the job fails with the reason, because it may already have changed the board. Check the state of the board first. A virtual board has to be flashed again; the log of a serial port starts again.
 
 ## Which Way
 

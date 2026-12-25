@@ -85,7 +85,8 @@ flowchart LR
 | Local LLM MCP, see [Local LLM](local-llm.md) | Connects the local LLM | Yes | Yes |
 
 !!! info "Areas today, processes later"
-    The **Local LLM MCP** is the first process of its own, with its request and response queue in the Main MCP. The tools of all other areas are in one server, `linux-dev-mcp`, and their status comes from what is registered with the Main MCP. Later each of them is a process of its own, too.
+    The **Local LLM MCP** and the **Target Board MCPs**, one for each reserved board, are processes of their own, with their request and response queues in the Main MCP. The process of a board also does its debug and firmware profiling jobs.
+    The tools of all other areas run in the server of the agent, `linux-dev-mcp`, and their status comes from what is registered with the Main MCP. Later each of them is a process of its own, too.
 
 ## Build MCP
 

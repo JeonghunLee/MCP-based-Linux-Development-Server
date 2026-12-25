@@ -20,7 +20,7 @@ server = "{workspace}/test_envs/linux-dev-mcp"
 project = "{workspace}/project-main"
 # Reports, logs, captures, and drafts
 result = "{workspace}/result"
-# Pipelines, tools, and files of the MCPs that are running
+# Settings, pipelines, tools, and files of the MCPs that are running
 mcp = "{workspace}/mcp"
 
 # A real board. serial and gdb are optional: gdb is the address of a GDB server such as OpenOCD.

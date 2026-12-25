@@ -769,12 +769,12 @@ project/
 ```text
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
-├── test_envs/                 # the MCP server, settings, and equipment for all projects
+├── test_envs/                 # the MCP server, interfaces, and equipment for all projects
 │   ├── linux-dev-mcp/         # source of this project (Git)
-│   ├── configs/               # devices.toml, paths of toolchains and other tools
 │   ├── test_interfaces/       # for example OpenOCD configurations
 │   └── test_equipment/        # for example instrument drivers and scripts
-├── mcp/                       # pipelines, tools, and the files of the running MCPs
+├── mcp/                       # settings, pipelines, tools, and the files of the running MCPs
+│   ├── configs/               # devices.toml: boards, instruments, and the names of the folders
 │   ├── pipelines/             # pipelines for all agents, one file for each board or purpose
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
 │   ├── main/                  # Main MCP: its socket and what is in use
@@ -818,6 +818,7 @@ Each folder has **one kind of author**:
 | `project-main/` | Developers and AI agents | It keeps its own structure. Its tests belong to the commit of the firmware, so an old version is tested with its own tests. With several boards, each project has its own folder next to it |
 | **`test_envs/`** | The user and AI agents | What the automation of the boards needs, for all projects |
 | `test_envs/linux-dev-mcp/` | AI agents | Only the source. The server that runs is installed in `~/.local`, so work on the source does not change it |
+| `mcp/configs/` | The user | Internal details of the boards and instruments, so it is never in Git |
 | **`mcp/pipelines/`** | The user and AI agents | The steps that build, flash, and test each board |
 | `mcp/tools/` | The user | Programs that pipelines and MCPs use; they are installed, not written |
 | `mcp/main/`, `mcp/sub/` | The running MCPs | Nobody edits them by hand |

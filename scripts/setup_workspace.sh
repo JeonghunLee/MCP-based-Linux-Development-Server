@@ -26,8 +26,8 @@ python3 -c 'import sys, ensurepip; sys.exit(sys.version_info < (3, 11))' 2>/dev/
     || fail "Python 3.11 or later with venv is required. On Ubuntu: sudo apt install python3 python3-venv"
 
 echo "1. Folders in $workspace"
-mkdir -p "$workspace"/mcp/{pipelines,tools,main,sub/{build,profiling,boards,equipment}} \
-    "$workspace"/test_envs/{configs,test_interfaces,test_equipment} \
+mkdir -p "$workspace"/mcp/{configs,pipelines,tools,main,sub/{build,profiling,boards,equipment}} \
+    "$workspace"/test_envs/{test_interfaces,test_equipment} \
     "$workspace"/result/{reports,reviews,captures,drafts}
 
 echo "2. Installation"
@@ -54,7 +54,7 @@ if [[ -e "$config" ]]; then
     echo "   $config is kept."
 else
     [[ ! -L "$config" ]] || fail "$config is a link to a file that does not exist."
-    target="$workspace/test_envs/configs/devices.toml"
+    target="$workspace/mcp/configs/devices.toml"
     if [[ ! -e "$target" ]]; then
         sed -e 's|^# result_dir = |result_dir = |' \
             -e 's|^# pipelines_dir = |pipelines_dir = |' \

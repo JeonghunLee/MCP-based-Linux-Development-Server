@@ -129,7 +129,7 @@ flowchart LR
 |---|---|
 | Run and repeat pipelines: build, deploy, flash, test | Decide what to run, and find the root cause of failures |
 | Collect UART logs, `/proc`, and `/sys` | Analyze what the errors and warnings point to |
-| Commit, push, and write pull requests | Decide when to commit, and check every pull request |
+| Commit, push, and write pull requests | Decide when to commit, check the diff, and merge |
 | Summaries, documentation, simple code and tests | Architecture, difficult code, and review |
 
 !!! info "Agents know these rules"

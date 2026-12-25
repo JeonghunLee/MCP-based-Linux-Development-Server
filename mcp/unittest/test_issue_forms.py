@@ -1,6 +1,9 @@
 """The lists in the form "Test Request" have exactly the pipelines and tests that exist."""
 
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -27,3 +30,17 @@ def test_only_supported_tests_can_be_selected():
 def test_only_existing_pipelines_can_be_selected():
     folders = {path.parent.name for path in (ROOT / "mcp" / "pipeline_runner").glob("*/*.toml")}
     assert set(options("pipeline")) == folders
+
+
+def title_of(title, pipeline="hello", test_id="CT-UART-001", mode="mock"):
+    body = f"### Pipeline\r\n\r\n{pipeline}\r\n\r\n### Test ID\r\n\r\n{test_id}\r\n\r\n### Fixture Mode\r\n\r\n{mode}\r\n"
+    environment = {**os.environ, "TITLE": title, "BODY": body}
+    command = [sys.executable, str(ROOT / "scripts" / "issue_title.py")]
+    return subprocess.run(command, env=environment, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def test_title_shows_the_choices():
+    assert title_of("[TEST-REQUEST] ") == "[TEST-REQUEST] hello / CT-UART-001 / mock"
+    assert title_of("[TEST-REQUEST] fails  sometimes") == "[TEST-REQUEST] hello / CT-UART-001 / mock: fails sometimes"
+    assert title_of("[TEST-REQUEST]", test_id="All tests of the pipeline", mode="hil") == "[TEST-REQUEST] hello / all tests / hil"
+    assert title_of("[TEST-REQUEST]", pipeline="$(touch x)") == ""  # not a choice of the form

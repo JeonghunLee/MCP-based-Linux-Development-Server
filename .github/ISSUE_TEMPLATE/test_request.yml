@@ -9,6 +9,8 @@ body:
       value: |
         This form starts nothing. A maintainer reads it and adds the labels `test:repeat` and `pipeline:<name>`. Then the server runs the pipeline and answers here, with a link to the **MkDocs Result**.
 
+        **Title:** add a few words after `[TEST-REQUEST]`, or leave it. Your choices are added by themselves, for example `[TEST-REQUEST] hello / CT-UART-001 / mock: fails sometimes`.
+
   # mcp/unittest/test_issue_forms.py checks that the lists below have exactly what exists.
   - type: dropdown
     id: pipeline

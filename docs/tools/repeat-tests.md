@@ -37,6 +37,23 @@ flowchart LR
 
 To repeat the tests, add `test:repeat` again.
 
+## Find a Request
+
+<br/>
+
+The title of a request has the pipeline, the Test ID, and the mode, and the labels have the result. So the search of GitHub finds each request:
+
+| Find | Search |
+|---|---|
+| **All test requests** | [`is:issue label:test-request`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3Atest-request) |
+| One Test ID | [`is:issue in:title "CT-UART-001"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22CT-UART-001%22) |
+| One pipeline | [`is:issue in:title "hello" label:test-request`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22hello%22+label%3Atest-request) |
+| Real boards only | [`is:issue in:title "hil" label:test-request`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22hil%22+label%3Atest-request) |
+| **Failed, needs an analysis** | [`is:issue label:needs-agent`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3Aneeds-agent) |
+| One Test ID that failed | [`is:issue in:title "CT-UART-001" label:needs-agent`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22CT-UART-001%22+label%3Aneeds-agent) |
+| Passed | [`is:issue label:"test:passed"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3A%22test%3Apassed%22) |
+| Running now | [`is:issue label:"test:running"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3A%22test%3Arunning%22) |
+
 ## Set Up
 
 <br/>
@@ -72,7 +89,7 @@ To repeat the tests, add `test:repeat` again.
     Never add `test:repeat` to an issue template: then anyone could start the tests.
 
 !!! tip "Ask for a test"
-    The form **Test Request** lists the supported pipelines and Test IDs. It starts nothing: a maintainer reads it and adds the labels. Add every new pipeline and `test_id` to `.github/ISSUE_TEMPLATE/test_request.yml`; a test checks this.
+    The form **Test Request** lists the supported pipelines and Test IDs. It starts nothing: a maintainer reads it and adds the labels. GitHub writes the choices into the title, for example `[TEST-REQUEST] hello / CT-UART-001 / mock`. Add every new pipeline and `test_id` to `.github/ISSUE_TEMPLATE/test_request.yml`; a test checks this.
 
 !!! info "Issue text is never read"
     Anyone can write an issue, but labels need triage access to the repository. The runner uses only the labels.

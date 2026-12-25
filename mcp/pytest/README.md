@@ -34,6 +34,9 @@ A test adds its numbers to `ct_result.metrics` (interface) and `ct_result.statis
 end, so a step can check them, for example with `--max jitter=0.02`. In a pipeline, each result is also saved as
 `test/<TEST ID>.json` in the folder of the run.
 
+`ct_result.sub_test("name", svg)` saves a picture with the result. `line_chart` and `logic_chart` of
+`sub_mcp.equipment.capture_svg` draw it.
+
 An OpenOCD configuration belongs to `test_interfaces/jtag/`, with the name of the board: `board-a.cfg`.
 
 The structure and the names are the same as in [AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/pytest_framework.html).

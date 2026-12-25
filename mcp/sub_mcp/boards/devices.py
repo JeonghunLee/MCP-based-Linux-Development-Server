@@ -28,7 +28,8 @@ from sub_mcp.boards.ssh import run_ssh_command
 from sub_mcp.boards.uart import Uart, open_serial
 from sub_mcp.debug.cortex_m import to_hex
 from sub_mcp.debug.gdb import run_gdb
-from sub_mcp.equipment.digilent import Digilent, Trigger, describe, write_csv
+from sub_mcp.equipment.capture_files import important_part, save_capture
+from sub_mcp.equipment.digilent import Digilent, Trigger, describe
 from sub_mcp.equipment.scpi import PowerSupply, Scpi
 
 JOB_LOCK_SECONDS = 86400  # a job releases the device when it ends
@@ -332,15 +333,18 @@ def _capture(device: str, channels: list[int], sample_rate: float, samples: int,
 def _capture_waveform(device: str, channels: list[int], sample_rate: float, samples: int, range_volts: int,
                       trigger: dict | None = None) -> dict:  # fmt: skip
     rate, columns = _capture(device, channels, sample_rate, samples, range_volts, trigger and Trigger(**trigger))
-    file = None
+    described = [describe(channel, values, rate, range_volts) for channel, values in zip(channels, columns)]
+    files: dict[str, str] = {}
     if results := load_result_dir():
-        file = results / "captures" / f"{datetime.now():%Y%m%d-%H%M%S-%f}-{device}.csv"
+        now = datetime.now()
+        part = important_part(columns, [entry.frequency_hz for entry in described], rate, 0.01 * range_volts)
+        base = results / "captures" / f"{now:%Y%m%d-%H%M%S-%f}-{device}"
         try:
-            write_csv(file, channels, rate, columns)
+            files = save_capture(base, f"{device}, {now:%Y-%m-%d %H:%M:%S}", channels, rate, columns, part)
         except OSError as exc:
-            raise ToolError(f"Cannot write {file}: {exc.strerror}") from exc
-    described = [asdict(describe(channel, values, rate, range_volts)) for channel, values in zip(channels, columns)]
-    return {"file": file and str(file), "sample_rate": rate, "samples": samples, "channels": described}
+            raise ToolError(f"Cannot write {base}: {exc.strerror}") from exc
+    return {"file": files.get("csv"), "svg": files.get("svg"), "mat": files.get("mat"), "sample_rate": rate, "samples": samples,
+            "channels": [asdict(entry) for entry in described]}  # fmt: skip
 
 
 def _other_devices(config: PipelineConfig) -> list[str]:

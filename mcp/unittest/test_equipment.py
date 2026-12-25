@@ -5,13 +5,16 @@ import csv
 import os
 import shutil
 import socketserver
+import struct
 import subprocess
 import threading
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
 from main_mcp.config import ToolError, load_config
+from sub_mcp.equipment.capture_files import important_part
 from sub_mcp.equipment.digilent import describe
 
 pytestmark = pytest.mark.skipif(not shutil.which("gcc") and "CI" not in os.environ, reason="not installed: gcc")
@@ -66,6 +69,19 @@ async def refused(client, tool, **arguments):
     return result.content[0].text
 
 
+def read_mat(path):
+    """Read a MAT-file of level 4, as its description says."""
+    data, position, variables = Path(path).read_bytes(), 0, {}
+    while position < len(data):
+        kind, rows, columns, imaginary, length = struct.unpack_from("<5i", data, position)
+        assert (kind, columns, imaginary) == (0, 1, 0)
+        position += 20
+        name = data[position : position + length - 1].decode()
+        variables[name] = list(struct.unpack_from(f"<{rows}d", data, position + length))
+        position += length + 8 * rows
+    return variables
+
+
 def test_measure_and_capture(connect, bench, main_mcp):
     folder, _ = bench
 
@@ -87,11 +103,19 @@ def test_measure_and_capture(connect, bench, main_mcp):
             assert second["frequency_hz"] == 1000 and (second["minimum"], second["maximum"]) == (0, 3)
             with open(waveform["file"], newline="") as file:
                 rows = list(csv.reader(file))
-            assert rows[0] == ["seconds", "channel_1_volt", "channel_2_volt"] and len(rows) == 8001
+            assert rows[0] == ["Time (s)", "Channel 1 (V)", "Channel 2 (V)"] and len(rows) == 8001
             assert rows[1] == ["0", "3.3", "3"]
+            picture = ElementTree.parse(waveform["svg"]).getroot()
+            assert picture.tag.endswith("svg") and len(picture.findall("{*}polyline")) == 2
+            assert "Time (ms)" in Path(waveform["svg"]).read_text()
+            variables = read_mat(waveform["mat"])
+            assert list(variables) == ["sample_rate_hz", "seconds", "channel_1_volt", "channel_2_volt"]
+            assert variables["sample_rate_hz"] == [1_000_000] and variables["seconds"][:2] == [0, 1e-6]
+            assert len(variables["channel_2_volt"]) == 8000 and variables["channel_2_volt"][0] == 3
 
             small = await ok(client, "capture_waveform", device="scope", range_volts=5)
             assert small["channels"][0]["out_of_range"]
+            assert small["svg"] is None and Path(small["mat"]).exists()  # nothing to see in a constant voltage
             assert (folder / "calls").read_text().split("\n") == ["open 0", ""]  # it stays open
             await ok(client, "unlock_device", device="scope")
             assert (folder / "calls").read_text().split("\n") == ["open 0", "close", ""]
@@ -175,3 +199,23 @@ def test_noise_has_no_frequency():
     assert describe(1, noise, 1000, 5).frequency_hz is None
     result = describe(1, [2.0, 2.0, 0.0, 0.0] * 25, 1000, 5)
     assert (result.frequency_hz, result.mean, result.rms) == (250, 1, 1.4142)
+
+
+def test_only_the_important_part_is_drawn():
+    def part(*columns, frequencies=(None,)):
+        return important_part(list(columns), list(frequencies), 1000, 0.1)
+
+    flat = [3.3 + 0.01 * (index % 2) for index in range(2000)]
+    square = [float(index // 50 % 2) for index in range(2000)]
+    assert part(flat) is None
+    assert part(square, frequencies=(10.0,)) == range(400)  # four periods
+    assert part(flat, square, frequencies=(None, 10.0)) == range(400)
+
+    peak = list(flat)
+    peak[1500:1504] = [5.0] * 4
+    drop = [3.3] * 700 + [0.0] * 1300
+    for values, place in ((peak, 1500), (drop, 700), ([3.3] * 1995 + [0.0] * 5, 1995)):
+        found = part(values)
+        assert len(found) == 200 and place in found and found.stop <= 2000
+    assert part([index / 2000 for index in range(2000)]) == range(2000)  # a slow change
+    assert len(part([0.0, 1.0] * 8, frequencies=(1.0,))) == 16  # not more than there is

@@ -50,7 +50,7 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
 | Debug MCP | `run_gdb` | Run GDB commands such as breakpoints and backtraces | Yes |
 | Equipment MCP | `measure_voltage` | DC voltage with a Digilent device or an SCPI power supply | Yes |
 | Equipment MCP | `measure_current` | Current at the output of an SCPI power supply | Yes |
-| Equipment MCP | `capture_waveform` | Record voltages with a Digilent device: limits, mean, frequency, and a CSV file | Yes |
+| Equipment MCP | `capture_waveform` | Record voltages with a Digilent device: limits, mean, frequency, and files as SVG, CSV, and for MATLAB | Yes |
 | Profiling MCP | `profile_firmware` | Functions in which firmware spends its time | Yes |
 | Profiling MCP | `get_cpu_profile` | Functions in which a Linux process spends its CPU time | No |
 | Profiling MCP | `get_memory_usage` | Linux processes that use the most memory | No |

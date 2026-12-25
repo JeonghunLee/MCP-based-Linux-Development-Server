@@ -10,7 +10,7 @@
 flowchart LR
     AG["AI Agent"] --> LD["linux-dev-mcp <br/> boards, pipelines"]
     AG --> GH["GITHUB MCP <br/> official <br/> issues"]
-    RUN["linux-dev-mcp-issues <br/> repeats pipelines"] --> GH
+    RUN["linux-dev-mcp-issues <br/> repeats tests"] --> GH
     GH --> WEB["GitHub issues"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
@@ -38,9 +38,8 @@ flowchart LR
 | Step | Command |
 |---|---|
 | **1. Install it** into `mcp/tools/` | `~/.local/bin/linux-dev-github-mcp install` |
-| 2. Create a token | On GitHub: **Settings**, **Developer settings**, **Fine-grained tokens**; only this repository, **Issues: Read and write**; for the [Test Results](../tests/index.md) also **Contents: Read and write** |
-| 3. Save it | `install -m 600 /dev/null ~/.config/linux-dev-mcp/github-token`, then paste it with an editor |
-| 4. Connect an agent | Like `linux-dev`, with the command `~/.local/bin/linux-dev-github-mcp` |
+| 2. Save a token, if tests start from issues | See [GitHub Token](../github-token.md) |
+| 3. Connect an agent | Like `linux-dev`, with the command `~/.local/bin/linux-dev-github-mcp` |
 
 Without a token, an agent can still use it: GitHub then asks you to log in with the browser, again after each start.
 
@@ -50,9 +49,6 @@ Without a token, an agent can still use it: GitHub then asks you to log in with 
 [github]
 toolsets = ["issues", "pull_requests"]
 ```
-
-!!! danger "Keep the token out of files that are shared"
-    Never write it into `mcp/configs/`, a repository, or the settings of an agent. The file must be readable only by you, or it is refused.
 
 !!! success "Next"
     Start tests from an issue with [Repeat Tests](repeat-tests.md).

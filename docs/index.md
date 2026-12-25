@@ -108,6 +108,7 @@ A self-hosted runner of GitHub Actions runs fixed steps on a computer with board
 |---|---|
 | Install Claude Code or Codex | [Set Up AI Agents](agent-setup.md) |
 | **Install the server and connect an agent** | [Install and Connect](mcp-server.md) |
+| Let the server work with GitHub issues and results | [GitHub Token](github-token.md) |
 | Understand AI Agents, the Sub Agent, and the queue | [Agents and Queue](agents.md) |
 | Set up the folders for projects, tools, and results | [Workspace](workspace.md) |
 | Find your way in the source code | [Source Structure](source-structure.md) |

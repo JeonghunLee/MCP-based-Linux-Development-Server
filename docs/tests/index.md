@@ -68,7 +68,7 @@ After 1000 jobs, the next number starts by itself. Every server has its own fold
 
 <br/>
 
-1. Create a fine-grained token on GitHub for this repository, with **Contents: Read and write**, and save it as described in [GitHub MCP](../tools/github-mcp.md). It is the same token as for the issues.
+1. Create a fine-grained token on GitHub for this repository, with **Contents: Read and write**, and save it as described in [GitHub Token](../github-token.md). It is the same token as for the issues.
 
 2. Add the repository to `~/workspace/mcp/configs/server.toml`. Give every server another name.
 

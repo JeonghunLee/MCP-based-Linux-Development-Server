@@ -18,6 +18,7 @@ nav:
   - Getting Started:
       - Set Up AI Agents: agent-setup.md
       - Install and Connect: mcp-server.md
+      - GitHub Token: github-token.md
       - Agents and Queue: agents.md
       - Workspace: workspace.md
   - MCP:

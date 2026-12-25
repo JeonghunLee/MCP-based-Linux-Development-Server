@@ -35,6 +35,7 @@ nav:
           - Pipeline: tools/pipeline.md
           - Repeat Tests: tools/repeat-tests.md
   - Local LLM: tools/local-llm.md
+  - Target Board: target-board.md
   - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
 
 plugins:

@@ -1,7 +1,8 @@
-"""The queue in front of the local LLM, shared by all agents of one Linux account.
+"""The jobs of the local LLM, shared by all agents of one Linux account.
 
 Every job keeps who asked, when, what, and each result with its time. Each agent connection has its own server
-process, so the queue lives in files: one per open job, and a history of the finished ones.
+process, so the records are files: one per open job, and a history of the finished ones. What a job asks the model
+goes through the request and response queue of the Main MCP.
 """
 
 import fcntl
@@ -11,7 +12,7 @@ import stat
 import time
 import uuid
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,10 +21,10 @@ from typing import Literal
 from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp.config import LocalLlmConfig, load_config, load_result_dir
-from linux_dev_mcp.main_mcp import process_start
+from linux_dev_mcp.locks import main_client
+from linux_dev_mcp.main_mcp import MESSAGE_LIMIT, process_start
 
 Priority = Literal["high", "normal", "low"]
-PRIORITIES = ("high", "normal", "low")
 HISTORY_LIMIT = 200
 RESULT_LIMIT = 4000
 RESULTS_LIMIT = 60
@@ -103,7 +104,7 @@ class Queue:
         path.with_suffix(".tmp").replace(path)
 
     def _finish(self, data: dict, status: str) -> None:
-        data |= {"status": status, "finished_at": _now(), "turn": ""}
+        data |= {"status": status, "finished_at": _now()}
         lines = self._history.read_text(encoding="utf-8").splitlines() if self._history.exists() else []
         lines = [*lines[-HISTORY_LIMIT + 1 :], json.dumps(data)]
         temporary = self._history.with_suffix(".tmp")
@@ -131,20 +132,15 @@ class Queue:
         finished = [json.loads(line) for line in reversed(lines)]
         return [_record(data) for data in [*jobs, *finished][:limit]]
 
-
     def find(self, job_id: str) -> JobRecord:
         for record in self.records(HISTORY_LIMIT + 1000):
             if record.id == job_id:
                 return record
         raise ToolError(f"No local LLM job with the id {job_id!r}. Use get_local_llm_jobs to list them.")
 
-    def waiting(self) -> int:
-        with self._locked():
-            return _waiting(self._open_jobs())
 
-
-def _waiting(jobs: list[dict]) -> int:
-    return sum(data["turn"] == "waiting" for data in jobs)
+def waiting_requests() -> int:
+    return main_client().request("waiting")["waiting"]
 
 
 def _result(name: str, text: str) -> dict:
@@ -159,7 +155,7 @@ def _record(data: dict) -> JobRecord:
 
 
 class Ticket:
-    """The place of one job in the queue."""
+    """One job, with its place in the request queue."""
 
     def __init__(self, config: LocalLlmConfig, who: str, what: str, priority: Priority, waits: bool = True) -> None:
         """waits is False for a job that starts with other work and asks the model later."""
@@ -169,46 +165,58 @@ class Ticket:
         self._data = {
             **asdict(JobRecord(uuid.uuid4().hex[:12], who, what, priority, now, None, None, "waiting", [])),
             "requested": time.time_ns(),
-            "turn": "waiting" if waits else "",
             "pid": os.getpid(),
             "process_start": process_start(os.getpid()),
         }
         if not waits:
             self._data |= {"status": "running", "started_at": now}
+        self._place = uuid.uuid4().hex if waits else ""
+        if waits:
+            answer = main_client().request("submit", request=self._request(self._place, None, config.queue_limit))
+            if not answer["ok"]:
+                raise ToolError(f"The local LLM is busy: {answer['waiting']} jobs are waiting. Do this task yourself.")
         with self._queue._locked():
-            if waits and (count := _waiting(self._queue._open_jobs())) >= config.queue_limit:
-                raise ToolError(f"The local LLM is busy: {count} jobs are waiting. Do this task yourself.")
             self._queue._write(self._data)
 
     @property
     def record(self) -> JobRecord:
         return _record(self._data)
 
-    def _rank(self, data: dict) -> tuple:
-        rank = PRIORITIES.index(data["priority"]) if self._config.queue == "priority" else 0
-        return rank, data["requested"], data["id"]
+    def _request(self, request_id: str, body: dict | None, limit: int | None) -> dict:
+        return {
+            "id": request_id,
+            "priority": self._data["priority"],
+            "requested": self._data["requested"],
+            "body": body,
+            "limit": limit,
+            "by_priority": self._config.queue == "priority",
+            "parallel": self._config.parallel_jobs,
+        }
 
-    @contextmanager
-    def turn(self) -> Iterator[None]:
-        """Wait until this job is the next one, and keep the model until the block ends."""
-        self._update(turn="waiting")
-        while not self._try_start():
-            time.sleep(0.1)
+    def ask(self, body: dict) -> dict:
+        """Send a request to the local LLM and wait for the response."""
+        request_id, self._place = self._place or uuid.uuid4().hex, ""
+        request = self._request(request_id, body, None)
+        if len(json.dumps(request)) > MESSAGE_LIMIT - 1000:
+            raise ToolError("The input is too long for the local LLM. Extract the relevant lines first.")
+        client = main_client()
+        client.request("submit", request=request)
         try:
-            yield
+            while True:
+                answer = client.request("response", id=request_id)
+                if answer["state"] in ("running", "answered") and self._data["started_at"] is None:
+                    self._update(status="running", started_at=_now())
+                if answer["state"] == "answered":
+                    return answer["response"]
+                if answer["state"] == "unknown":  # the Main MCP was started again
+                    client.request("submit", request=request)
+                time.sleep(0.1)
         finally:
-            self._update(turn="")
+            self._forget(request_id)
 
-    def _try_start(self) -> bool:
-        with self._queue._locked():
-            jobs = self._queue._open_jobs()
-            active = sum(data["turn"] == "active" for data in jobs)
-            waiting = [data for data in jobs if data["turn"] == "waiting"]
-            if active >= self._config.parallel_jobs or min(waiting, key=self._rank)["id"] != self._data["id"]:
-                return False
-            self._data |= {"turn": "active", "status": "running", "started_at": self._data["started_at"] or _now()}
-            self._queue._write(self._data)
-            return True
+    def _forget(self, request_id: str) -> None:
+        with suppress(ToolError):
+            main_client().request("forget", id=request_id)
 
     def _update(self, **changes: object) -> None:
         with self._queue._locked():
@@ -221,9 +229,12 @@ class Ticket:
             self._update(results=[*self._data["results"], _result(name, text)])
 
     def finish(self, error: str = "") -> None:
+        if self._place:  # it ended without asking the model
+            self._forget(self._place)
         if error:
             self.add("Error", error)
         with self._queue._locked():
+            self._queue._open_jobs()  # first record what was interrupted earlier
             self._queue._finish(self._data, "failed" if error else "finished")
         try:
             if results := load_result_dir():

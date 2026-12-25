@@ -85,7 +85,7 @@ flowchart LR
 | Local LLM MCP, see [Local LLM](local-llm.md) | Connects the local LLM | Yes | Yes |
 
 !!! info "Areas today, processes later"
-    Today one server, `linux-dev-mcp`, has the tools of all areas, and the status comes from what is registered with the Main MCP. Later each Sub MCP is a process of its own, with its own queues.
+    The **Local LLM MCP** is the first process of its own, with its request and response queue in the Main MCP. The tools of all other areas are in one server, `linux-dev-mcp`, and their status comes from what is registered with the Main MCP. Later each of them is a process of its own, too.
 
 ## Build MCP
 

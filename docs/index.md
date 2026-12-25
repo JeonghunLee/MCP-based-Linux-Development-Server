@@ -63,6 +63,7 @@ flowchart LR
 | Find slow code | [Profiling](tools/profiling.md) |
 | Build, flash, and test in one go | [Pipeline](tools/pipeline.md) |
 | Repeat tests from a GitHub issue | [Repeat Tests](tools/repeat-tests.md) |
+| **See how work reaches the board** | [Target Board](target-board.md) |
 | Hand work to a local LLM | [Local LLM](tools/local-llm.md) |
 | Understand the parts | [Main MCP](tools/main-mcp.md), [Sub MCP](tools/sub-mcp.md), [Pipeline Plan](pipeline-plan.md) |
 

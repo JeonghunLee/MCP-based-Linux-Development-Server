@@ -46,7 +46,7 @@ from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry, largest_processe
 from linux_dev_mcp.results import TimeEstimate
 from linux_dev_mcp.system import SystemInfo, read_system_info
 from linux_dev_mcp.work import GitWork, WorkResult, finish_work
-from linux_dev_mcp.work_queue import JobRecord, Priority, Queue, Ticket, format_report
+from linux_dev_mcp.work_queue import JobRecord, Priority, Queue, Ticket, format_report, waiting_requests
 
 INSTRUCTIONS = """\
 You give commands and analyze. The local LLM does the easy work, in parallel with you.
@@ -353,7 +353,7 @@ class LocalLlm:
 def get_local_llm() -> LocalLlm:
     """Show the local LLM (Ollama) that ask_local_llm uses and which models are installed."""
     config = load_local_llm_config()
-    waiting = Queue().waiting()
+    waiting = waiting_requests()
     return LocalLlm(config.url, config.model, list_models(config), waiting, waiting < config.queue_limit)
 
 

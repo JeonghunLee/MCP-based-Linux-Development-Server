@@ -61,8 +61,8 @@ flowchart LR
 | **Response** | Local LLM to AI agent | The result, the failure rate, and a summary | `get_delegated_work`, `get_local_llm_result`, `get_local_llm_report` |
 | **Status** | Local LLM to AI agent, at any time | `idle`, `busy`, or `error` when Ollama does not answer or the model is missing; the waiting jobs | `get_mcp_status`, `get_local_llm_jobs` |
 
-!!! info "Today without the Main MCP in between"
-    The picture shows the finished system. Today the server that the agent is connected to answers these calls itself, and the queue is kept in files that all agents share.
+!!! info "What works today"
+    The two queues and the Local LLM MCP, a process of its own, work as in the picture: every text that the model reads or writes goes through them. The pipelines, commits, and logs of a job are still started by the server that the agent is connected to.
 
 ## Why Use a Local LLM
 
@@ -146,7 +146,9 @@ flowchart LR
 |---|---|
 | Short | The job waits for its turn, and the agent does other work in parallel |
 | Long (`queue_limit` jobs waiting) | The call fails at once, and the agent does the task itself |
-| Agent disconnects | Its open jobs are recorded as interrupted and leave the queue |
+| Agent disconnects | Its open jobs are recorded as interrupted and leave the queue; the model stops working on them |
+| Local LLM MCP ends or hangs | The Main MCP starts it again and repeats the request once |
+| Main MCP restarts | No request is lost: the clients submit again what has no response yet |
 
 Pipelines do not wait for the model. They wait only while another job uses the same [device](device-locks.md#who-locks); the texts that the model writes wait in the queue.
 
@@ -230,7 +232,7 @@ The local LLM has the same **two ways** to the tools as an AI agent, and no thir
 |---|---|---|
 | For | Known steps, often repeated: CI, CD, CT | A single job: commit, push, read a log, take a profile |
 | Native tools are used by | The [Pipeline Runner](pipeline.md), directly | The [Sub MCP](sub-mcp.md) of the area |
-| Today | `delegate_work` starts the pipeline | `collect_logs`, commit, and push run inside the one server `linux-dev-mcp`, because the Sub MCPs are not processes of their own yet |
+| Today | `delegate_work` starts the pipeline | `collect_logs`, commit, and push run inside the server `linux-dev-mcp`, because these Sub MCPs are not processes of their own yet |
 
 The local LLM is not an MCP server. It is the Sub Agent of the AI agents, and the Local LLM MCP, a [Sub MCP](sub-mcp.md), only connects it. In the finished system it also registers pipelines:
 

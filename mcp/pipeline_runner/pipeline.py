@@ -266,15 +266,18 @@ class Run:
             for step in self._report.steps:
                 if step.status in ("waiting", "running"):
                     step.status = "skipped"
-            self._report.passed, self._report.finished = passed and not self._report.stopped, True
+            self._report.passed = passed and not self._report.stopped
             report = copy.deepcopy(self._report)
+        report.finished = True
         try:
             self._results.finish_run(self._folder, report)
             if self._results.summary and not report.stopped:
                 self._actions.finished({**self._results.summary, "folder": str(self._results.path)})
         except (OSError, ToolError):
             pass  # the agent still gets the report
-        self._done.set()
+        with self._mutex:  # only now, because the next run can start as soon as this one is finished
+            self._report.finished = True
+            self._done.set()
 
     def _run_script(self) -> bool:
         """Run the script of the pipeline. A step that failed counts, even if the script goes on after it."""

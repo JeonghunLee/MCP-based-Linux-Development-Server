@@ -330,3 +330,31 @@ def test_instruments_are_locked_only_with_real_hardware(pipeline, tmp_path):
     process = subprocess.run([*lock, "hil", "--approved"], capture_output=True, text=True)
     assert process.returncode == 2 and "ft2232 is" in process.stdout, process.stdout
     assert subprocess.run([*lock, "mock"], capture_output=True).returncode == 0
+
+
+def test_next_run_can_start_as_soon_as_one_is_finished(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from main_mcp.config import PipelineConfig, PipelineStep
+    from pipeline_runner import pipeline as runner
+
+    save = runner.ResultFolder.finish_run
+
+    def slow(*arguments):
+        time.sleep(0.5)
+        return save(*arguments)
+
+    monkeypatch.setattr(runner.ResultFolder, "finish_run", slow)
+    step = PipelineStep("one", ["true"], [], 0, "", "", 10, [], [], "", 2, {}, [])
+    config = PipelineConfig("job", tmp_path, None, None, [], [], [step], [])
+    actions = SimpleNamespace(
+        reserve=lambda config: lambda: None, label=lambda config: "no board", finished=lambda job: None,
+        progress=lambda config, text: None,
+    )  # fmt: skip
+    runs = runner.PipelineRuns(actions)
+    results = runs.result_folder(config, tmp_path / "result")
+    for _ in range(3):
+        run_id = runs.start(config, results)
+        while not runs.report(run_id, 0.01).finished:
+            pass
+        assert runs.report(run_id, 0).passed

@@ -1,0 +1,247 @@
+"""Reports on the branches db_result_NN, with a repository in a folder instead of GitHub."""
+
+import getpass
+import json
+import re
+import subprocess
+import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+import pytest
+
+from main_mcp.config import ToolError, load_pipeline
+from pipeline_runner import db_branch, issues
+from pipeline_runner.pipeline import PipelineReport, StepReport
+from pipeline_runner.reports import send_reports
+from pipeline_runner.results import ResultFolder
+
+
+def git(*arguments, folder):
+    return subprocess.run(["git", *arguments], cwd=folder, check=True, capture_output=True, text=True).stdout
+
+
+@pytest.fixture
+def remote(tmp_path, monkeypatch):
+    path = tmp_path / "remote.git"
+    git("init", "--quiet", "--bare", str(path), folder=tmp_path)
+    monkeypatch.setattr(db_branch, "remote_url", lambda repository: str(path))
+    monkeypatch.setenv("GITHUB_PERSONAL_ACCESS_TOKEN", "secret-token")
+    configure(tmp_path, monkeypatch)
+    return path
+
+
+def configure(tmp_path, monkeypatch, settings='server = "server-a"', report='["db-branch"]'):
+    config = tmp_path / "devices.toml"
+    config.write_text(f"""
+lock_dir = "{tmp_path}"
+[pipelines.hello]
+directory = "{tmp_path}"
+report = {report}
+test = {{ unit = {{ command = ["true"] }} }}
+[db_branch]
+repository = "owner/name"
+{settings}
+""")
+    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+
+
+def job(tmp_path, failure="", image=False):
+    """Return the folder and the reports of one finished run."""
+    results = ResultFolder("hello", tmp_path / "result", "sim-1", "MOCK sim-1")
+    folder = results.add_run()
+    step = StepReport("test", "unit", "failed" if failure else "passed", failure=failure, seconds=1.5, values={"volt": 3.3})
+    report = PipelineReport(run_id=1, pipeline="hello", directory=str(tmp_path), folder=str(folder), steps=[step], finished=True, passed=not failure)
+    results.finish_run(folder, report)
+    if image:
+        (folder / "wave 1.svg").write_text("<svg/>")
+    return results, [report]
+
+
+def files(remote, branch):
+    return git("ls-tree", "-r", "--name-only", branch, folder=remote).splitlines()
+
+
+def show(remote, name):
+    return git("show", name, folder=remote)
+
+
+def branches(remote):
+    return git("branch", "--format=%(refname:short)", folder=remote).split()
+
+
+def test_report_and_overview(remote, tmp_path):
+    results, reports = job(tmp_path, image=True)
+    [line] = send_reports(load_pipeline("hello"), results, reports, "claude")
+    name = results.path.name
+    assert line == f"Report on GitHub: https://github.com/owner/name/blob/db_result_00/docs/tests/server-a/{name}.md"
+    folder = f"docs/tests/server-a/{name}"
+    assert files(remote, "db_result_00") == ["README.md", f"{folder}.json", f"{folder}.md", f"{folder}/run-001-wave_1.svg"]
+    page = show(remote, f"db_result_00:{folder}.md")
+    assert "0 of 1 runs failed" in page and "| test.unit | passed | 1.5 | volt = 3.3 |" in page
+    assert f"({name}/run-001-wave_1.svg)" in page
+    assert f"| [{name}]({folder}.md) | server-a | hello | MOCK sim-1 | **passed** | 0 of 1 |" in show(remote, "db_result_00:README.md")
+    assert "secret-token" not in git("log", "--all", "-p", folder=remote)
+
+
+def test_nothing_internal_is_published(remote, tmp_path, monkeypatch):
+    failure = f"ERROR 10.1.2.3 in {Path.home()}/a by {getpass.getuser()}"
+    results, reports = job(tmp_path, failure)
+    db_branch.publish(load_pipeline("hello"), results, reports, "summary")
+    everything = git("log", "--all", "-p", folder=remote)
+    assert "| Failed steps | test.unit |" in everything and "**failed**" in everything
+    for text in ("ERROR", "summary", str(tmp_path), str(Path.home())):
+        assert text not in everything
+
+    configure(tmp_path, monkeypatch, 'server = "server-a"\npublish_details = true')
+    db_branch.publish(load_pipeline("hello"), *job(tmp_path, failure), "summary of 10.1.2.3")
+    everything = git("log", "--all", "-p", folder=remote)
+    assert "ERROR <address> in ~/a by <user>" in everything and "summary of <address>" in everything
+    assert "10.1.2.3" not in everything and str(Path.home()) not in everything
+
+
+def test_servers_push_at_the_same_time(remote, tmp_path, monkeypatch):
+    configs = []
+    for number in range(4):
+        configure(tmp_path, monkeypatch, f'server = "server-{number}"')
+        configs.append((load_pipeline("hello"), db_branch.load_db_branch_config(), *job(tmp_path)))
+    names = iter(configs)
+    monkeypatch.setattr(db_branch, "load_db_branch_config", lambda: next(names)[1])
+    with ThreadPoolExecutor() as pool:
+        links = list(pool.map(lambda item: db_branch.publish(item[0], item[2], item[3]).address, configs))
+    assert len(set(links)) == 4 and branches(remote) == ["db_result_00"]
+    assert len([name for name in files(remote, "db_result_00") if name.endswith(".md")]) == 5
+    overview = show(remote, "db_result_00:README.md")
+    assert all(f"| server-{number} |" in overview for number in range(4))
+
+
+def test_next_branch(remote, tmp_path, monkeypatch):
+    monkeypatch.setattr(db_branch, "MOST_REPORTS", 2)
+    config = load_pipeline("hello")
+    links = [db_branch.publish(config, *job(tmp_path)).address for _ in range(3)]
+    assert [re.search(r"db_result_\d+", link)[0] for link in links] == ["db_result_00", "db_result_00", "db_result_01"]
+    assert len(files(remote, "db_result_01")) == 3  # begins empty
+    git("branch", "db_result_07", "db_result_00", folder=remote)  # full as well
+    assert "db_result_08" in db_branch.publish(config, *job(tmp_path)).address
+
+
+def test_problems_do_not_change_the_result(remote, tmp_path, monkeypatch):
+    hook = remote / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\necho 'Permission denied' >&2\nexit 1\n")
+    hook.chmod(0o755)
+    config, (results, reports) = load_pipeline("hello"), job(tmp_path)
+    [line] = send_reports(config, results, reports, "claude")
+    assert line.startswith("No report on GitHub: git push failed") and "secret-token" not in line
+    monkeypatch.setattr(db_branch, "remote_url", lambda repository: str(tmp_path / "missing"))
+    [line] = send_reports(config, results, reports, "claude")
+    assert line.startswith("No report on GitHub: git ls-remote failed")
+    reports[0].stopped = True
+    assert send_reports(config, results, reports, "claude") == []
+
+
+@pytest.mark.parametrize("settings", ["", 'server = "../x"', 'server = "a"\nbranch = "main"', 'server = "a"\npublish_details = 1', 'server = "a"\nsite = "http://x"'])
+def test_wrong_settings(remote, tmp_path, monkeypatch, settings):
+    configure(tmp_path, monkeypatch, settings)
+    with pytest.raises(ToolError, match=r"\[db_branch\]"):
+        db_branch.load_db_branch_config()
+
+
+def test_json_can_be_read_by_programs(remote, tmp_path):
+    results, reports = job(tmp_path)
+    db_branch.publish(load_pipeline("hello"), results, reports)
+    data = json.loads(show(remote, f"db_result_00:docs/tests/server-a/{results.path.name}.json"))
+    assert data["statistics"]["runs"] == 1 and data["last_run"][0]["values"] == {"volt": 3.3}
+
+
+@pytest.fixture
+def site(monkeypatch):
+    """GitHub and its site: the page appears with the third request."""
+    seen = []
+
+    class Site(BaseHTTPRequestHandler):
+        def answer(self, code):
+            seen.append((self.command, self.path, self.headers.get("Authorization")))
+            self.send_response(code)
+            self.end_headers()
+
+        def do_POST(self):
+            seen.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.answer(204)
+
+        def do_GET(self):
+            self.answer(200 if len(seen) >= 4 else 404)
+
+        def log_message(self, *arguments):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Site) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        monkeypatch.setattr(db_branch, "API", f"http://127.0.0.1:{server.server_port}")
+        yield seen
+        server.shutdown()
+
+
+def test_page_on_the_site(remote, tmp_path, monkeypatch, site):
+    configure(tmp_path, monkeypatch, 'server = "server-a"\nsite = "https://owner.github.io/name/"')
+    results, reports = job(tmp_path)
+    published = db_branch.publish(load_pipeline("hello"), results, reports)
+    path = f"/tests/server-a/{results.path.name}.html"
+    assert published.page == f"https://owner.github.io/name{path}" and not published.problem
+    assert site == [{"event_type": "db-result"}, ("POST", "/repos/owner/name/dispatches", "Bearer secret-token")]
+
+    monkeypatch.setattr(db_branch.time, "sleep", lambda seconds: None)
+    published.page = f"{db_branch.API}{path}"
+    assert db_branch.wait_for_page(published)
+    assert site[2:] == [("GET", f"{path}?attempt={number}", None) for number in (1, 2, 3)]  # the token stays at GitHub
+    published.problem = "not started"
+    assert not db_branch.wait_for_page(published)
+
+
+def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
+    monkeypatch.setattr(db_branch, "MOST_REPORTS", 1)
+    names = []
+    for failure in ("", "broken"):
+        results, reports = job(tmp_path, failure, image=True)
+        db_branch.publish(load_pipeline("hello"), results, reports)
+        names.append(results.path.name)
+    clone = tmp_path / "clone"
+    clone.mkdir()
+    git("init", "--quiet", folder=clone)
+    git("remote", "add", "origin", str(remote), folder=clone)
+    index = tmp_path / "index.md"
+    index.write_text("# Test Results\n\n<!-- result-tabs -->\n")
+    script = Path(__file__).parents[2] / "scripts" / "add_results.py"
+    subprocess.run([sys.executable, str(script), "--index", str(index)], cwd=clone, check=True)
+    page = (clone / "docs/tests/index.md").read_text()
+    assert page.index('=== "db_result_01"') < page.index('=== "db_result_00"')
+    assert f"[hello](server-a/{names[1]}.md) | server-a | MOCK sim-1 | **failed** | 1 of 1 |" in page
+    for name in names:
+        assert (clone / f"docs/tests/server-a/{name}.md").exists()
+        assert (clone / f"docs/tests/server-a/{name}/run-001-wave_1.svg").exists()
+
+
+def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, site, capsys):
+    from datetime import datetime
+
+    configure(tmp_path, monkeypatch, 'server = "server-a"\nsite = "https://owner.github.io/name"', "[]")
+    monkeypatch.setattr(db_branch, "wait_for_page", lambda published: not published.problem)
+    pipeline, (results, reports) = load_pipeline("hello"), job(tmp_path)
+
+    def answer():
+        links = issues.link_result(pipeline, results, reports, 7)
+        return issues.write_comment("hello", results, reports, datetime.now().astimezone(), links)
+
+    text, name = answer(), results.path.name
+    page = f"https://owner.github.io/name/tests/server-a/{name}.html"
+    assert text.startswith(f"# Test Result: 1 of 1 runs passed\n\n**[Open this result on the documentation site]({page})**")
+    assert f"| **MkDocs Result** | [{name}]({page}) |" in text and "| Server | server-a |" in text
+    assert f"/blob/db_result_00/docs/tests/server-a/{name}.md) |" in text and "| Board | MOCK sim-1 |" in text
+
+    monkeypatch.setattr(db_branch, "API", "http://127.0.0.1:9")  # the report is there, but not the page
+    text = answer()
+    assert "| **MkDocs Result** | not available yet, see the report on GitHub |" in text and page not in text
+    monkeypatch.setattr(db_branch, "remote_url", lambda repository: str(tmp_path / "missing"))
+    assert "| **MkDocs Result** | not published" in answer()
+    assert "git ls-remote failed" in capsys.readouterr().err

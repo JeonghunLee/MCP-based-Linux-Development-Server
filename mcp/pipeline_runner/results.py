@@ -1,9 +1,11 @@
 """Failure rates, and the folder in which the runs of a pipeline keep their logs and reports."""
 
+import getpass
 import json
 import math
 import os
 import re
+import socket
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
@@ -120,7 +122,7 @@ class ResultFolder:
     """<results>/<job_id> with one folder for each run, and the statistics of all of them in report.json."""
 
     def __init__(self, pipeline: str, results: Path, device: str | None = None, board: str = "") -> None:
-        self._pipeline, self._results, self._device, self._board = pipeline, results, device, board
+        self._pipeline, self._results, self._device, self.board = pipeline, results, device, board
         self._started = 0
         self._finished = 0
         self._failed: list[str] = []
@@ -173,7 +175,7 @@ class ResultFolder:
             "pipeline": self._pipeline,
             "directory": report.directory,
             "device": self._device,
-            "board": self._board,
+            "board": self.board,
             "statistics": asdict(statistics),
             "failed_runs": self._failed,
         }
@@ -199,7 +201,7 @@ class ResultFolder:
     def _page(self, statistics: Statistics, last: str, report: "PipelineReport") -> str:
         """Return the report for people as Markdown."""
         lines = [
-            f"# {self._pipeline}: {self._board}",
+            f"# {self._pipeline}: {self.board}",
             "",
             "| | |",
             "|---|---|",
@@ -222,6 +224,15 @@ class ResultFolder:
             values = ", ".join(f"{name} = {value:g}" for name, value in step.values.items())
             lines.append(f"| {step.stage}.{step.name} | {step.status} | {step.seconds:g} | {values} |")
         return "\n".join(lines) + "\n"
+
+
+def redact(text: str) -> str:
+    """Hide what identifies this server. Issues and branches of a public repository are public."""
+    text = text.replace(str(Path.home()), "~")
+    for name, shown in ((getpass.getuser(), "<user>"), (socket.gethostname(), "<server>")):
+        text = re.sub(rf"\b{re.escape(name)}\b", shown, text)
+    text = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<address>", text)
+    return text.replace("```", "'''").replace("@", "@\u200b")  # do not end the code block or notify anyone
 
 
 def _code(text: str) -> str:

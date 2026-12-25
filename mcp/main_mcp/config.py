@@ -13,7 +13,7 @@ DEFAULT_PATH = Path("~/.config/linux-dev-mcp/devices.toml")
 DEFAULT_LOCK_DIR = Path("~/workspace/mcp")
 TARGETS = ("qemu-mps2-an385",)
 STAGES = ("build", "deploy", "test", "check")
-REPORTS = ("local-llm",)  # where a pipeline can also report; the result folder and the Main MCP always get the result
+REPORTS = ("local-llm", "db-branch")  # where a pipeline can also report; the result folder and the Main MCP always get the result
 COMMON = "pipeline_runner.toml"  # in pipelines_dir: settings for all pipelines
 COMMON_SETTINGS = {"directory", "tools", "report", "timeout_seconds"}
 GITHUB_TOOLSETS = ("issues", "pull_requests")
@@ -56,6 +56,14 @@ class PowerConfig:
 class DeviceConfig:
     lock_dir: Path
     devices: dict[str, DeviceEntry]
+
+
+@dataclass
+class DbBranchConfig:
+    repository: str  # owner/name
+    server: str  # the folder of this server, which everyone can see
+    site: str  # address of the MkDocs site that shows the results; empty without one
+    publish_details: bool  # also error lines and the summary
 
 
 @dataclass
@@ -290,6 +298,32 @@ def load_github_toolsets() -> list[str]:
     if wrong := [str(name) for name in toolsets if name not in GITHUB_TOOLSETS]:
         raise ToolError(f"toolsets of [github] in {path} can have {', '.join(GITHUB_TOOLSETS)}, not {', '.join(wrong)}.")
     return toolsets
+
+
+def has_db_branch() -> bool:
+    return "db_branch" in _read_config(server=True)[1]
+
+
+def load_db_branch_config() -> DbBranchConfig:
+    path, data = _read_config(server=True)
+    entry = data.get("db_branch")
+    if not isinstance(entry, dict):
+        raise ToolError(f"No [db_branch] table in {path}. See mcp/configs/server.toml.")
+    if unknown := entry.keys() - {"repository", "server", "site", "publish_details"}:
+        raise ToolError(f"Unknown [db_branch] setting in {path}: {', '.join(sorted(unknown))}.")
+    config = DbBranchConfig(
+        entry.get("repository", ""), entry.get("server", ""), entry.get("site", ""), entry.get("publish_details", False)
+    )
+    if not isinstance(config.repository, str) or not re.fullmatch(r"[A-Za-z0-9][\w.-]*/[\w.-]+", config.repository):
+        raise ToolError(f"repository of [db_branch] in {path} must look like owner/name.")
+    if not isinstance(config.server, str) or not re.fullmatch(r"[A-Za-z0-9][\w-]*", config.server):
+        raise ToolError(f"server of [db_branch] in {path} must be a name of letters, digits, _ and -.")
+    if not isinstance(config.site, str) or not re.fullmatch(r"(https://[\w.-]+(/[\w.-]+)*/?)?", config.site):
+        raise ToolError(f"site of [db_branch] in {path} must look like https://owner.github.io/name.")
+    config.site = config.site.rstrip("/")
+    if type(config.publish_details) is not bool:
+        raise ToolError(f"publish_details of [db_branch] in {path} must be true or false.")
+    return config
 
 
 def load_issues_config() -> IssuesConfig:

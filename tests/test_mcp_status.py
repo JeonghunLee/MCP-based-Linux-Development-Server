@@ -99,10 +99,15 @@ def test_missing_cables_and_tools(config, tmp_path, monkeypatch):
     assert status["Equipment MCP psu"].status == status["Profiling MCP"].status == "idle"
 
 
-def test_local_llm(config, tmp_path):
+def test_local_llm(config, tmp_path, monkeypatch):
     assert "Local LLM MCP" not in [entry.name for entry in read_mcp_status()]
     with (tmp_path / "devices.toml").open("a") as file:
-        file.write('\n[local_llm]\nmodel = "a"\n')
+        file.write('\n[local_llm]\nmodel = "a"\nurl = "http://127.0.0.1:9"\n')
+    stopped = read_mcp_status()[-1]  # nothing listens on this port
+    assert stopped.status == "error" and "127.0.0.1:9" in stopped.error
+    monkeypatch.setattr("linux_dev_mcp.mcp_status.list_models", lambda config, timeout: ["b:latest"])
+    assert read_mcp_status()[-1].error == "The model a is not installed in Ollama."
+    monkeypatch.setattr("linux_dev_mcp.mcp_status.list_models", lambda config, timeout: ["a:latest"])
     assert read_mcp_status()[-1] == McpStatus("Local LLM MCP", "idle", [])
     with ticket(load_local_llm_config(), "codex", "Summarize the log"):
         assert read_mcp_status()[-1] == McpStatus("Local LLM MCP", "busy", ["codex: Summarize the log (running)"])

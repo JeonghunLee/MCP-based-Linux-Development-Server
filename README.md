@@ -518,10 +518,12 @@ flowchart TD
 <!-- --8<-- [end:sub-mcp-tools] -->
 
 <!-- --8<-- [start:local-llm] -->
-- **The local LLM is the Sub Agent of Claude Code and Codex.** It works in three steps:
+- **The local LLM is the Sub Agent of Claude Code and Codex.** It does not only take commands: every **request** gets a **response**, and its **status** (`idle`, `busy`, or `error`) goes to the Main MCP at every change, so that the AI agents can read it at any time. It works in three steps:
     1. **Take a job:** an AI agent gives a command, which waits in the queue of the local LLM (FIFO or priority).
-    2. **Plan and register:** the local LLM chooses the pipeline, the board, and the number of runs, and returns this plan through its response queue. The Main MCP checks and registers it. Then it is free for the next job while the pipeline runs. It runs nothing itself, and its pipelines go through the scheduler like every request.
-    3. **Sort and report:** when the pipeline ends, the Main MCP puts a new job into the request queue of the local LLM. The local LLM reads the logs of the failed runs, sorts them into groups of the same failure, summarizes the results, and reports to the AI agent that gave the command. The report has the job ID, so that the agent can check the logs. The agent reads it with `get_local_llm_report`, analyzes it, and decides what to do next.
+    2. **Plan and register:** the local LLM returns a plan through its response queue, and the Main MCP checks and registers it. Then it is free for the next job while the work runs. It runs nothing itself and never uses a native tool directly. Like an AI agent, it has two ways:
+        - **1. Pipeline**, for known steps that repeat: it chooses the pipeline, the board, and the number of runs. The Pipeline Runner uses the native tools directly.
+        - **2. Sub MCP**, for a single job such as a commit, a log, or a profile: the Main MCP puts the job into the request queue of that Sub MCP. The Local LLM MCP never calls another Sub MCP itself.
+    3. **Sort and report:** when the pipeline or the job ends, the Main MCP puts a new job into the request queue of the local LLM. The local LLM reads the logs of the failed runs, sorts them into groups of the same failure, summarizes the results, and reports to the AI agent that gave the command. The report has the job ID, so that the agent can check the logs. The agent reads it with `get_local_llm_report`, analyzes it, and decides what to do next.
 <!-- --8<-- [end:local-llm] -->
 
 <!-- --8<-- [start:main-mcp-order] -->

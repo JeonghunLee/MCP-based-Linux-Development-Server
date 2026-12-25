@@ -8,7 +8,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from shutil import which
 
-from linux_dev_mcp.config import DeviceEntry, has_local_llm, load_config, load_result_dir
+from mcp.server.mcpserver.exceptions import ToolError
+
+from linux_dev_mcp.config import DeviceEntry, has_local_llm, load_config, load_local_llm_config, load_result_dir
+from linux_dev_mcp.local_llm import list_models
 from linux_dev_mcp.locks import main_client
 from linux_dev_mcp.main_mcp import Claim
 from linux_dev_mcp.results import TimeEstimate, estimate_end
@@ -24,7 +27,7 @@ NO_BOARD = "no board"  # the purpose of a run without a device
 @dataclass
 class McpStatus:
     name: str
-    status: str  # "idle", "pipeline" (a run uses it), "error" (a tool or a cable is missing), or "busy" (someone holds its device, or the local LLM has jobs)
+    status: str  # "idle", "pipeline" (a run uses it), "error" (a tool or a cable is missing, or Ollama does not answer), or "busy" (someone holds its device, or the local LLM has jobs)
     used_by: list[str]  # several pipelines can use the same tools at the same time
     error: str = ""  # what is missing, also while it is in use
 
@@ -58,6 +61,16 @@ def _missing(entry: DeviceEntry) -> str:
     return _missing_tool("ssh") if entry.ssh else ""
 
 
+def _local_llm_error() -> str:
+    try:
+        config = load_local_llm_config()
+        models = list_models(config, timeout=2)
+    except ToolError as exc:
+        return str(exc)
+    installed = config.model in models or f"{config.model}:latest" in models
+    return "" if installed else f"The model {config.model} is not installed in Ollama."
+
+
 def read_mcp_status() -> list[McpStatus]:
     claims = main_client().status()
     entries = load_config().devices
@@ -77,5 +90,6 @@ def read_mcp_status() -> list[McpStatus]:
     if has_local_llm():
         jobs = [job for job in Queue().records(100) if job.status in ("waiting", "running")]
         users = [f"{job.who}: {job.what[:200]} ({job.status})" for job in jobs]
-        result.append(McpStatus(LOCAL_LLM, "busy" if jobs else "idle", users))
+        error = _local_llm_error()
+        result.append(McpStatus(LOCAL_LLM, "busy" if jobs else "error" if error else "idle", users, error))
     return result

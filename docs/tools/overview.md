@@ -64,7 +64,7 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
     | Status | Meaning in `get_mcp_status` |
     |---|---|
     | `idle` | Nothing is registered, and nothing is missing. It does not mean that the board answers |
-    | **`error`** | A tool is not installed, or the serial port of a board or an instrument does not exist, for example because the cable was unplugged; the reason is shown |
+    | **`error`** | A tool is not installed, or the serial port of a board or an instrument does not exist, for example because the cable was unplugged; Ollama does not answer, or its model is not installed. The reason is shown |
     | **`pipeline`** | A pipeline run uses it, from the start of the run to its end; the run and its current step are shown |
     | `busy` | An agent or a command in a terminal holds the board or the instrument, or the local LLM has jobs |
 

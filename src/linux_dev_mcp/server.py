@@ -168,7 +168,7 @@ def get_mcp_status() -> list[McpStatus]:
     """Show which areas are free: build, profiling, debug, the local LLM, and each board and instrument.
 
     "pipeline" means that a pipeline run uses it, "busy" that someone holds the device or that the local LLM has jobs, "idle" that nothing is
-    registered, and "error" that a tool or a cable is missing. It does not check whether a device that is connected
+    registered, and "error" that a tool or a cable is missing or that Ollama does not answer. It does not check whether a device that is connected
     also works. Single calls such as run_gdb show only as a busy device.
     """
     return read_mcp_status()

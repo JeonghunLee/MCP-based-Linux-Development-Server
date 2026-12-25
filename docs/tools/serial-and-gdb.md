@@ -85,7 +85,7 @@ Copy the entry of `ports` to `serial` in `devices.toml`. If an adapter is not `u
 
 OpenOCD connects a debug probe, such as an ESP-Prog, J-Link, or ST-Link, with the JTAG or SWD pins of the board. The server **starts it for each job** and ends it afterwards, so you do not start anything yourself.
 
-1. Save the configuration as `~/workspace/mcp/pytest/test_interfaces/jtag/board-a.cfg`, with the name of the board. OpenOCD has files for most probes and processors; this one is for an ST-Link and an STM32F4:
+1. Save the configuration as `~/workspace/mcp/configs/board-a.cfg`, with the name of the board. OpenOCD has files for most probes and processors; this one is for an ST-Link and an STM32F4:
 
     ```tcl
     source [find interface/stlink.cfg]
@@ -103,6 +103,14 @@ OpenOCD connects a debug probe, such as an ESP-Prog, J-Link, or ST-Link, with th
 | `read_register` | Pauses the processor for a moment, reads one register or address, and goes on |
 | `get_crash_dump` | Explains a fault, only for a Cortex-M. A pipeline does this by itself after a failed test |
 | `run_gdb` | GDB starts OpenOCD by itself; the firmware goes on when GDB leaves |
+
+`esp32.cfg` for an ESP32 at an ESP-Prog is already there.
+
+!!! warning "Name the USB ID of the probe"
+    Some files of OpenOCD open several USB IDs. `interface/ftdi/esp32_devkitj_v1.cfg` also takes `0403:6014`, so without the ESP-Prog it would send JTAG signals to an **Analog Discovery 2**. Add `ftdi vid_pid 0x0403 0x6010` after it, as `esp32.cfg` does.
+
+!!! warning "Flash of an ESP32"
+    OpenOCD 0.12 of Ubuntu can debug an ESP32, but it has no driver for its flash. Flash it with `esptool` over UART in a `deploy` step, or use the OpenOCD of Espressif.
 
 !!! info "No open port"
     OpenOCD normally opens network ports that every account of the server can use. Here it opens none: commands go through a pipe.

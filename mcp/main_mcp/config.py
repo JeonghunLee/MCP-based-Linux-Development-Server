@@ -618,7 +618,7 @@ def _parse_power(where: str, entry: dict, devices: dict) -> PowerConfig | None:
 
 
 def _openocd_file(name: str | None, path: Path, data: dict) -> str | None:
-    """Return the path of an OpenOCD configuration. A name alone is in mcp/pytest/test_interfaces/jtag."""
+    """Return the path of an OpenOCD configuration. A name alone is in mcp/configs."""
     if name is None:
         return None
     folders = _load_folders(path, data)
@@ -627,7 +627,7 @@ def _openocd_file(name: str | None, path: Path, data: dict) -> str | None:
         return str(file)
     if "mcp" not in folders:
         raise ToolError(f"openocd in {path} needs an absolute path, because mcp is missing in [folders].")
-    return str(Path(folders["mcp"]).expanduser() / "pytest" / "test_interfaces" / "jtag" / file)
+    return str(Path(folders["mcp"]).expanduser() / "configs" / file)
 
 
 def _check_bench(where: str, entry: dict, equipment: bool) -> None:

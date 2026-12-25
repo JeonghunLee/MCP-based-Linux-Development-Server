@@ -44,7 +44,7 @@ end, so a step can check them, for example with `--max jitter=0.02`. In a pipeli
 `sub_mcp.equipment.capture_svg` draw it. With `Waves(svg, vcd(...))` of `sub_mcp.equipment.capture_vcd`, all samples are
 also saved for GTKWave.
 
-An OpenOCD configuration belongs to `test_interfaces/jtag/`, with the name of the board: `board-a.cfg`.
+An OpenOCD configuration belongs to `mcp/configs/`, with the name of the board: `board-a.cfg`.
 
 The structure and the names are the same as in [AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/pytest_framework.html).
 To move a test here, remove `test_programs.pytest.` from its imports, and read its device from `devices.toml`.

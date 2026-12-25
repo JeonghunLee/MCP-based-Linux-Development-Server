@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -79,9 +80,8 @@ def probe(tmp_path, connect, monkeypatch):
     program.parent.mkdir()
     program.write_text(FAKE.format(python=sys.executable, folder=str(tmp_path)))
     program.chmod(0o755)
-    jtag = tmp_path / "pytest" / "test_interfaces" / "jtag"
-    jtag.mkdir(parents=True)
-    (jtag / "board-c.cfg").write_text("")
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "configs" / "board-c.cfg").write_text("")
     config = tmp_path / "devices.toml"
     config.write_text(f'{config.read_text()}\n[devices.board-c]\nopenocd = "board-c.cfg"\n[folders]\nmcp = "{tmp_path}"\n')
     monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
@@ -173,7 +173,21 @@ def test_settings(tmp_path, monkeypatch, entry, reason):
         load_config()
 
 
-@pytest.mark.skipif(not shutil.which("openocd") and "CI" not in os.environ, reason="needs openocd")
+needs_openocd = pytest.mark.skipif(not shutil.which("openocd") and "CI" not in os.environ, reason="needs openocd")
+
+
+@needs_openocd
+def test_esp32_cfg_never_opens_an_analog_discovery():
+    config = Path(__file__).parents[1] / "configs" / "esp32.cfg"
+    # Without "init", OpenOCD only reads the file and opens nothing.
+    command = ["openocd", "-c", "gdb_port disabled", "-f", str(config), "-c", "echo [target names]", "-c", "shutdown"]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=20)
+    assert "esp32.cpu0 esp32.cpu1" in result.stdout + result.stderr, result.stderr
+    ids = [line for line in config.read_text().splitlines() if line.startswith("ftdi vid_pid")]
+    assert ids == ["ftdi vid_pid 0x0403 0x6010"]
+
+
+@needs_openocd
 def test_the_real_openocd_without_hardware(tmp_path, monkeypatch):
     monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(tmp_path / "missing.toml"))
     config = tmp_path / "board.cfg"

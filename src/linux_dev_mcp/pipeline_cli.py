@@ -10,7 +10,7 @@ from dataclasses import asdict
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.build_state import source_state
+from linux_dev_mcp.build_state import SameBuild
 from linux_dev_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
 from linux_dev_mcp.devices import JOB_LOCK_SECONDS, board_label, lock_for, locks, pipeline_runs, uses_hardware
 from linux_dev_mcp.locks import DeviceBusy
@@ -119,7 +119,9 @@ def run(arguments: argparse.Namespace) -> int:
     if config.device:
         lock_board(config, arguments.wait)
     end = time.monotonic() + arguments.minutes * 60 if arguments.minutes else float("inf")
-    reports, stopped, text, built = [], "", not arguments.json, None
+    reports, stopped, text = [], "", not arguments.json
+    build = SameBuild(config.directory) if arguments.continuous else None
+    results.planned = arguments.repeat if arguments.repeat < MOST_RUNS else None
     try:
         for number in range(1, arguments.repeat + 1):
             if text:
@@ -127,10 +129,7 @@ def run(arguments: argparse.Namespace) -> int:
                 print(f"{config.name}, run {number}{of}, {board_label(config)}", flush=True)
             if config.device:
                 lock_for(config.device, AGENT, f"pipeline {config.name}"[:200], JOB_LOCK_SECONDS)  # extends the lock
-            # After a failure the board may be in a bad state, so it is built and flashed again.
-            source = source_state(config.directory) if arguments.continuous else None
-            same_build = source is not None and source == built and reports[-1].passed
-            built = source
+            same_build = build is not None and build.check(bool(reports) and reports[-1].passed)
             try:
                 reports.append(run_once(config, results, text, same_build))
             except ToolError as exc:

@@ -339,7 +339,7 @@ class Run:
             return False
         with self._mutex:
             report.status, report.log = "running", str(log)
-        self._actions.progress(self.config, f"{self._folder.name}, {report.stage}.{report.name}")
+        self._actions.progress(self.config, f"{self._results.progress(self._folder)}, {report.stage}.{report.name}")
         start, skipped = time.monotonic(), ""
         try:
             failure = action(log)

@@ -65,6 +65,7 @@ def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
 
 def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str) -> list[PipelineReport]:
     reports, results = [], pipeline_runs.result_folder(pipeline, load_result_dir())
+    results.planned = count
     for _ in range(count):
         if pipeline.device:
             lock_for(pipeline.device, AGENT, purpose, LOCK_SECONDS)  # extends the lock

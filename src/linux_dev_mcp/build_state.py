@@ -26,3 +26,18 @@ def source_state(directory: Path) -> str | None:
     except (OSError, subprocess.SubprocessError):
         return None
     return state.hexdigest()
+
+
+class SameBuild:
+    """Decides for each run of a job whether testing again is enough."""
+
+    def __init__(self, directory: Path) -> None:
+        self._directory = directory
+        self._built: str | None = None
+
+    def check(self, last_passed: bool) -> bool:
+        """Call before each run. After a failure the board may be in a bad state, so it is built and flashed again."""
+        source = source_state(self._directory)
+        same = source is not None and source == self._built and last_passed
+        self._built = source
+        return same

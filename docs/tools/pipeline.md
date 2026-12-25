@@ -213,7 +213,7 @@ A real board is flashed by a `deploy` command, so leave out `firmware`.
 | **Same build: only test again** | Add `--continuous` |
 | Wait up to 10 minutes for a board in use | Add `--wait 600` |
 | Get the result as JSON | Add `--json` |
-| **Read the result** | Open `report.md` in the result folder that is printed at the end |
+| **Read the result** | Open `report.md` in the result folder that is printed at the end; after `delegate_work` it also has the summary of the local LLM, marked as unverified |
 
 With `--continuous`, a run after the first one skips build, deploy, and flash:
 
@@ -245,6 +245,7 @@ With `--continuous`, a run after the first one skips build, deploy, and flash:
 |---|---|
 | Background | `run_pipeline` returns at once, so the agent can work on something else |
 | **Stop** | `stop_pipeline` ends build and test commands at once, but lets deploying and flashing finish; the run is marked `stopped` and does not count in the statistics. Stop `linux-dev-pipeline` with ++ctrl+c++ |
+| Progress | For repeated runs, the status shows for example `run-037 of 100, 2 failed, test.boot` |
 | Expected end | `get_job_status` and `linux-dev-main status` show the usual and the slow time, from the latest 30 passed runs with the same steps, folder, and device; with fewer than 5 runs they show nothing |
 | Order | Steps run one after another; different pipelines on different devices run at the same time |
 | Failure | All later steps are skipped, and the `check` steps run |

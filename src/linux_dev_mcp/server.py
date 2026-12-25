@@ -16,6 +16,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from linux_dev_mcp.build_state import SameBuild
 from linux_dev_mcp.config import (
     load_config,
     load_local_llm_config,
@@ -622,6 +623,9 @@ def delegate_work(
     repeat: Annotated[
         int, Field(ge=1, le=1000, description="Repeat the pipeline to measure how likely it fails")
     ] = 1,
+    continuous: Annotated[
+        bool, Field(description="Build and flash once, and only test again while the source stays the same")
+    ] = False,
     commit: Annotated[bool, Field(description="Commit the current changes of the worktree if every run passes")] = False,
     push: Annotated[bool, Field(description="Also push the branch. Needs commit")] = False,
     priority: Annotated[Priority, Field(description="For the summary and the commit message, in a priority queue")] = "normal",
@@ -645,8 +649,11 @@ def delegate_work(
 
     results = pipeline_runs.result_folder(config, load_result_dir())
 
-    def run() -> PipelineReport:
-        run_id = pipeline_runs.start(config, results)
+    results.planned = repeat
+    build = SameBuild(config.directory) if continuous else None
+
+    def run(same_build: bool) -> PipelineReport:
+        run_id = pipeline_runs.start(config, results, same_build)
         while not (report := pipeline_runs.report(run_id, 60)).finished:
             pass
         return report
@@ -655,7 +662,12 @@ def delegate_work(
     what = f"Run pipeline {pipeline}{times} in {config.directory}{', commit' * commit}{', push' * push}"
     ticket = Ticket(llm, _agent(ctx), what, priority, waits=False)
     device = _device_for(ticket, config.device)
-    job_id = _start("work", work_jobs, ticket, lambda: finish_work(ticket, device, run, repeat, llm, changes, push))
+    job_id = _start(
+        "work",
+        work_jobs,
+        ticket,
+        lambda: finish_work(ticket, device, run, repeat, results, build, llm, changes, push),
+    )
     return _work(job_id, wait_seconds)
 
 

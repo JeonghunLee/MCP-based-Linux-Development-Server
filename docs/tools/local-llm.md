@@ -131,7 +131,7 @@ With `result_dir`, reports are also saved in `result/reports`. A result keeps it
 
 | Tool | Work |
 |---|---|
-| `delegate_work` | Run a [Pipeline](pipeline.md) once or many times, summarize its logs, and optionally commit and push |
+| `delegate_work` | Run a [Pipeline](pipeline.md) once or many times, summarize its logs, and optionally commit and push; with `continuous`, it only tests again while the source stays the same |
 | `collect_logs` | Read the UART log of a locked board, or listen to its serial port; read `/proc`, `/sys`, and log files, and check them |
 | `ask_local_llm` | Any other easy task on text or files |
 

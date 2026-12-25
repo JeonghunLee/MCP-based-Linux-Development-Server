@@ -72,6 +72,16 @@ def test_page_for_people(tmp_path):
     assert json.loads((results.path / "report.json").read_text())["board"] == "HIL board-a"
 
 
+def test_progress(tmp_path):
+    results = ResultFolder("ct", tmp_path)
+    folder = results.add_run()
+    assert results.progress(folder) == "run-001"
+    results.planned = 100
+    step = StepReport("test", "boot", "failed", 1, "x")
+    results.finish_run(folder, PipelineReport(1, "ct", "/p", str(folder), True, False, [step]))
+    assert results.progress(results.add_run()) == "run-002 of 100, 1 failed"
+
+
 def test_stopped_run_is_not_counted(add):
     path = add(10)
     assert json.loads((path / "report.json").read_text())["statistics"]["runs"] == 1

@@ -126,6 +126,8 @@ class ResultFolder:
         self._failed: list[str] = []
         self._failures: list[tuple[str, PipelineReport]] = []  # the first ones, for the page
         self._steps: Counter[str] = Counter()
+        self._text = ""  # of the page, without the summary
+        self.planned: int | None = None  # number of runs, if it is known
         self.path: Path | None = None  # created by the first run
 
     def add_run(self) -> Path:
@@ -175,7 +177,23 @@ class ResultFolder:
             "failed_runs": self._failed,
         }
         _write(self.path / "report.json", summary)
-        _replace(self.path / "report.md", self._page(statistics, folder.name, report))
+        self._text = self._page(statistics, folder.name, report)
+        _replace(self.path / "report.md", self._text)
+
+    def progress(self, folder: Path) -> str:
+        """Return for example "run-037 of 100, 2 failed"."""
+        text = folder.name
+        if self.planned and self.planned > 1:
+            text += f" of {self.planned}"
+        return text + (f", {len(self._failed)} failed" if self._failed else "")
+
+    def add_summary(self, model: str, summary: str) -> None:
+        """Keep what the local LLM wrote in the report for people, marked as unverified."""
+        if self.path is None or not self._text:
+            return
+        quoted = "\n".join(f"> {line}".rstrip() for line in summary.splitlines())
+        title = f"## Summary by {model} (local LLM, unverified)"
+        _replace(self.path / "report.md", f"{self._text}\n{title}\n\n{quoted}\n")
 
     def _page(self, statistics: Statistics, last: str, report: "PipelineReport") -> str:
         """Return the report for people as Markdown."""

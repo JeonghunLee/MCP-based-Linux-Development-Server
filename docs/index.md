@@ -44,6 +44,21 @@ flowchart LR
 !!! note "Current state"
     Real boards support locks, UART, and GDB. Flash, reset, crash dumps, and firmware profiling need the virtual board.
 
+### More Than a Self-Hosted Runner
+
+<br/>
+
+A self-hosted runner of GitHub Actions runs fixed steps on a computer with boards and reports pass or fail. This server is made for what comes after that: **finding out why**.
+
+| | Self-hosted runner | This server |
+|---|---|---|
+| Result | Pass or fail, and a log | Also the cause: errors and warnings, crash analysis, profiles |
+| After a failure | The job ends | `on_failure` measures at once, and the agent can keep the board and debug it with GDB |
+| Next step | Fixed in the workflow | The agent decides from the result |
+| Rare failures | One run for each start | Repeats only the tests, and tells how likely the failure is |
+| Linux tools | What the workflow has written down | `perf`, Valgrind, `strace`, GDB, `/proc`, see [Profilers in a Pipeline](tools/profiling.md#profilers-in-a-pipeline) |
+| Boards | One job for each runner | Several agents and commands share them with [locks](tools/device-locks.md) |
+
 ### Where to Start
 
 <br/>

@@ -77,12 +77,12 @@ class Digilent:
             raise ToolError("No Digilent device is connected.")
         if number == "auto":
             if count.value > 1:
-                raise ToolError(f"{count.value} Digilent devices are connected. Set the serial number in devices.toml.")
+                raise ToolError(f"{count.value} Digilent devices are connected. Set the serial number in pytest.test_equipments.digilent.toml.")
             index = 0
         else:
             index = next((index for index in range(count.value) if self._number(index) == number), -1)
             if index < 0:
-                raise ToolError("The Digilent device with the serial number in devices.toml is not connected.")
+                raise ToolError("The Digilent device with the serial number in pytest.test_equipments.digilent.toml is not connected.")
         in_use = c_int()
         self._call("FDwfEnumDeviceIsOpened", c_int(index), byref(in_use))
         if in_use.value:

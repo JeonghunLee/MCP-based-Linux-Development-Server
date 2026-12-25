@@ -54,19 +54,23 @@ else
     [[ ! -L "$config" ]] || fail "$config is a link to a file that does not exist."
     target="$workspace/mcp/configs/devices.toml"
     if [[ ! -e "$target" ]]; then
-        (umask 077; cp "$root/mcp/configs/devices.example.toml" "$target")
+        (umask 077; cp "$root/mcp/configs/devices.toml" "$target")
         [[ -e "$workspace/mcp/configs/server.toml" ]] || (umask 077; sed "s|^workspace = .*|workspace = \"$workspace\"|" \
-            "$root/mcp/configs/server.example.toml" > "$workspace/mcp/configs/server.toml")
+            "$root/mcp/configs/server.toml" > "$workspace/mcp/configs/server.toml")
     fi
     mkdir -p "$(dirname "$config")"
     ln -s "$target" "$config"
     echo "   Describe your boards in $target"
     mkdir -p "$workspace/project-main"
 fi
+for file in "$root"/mcp/configs/pytest.test_equipments.*.toml; do
+    target="$workspace/mcp/configs/${file##*/}"
+    [[ -e "$target" ]] || { (umask 077; cp "$file" "$target"); echo "   Describe your instruments in $target"; }
+done
 # The files of mcp/ in the repository, without the source. What exists on the server is never changed.
 while IFS= read -r -d '' file; do
     name="${file#"$root"/mcp/}"
-    [[ "$name" != configs/*.example.toml ]] || continue
+    [[ "$name" != configs/*.toml ]] || continue  # copied above
     if [[ ! -e "$workspace/mcp/$name" ]]; then
         mkdir -p "$(dirname "$workspace/mcp/$name")"
         cp "$file" "$workspace/mcp/$name"

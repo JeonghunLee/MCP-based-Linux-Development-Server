@@ -178,6 +178,7 @@ A step has a name and does one thing. A name can tell its stage, such as `build.
 | `--expect`, `--send`, `--power`, `--gdb` | The same name |
 | `--uart "..."`, `--ssh "..."` | `uart_command`, `ssh_command` |
 | `--profile`, `--timeout`, `--off-seconds` | `profile_seconds`, `timeout_seconds`, `off_seconds` |
+| `--with perf`, `memcheck`, or `strace`, before a command | `profiler`, see [Profilers in a Pipeline](profiling.md#profilers-in-a-pipeline) |
 | `--min NAME=NUMBER`, `--max NAME=NUMBER` | `values` |
 
 Scripts know the folders of `server.toml` as variables, such as `$PROJECT_DIR` and `$MCP_DIR`, and also `$DEVICE`, `$FIRMWARE`, and `$RUN_DIR`.
@@ -263,16 +264,23 @@ link = { ssh_command = ["ethtool", "eth0"], expect = "Link detected: yes" }
 | Connection | Setting | Steps |
 |---|---|---|
 | **Power supply with SCPI** | `scpi = "psu.example:5025"` or a serial port such as `"/dev/ttyUSB1"`; the board gets `power` | `power` |
-| Digilent, Saleae, multimeter, oscilloscope | An own entry in `devices.toml`, for its lock | `command` with your script, `uses`, and `values` |
+| Digilent, Saleae, multimeter, oscilloscope | An own entry in `pytest.test_equipments.<name>.toml`, for its lock | `command` with your script, `uses`, and `values` |
 
 ```toml
-[devices.psu-1]
+# pytest.test_equipments.power_supply.toml
+[equipment.psu-1]
 description = "Power supply"
 scpi = "psu.example:5025"
+```
 
-[devices.digilent-1]
+```toml
+# pytest.test_equipments.digilent.toml
+[equipment.digilent]
 description = "Digilent oscilloscope and logic analyzer"
+```
 
+```toml
+# devices.toml
 [devices.board-a]
 serial = "/dev/ttyUSB0"
 power = { supply = "psu-1", channel = 1, max_current = 0.5 }
@@ -291,7 +299,7 @@ memory = { uart_command = ["cat", "/proc/meminfo"], values = { MemAvailable = { 
 
 [pipelines.board.check]
 supply = { power = "measure" }
-rail = { command = ["python3", "tests/measure_rail.py"], uses = ["digilent-1"], values = { rail = { min = 3.2, max = 3.4 } } }
+rail = { command = ["python3", "tests/measure_rail.py"], uses = ["digilent"], values = { rail = { min = 3.2, max = 3.4 } } }
 ```
 
 A real board is flashed by a `deploy` command, so leave out `firmware`.

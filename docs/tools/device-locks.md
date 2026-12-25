@@ -29,7 +29,7 @@ flowchart LR
 
 <br/>
 
-1. Open `~/workspace/mcp/configs/devices.toml` on the Linux development server. The [installation](../mcp-server.md#install) has created it.
+1. Open `~/workspace/mcp/configs/devices.toml`, or `pytest.test_equipments.<name>.toml` for an instrument, on the Linux development server. The [installation](../mcp-server.md#install) has created them.
 
 2. List your devices. Changes apply to the next tool call.
 
@@ -38,14 +38,23 @@ flowchart LR
     description = "Example target board"
     ```
 
-The settings are in two files in `~/workspace/mcp/configs/`:
+    ```toml
+    # pytest.test_equipments.power_supply.toml
+    [equipment.psu-1]
+    scpi = "psu.example:5025"
+    ```
+
+All settings are in two places: `mcp/configs/` for the server, the boards, and the equipment, and `mcp/pipeline_runner/` for the pipelines. The files in `~/workspace/mcp/configs/` are:
 
 | File | Content |
 |---|---|
-| **`devices.toml`** | Boards and instruments; it grows with every board |
+| **`devices.toml`** | Boards; it grows with every board |
+| **`pytest.test_equipments.<name>.toml`** | Test equipment, one file for each kind: `saleae`, `digilent`, `ftdi`, `power_supply`. The name is that of its folder in `mcp/pytest/test_equipments/` |
 | `server.toml` | Everything else: the [names of the folders](../workspace.md#folder-names), the [local LLM](local-llm.md), and [repeated tests](repeat-tests.md) |
 
-Pipelines have their own folders in `mcp/pipeline_runner/`. All settings can also be in `devices.toml` alone, but none in both files.
+An instrument can have a `usb_id`, such as `"0403:6010"`, so that `get_mcp_status` tells whether it is connected. If several have the same one, add `serial_number`. List the pins that a board drives in `input_only_pins`; `get_devices` shows them, and they must never be used as outputs.
+
+A name can be used only once. Instruments in `devices.toml`, as in older versions, still work.
 
 !!! warning "Keep the real file private"
     It describes internal equipment, so do not commit it. Set `LINUX_DEV_MCP_CONFIG` to use another path.

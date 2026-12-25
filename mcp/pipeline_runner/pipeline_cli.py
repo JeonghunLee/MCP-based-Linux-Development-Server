@@ -25,7 +25,7 @@ MOST_RUNS = 100_000
 
 def describe_step(step: PipelineStep) -> str:
     if step.command:
-        text = shlex.join(step.command)
+        text = shlex.join(step.command) + (f", with {step.profiler}" if step.profiler else "")
     elif step.uart_command:
         text = f"on the UART: {shlex.join(step.uart_command)}"
     elif step.ssh_command:
@@ -104,6 +104,8 @@ def print_step(step: StepReport) -> None:
     for name, value in step.values.items():
         line += f"  {name}={value:g}"
     print(line + (f"  {step.failure}" if step.failure else ""), flush=True)
+    for text in step.profile:
+        print(f"           {text}", flush=True)
     if step.status == "failed" or step.stage == "diagnose":
         for issue in step.issues[:5]:
             print(f"           {issue.level}, line {issue.line}: {issue.text}")

@@ -109,6 +109,21 @@ def test_command_in_a_terminal(connect, tmp_path):
     asyncio.run(scenario())
 
 
+def test_pins_that_a_board_drives(connect, tmp_path):
+    (tmp_path / "pytest.test_equipments.ftdi.toml").write_text(
+        '[equipment.ft2232]\nusb_id = "0403:6010"\nboard = "ESP-Prog"\n'
+        '[equipment.ft2232.input_only_pins]\nADBUS2 = "TDO"\n'
+    )
+
+    async def scenario():
+        async with connect("codex") as codex:
+            devices = (await codex.call_tool("get_devices", {})).structured_content["result"]
+            [found] = [device for device in devices if device["name"] == "ft2232"]
+            assert (found["board"], found["input_only_pins"], found["uart"]) == ("ESP-Prog", {"ADBUS2": "TDO"}, False)
+
+    asyncio.run(scenario())
+
+
 def test_rejects_unknown_devices_and_bad_timeouts(connect, tmp_path):
     async def scenario():
         async with connect("codex") as codex:

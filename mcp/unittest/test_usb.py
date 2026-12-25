@@ -69,6 +69,15 @@ def test_which_digilent_device(plug):
     assert "2 Digilent devices" in usb.digilent_error("auto") and usb.digilent_error("TESTC") == ""
 
 
+def test_usb_id_of_an_instrument(plug):
+    assert "0403:6010 is connected" in usb.usb_error("0403:6010")
+    plug("1-1", "0403:6010", ["ttyUSB0", "ttyUSB1"], serial="TESTA")
+    assert usb.usb_error("0403:6010") == usb.usb_error("0403:6010", "TESTA") == ""
+    assert "not connected" in usb.usb_error("0403:6010", "TESTB")
+    plug("1-2", "0403:6010", serial="TESTB")
+    assert "Set serial_number" in usb.usb_error("0403:6010") and usb.usb_error("0403:6010", "TESTB") == ""
+
+
 def test_no_usb(tmp_path, monkeypatch):
     monkeypatch.setattr(usb, "SYSFS", tmp_path / "missing")
     assert usb.read_adapters() == []

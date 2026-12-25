@@ -320,7 +320,7 @@ def _capture(device: str, channels: list[int], sample_rate: float, samples: int,
              trigger: Trigger | None = None) -> tuple[float, list[list[float]]]:  # fmt: skip
     entry = find_device(device)
     if not entry.digilent:
-        raise ToolError(f"{device} is not an instrument that this tool can use. See digilent in devices.toml.")
+        raise ToolError(f"{device} is not an instrument that this tool can use. See digilent in pytest.test_equipments.digilent.toml.")
     with locks.holding(device):
         if device in scopes and scopes[device].failed:
             scopes.pop(device).close()

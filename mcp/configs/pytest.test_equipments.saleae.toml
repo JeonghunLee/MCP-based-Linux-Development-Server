@@ -1,0 +1,8 @@
+# Saleae logic analyzers. Remove the "#" in front of the lines that you need.
+# scripts/install_server.py copies this file to ~/workspace/mcp/configs/, if there is none. Add your instruments only
+# there: the file in the repository is public.
+
+# The entry gives the instrument a name and a lock. usb_id, as lsusb shows it, also tells if it is connected. Its tests are in mcp/pytest/test_equipments/saleae/.
+# [equipment.saleae]
+# description = "Saleae logic analyzer"
+# usb_id = "21a9:1006"

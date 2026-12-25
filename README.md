@@ -771,13 +771,13 @@ project/
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
 ├── mcp/                       # everything that automates the boards
-│   ├── configs/               # devices.toml: boards and instruments; server.toml: all other settings
+│   ├── configs/               # devices.toml: boards; pytest.test_equipments.<name>.toml: instruments; server.toml: the server
 │   ├── pipeline_runner/       # settings for all pipelines, and one folder for each pipeline
 │   │   └── <name>/            # <name>.toml: settings; <name>.sh: steps; README.md
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
 │   ├── pytest/                # tests of the boards
 │   │   ├── fixtures/          # combinations of interfaces and instruments
-│   │   ├── test_interfaces/   # communication: uart/, with mock/ and hil/
+│   │   ├── test_interfaces/   # communication: uart/, usb/, and jtag/, with mock/ and hil/
 │   │   ├── test_equipments/   # instruments: saleae/, with mock/ and hil/
 │   │   └── test_cases/        # tests: test_fixture_001_uart_timing.py
 │   ├── main_mcp/              # Main MCP: its socket, what is in use, and the latest results

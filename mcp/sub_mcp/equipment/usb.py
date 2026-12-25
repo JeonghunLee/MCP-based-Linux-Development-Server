@@ -96,3 +96,15 @@ def digilent_error(number: str) -> str:
     if number == "auto":
         return "" if len(numbers) == 1 else f"{len(numbers)} Digilent devices are connected. Set the serial number."
     return "" if number in numbers else "The Digilent device with this serial number is not connected."
+
+
+def usb_error(usb_id: str, number: str | None = None) -> str:
+    """Return why no device with this USB ID can be used, or "". It reads only what Linux knows about it."""
+    vendor, product = usb_id.split(":")
+    devices = [path for path in SYSFS.glob("*") if ":" not in path.name]
+    found = [path for path in devices if _read(path / "idVendor") == vendor and _read(path / "idProduct") == product]
+    if not found:
+        return f"No device with the USB ID {usb_id} is connected to the server."
+    if number is None:
+        return "" if len(found) == 1 else f"{len(found)} devices have the USB ID {usb_id}. Set serial_number."
+    return "" if number in map(_read, (path / "serial" for path in found)) else "The device with this serial_number is not connected."

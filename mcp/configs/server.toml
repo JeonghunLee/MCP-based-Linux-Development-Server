@@ -1,5 +1,5 @@
-# Settings of the server. scripts/install_server.py makes ~/workspace/mcp/configs/server.toml from this file, if there is none.
-# The boards and instruments are in devices.toml.
+# Settings of the server. scripts/install_server.py copies this file to ~/workspace/mcp/configs/, if there is none.
+# The boards are in devices.toml, the instruments in pytest.test_equipments.<name>.toml.
 
 # One folder for each running MCP: the socket of the Main MCP and what is in use, logs, and the queue of the local LLM.
 # After a change, restart the Main MCP.

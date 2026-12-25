@@ -10,6 +10,7 @@ import socket
 import sys
 
 USAGE = """step <name> <command> [arguments ...]     run a command
+step <name> --with PROFILER <command>      run it with perf, memcheck, or strace
 step flash                                flash the firmware of the TOML file
 step <name> --expect TEXT [--send TEXT]   wait for a text on the UART
 step <name> --uart "COMMAND"              run a command on the console of the board
@@ -19,7 +20,7 @@ step <name> --gdb "COMMAND" ...           run GDB commands, in this order
 step <name> --profile SECONDS             measure where the firmware spends its time
 Also: --timeout SECONDS, --off-seconds SECONDS, --min NAME=NUMBER, --max NAME=NUMBER"""
 
-TEXTS = {"--expect": "expect", "--send": "send", "--power": "power"}
+TEXTS = {"--expect": "expect", "--send": "send", "--power": "power", "--with": "profiler"}
 NUMBERS = {"--profile": "profile_seconds", "--timeout": "timeout_seconds", "--off-seconds": "off_seconds"}
 COMMANDS = {"--uart": "uart_command", "--ssh": "ssh_command"}
 

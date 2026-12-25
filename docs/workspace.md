@@ -46,7 +46,7 @@ flowchart LR
     bash scripts/setup_workspace.sh
     ```
 
-2. Put your project for the target board into `~/workspace/project-main`.
+2. Put your project for the target board into `~/workspace/project-main`. The name is only an example: use the name of your project, and set the same path as `directory` in its [pipelines](tools/pipeline.md).
 
 3. Connect the agents to `~/workspace/installed/.venv/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
 

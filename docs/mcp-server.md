@@ -29,7 +29,7 @@ A **VS Code Task** is a command of this repository that you start from a menu in
 | Group | What for | When |
 |---|---|---|
 | **Setup Tasks**, this section | Install the server and check that it works | Once, and again for an update |
-| [Other Tasks](#other-tasks) | Use the server: status, tests, pipelines, this site | Every day |
+| [VS Code Tasks](#vs-code-tasks) | Use the server: status, tests, pipelines, this site | Every day |
 
 To start one: open this repository in VS Code, select **Terminal > Run Task**, and select its name. It asks for what it needs, and can run again without harm.
 
@@ -235,11 +235,11 @@ The same steps in a terminal:
 !!! note "Pull requests need more"
     An SSH key can push, but not open pull requests or read issues. Issues need the [GitHub MCP](tools/github-mcp.md), and pull requests the GitHub CLI with `gh auth login`.
 
-## Other Tasks
+## VS Code Tasks
 
 <br/>
 
-These tasks do not install anything. They use a server that is already installed.
+The tasks for every day. They do not install anything: they use a server that is already installed with the [Setup Tasks](#setup-tasks).
 
 ### Use the Server
 

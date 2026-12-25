@@ -99,3 +99,32 @@ def test_jtag_needs_a_channel_of_its_own(tmp_path, monkeypatch):
         '[equipment.ft2232]\nusb_id = "0403:6010"\n[equipment.ft2232.channels]\nA = ["jtag"]\nB = ["uart"]\n'
     )
     assert jtag_channel() == "A"  # without allow_outputs, which would also allow the other tests
+
+
+def test_jtag_reports_which_read_has_no_answer(tmp_path):
+    script = tmp_path / "check.py"
+    script.write_text(f"""
+import sys
+sys.path.insert(0, {str(SOURCE)!r})
+import pytest
+from types import SimpleNamespace
+from conftest import CTResultRecorder
+from test_cases.test_fixture_015_jtag_chip_number import test_jtag_chip_number as check
+
+def run(numbers):
+    result = CTResultRecorder()
+    try:
+        check(SimpleNamespace(chip=SimpleNamespace(read_idcodes=lambda count: numbers)), result)
+    except AssertionError as exc:
+        return str(exc), result.metrics
+    return "", result.metrics
+
+good, none = 0x4BA00477, 0xFFFFFFFF
+assert run([good] * 10)[0] == ""
+text, metrics = run([good, good, none] + [good] * 7)
+assert "read [3] of 10" in text and (metrics["no_answer"], metrics["first_no_answer"]) == (1, 3), text
+assert "no answer at all" in run([none] * 10)[0]
+assert run([good] * 9 + [0x120034E5])[0] and run([0x4BA00476] * 10)[0]
+""")
+    result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr

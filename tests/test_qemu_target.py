@@ -20,7 +20,7 @@ pytestmark = pytest.mark.skipif(bool(MISSING) and "CI" not in os.environ, reason
 def firmware(tmp_path_factory):
     source = Path(__file__).parent.parent / "examples" / "firmware"
     build = tmp_path_factory.mktemp("firmware")
-    subprocess.run(["make", "-C", build, "-f", source / "Makefile", f"VPATH={source}"], check=True)
+    subprocess.run(["make", "-B", "-C", build, "-f", source / "Makefile", f"VPATH={source}"], check=True)
     return str(build / "hello.elf")
 
 
@@ -50,10 +50,11 @@ async def error(client, tool, **kwargs):
 
 
 def qemu_processes(main_mcp):
-    """Return the PIDs of the QEMU processes started by the server that holds the lock."""
+    """Return the PIDs of the server that holds the lock, and of the QEMU processes of its Target Board MCP."""
     [server] = [claim["pid"] for claim in main_mcp.registry.status()["claims"] if claim["resource"] == "sim-1"]
+    board = main_mcp.sub_mcps.boards["sim-1"].process._process.pid
     children = [
-        int(pid) for task in Path(f"/proc/{server}/task").iterdir() for pid in (task / "children").read_text().split()
+        int(pid) for task in Path(f"/proc/{board}/task").iterdir() for pid in (task / "children").read_text().split()
     ]
     return server, [pid for pid in children if Path(f"/proc/{pid}/comm").read_text().startswith("qemu")]
 

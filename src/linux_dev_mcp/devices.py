@@ -1,6 +1,8 @@
 """Shared devices: locks, serial ports, virtual boards, and power. Used by the MCP server and by the commands.
 
-Everything here belongs to this process: the Main MCP keeps other processes away from the devices.
+A pipeline uses its board directly in its own process. A board that an agent has reserved with lock_device belongs to
+a Target Board MCP, a process that the Main MCP starts for it. board_job() finds the right one. The Main MCP keeps
+all other processes away from the devices.
 """
 
 import json
@@ -9,14 +11,17 @@ import shlex
 import time
 import uuid
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, load_config
+from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, config_path, load_config
+from linux_dev_mcp.cortex_m import to_hex
 from linux_dev_mcp.gdb import run_gdb
-from linux_dev_mcp.locks import Holder, LockManager
+from linux_dev_mcp.locks import Holder, LockManager, main_client
 from linux_dev_mcp.mcp_status import BUILD, DEBUG, NO_BOARD, PROFILING, device_mcp
 from linux_dev_mcp.pipeline import NotAvailable, PipelineRuns
 from linux_dev_mcp.qemu import QemuTarget
@@ -29,6 +34,8 @@ JOB_LOCK_SECONDS = 86400  # a job releases the device when it ends
 # Running virtual boards and open serial ports, guarded by the device locks.
 boards: dict[str, QemuTarget] = {}
 ports: dict[str, Uart] = {}
+_begin: dict[str, int] = {}  # where the UART output of the current run begins
+_in_sub_mcp: set[str] = set()  # boards that a Target Board MCP works on for this process
 
 
 def _stop_board(device: str) -> None:
@@ -41,12 +48,14 @@ def _close_port(device: str) -> None:
         port.close()
 
 
-def _disconnect(device: str) -> None:
+def disconnect(device: str) -> None:
+    _in_sub_mcp.discard(device)
+    _begin.pop(device, None)
     _stop_board(device)
     _close_port(device)
 
 
-locks = LockManager(on_release=_disconnect)
+locks = LockManager(on_release=disconnect)
 
 
 def find_device(device: str) -> DeviceEntry:
@@ -69,46 +78,124 @@ def running_board(device: str) -> QemuTarget:
     return boards[device]
 
 
-def lock_for(device: str, agent: str, purpose: str, timeout_seconds: int, job: object | None = None) -> Holder:
-    """Lock a device or extend its lock, and open its serial port."""
+def lock_for(
+    device: str, agent: str, purpose: str, timeout_seconds: int, job: object | None = None, sub_mcp: bool = False
+) -> Holder:
+    """Lock a device or extend its lock, and open its serial port. With sub_mcp, a Target Board MCP works on it."""
     entry = find_device(device)
+    known = locks.held(device)  # then its connection stays where it is
     holder = locks.acquire(device, agent, purpose, timeout_seconds, job)
+    if sub_mcp and not known and main_client().same_account():
+        _in_sub_mcp.add(device)
     if entry.serial:
         try:
-            with locks.holding(device):
-                if device in ports and ports[device].closed:
-                    _close_port(device)  # it was unplugged
-                if device not in ports:
-                    ports[device] = open_serial(entry.serial, entry.baudrate)
+            board_job(device, "connect")
         except ToolError:
             locks.release(device)
             raise
     return holder
 
 
-def flash(device: str, firmware: Path) -> None:
+def board_job(device: str, action: str, **arguments: object) -> Any:
+    """Do one of the BOARD_ACTIONS on a locked board, in this process or in its Target Board MCP."""
+    if device not in _in_sub_mcp:
+        return BOARD_ACTIONS[action](device, **arguments)
+    with locks.holding(device):
+        pass
+    client, request_id = main_client(), uuid.uuid4().hex
+    request = {
+        "id": request_id, "priority": "normal", "requested": time.time_ns(), "limit": None,
+        "by_priority": False, "parallel": 8, "body": {"action": action, "arguments": arguments},
+    }  # fmt: skip
+    client.request("submit", board=device, config=str(config_path().absolute()), request=request)
+    pause = 0.01
+    try:
+        while (answer := client.request("response", board=device, id=request_id))["state"] != "answered":
+            if answer["state"] == "unknown":  # not repeated, because it may have changed the board
+                raise ToolError(f"The Target Board MCP of {device} ended during {action!r}. Check the state of the board.")
+            time.sleep(pause)
+            pause = min(0.1, pause * 1.5)
+    finally:
+        with suppress(ToolError):
+            client.request("forget", board=device, id=request_id)
+    response = answer["response"]
+    if "error" in response:
+        raise (NotAvailable if response.get("not_available") else ToolError)(response["error"])
+    return response["result"]
+
+
+def _connect(device: str) -> None:
+    entry = find_device(device)
+    with locks.holding(device):
+        if device in ports and ports[device].closed:
+            _close_port(device)  # it was unplugged
+        if device not in ports:
+            ports[device] = open_serial(entry.serial, entry.baudrate)
+
+
+def _flash(device: str, firmware: str) -> None:
     entry = find_device(device)
     if entry.target is None:
         raise ToolError(f"{device} has no target configured, so it cannot be flashed.")
     with locks.holding(device):
         _stop_board(device)
-        boards[device] = QemuTarget(firmware)
+        _begin[device] = 0  # the virtual board is new
+        boards[device] = QemuTarget(Path(firmware))
 
 
-def debug(device: str, firmware: Path, commands: list[str], timeout_seconds: float) -> tuple[str, bool]:
+def _reset(device: str) -> None:
+    with locks.holding(device):
+        running_board(device).reset()
+
+
+def _read_uart(device: str, wait_for: str | None = None, timeout_seconds: float = 0) -> dict:
+    with locks.holding(device):
+        uart = connected_uart(device)
+    text, truncated = uart.read_log(wait_for, timeout_seconds)
+    return {"text": text, "truncated": truncated, "running": not uart.closed}
+
+
+def _write_uart(device: str, text: str) -> None:
+    with locks.holding(device):
+        connected_uart(device).write(text.encode())
+
+
+def _parse_address(text: str) -> int:
+    try:
+        address = int(text, 16) if text.startswith("0x") else -1
+    except ValueError:
+        address = -1
+    if not 0 <= address <= 0xFFFFFFFC or address % 4:
+        raise ToolError(f"{text!r} is neither a core register nor a word-aligned address such as 0x40004004.")
+    return address
+
+
+def _read_register(device: str, name: str) -> str:
+    with locks.holding(device):
+        board = running_board(device)
+        registers = board.read_registers()
+        return to_hex(registers[name] if name in registers else board.read_word(_parse_address(name)))
+
+
+def _crash_dump(device: str) -> dict:
+    with locks.holding(device):
+        return asdict(running_board(device).crash_dump())
+
+
+def _debug(device: str, firmware: str, commands: list[str], timeout_seconds: float) -> tuple[str, bool]:
     """Run GDB commands and return their output and whether the time ran out."""
     entry = find_device(device)
     with locks.holding(device):
         if entry.gdb:
-            return run_gdb(entry.gdb, firmware, commands, timeout_seconds)
+            return run_gdb(entry.gdb, Path(firmware), commands, timeout_seconds)
         board = running_board(device)
-        result = run_gdb(board.gdb_address, firmware, commands, timeout_seconds)
+        result = run_gdb(board.gdb_address, Path(firmware), commands, timeout_seconds)
         if board.running:
             board.resume()
         return result
 
 
-def profile(device: str, seconds: float) -> list[tuple[float, str]]:
+def _profile(device: str, seconds: float) -> list[tuple[float, str]]:
     """Return the share of time in percent of each function."""
     with locks.holding(device):
         samples = running_board(device).profile(seconds)
@@ -254,20 +341,95 @@ def board_label(config: PipelineConfig) -> str:
     return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"
 
 
+def _begin_run(device: str) -> None:
+    """Output of an earlier run must not let a test of this run pass."""
+    with locks.holding(device):
+        has_uart = device in ports or device in boards
+        _begin[device] = connected_uart(device).position if has_uart else 0
+
+
+def _uart_of_run(device: str) -> str:
+    """Return the output of the current run, or "" without a UART."""
+    with locks.holding(device):
+        if device not in ports and device not in boards:
+            return ""
+        return connected_uart(device).text(_begin.get(device, 0))
+
+
+def _test(device: str, firmware: str | None, step: dict) -> tuple[str, str]:
+    """Run one test step. Return why it failed, or "", and its log."""
+    step = PipelineStep(**step)
+    if step.power:
+        return switch_power(device, step)
+    if command := step.uart_command or step.ssh_command:
+        if step.uart_command:
+            code, output = run_uart_command(device, command, step.timeout_seconds)
+        else:
+            if not (host := find_device(device).ssh):
+                raise ToolError(f"{device} has no ssh in the configuration.")
+            with locks.holding(device):
+                pass
+            code, output = run_ssh_command(host, command, step.timeout_seconds)
+        if code == 127:
+            raise NotAvailable(f"{command[0]} is not available on {device}.")
+        if code:
+            return f"Exit code {code}.", output
+        found = step.expect in output
+        return "" if found else f"{step.expect!r} is not in the output.", output
+    if step.gdb:
+        output, timed_out = _debug(device, firmware, step.gdb, step.timeout_seconds)
+        if timed_out:
+            return f"GDB did not finish within {step.timeout_seconds:g} seconds.", output
+        found = step.expect in output
+        return "" if found else f"{step.expect!r} is not in the GDB output.", output
+    if step.profile_seconds:
+        functions = _profile(device, step.profile_seconds)
+        return "", "".join(f"{percent:5.1f}%  {function}\n" for percent, function in functions)
+    with locks.holding(device):
+        uart = connected_uart(device)
+        since = uart.position if step.send else _begin.get(device, 0)
+        if step.send:
+            uart.write(step.send.encode())
+    uart.read_log(step.expect, step.timeout_seconds, since)
+    log = uart.text(_begin.get(device, 0))
+    if uart.contains(step.expect, since):
+        return "", log
+    return f"{step.expect!r} did not appear on the UART within {step.timeout_seconds:g} seconds.", log
+
+
+def _diagnose(device: str) -> tuple[str, str] | None:
+    with locks.holding(device):
+        if device not in boards:
+            return None
+        dump = boards[device].crash_dump()
+    return (dump.summary, json.dumps(asdict(dump), indent=2)) if dump.crashed else None
+
+
+BOARD_ACTIONS: dict[str, Callable] = {
+    "connect": _connect,
+    "flash": _flash,
+    "reset": _reset,
+    "read_uart": _read_uart,
+    "write_uart": _write_uart,
+    "read_register": _read_register,
+    "crash_dump": _crash_dump,
+    "gdb": _debug,
+    "profile": _profile,
+    "begin_run": _begin_run,
+    "uart_of_run": _uart_of_run,
+    "test": _test,
+    "diagnose": _diagnose,
+}
+
+
 class PipelineActions:
     """What pipelines do with devices."""
-
-    def __init__(self) -> None:
-        self._begin: dict[str, int] = {}  # where the UART output of the current run begins
 
     def label(self, config: PipelineConfig) -> str:
         return board_label(config)
 
     def begin(self, device: str) -> None:
-        """Output of an earlier run must not let a test of this run pass."""
-        with locks.holding(device):
-            has_uart = device in ports or device in boards
-            self._begin[device] = connected_uart(device).position if has_uart else 0
+        board_job(device, "begin_run")
 
     def require_lock(self, device: str) -> None:
         find_device(device)
@@ -302,67 +464,24 @@ class PipelineActions:
     def restart(self, device: str) -> None:
         """Start the firmware again that is already on a virtual board. A real board goes on as it is."""
         if find_device(device).target:
-            with locks.holding(device):
-                running_board(device).reset()
+            board_job(device, "reset")
 
     def uart_log(self, device: str) -> str:
-        """Return the output of the current run, or "" without a UART."""
-        with locks.holding(device):
-            if device not in ports and device not in boards:
-                return ""
-            return connected_uart(device).text(self._begin.get(device, 0))
+        return board_job(device, "uart_of_run")
 
     def progress(self, config: PipelineConfig, text: str) -> None:
         locks.progress(run_name(config), text)
 
     def flash(self, device: str, firmware: Path) -> tuple[str, str]:
-        flash(device, firmware)
-        self._begin[device] = 0  # the virtual board is new
+        board_job(device, "flash", firmware=str(firmware))
         return "", f"{device} is running {firmware}."
 
     def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]:
-        if step.power:
-            return switch_power(device, step)
-        if command := step.uart_command or step.ssh_command:
-            if step.uart_command:
-                code, output = run_uart_command(device, command, step.timeout_seconds)
-            else:
-                if not (host := find_device(device).ssh):
-                    raise ToolError(f"{device} has no ssh in the configuration.")
-                self.require_lock(device)
-                code, output = run_ssh_command(host, command, step.timeout_seconds)
-            if code == 127:
-                raise NotAvailable(f"{command[0]} is not available on {device}.")
-            if code:
-                return f"Exit code {code}.", output
-            found = step.expect in output
-            return "" if found else f"{step.expect!r} is not in the output.", output
-        if step.gdb:
-            output, timed_out = debug(device, firmware, step.gdb, step.timeout_seconds)
-            if timed_out:
-                return f"GDB did not finish within {step.timeout_seconds:g} seconds.", output
-            found = step.expect in output
-            return "" if found else f"{step.expect!r} is not in the GDB output.", output
-        if step.profile_seconds:
-            functions = profile(device, step.profile_seconds)
-            return "", "".join(f"{percent:5.1f}%  {function}\n" for percent, function in functions)
-        with locks.holding(device):
-            uart = connected_uart(device)
-            since = uart.position if step.send else self._begin.get(device, 0)
-            if step.send:
-                uart.write(step.send.encode())
-        uart.read_log(step.expect, step.timeout_seconds, since)
-        log = uart.text(self._begin.get(device, 0))
-        if uart.contains(step.expect, since):
-            return "", log
-        return f"{step.expect!r} did not appear on the UART within {step.timeout_seconds:g} seconds.", log
+        failure, log = board_job(device, "test", firmware=firmware and str(firmware), step=asdict(step))
+        return failure, log
 
     def diagnose(self, device: str) -> tuple[str, str] | None:
-        with locks.holding(device):
-            if device not in boards:
-                return None
-            dump = boards[device].crash_dump()
-        return (dump.summary, json.dumps(asdict(dump), indent=2)) if dump.crashed else None
+        return board_job(device, "diagnose")
 
 
 pipeline_runs = PipelineRuns(PipelineActions())

@@ -5,6 +5,7 @@ releases it when that process ends. Within this process, LockManager knows which
 """
 
 import json
+import os
 import socket
 import threading
 import time
@@ -138,8 +139,12 @@ class MainClient:
         with self._mutex:
             return [Claim(**claim) for claim in self._ask({"action": "status"})["claims"]]
 
+    def same_account(self) -> bool:
+        """Only then the Main MCP starts Target Board MCPs for this process."""
+        return self._path.stat().st_uid == os.getuid()
+
     def request(self, action: str, **fields: object) -> dict:
-        """Use the request and response queue of the Main MCP."""
+        """Use the request and response queues of the Main MCP."""
         with self._mutex:
             return self._ask({"action": action, **fields})
 

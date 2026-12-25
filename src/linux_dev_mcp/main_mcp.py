@@ -2,7 +2,8 @@
 
 Every MCP server and every pipeline keeps one connection to it. What a process has registered belongs to it until it
 releases it or ends. If the Main MCP restarts, the processes that are still alive keep what they had.
-It also keeps the request and response queue of the local LLM, and restarts the Sub MCP that works on it.
+It also keeps the request and response queues of the Sub MCPs that are processes of their own, and starts and ends
+these processes: the local LLM, and one for each board that an agent has reserved.
 """
 
 import argparse
@@ -131,19 +132,103 @@ class Registry:
                 claim.progress = text  # not saved: the next step reports again
         return {"ok": True}
 
+    def owner(self, resource: str) -> str | None:
+        with self._mutex:
+            claim = self._claims.get(resource)
+            return claim and claim.client
+
+    def is_current(self, connection: object, client: str) -> bool:
+        with self._mutex:
+            return self._connections.get(client) is connection
+
     def status(self) -> dict:
         with self._mutex:
             self._forget_dead()
             return {"ok": True, "claims": [asdict(claim) for claim in self._claims.values()]}
 
 
+class SubMcp:
+    def __init__(self, module: str, arguments: list[str], client: str = "", **settings: int) -> None:
+        self.client = client  # that has reserved the board
+        self.queue = RequestQueue(**settings)
+        self.process = SubMcpProcess(module, arguments, self.queue)
+
+
+class SubMcps:
+    """The Sub MCPs that are processes of their own."""
+
+    def __init__(self, socket_path: Path, registry: Registry) -> None:
+        self._socket = str(socket_path)
+        self._registry = registry
+        self._mutex = threading.Lock()
+        self.local_llm = SubMcp("linux_dev_mcp.llm_mcp", [self._socket])
+        self.boards: dict[str, SubMcp] = {}
+
+    def all(self) -> list[SubMcp]:
+        with self._mutex:
+            return [self.local_llm, *self.boards.values()]
+
+    def queue(self, board: str | None) -> RequestQueue:
+        if board is None:
+            return self.local_llm.queue
+        with self._mutex:
+            sub_mcp = self.boards.get(board)
+        return sub_mcp.queue if sub_mcp else RequestQueue()  # an ended one knows no request
+
+    def of_process(self, pid: int) -> RequestQueue | None:
+        return next((sub_mcp.queue for sub_mcp in self.all() if sub_mcp.process.is_process(pid)), None)
+
+    def submit(self, client: str, uid: int, message: dict) -> dict:
+        board, environment = message.get("board"), None
+        if board is None:
+            sub_mcp = self.local_llm
+        else:
+            if uid != os.getuid():  # the process has the rights of this account, for example its SSH keys
+                return {"ok": False, "error": "boards of the Main MCP are only for its own account"}
+            with self._mutex:
+                if self._registry.owner(board) != client:
+                    return {"ok": False, "error": f"{board} is not locked by this connection"}
+                if board not in self.boards:
+                    # A job that was cut off is never repeated: it may have changed the board.
+                    arguments = [self._socket, board]
+                    self.boards[board] = SubMcp("linux_dev_mcp.board_mcp", arguments, client, attempts=1)
+                sub_mcp = self.boards[board]
+            environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(message["config"])}
+        answer = sub_mcp.queue.submit(client, message["request"])
+        sub_mcp.process.start(environment)
+        return answer
+
+    def end_boards(self, client: str, board: str | None = None) -> None:
+        """End the processes of a client before its boards are released, so that the next one finds them free."""
+        with self._mutex:
+            names = [name for name, sub_mcp in self.boards.items() if sub_mcp.client == client and board in (None, name)]
+            ended = [self.boards.pop(name) for name in names]
+        for sub_mcp in ended:
+            sub_mcp.process.close()
+
+    def check(self) -> None:
+        with self._mutex:
+            lost = [(sub.client, name) for name, sub in self.boards.items() if self._registry.owner(name) != sub.client]
+        for client, name in lost:
+            self.end_boards(client, name)
+        for sub_mcp in self.all():
+            sub_mcp.process.check()
+
+    def client_is_gone(self, client: str) -> None:
+        self.local_llm.queue.forget(client)
+        self.end_boards(client)
+
+    def close(self) -> None:
+        for sub_mcp in self.all():
+            sub_mcp.process.close()
+
+
 class _Handler(socketserver.StreamRequestHandler):
     def handle(self) -> None:
         registry: Registry = self.server.registry
-        queue: RequestQueue = self.server.queue
-        local_llm: SubMcpProcess = self.server.local_llm
+        sub_mcps: SubMcps = self.server.sub_mcps
         credentials = self.request.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
-        pid = struct.unpack("3i", credentials)[0]
+        pid, uid, _ = struct.unpack("3i", credentials)
         client = ""
         try:
             while line := self.rfile.readline(MESSAGE_LIMIT):
@@ -160,20 +245,20 @@ class _Handler(socketserver.StreamRequestHandler):
                     elif action == "claim":
                         answer = registry.claim(client, pid, message["claim"])
                     elif action == "release":
+                        sub_mcps.end_boards(client, message["resource"])
                         answer = registry.release(client, message["resource"])
                     elif action == "progress":
                         answer = registry.progress(client, message["resource"], str(message["text"])[:500])
                     elif action == "submit":
-                        answer = queue.submit(client, message["request"])
-                        local_llm.start()
+                        answer = sub_mcps.submit(client, uid, message)
                     elif action == "response":
-                        answer = queue.response(client, message["id"])
+                        answer = sub_mcps.queue(message.get("board")).response(client, message["id"])
                     elif action == "forget":
-                        answer = queue.forget(client, message["id"])
+                        answer = sub_mcps.queue(message.get("board")).forget(client, message["id"])
                     elif action == "waiting":
-                        answer = queue.waiting()
-                    elif action in ("take", "respond") and not local_llm.is_process(pid):
-                        answer = {"ok": False, "error": "only the Local LLM MCP may do this"}
+                        answer = sub_mcps.local_llm.queue.waiting()
+                    elif action in ("take", "respond") and not (queue := sub_mcps.of_process(pid)):
+                        answer = {"ok": False, "error": "only a Sub MCP may do this"}
                     elif action == "take":
                         answer = queue.take(float(message["seconds"]))
                     elif action == "respond":
@@ -189,7 +274,8 @@ class _Handler(socketserver.StreamRequestHandler):
             pass  # the client is gone
         finally:
             if client:
-                queue.forget(client)
+                if registry.is_current(self, client):
+                    sub_mcps.client_is_gone(client)
                 with contextlib.suppress(OSError):
                     registry.goodbye(self, client)
 
@@ -211,14 +297,13 @@ class MainMcp(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.registry = Registry(directory)
         path = directory / SOCKET
         path.unlink(missing_ok=True)
-        self.queue = RequestQueue()
-        self.local_llm = SubMcpProcess("linux_dev_mcp.llm_mcp", path, self.queue)
+        self.sub_mcps = SubMcps(path, self.registry)
         super().__init__(str(path), _Handler)
         os.chmod(path, 0o666)  # other accounts share the boards; they can only register, not control
 
     def service_actions(self) -> None:
         """Called by the main loop. The mutex shows that the registry does not hang."""
-        self.local_llm.check()
+        self.sub_mcps.check()
         now = time.monotonic()
         if now >= getattr(self, "_next_sign", 0):
             self.registry.status()
@@ -227,7 +312,7 @@ class MainMcp(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
     def server_close(self) -> None:
         super().server_close()
-        self.local_llm.close()
+        self.sub_mcps.close()
         self._single.close()
 
 

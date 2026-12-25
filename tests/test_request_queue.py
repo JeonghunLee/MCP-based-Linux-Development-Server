@@ -90,15 +90,15 @@ def eventually(check, seconds=15):
 
 def test_the_local_llm_mcp_is_started_again(main_mcp, ollama):
     seen, _ = ollama
-    assert main_mcp.local_llm._process is None  # not before the first request
+    assert main_mcp.sub_mcps.local_llm.process._process is None  # not before the first request
     assert ask("first 0") == "the answer"
-    first = main_mcp.local_llm._process.pid
+    first = main_mcp.sub_mcps.local_llm.process._process.pid
     thread, answers = in_background("second 1")
     eventually(lambda: "second 1" in seen)
     os.kill(first, signal.SIGKILL)
     thread.join(20)
     assert answers == ["the answer"] and seen == ["first 0", "second 1", "second 1"]
-    assert main_mcp.local_llm._process.pid != first
+    assert main_mcp.sub_mcps.local_llm.process._process.pid != first
 
 
 def test_a_request_that_stops_it_twice_is_given_up(main_mcp, ollama):
@@ -106,20 +106,20 @@ def test_a_request_that_stops_it_twice_is_given_up(main_mcp, ollama):
     thread, answers = in_background("bad 20")
     for times in (1, 2):
         eventually(lambda: len(seen) == times)
-        os.kill(main_mcp.local_llm._process.pid, signal.SIGKILL)
+        os.kill(main_mcp.sub_mcps.local_llm.process._process.pid, signal.SIGKILL)
     thread.join(20)
-    assert "stopped twice" in answers[0]
+    assert "(attempt 2)" in answers[0]
     assert ask("next 0") == "the answer"
 
 
 def test_a_local_llm_mcp_that_hangs_is_started_again(main_mcp, ollama, monkeypatch):
     seen, _ = ollama
     assert ask("first 0") == "the answer"
-    first = main_mcp.local_llm._process.pid
+    first = main_mcp.sub_mcps.local_llm.process._process.pid
     os.kill(first, signal.SIGSTOP)
-    main_mcp.local_llm._last_sign -= 60
+    main_mcp.sub_mcps.local_llm.process._last_sign -= 60
     assert ask("second 0") == "the answer"
-    assert main_mcp.local_llm._process.pid != first
+    assert main_mcp.sub_mcps.local_llm.process._process.pid != first
 
 
 def test_requests_of_an_agent_that_is_gone_are_stopped(main_mcp, ollama):
@@ -172,7 +172,7 @@ def test_only_the_sub_mcp_takes_requests(main_mcp, ollama):
     assert ask("first 0") == "the answer"
     for message in ({"action": "take", "seconds": 0}, {"action": "respond", "id": "x", "response": {}}):
         fields = {name: value for name, value in message.items() if name != "action"}
-        with pytest.raises(ToolError, match="only the Local LLM MCP"):
+        with pytest.raises(ToolError, match="only a Sub MCP"):
             main_client().request(message["action"], **fields)
 
 

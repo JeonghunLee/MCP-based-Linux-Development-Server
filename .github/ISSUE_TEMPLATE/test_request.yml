@@ -1,52 +1,81 @@
-name: Test request
-description: Ask for a test run on the development server
-title: "test: "
+name: Test Request
+description: Ask for a test run on a development server
+title: "[TEST-REQUEST] "
+labels:
+  - test-request
 body:
   - type: markdown
     attributes:
       value: |
-        This form starts nothing. A maintainer reads it and adds the labels `test:repeat` and `pipeline:<name>`, then the development server runs the pipeline and posts the result here.
-  - type: input
+        This form starts nothing. A maintainer reads it and adds the labels `test:repeat` and `pipeline:<name>`. Then the server runs the pipeline and answers here, with a link to the **MkDocs Result**.
+
+  # mcp/unittest/test_issue_forms.py checks that the lists below have exactly what exists.
+  - type: dropdown
     id: pipeline
     attributes:
       label: Pipeline
-      description: Name of a folder in mcp/pipeline_runner
-      placeholder: hello
-    validations:
-      required: true
-  - type: input
-    id: test_id
-    attributes:
-      label: Test ID
-      description: Only if the request is about one test, for example CT-UART-001
-  - type: dropdown
-    id: mode
-    attributes:
-      label: Board
-      description: HIL changes the state of a real board, so the owner of the board has to approve it
+      description: A folder in mcp/pipeline_runner. It builds, deploys, and tests.
       options:
-        - MOCK (virtual board or simulated instrument)
-        - HIL (real board)
+        - hello
       default: 0
     validations:
       required: true
-  - type: input
-    id: ref
+
+  - type: dropdown
+    id: test_id
     attributes:
-      label: Branch, tag, or commit
+      label: Test ID
+      description: The supported tests in mcp/pytest/test_cases. A run always has all steps of the pipeline; the Test ID says which result you need.
+      options:
+        - All tests of the pipeline
+        - CT-UART-001
+      default: 0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: fixture_mode
+    attributes:
+      label: Fixture Mode
+      description: mock needs no hardware. hil uses a real board and changes its state, so the owner of the board has to approve it.
+      options:
+        - mock
+        - hil
+      default: 0
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        **What is supported?**
+
+        | Test ID | What it checks | mock | hil |
+        | --- | --- | --- | --- |
+        | CT-UART-001 | Data and bit timing of a UART | **Yes** | Not yet |
+
+  - type: input
+    id: request_ref
+    attributes:
+      label: Branch / Tag / Commit
       value: main
     validations:
       required: true
+
   - type: textarea
     id: reason
     attributes:
       label: What do you want to find out?
-      description: For example a failure that happens only sometimes. Do not add internal addresses, serial numbers, or keys.
-    validations:
-      required: true
+      description: Do not add internal addresses, serial numbers, or keys.
+
   - type: checkboxes
     id: reports
     attributes:
-      label: Report
+      label: Report Outputs
+      description: What you need. The answer always has the result and the failure rate.
       options:
-        - label: Summary of the failures by the local LLM (label `local-llm`)
+        - label: "MkDocs Result: page on the documentation site, linked in the answer"
+        - label: "Markdown: the report on the DB Branch in GitHub"
+        - label: "SVG: captures of the important part of a waveform, if the test makes some"
+        - label: "Log: all logs, CSV, and MAT files; they stay on the server, and a maintainer sends them"
+        - label: "Local LLM: summary of the failures (a maintainer adds the label `local-llm`)"

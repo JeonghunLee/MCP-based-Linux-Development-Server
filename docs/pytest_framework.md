@@ -16,6 +16,7 @@ flowchart LR
     CASE --> FIX["FIXTURE <br/> connects everything"]
     FIX --> IF["Test Interface <br/> UART, USB, JTAG, network"]
     FIX --> EQ["Test Equipment <br/> FT2232H, Digilent, Saleae"]
+    FIX -.->|planned| TOOL["Test Tools, Profiler <br/> tcpdump, perf"]
     IF --> DUT["TARGET BOARD <br/> mock or real"]
     EQ -->|measures| DUT
     CASE --> RES["Result <br/> values, pictures"]
@@ -27,7 +28,7 @@ flowchart LR
     classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
     class ID,CASE entry
     class FIX focus
-    class IF,EQ mcp
+    class IF,EQ,TOOL mcp
     class DUT target
     class RES result
 ```
@@ -38,7 +39,8 @@ flowchart LR
 | **[Fixture](test-framework/fixtures.md)** | `fixtures/` | Selects `mock` or `hil`, connects the parts, and releases them |
 | [Test Interface](test-framework/test-interface.md) | `test_interfaces/` | Talks to the target board |
 | [Test Equipment](test-framework/test-equipment.md) | `test_equipments/` | Measures or controls the target board |
-| [Test Tools](test-framework/test-tools.md), [Profiler](test-framework/profiler.md) | - | Find out why a test fails, or where the time goes |
+| [Test Tools](test-framework/test-tools.md) | `test_tools/` (planned) | Record why a test fails |
+| [Profiler](test-framework/profiler.md) | `profilers/` (planned) | Measures where the time goes |
 | Settings | `tests.toml` | Instruments of the `hil` tests, your own groups, time limit |
 
 ## Run a Test

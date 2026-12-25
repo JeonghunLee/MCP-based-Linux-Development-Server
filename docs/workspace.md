@@ -225,5 +225,52 @@ The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
 --8<-- "README.md:environment"
 
+## Names
+
+<br/>
+
+Every program has two names: the one that you **type**, and the one that `htop` and `ps` **show** while it runs. The shown names of our own programs start with `lnxdev-`.
+
+### Commands
+
+They are in `~/.local/bin`.
+
+| You type | Shown while it runs | What it does | Used by |
+|---|---|---|---|
+| **`linux-dev-main`** | `lnxdev-main_mcp` | Main MCP; `status` and `use` for you | `systemd`, you |
+| **`linux-dev-mcp`** | `lnxdev-agent_mcp` | Connection of one AI agent | The AI agent |
+| **`linux-dev-board-test`** | `lnxdev-board-test` | [Tests](pytest_framework.md): one test or a group, also repeated | You, the AI agent |
+| **`linux-dev-pipeline`** | `lnxdev-pipeline` | [Pipelines](tools/pipeline.md): two or more steps in order | You, the AI agent, cron |
+| `linux-dev-mcp-issues` | `lnxdev-mcp-issues` | [Tests from GitHub issues](tools/repeat-tests.md) | cron |
+| `linux-dev-github-mcp` | `github-mcp-server` | [GitHub MCP](tools/github-mcp.md) | The AI agent |
+| `linux-dev-pytest` | - | Pytest of the installed server, for a step of a pipeline | A pipeline |
+| `linux-dev-report` | - | [Report](tools/pipeline.md#reports) as HTML or Word | You |
+| `linux-dev-thermal` | - | [Thermal images](tools/sub-mcp.md#thermal-images-of-the-target-board) | A pipeline, you |
+| `linux-dev-config` | - | Writes the settings of connected devices | You |
+| `linux-dev-mcp-pr` | - | Pull requests, only if you want them | The AI agent |
+
+`-` means that it runs only for a moment and has no name of its own.
+
+### Sub MCPs
+
+The Main MCP starts them, so you never type their names. The part after `sub_mcp_` is the folder of the source.
+
+| Shown while it runs | Sub MCP | Source in `mcp/sub_mcp/` | Runs |
+|---|---|---|---|
+| **`lnxdev-sub_mcp_boards board-a`** | Target Board MCP, one for each board | `boards/` | While the board is reserved |
+| **`lnxdev-sub_mcp_equipment digilent`** | Equipment MCP, one for each instrument | `equipment/` | While the instrument is reserved |
+| `lnxdev-sub_mcp_build` | Build MCP | `build/` | From its first job on |
+| `lnxdev-sub_mcp_profiling` | Profiling MCP | `profiling/` | From its first job on |
+| `lnxdev-sub_mcp_local_llm` | Local LLM MCP | `local_llm/` | From its first job on |
+
+### Find Them
+
+| Goal | How |
+|---|---|
+| **All programs of this server in `htop`** | Press `F4` and type `lnxdev` |
+| List them | `pgrep -af ^lnxdev` |
+| Only the Sub MCPs | `pgrep -af ^lnxdev-sub_mcp` |
+| Count the connected agents | `pgrep -fc ^lnxdev-agent_mcp` |
+
 !!! success "Next"
     Build and test the project with a [Pipeline](tools/pipeline.md).

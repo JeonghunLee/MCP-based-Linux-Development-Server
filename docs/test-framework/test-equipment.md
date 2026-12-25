@@ -36,9 +36,13 @@ flowchart LR
 | [Thermal Camera](#thermal-camera) | Temperatures of the board | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `linux-dev-thermal` |
 | FPGA | Loading an image | `CT-FPGA-001` | **Yes** | Not yet |
 
-## Protect the Hardware
+## Use It
 
 <br/>
+
+Before a test with real hardware, and after it.
+
+### Protect the Hardware
 
 Some tests drive pins or supplies. That can damage a board that is connected.
 
@@ -53,9 +57,7 @@ A test that is left out is listed in the report as `NOT RUN`, with the reason. P
 !!! warning "Before `allow_outputs = true`"
     Disconnect the board, or check that nothing else drives the pins. Set it to `false` again after the test.
 
-## Look at the Waveforms
-
-<br/>
+### Look at the Waveforms
 
 Tests with an oscilloscope or a logic analyzer save two files for each waveform in `run-001/test/`:
 
@@ -70,9 +72,13 @@ gtkwave ~/workspace/result/<job_id>/run-001/test/CT-DIGILENT-004-1.vcd
 ```
 
 Double-click a signal to show it. For voltages, select `Data Format`, then `Analog` and `Step` in its context menu.
-## FT2232H
+## Tests
 
 <br/>
+
+All tests of each instrument.
+
+### FT2232H
 
 An adapter with two channels, for example on an ESP-Prog. Most tests use the loopback **inside the chip**, so they also run while a board is connected.
 
@@ -99,9 +105,7 @@ An adapter with two channels, for example on an ESP-Prog. Most tests use the loo
 
 <!-- /tests:FTDI -->
 
-## Digilent
-
-<br/>
+### Digilent
 
 The Analog Discovery 2. Its real tests need Adept and WaveForms of Digilent on the server, see [Equipment MCP](../tools/sub-mcp.md#equipment-mcp).
 
@@ -140,9 +144,7 @@ The Analog Discovery 2. Its real tests need Adept and WaveForms of Digilent on t
 
 <!-- /tests:DIGILENT -->
 
-## Bench
-
-<br/>
+### Bench
 
 A target board with its power supply and instruments. The limits come from the board in `devices.toml`, see [Limits of a Board](../tools/sub-mcp.md#bench-limits-of-a-board).
 
@@ -158,9 +160,7 @@ A target board with its power supply and instruments. The limits come from the b
 
 <!-- /tests:BENCH -->
 
-## Thermal Camera
-
-<br/>
+### Thermal Camera
 
 How hot the parts of the target board get, see [Thermal Images](../tools/sub-mcp.md#thermal-images-of-the-target-board).
 

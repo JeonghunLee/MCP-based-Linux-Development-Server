@@ -64,9 +64,7 @@ flowchart LR
     style Native fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
 ```
 
-## Why Use Sub MCPs
-
-<br/>
+### Why Use Sub MCPs
 
 | Reason | What it means |
 |---|---|
@@ -76,9 +74,7 @@ flowchart LR
 | Clear results | The agent gets a short answer instead of the raw output of a tool |
 | Easy to extend | A new board or instrument belongs to one area and does not change the others |
 
-## Available Now
-
-<br/>
+### Available Now
 
 | Sub MCP | Area | Tools today | Shown in `get_mcp_status` |
 |---|---|---|---|
@@ -96,9 +92,25 @@ flowchart LR
     The **Build MCP**, the **Profiling MCP**, the **Local LLM MCP**, and the **Target Board MCPs** and **Equipment MCPs**, one for each reserved board or instrument, are processes of their own, with their request and response queues in the Main MCP. Each one starts with its first job. The process of a board also does its debug and firmware profiling jobs.
     The Debug MCP has no process of its own, because only one process can hold the connection to a board. The Git MCP follows when it gets single tools.
 
-## Build MCP
+### Status
+
+What `get_mcp_status` shows today is explained in [Tool Overview](overview.md#tools). In the finished system, more is known:
+
+--8<-- "README.md:sub-mcp-status"
+
+### Rules
+
+--8<-- "README.md:sub-mcp-tools"
+
+--8<-- "README.md:sub-mcp-limits"
+
+## The Sub MCPs
 
 <br/>
+
+What each one does, with which Linux tools, and what is planned.
+
+### Build MCP
 
 CI: build, unit test, and RTL simulation.
 
@@ -154,9 +166,7 @@ flowchart LR
 - The commands get the search path (`PATH`) of the agent, but none of its other environment variables.
 - A build ends when the agent disconnects. If the Build MCP ends during a build, the build fails with the reason and is not repeated.
 
-## Target Board MCP
-
-<br/>
+### Target Board MCP
 
 CD and CT of one board, and its logs. **Every board has its own**, also a virtual one.
 
@@ -206,13 +216,11 @@ flowchart LR
 | **Tests** | `get_test_list`, `run_test`, `get_test_result`, `stop_test`, see [Test or Pipeline](../pytest_framework.md#test-or-pipeline) |
 | Planned | Flashing and resetting a real board without a pipeline |
 
-### Mock and HIL
+#### Mock and HIL
 
 --8<-- "README.md:mock-hil"
 
-## Debug MCP
-
-<br/>
+### Debug MCP
 
 GDB, registers, and crash dumps.
 
@@ -261,9 +269,7 @@ flowchart LR
 | **Today** | `run_gdb`, `read_register`, `get_crash_dump`, see [Crash Analysis](crash-analysis.md) and [Serial and GDB](serial-and-gdb.md) |
 | Planned | Registers and crash dumps of real boards |
 
-## Profiling MCP
-
-<br/>
+### Profiling MCP
 
 Where firmware and Linux processes spend their time.
 
@@ -312,9 +318,7 @@ flowchart LR
 | **Today** | `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, see [Profiler](../test-framework/profiler.md) |
 | Planned | `ftrace` with `trace-cmd`, `tshark`, and profiles of a real board |
 
-## Equipment MCP
-
-<br/>
+### Equipment MCP
 
 Measurements with one instrument. **Every instrument has its own.**
 
@@ -418,7 +422,7 @@ step spectrum --max hz=1010 python3 analysis/spectrum.py
 step spectrum --max hz=1010 matlab -batch "run('analysis/spectrum.m')"
 ```
 
-### Bench: Limits of a Board
+#### Bench: Limits of a Board
 
 The tests `CT-BENCH-*` switch a board on and measure it with its power supply, a Saleae logic analyzer, and other instruments with SCPI. What they measure is decided by the **limits of the board** in `devices.toml`: a test without a limit is left out of the group and named in the output.
 
@@ -454,7 +458,7 @@ Set the board in `[uses_hil]` of `~/workspace/mcp/pytest/tests.toml`, then run `
 !!! note "Tested with simulated instruments"
     The power supply and Logic 2 were simulated. No real bench has been connected yet.
 
-### Thermal Images of the Target Board
+#### Thermal Images of the Target Board
 
 `linux-dev-thermal` analyzes an image of a thermal camera: which part of the board gets how hot, where the hot spots are, and what has warmed up. It reads the CSV file that the program of the camera saves, with one temperature in °C for each pixel, so it works with every camera.
 
@@ -490,9 +494,7 @@ The tests `CT-THERMAL-*` in [Thermal Camera](../test-framework/test-equipment.md
 !!! note "Not tested with a real device yet"
     The tests use a simulated Digilent device and a simulated power supply.
 
-## Git MCP
-
-<br/>
+### Git MCP
 
 Commit, push, and pull requests.
 
@@ -538,22 +540,6 @@ flowchart LR
 |---|---|
 | **Today** | No single tools yet. `delegate_work` commits and pushes, and the command `linux-dev-mcp-pr` writes pull requests, see [Local LLM](local-llm.md). |
 | Planned | A Sub MCP with its own status |
-
-## Status
-
-<br/>
-
-What `get_mcp_status` shows today is explained in [Tool Overview](overview.md#tools). In the finished system, more is known:
-
---8<-- "README.md:sub-mcp-status"
-
-## Rules
-
-<br/>
-
---8<-- "README.md:sub-mcp-tools"
-
---8<-- "README.md:sub-mcp-limits"
 
 ## All MCP Servers
 

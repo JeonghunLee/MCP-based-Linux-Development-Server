@@ -50,9 +50,7 @@ Not every part is needed, but one step alone is not a pipeline: the runner refus
 | **One test, also many times** | [Board test](../pytest_framework.md) of the Target Board MCP | `linux-dev-board-test run CT-UART-001 --repeat 100` |
 | Only a build | `build_project` of the Build MCP | |
 
-## Why Use a Pipeline
-
-<br/>
+### Why Use a Pipeline
 
 Most work on a board is the same few steps, again and again. With single MCP tools the AI agent decides before **every step**; with a pipeline it decides **once**.
 
@@ -91,9 +89,7 @@ flowchart TB
 !!! tip "When not to use one"
     For a **single new question**, such as reading one register after a crash, use the MCP tools. If you repeat the same steps, make a pipeline of them.
 
-## Role of the AI Agent
-
-<br/>
+### Role of the AI Agent
 
 An AI agent works in two ways, and chooses one for each task:
 
@@ -336,9 +332,13 @@ A real board is flashed by a `deploy` command, so leave out `firmware`.
 !!! note "Digilent and Saleae"
     There is no step of its own for them yet; for a single measurement with a Digilent device see [Equipment MCP](sub-mcp.md#equipment-mcp). `tests/measure_rail.py` is your script, for example with the Digilent WaveForms SDK. It prints lines such as `rail 3.31`, and `values` checks them.
 
-## Run Without MCP
+## Run a Pipeline
 
 <br/>
+
+In a terminal, or through an AI agent.
+
+### Run Without MCP
 
 `linux-dev-pipeline` runs a pipeline from a shell, `cron`, or GitHub Actions. It locks the board and the instruments itself, so do not lock them before.
 
@@ -373,9 +373,7 @@ With `--continuous`, a run after the first one skips build, deploy, and flash:
 !!! danger "Real hardware needs an approval"
     For a real board or instrument, the command shows the steps and asks. Without a terminal it refuses, unless `--approved` is set. **An agent may set `--approved` only after the user has approved this pipeline and the number of runs or the time.**
 
-## Run With MCP
-
-<br/>
+### Run With MCP
 
 !!! example "Prompt"
     Lock sim-1, run the hello pipeline, and fix the errors and warnings it reports.

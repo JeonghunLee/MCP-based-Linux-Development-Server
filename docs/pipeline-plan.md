@@ -25,9 +25,13 @@ flowchart LR
     class P4 focus
 ```
 
-## Role of the AI Agent
+## How It Works
 
 <br/>
+
+Who decides, what runs, and in which order.
+
+### Role of the AI Agent
 
 An AI agent reaches the target board in **two ways**: **1. through a pipeline**, or **2. through the Sub MCPs**. It chooses the way for each task.
 
@@ -64,9 +68,7 @@ Both ways belong together: a pipeline finds a failure, the agent looks into it t
 | Sorting failures and writing the first summary | Local LLM |
 | Approving changes on a real board | The user |
 
-## Pipeline or Sub MCP
-
-<br/>
+### Pipeline or Sub MCP
 
 Most of the work of an AI agent is a pipeline: a ready one, or one that the agent has defined itself. The Sub MCPs are for single jobs in between, for example to look deeper into a failure.
 
@@ -93,9 +95,7 @@ Most of the work of an AI agent is a pipeline: a ready one, or one that the agen
 | Main MCP restarts | The runner finishes its current run and keeps the result; it registers again first, and a repeated test then goes on with the next run |
 | Runner dies | The Monitor MCP reports it, the run ends as `failed`, and the Sub MCPs become `idle`; the next run flashes the board first if a flash was cut off |
 
-## Steps
-
-<br/>
+### Steps
 
 | Step | What it does | Passes when |
 |---|---|---|
@@ -119,6 +119,31 @@ Most of the work of an AI agent is a pipeline: a ready one, or one that the agen
 
 !!! danger "Flash and power on reset change the board"
     The user approves a run before it starts. One approval covers all runs of a repeated test.
+
+### Mock and HIL
+
+The same pipelines run on a virtual board in QEMU (**Mock**) and on a real board (**HIL**). The board decides which one it is.
+
+| Step | Mock | HIL |
+|---|---|---|
+| Build | Firmware or Linux image for the virtual board | Firmware for the real board |
+| Deploy, flash | Loads the ELF file or the Linux image into QEMU | Copies the image and writes it to the board |
+| **Power on reset** | Starts QEMU again | Switches the power off and on, or uses the reset line |
+| UART analysis | Serial output of QEMU | UART of the board |
+| UART commands | ARM64 board with Linux; skipped on the Cortex-M3 | Boards with a serial console |
+| SSH analysis | Runs on the ARM64 board with Linux; skipped on the Cortex-M3 | Runs on boards with Linux |
+| Ethernet and `perf` | Only the function: the link is virtual, and QEMU has no real CPU counters | Speed, errors, and performance of the real hardware |
+| Equipment test | Skipped: there is nothing to measure | Runs if defined |
+
+| Behavior | Detail |
+|---|---|
+| Order | Mock first; HIL starts only when Mock has passed, unless the agent asks for HIL alone |
+| Approval | Mock needs none; HIL needs the approval of the user |
+| Report | Two parts, each with its own number of runs and failures, for example `MOCK 100 of 100 passed` and `HIL 97 of 100 passed`, never one total |
+| Skipped steps | Listed as `not run`, never as passed |
+
+!!! warning "Mock does not replace HIL"
+    QEMU does not reproduce exact timing, power behavior, or the peripherals of a board. A Mock that passed says nothing about them.
 
 ## Information Sources
 
@@ -406,9 +431,48 @@ An AI agent writes a pipeline as soon as it needs the same steps more than once,
 | Check when reading | An unknown step or board, a missing time limit, or a pipeline that contains itself is an error; `get_pipelines` shows the reason and the pipeline does not start |
 | Change during a run | A running job keeps the version that it started with |
 
-## Continuous Test
+### Management
+
+| Part | Rule |
+|---|---|
+| Definition | One folder for each pipeline, in `mcp/pipeline_runner/`, separate from the device settings, with a version, the steps, their time limits, and the devices |
+| Run | Every start has its own job ID, status, logs, and report, and records the version of the definition; a run that fails or is stopped does not change another |
+| Order | A step starts only when the steps that it needs have passed; after a failure the later steps are skipped, but logs are still collected |
+| Control | With the command, or through MCP: `get_pipelines` lists the definitions, `run_pipeline` starts a run, `get_pipeline_result` returns its result, and `stop_pipeline` ends it |
+| Statistics | Time and success rate are kept for each pipeline and step |
+
+!!! warning "The approval belongs to the content"
+    The Main MCP saves the checksum of an approved definition and refuses a changed one on a real board until the user approves it again.
+
+## Repeated Tests
 
 <br/>
+
+Repeated tests are the main work of the local LLM.
+
+| Who | Does |
+|---|---|
+| AI Agent | Gives the command, for example 100 runs on one board, and finds the root cause at the end |
+| Local LLM | Plans the test and registers it, then sorts the failures and reports; it is free for other jobs while the test runs |
+| Main MCP | Starts each run, counts, and calculates the failure rate, because a language model can lose count |
+
+| Behavior | Detail |
+|---|---|
+| End | After a number of runs, after a time, or at the first failure |
+| Progress | The agents see it at any time, for example run 37 of 100 with 2 failures |
+| Results | Every run has its own number, result, and log |
+| Other work | Another pipeline, or a single job that has waited too long, can use the board between two runs; the Main MCP then flashes the firmware of the test again before it goes on |
+| Follow-up | The local LLM can ask for more logs or runs, within the limits that the AI agent gave |
+
+!!! info "Available now"
+    The command **`linux-dev-pipeline`** runs pipelines without MCP and repeats them. Its steps run strictly one after another: build, deploy, flash, UART log, UART commands with limits, power on reset with an SCPI power supply, SSH commands, GDB, and any command, for example a script for a Digilent device. See [Pipeline](tools/pipeline.md).
+    With `--continuous`, only the tests are repeated while the source stays the same. The checks of the toolchain and of the firmware checksum on the board are planned.
+    After a failure on the board, `check` steps measure with the instruments. `run_pipeline` and `delegate_work` use the same code through MCP.
+    Each pipeline has its own folder in `mcp/pipeline_runner/`, with its settings and a script, as in [Pipeline](tools/pipeline.md#configure).
+
+    **Planned:** network commands on the UART after SSH has failed; steps of their own for Digilent, Saleae, SPI, and I2C; the format with `use` and `boards`, and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; the ARM64 virtual board with Linux; the priority over single jobs, which needs the Sub MCPs. Today the Main MCP already registers every run and keeps two runs off the same board. `linux-dev-main status` shows the current step and which Sub MCPs have the status `pipeline`.
+
+### Continuous Test
 
 CI and CD run once for each new build. **While the build stays the same, only CT runs**, again and again, to find failures that happen only sometimes.
 
@@ -458,76 +522,6 @@ This also holds for a pipeline that an agent starts, such as `full`. The report 
 !!! danger "Continuous test on a real board"
     Mock runs without approval. For HIL, the user approves the board, the pipeline, and a time, for example every night from 20:00 to 07:00.
     This approval covers the runs and these flashes in this time, and nothing else.
-
-## Mock and HIL
-
-<br/>
-
-The same pipelines run on a virtual board in QEMU (**Mock**) and on a real board (**HIL**). The board decides which one it is.
-
-| Step | Mock | HIL |
-|---|---|---|
-| Build | Firmware or Linux image for the virtual board | Firmware for the real board |
-| Deploy, flash | Loads the ELF file or the Linux image into QEMU | Copies the image and writes it to the board |
-| **Power on reset** | Starts QEMU again | Switches the power off and on, or uses the reset line |
-| UART analysis | Serial output of QEMU | UART of the board |
-| UART commands | ARM64 board with Linux; skipped on the Cortex-M3 | Boards with a serial console |
-| SSH analysis | Runs on the ARM64 board with Linux; skipped on the Cortex-M3 | Runs on boards with Linux |
-| Ethernet and `perf` | Only the function: the link is virtual, and QEMU has no real CPU counters | Speed, errors, and performance of the real hardware |
-| Equipment test | Skipped: there is nothing to measure | Runs if defined |
-
-| Behavior | Detail |
-|---|---|
-| Order | Mock first; HIL starts only when Mock has passed, unless the agent asks for HIL alone |
-| Approval | Mock needs none; HIL needs the approval of the user |
-| Report | Two parts, each with its own number of runs and failures, for example `MOCK 100 of 100 passed` and `HIL 97 of 100 passed`, never one total |
-| Skipped steps | Listed as `not run`, never as passed |
-
-!!! warning "Mock does not replace HIL"
-    QEMU does not reproduce exact timing, power behavior, or the peripherals of a board. A Mock that passed says nothing about them.
-
-## Management
-
-<br/>
-
-| Part | Rule |
-|---|---|
-| Definition | One folder for each pipeline, in `mcp/pipeline_runner/`, separate from the device settings, with a version, the steps, their time limits, and the devices |
-| Run | Every start has its own job ID, status, logs, and report, and records the version of the definition; a run that fails or is stopped does not change another |
-| Order | A step starts only when the steps that it needs have passed; after a failure the later steps are skipped, but logs are still collected |
-| Control | With the command, or through MCP: `get_pipelines` lists the definitions, `run_pipeline` starts a run, `get_pipeline_result` returns its result, and `stop_pipeline` ends it |
-| Statistics | Time and success rate are kept for each pipeline and step |
-
-!!! warning "The approval belongs to the content"
-    The Main MCP saves the checksum of an approved definition and refuses a changed one on a real board until the user approves it again.
-
-## Repeated Tests
-
-<br/>
-
-Repeated tests are the main work of the local LLM.
-
-| Who | Does |
-|---|---|
-| AI Agent | Gives the command, for example 100 runs on one board, and finds the root cause at the end |
-| Local LLM | Plans the test and registers it, then sorts the failures and reports; it is free for other jobs while the test runs |
-| Main MCP | Starts each run, counts, and calculates the failure rate, because a language model can lose count |
-
-| Behavior | Detail |
-|---|---|
-| End | After a number of runs, after a time, or at the first failure |
-| Progress | The agents see it at any time, for example run 37 of 100 with 2 failures |
-| Results | Every run has its own number, result, and log |
-| Other work | Another pipeline, or a single job that has waited too long, can use the board between two runs; the Main MCP then flashes the firmware of the test again before it goes on |
-| Follow-up | The local LLM can ask for more logs or runs, within the limits that the AI agent gave |
-
-!!! info "Available now"
-    The command **`linux-dev-pipeline`** runs pipelines without MCP and repeats them. Its steps run strictly one after another: build, deploy, flash, UART log, UART commands with limits, power on reset with an SCPI power supply, SSH commands, GDB, and any command, for example a script for a Digilent device. See [Pipeline](tools/pipeline.md).
-    With `--continuous`, only the tests are repeated while the source stays the same. The checks of the toolchain and of the firmware checksum on the board are planned.
-    After a failure on the board, `check` steps measure with the instruments. `run_pipeline` and `delegate_work` use the same code through MCP.
-    Each pipeline has its own folder in `mcp/pipeline_runner/`, with its settings and a script, as in [Pipeline](tools/pipeline.md#configure).
-
-    **Planned:** network commands on the UART after SSH has failed; steps of their own for Digilent, Saleae, SPI, and I2C; the format with `use` and `boards`, and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; the ARM64 virtual board with Linux; the priority over single jobs, which needs the Sub MCPs. Today the Main MCP already registers every run and keeps two runs off the same board. `linux-dev-main status` shows the current step and which Sub MCPs have the status `pipeline`.
 
 !!! success "Next"
     See how the parts work together in [System Architecture](index.md), or run a [Pipeline](tools/pipeline.md) today.

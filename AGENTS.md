@@ -136,7 +136,6 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
 │   └── test_equipment/        # for example instrument drivers and scripts
 ├── mcp/                       # files of the running MCPs, one folder each
 │   ├── main/                  # Main MCP: its socket and what is in use
-│   ├── monitor/               # Monitor MCP: checks all Sub MCPs (planned)
 │   └── sub/                   # Sub MCPs
 │       ├── build/             # Build MCP: log
 │       ├── boards/            # Target Board MCP: one folder with a log for each board
@@ -144,6 +143,7 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
 │       ├── profiling/         # Profiling MCP: log
 │       ├── equipment/         # Equipment MCP: one folder with a log for each instrument
 │       ├── git/               # Git MCP (planned; its jobs run through the local LLM)
+│       ├── monitor/           # Monitor MCP: checks the other Sub MCPs (planned)
 │       └── local-llm/         # Local LLM MCP: log, queue, and history
 └── result/
     ├── <job_id>/              # for example 20260115-100000-hello

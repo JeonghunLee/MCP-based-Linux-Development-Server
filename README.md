@@ -273,7 +273,7 @@ flowchart TD
 | :--- | :--- | :--- | :--- |
 | **Main MCP** | Master | Entry point for all agents, request queue, **response queue with the status of jobs and Sub MCPs**, **job status of each Sub MCP in real time**, statistics and time estimates, **scheduler that knows the status, all queues, and all jobs**, **a request and a response queue for each Sub MCP**, pipelines, reports, system information | - |
 | **Pipeline Runner** (a command, not an MCP server) | Runner | **Most of the work**: runs a defined pipeline directly, fast and repeatedly | The tools of its steps |
-| **Monitor MCP** | Monitor | Checks every Sub MCP and its devices, reports to the Main MCP, and **restarts a Sub MCP that is dead** | `systemctl`, `ps`, `lsusb`, `udevadm` |
+| **Monitor MCP** | Slave, monitor | Checks every other Sub MCP and its devices, reports to the Main MCP, and **restarts a Sub MCP that is dead** | `systemctl`, `ps`, `lsusb`, `udevadm` |
 | **Watchdog** (`systemd`, not an MCP server) | Watchdog | Restarts the Main MCP and the Monitor MCP when they crash or hang | `systemd` |
 | Build MCP | Slave | **CI**: build, unit test, RTL simulation | `make`, `cmake`, `ninja`, `gcc`, `clang`, `pytest`, `verilator`, `iverilog` |
 | Profiling MCP | Slave | **Evaluate profile**: CPU, memory, perf, ftrace, packet capture; the Target Board MCP or a pipeline records it on the board | `perf`, `trace-cmd` (ftrace), `tshark` (Wireshark) |
@@ -456,7 +456,7 @@ flowchart TD
 <!-- --8<-- [end:main-mcp-work] -->
 
 <!-- --8<-- [start:monitor] -->
-- **The Monitor MCP finds a Sub MCP that is dead and restarts it.** A Sub MCP that crashed cannot report it itself. The Monitor MCP therefore checks every Sub MCP at a short interval and sends the result to the Main MCP:
+- **The Monitor MCP is a Sub MCP that finds another one that is dead and restarts it.** A Sub MCP that crashed cannot report it itself. The Monitor MCP therefore checks every other Sub MCP at a short interval and sends the result to the Main MCP:
 
     | Check | Finds | State | Action |
     | :--- | :--- | :--- | :--- |
@@ -778,7 +778,6 @@ project/
 │   └── test_equipment/        # for example instrument drivers and scripts
 ├── mcp/                       # files of the running MCPs, one folder each
 │   ├── main/                  # Main MCP: its socket and what is in use
-│   ├── monitor/               # Monitor MCP: checks all Sub MCPs (planned)
 │   └── sub/                   # Sub MCPs
 │       ├── build/             # Build MCP: log
 │       ├── boards/            # Target Board MCP: one folder with a log for each board
@@ -786,6 +785,7 @@ project/
 │       ├── profiling/         # Profiling MCP: log
 │       ├── equipment/         # Equipment MCP: one folder with a log for each instrument
 │       ├── git/               # Git MCP (planned; its jobs run through the local LLM)
+│       ├── monitor/           # Monitor MCP: checks the other Sub MCPs (planned)
 │       └── local-llm/         # Local LLM MCP: log, queue, and history
 └── result/
     ├── <job_id>/              # for example 20260115-100000-hello
@@ -854,7 +854,7 @@ The local LLM works on command of Claude Code or Codex: it runs the pipelines, c
 | Linux Native Tools | Execution |
 | Main MCP (Master) | Single entry point / Request queue that prevents duplicate runs / Only one AI agent at a time for each project / Job status of each Sub MCP in real time / Status of every job and Sub MCP through the response queue / Statistics and time estimates / Scheduler that knows the status, all queues, duplicates, and devices in use / A request and a response queue for each Sub MCP / Storage of reports, logs, and summaries, Mock and HIL apart / Publishing to MkDocs, GitHub Issues, and reports |
 | Pipeline Runner | A command without MCP that does most of the work: runs a defined pipeline directly with the Linux native tools, repeats it fast, and reports to the Main MCP |
-| Monitor MCP | Checks every Sub MCP and its devices, reports to the Main MCP, and restarts a Sub MCP that is dead |
+| Monitor MCP | Checks every other Sub MCP and its devices, reports to the Main MCP, and restarts a Sub MCP that is dead |
 | Watchdog (`systemd`) | Restarts the Main MCP and the Monitor MCP when they crash or hang |
 | Sub MCP (Slave) | Keeps its own status, reports it to the Main MCP at every change and at an interval, and runs the single jobs of one area: build, profiling, target board (one Sub MCP for each board), debug, equipment (one for each instrument), Git, local LLM |
 | Test Framework | Test / Validation |

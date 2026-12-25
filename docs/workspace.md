@@ -175,13 +175,13 @@ git add . && git commit -m "chore: start the history of the test environment"
 | Folder | MCP | Files | Today |
 |---|---|---|---|
 | **`main/`** | Main MCP | Its socket, and `state.json` with what is in use | Yes |
-| `monitor/` | Monitor MCP | The checks of all Sub MCPs | Planned |
 | `sub/build/` | Build MCP | `log.txt` | Yes |
 | `sub/boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board | Yes |
 | `sub/debug/` | Debug MCP | - | Planned; its jobs run in the Target Board MCP, because only one process can hold the connection to a board |
 | `sub/profiling/` | Profiling MCP | `log.txt` | Yes |
 | `sub/equipment/<name>/` | Equipment MCP | `log.txt`, one folder for each instrument | Yes |
 | `sub/git/` | Git MCP | - | Planned; its jobs run through the local LLM |
+| `sub/monitor/` | Monitor MCP | The checks of the other Sub MCPs | Planned |
 | `sub/local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` | Yes |
 
 `log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.

@@ -83,6 +83,7 @@ flowchart LR
 | [Equipment MCP](#equipment-mcp) | Instruments | Yes | Yes, one for each instrument |
 | [Git MCP](#git-mcp) | Commit, push, pull request | Through the local LLM | No |
 | Local LLM MCP, see [Local LLM](local-llm.md) | Connects the local LLM | Yes | Yes |
+| Monitor MCP | Checks the other Sub MCPs, and restarts one that is dead | Planned; the Main MCP does it today | No |
 
 !!! info "Processes of their own"
     The **Build MCP**, the **Profiling MCP**, the **Local LLM MCP**, and the **Target Board MCPs** and **Equipment MCPs**, one for each reserved board or instrument, are processes of their own, with their request and response queues in the Main MCP. Each one starts with its first job. The process of a board also does its debug and firmware profiling jobs.

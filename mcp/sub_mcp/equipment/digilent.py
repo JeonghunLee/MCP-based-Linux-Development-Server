@@ -4,13 +4,11 @@ It only measures. The functions of the SDK that drive outputs or supplies are no
 could damage a board. Even so, opening a device ends what another program has left running on it.
 """
 
-import csv
 import ctypes
 import math
 import time
 from ctypes import byref, c_byte, c_double, c_int, c_ubyte
 from dataclasses import dataclass
-from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -193,12 +191,3 @@ def _frequency(values: list[float], lowest: float, highest: float, sample_rate: 
     if len(edges) < 3:
         return None
     return float(f"{(len(edges) - 1) * sample_rate / (edges[-1] - edges[0]):.4g}")
-
-
-def write_csv(path: Path, channels: list[int], sample_rate: float, columns: list[list[float]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("x", newline="", encoding="utf-8") as file:
-        writer = csv.writer(file)
-        writer.writerow(["seconds", *(f"channel_{channel}_volt" for channel in channels)])
-        for index, row in enumerate(zip(*columns, strict=True)):
-            writer.writerow([f"{index / sample_rate:.9g}", *(f"{value:.5g}" for value in row)])

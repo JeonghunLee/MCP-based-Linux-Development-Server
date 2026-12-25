@@ -803,7 +803,7 @@ project/
     │       └── reports/       # result of the run as JSON
     ├── reports/               # reports of the local LLM and of GitHub issues
     ├── reviews/               # reviews by the AI agents
-    ├── captures/              # waveforms recorded with test equipment
+    ├── captures/              # recorded waveforms: .svg, .csv, and .mat for MATLAB
     └── drafts/                # files written by the local LLM
 ```
 

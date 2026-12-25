@@ -365,6 +365,50 @@ A Digilent device needs the [Adept Runtime and WaveForms](https://digilent.com/r
 !!! example "Prompt"
     Lock scope-2 and measure the voltage on channel 1. Then record channel 2 from a rising edge at 1.5 V and tell me the frequency.
 
+Each `capture_waveform` saves files with the same name in `result/captures/`:
+
+| File | For | Open it with |
+|---|---|---|
+| **`.svg`** | People: only the important part | A browser, or a report |
+| `.csv` | Python, spreadsheets, and the program WaveForms | `pandas.read_csv("x.csv")` |
+| `.mat` | **MATLAB**, Octave, and Python | `load("x.mat")` in MATLAB, `scipy.io.loadmat("x.mat")` in Python |
+
+The picture shows four periods of a repeating signal, or the place of the largest sudden change. A slow change is drawn as a whole, and a voltage that does not change gets no picture. The other files always have all samples.
+
+The columns of the CSV file have the names that WaveForms uses for its own exports: `Time (s)`, `Channel 1 (V)`. An export of WaveForms can also have lines with `#` at the top; read it with `pandas.read_csv("x.csv", comment="#")`.
+
+The variables in the `.mat` file are `seconds`, `channel_1_volt` and so on, and `sample_rate_hz`. For example, the spectrum of a signal:
+
+=== "Python"
+
+    ```python
+    import numpy as np
+    from scipy.io import loadmat
+
+    data = loadmat("x.mat", squeeze_me=True)
+    volts = data["channel_1_volt"]
+    level = np.abs(np.fft.rfft(volts - volts.mean())) * 2 / len(volts)
+    frequency = np.fft.rfftfreq(len(volts), 1 / data["sample_rate_hz"])
+    print(frequency[level.argmax()], "Hz")
+    ```
+
+=== "MATLAB"
+
+    ```matlab
+    load("x.mat")
+    n = numel(channel_1_volt);
+    level = abs(fft(channel_1_volt - mean(channel_1_volt))) * 2 / n;
+    [~, index] = max(level(1:floor(n / 2)));
+    disp((index - 1) * sample_rate_hz / n + " Hz")
+    ```
+
+In a pipeline, an analysis is a step like any other, and its numbers can have limits:
+
+```bash
+step spectrum --max hz=1010 python3 analysis/spectrum.py
+step spectrum --max hz=1010 matlab -batch "run('analysis/spectrum.m')"
+```
+
 !!! warning "These tools only measure, but opening a Digilent device can end other work"
     They never switch on a supply or drive a pin. The device is opened with the first measurement and stays open until `unlock_device`. If another program has left signals running on it, they can end at that moment. The lock does not protect against programs that do not use the Main MCP, so make sure that nobody else uses the device.
 

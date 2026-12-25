@@ -1,12 +1,11 @@
 import os
-import shutil
 import subprocess
 import sys
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from sub_mcp.profiling.profiler import largest_processes, parse_perf_report, profile_process
+from sub_mcp.profiling.profiler import find_perf, largest_processes, parse_perf_report, profile_process
 
 
 def test_parse_perf_report():
@@ -33,8 +32,12 @@ def test_largest_processes():
 
 
 def perf_works():
-    command = ["perf", "record", "-q", "-e", "cpu-clock", "-o", "/dev/null", "true"]
-    return bool(shutil.which("perf")) and not subprocess.run(command, capture_output=True).returncode
+    try:
+        perf = find_perf()
+    except ToolError:
+        return False
+    command = [perf, "record", "-q", "-e", "cpu-clock", "-o", "/dev/null", "true"]
+    return not subprocess.run(command, capture_output=True).returncode
 
 
 @pytest.mark.skipif(not perf_works(), reason="perf is not usable here")
@@ -45,6 +48,7 @@ def test_profile_process():
         finally:
             process.kill()
     assert entries and sum(entry.percent for entry in entries) > 50
+    assert not any("  " in entry.function for entry in entries)  # no other columns of perf
 
 
 def test_profile_without_cycle_counter(tmp_path, monkeypatch):

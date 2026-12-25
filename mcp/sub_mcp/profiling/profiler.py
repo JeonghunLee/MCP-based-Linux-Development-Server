@@ -62,7 +62,7 @@ def profiler_result(profiler: str, output: Path) -> list[str]:
         return []
     if profiler == "perf":
         report = [find_perf(), "report", "--stdio", "-i", str(output), "--no-children", "-g", "none"]
-        report += ["--sort", "dso,symbol", "--percent-limit", "0.5"]
+        report += ["--fields", "overhead,dso,symbol", "--percent-limit", "0.5"]  # only these columns
         process = subprocess.run(report, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=60)
         entries = parse_perf_report(process.stdout)[:TOP_LINES]
         return [f"{entry.percent:.2f}% {entry.function} ({entry.module})" for entry in entries]
@@ -106,7 +106,7 @@ def profile_process(pid: int, seconds: int) -> list[ProfileEntry]:
             run("record", "-q", "-N", *target)
         except ToolError:  # virtual machines often have no CPU cycle counter, but always a clock
             run("record", "-q", "-N", "-e", "cpu-clock", *target)
-        report = run("report", "--stdio", "-i", data, "--sort", "dso,symbol", "--percent-limit", "0.5")
+        report = run("report", "--stdio", "-i", data, "--fields", "overhead,dso,symbol", "--percent-limit", "0.5")
     return parse_perf_report(report)
 
 

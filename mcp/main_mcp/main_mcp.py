@@ -25,7 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 from main_mcp.config import DEVICE_NAME
-from main_mcp.process_name import show_command
+from main_mcp.process_name import show_command, show_mcp
 from main_mcp.request_queue import RequestQueue, SubMcpProcess
 
 # Each MCP has a folder of its own in lock_dir
@@ -489,6 +489,7 @@ def main() -> int:
         if arguments.action == "serve":
             from main_mcp.config import load_config
 
+            show_mcp("main_mcp")
             return _serve(arguments.dir or load_config().lock_dir)
         if arguments.action == "status":
             return _print_status()

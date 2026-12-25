@@ -148,6 +148,7 @@ def test_a_build_that_was_cut_off_is_not_repeated(connect, project, main_mcp):
             await ok(client, "build_project", pipeline="slow")
             pid = await until(lambda: started(project))
             first = area_process(main_mcp, "build")
+            assert Path(f"/proc/{first.pid}/cmdline").read_bytes().rstrip(b"\0") == b"lnxdev-sub_mcp_build"
             os.kill(first.pid, signal.SIGKILL)
             result = await client.call_tool("get_build_status", {"build_id": 1, "wait_seconds": 15})
             assert result.is_error and "attempt 1" in result.content[0].text

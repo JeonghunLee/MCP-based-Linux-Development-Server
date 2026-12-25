@@ -71,6 +71,7 @@ def test_a_job_that_was_cut_off_is_not_repeated(connect, board, main_mcp):
             async with asyncio.timeout(10):
                 while "running" not in [request.state for request in queue._requests.values()]:
                     await asyncio.sleep(0.02)
+            assert Path(f"/proc/{first.pid}/cmdline").read_bytes().rstrip(b"\0") == b"lnxdev-sub_mcp_boards board-s"
             os.kill(first.pid, signal.SIGKILL)
             result = await waiting
             assert result.is_error and "attempt 1" in result.content[0].text

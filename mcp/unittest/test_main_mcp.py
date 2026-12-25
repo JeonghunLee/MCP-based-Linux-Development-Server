@@ -132,11 +132,17 @@ def test_state_that_cannot_be_read(service, tmp_path):
 
 
 def test_names_in_the_process_list(service):
-    assert Path(f"/proc/{service().pid}/cmdline").read_bytes().rstrip(b"\0") == b"main_mcp.py serve"
+    assert Path(f"/proc/{service().pid}/cmdline").read_bytes().rstrip(b"\0") == b"lnxdev-main_mcp"
     code = (
-        "import sys; from pathlib import Path; from main_mcp.process_name import show_sub_mcp\n"
-        "sys.argv = ['/x/sub_mcp/boards/board_mcp.py', '/x/main.sock', 'sim-1']; show_sub_mcp()\n"
+        "import sys; from pathlib import Path; from main_mcp.process_name import *\n"
+        "sys.argv = [sys.argv[1], '/x/main.sock', *sys.argv[2:]] if 'sub_mcp' in sys.argv[1] else sys.argv[1:]\n"
+        "show_sub_mcp() if 'sub_mcp' in sys.argv[0] else show_command()\n"
         "print(Path('/proc/self/cmdline').read_text().rstrip('\\0'))"
     )
-    shown = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
-    assert shown == "linux-dev-board-mcp sim-1\n"
+    for arguments, name in (
+        (["/x/sub_mcp/equipment/equipment_mcp.py", "digilent"], "lnxdev-sub_mcp_equipment digilent"),
+        (["/x/sub_mcp/local_llm/llm_mcp.py"], "lnxdev-sub_mcp_local_llm"),
+        (["/x/bin/linux-dev-pipeline", "run", "hello"], "lnxdev-pipeline run hello"),
+    ):
+        command = [sys.executable, "-c", code, *arguments]
+        assert subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip() == name

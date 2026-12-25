@@ -99,31 +99,97 @@ In a terminal, `linux-dev-main status` shows the same status, and `linux-dev-mai
 
 <br/>
 
+--8<-- "docs/index.md:diagram-remote-access"
+
 --8<-- "README.md:transport"
 
---8<-- "README.md:remote-access"
+### How Agents Connect
+
+--8<-- "README.md:agents-connect"
+
+### The Same Queues for SSH and HTTP
+
+--8<-- "README.md:shared-queues"
+
+### One Agent for Each Project
+
+--8<-- "README.md:one-agent"
+
+### Request Queue
+
+--8<-- "README.md:request-queue"
+
+### Response Queue and Job Status
+
+--8<-- "README.md:response-queue"
+
+### What Agents See of the Sub MCPs
+
+--8<-- "README.md:agents-sub-status"
 
 ## Status and Scheduler
 
 <br/>
 
---8<-- "README.md:main-mcp"
+### One Place for Every Status
 
---8<-- "README.md:main-mcp-work"
+--8<-- "README.md:status-place"
 
---8<-- "README.md:main-mcp-order"
+### How a Status Arrives
+
+--8<-- "README.md:status-path"
+
+### What the Scheduler Decides
+
+--8<-- "README.md:scheduler"
+
+### When a Job Starts
+
+--8<-- "README.md:job-start"
+
+### What Runs in Parallel
+
+--8<-- "README.md:job-order"
+
+### No Deadlock
+
+--8<-- "README.md:no-deadlock"
 
 ## Queues and Time Estimates
 
 <br/>
 
---8<-- "README.md:main-mcp-queues"
+### Job Queues
+
+--8<-- "README.md:job-queues"
+
+### After a Restart
+
+--8<-- "README.md:queues-restart"
+
+### Time Estimates
+
+--8<-- "README.md:time-estimates"
 
 ## Pipelines and Single Jobs
 
 <br/>
 
---8<-- "README.md:pipeline-priority"
+### Two Ways of Working
+
+--8<-- "README.md:two-ways"
+
+### What a Pipeline Is
+
+--8<-- "README.md:pipeline-macro"
+
+### Priority of a Pipeline
+
+--8<-- "README.md:pipeline-first"
+
+### No Separate Device Lock
+
+--8<-- "README.md:no-device-lock"
 
 ## Monitor and Watchdog
 
@@ -159,13 +225,31 @@ flowchart LR
     style Checked fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
 
---8<-- "README.md:monitor"
+### Monitor MCP
+
+--8<-- "README.md:monitor-mcp"
+
+### Watchdog
+
+--8<-- "README.md:watchdog"
 
 ## Results
 
 <br/>
 
---8<-- "README.md:results"
+--8<-- "docs/index.md:diagram-results"
+
+### Folder of a Job
+
+--8<-- "README.md:result-folder"
+
+### What People Read
+
+--8<-- "README.md:result-forms"
+
+### What Is Never Published
+
+--8<-- "README.md:result-safety"
 
 !!! success "Next"
     See who does the single jobs in [Sub MCP](sub-mcp.md).

@@ -152,6 +152,7 @@ The same system, one area at a time.
 
 <br/>
 
+<!-- --8<-- [start:diagram-remote-access] -->
 ```mermaid
 ---
 config:
@@ -195,6 +196,7 @@ flowchart LR
     style Way fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
     style Queue fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
+<!-- --8<-- [end:diagram-remote-access] -->
 
 | Rule | Detail |
 |---|---|
@@ -481,6 +483,7 @@ Results of **MOCK** and **HIL** are always reported apart.
 
 <br/>
 
+<!-- --8<-- [start:diagram-results] -->
 ```mermaid
 ---
 config:
@@ -514,6 +517,7 @@ flowchart LR
     style Store fill:#2f9e4411,stroke:#2f9e44,stroke-dasharray:5 5
     style People fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
 ```
+<!-- --8<-- [end:diagram-results] -->
 
 Everything about one job is in one folder. A summary never replaces its log. Details: [Workspace](workspace.md).
 

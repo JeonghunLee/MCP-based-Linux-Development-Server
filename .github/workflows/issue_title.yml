@@ -1,0 +1,32 @@
+name: Title of a test request
+
+# Writes the choices of the form "Test Request" into the title. It starts no test.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  title:
+    if: startsWith(github.event.issue.title, '[TEST-REQUEST]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      # The text of the issue is only in variables, never in a command.
+      - name: Write the title
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+          NUMBER: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title=$(python3 scripts/issue_title.py)
+          if [ -n "$title" ]; then
+            gh issue edit "$NUMBER" --title "$title"
+          fi

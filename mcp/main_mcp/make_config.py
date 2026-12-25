@@ -59,7 +59,10 @@ def supported_list() -> str:
     lines += ["  Digilent       digilent = \"auto\"               voltage and waveforms, for example Analog Discovery 2"]
     lines += ["  Power supply   scpi = \"psu.example:5025\"      voltage, current, on and off, with SCPI"]
     lines += ["  Saleae         only a name and a lock          tests in mcp/pytest run only as mock", ""]
-    lines += ["TESTED WITH REAL HARDWARE", "", "  None yet. All of this was tested with the virtual board and with simulated devices."]
+    lines += ["TESTED WITH REAL HARDWARE", "", "  FT2232H (ESP-Prog)   recognized by Linux; loopback inside the chip on A and B at 1, 10, and 30 MHz"]
+    lines += ["  Analog Discovery 2   recognized by Linux and told apart from an FT232H adapter; no measurement yet", ""]
+    lines += ["  Nothing was connected to the pins, so UART, SPI, I2C, and JTAG were not tested on a real board.", ""]
+    lines += ["  All the rest was tested only with the virtual board and with simulated devices."]
     return "\n".join(lines) + "\n"
 
 

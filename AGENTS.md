@@ -131,10 +131,10 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
 │   ├── linux-dev-mcp/         # source of this project (Git)
 │   ├── tools/                 # toolchains
 │   ├── configs/               # devices.toml, paths of toolchains and other tools
-│   ├── pipelines/             # pipelines for all agents, one file each
 │   ├── test_interfaces/       # for example OpenOCD configurations
 │   └── test_equipment/        # for example instrument drivers and scripts
-├── mcp/                       # files of the running MCPs, one folder each
+├── mcp/                       # pipelines, and the files of the running MCPs
+│   ├── pipelines/             # pipelines for all agents, one file for each board or purpose
 │   ├── main/                  # Main MCP: its socket and what is in use
 │   └── sub/                   # Sub MCPs
 │       ├── build/             # Build MCP: log
@@ -171,7 +171,7 @@ git switch -c feat/build-tool origin/main                # one branch for each t
 - The local LLM writes its drafts in `result/drafts`. Claude Code or Codex reviews them, copies what is good into the project, then has it tested and committed with `delegate_work`.
 - Read the results of other agents in `result/`. Each pipeline job has its own folder with `report.json`.
 - `test_envs/` (except `linux-dev-mcp/`), `mcp/`, and `result/` are shared and outside Git. Never put secrets there, and never copy `test_envs/configs/devices.toml` into a repository.
-- Give everything that belongs to a board the same name: `[devices.board-a]`, `test_interfaces/board-a.cfg`, `pipelines/board-a.toml`.
+- Give everything that belongs to a board the same name: `[devices.board-a]`, `test_envs/test_interfaces/board-a.cfg`, `mcp/pipelines/board-a.toml`.
 - Do not change the installed server in `~/.local/share/linux-dev-mcp` by hand. `scripts/setup_workspace.sh` updates it.
 - Before you start, run `git status`. If there are uncommitted changes that are not yours, another agent is still working: change nothing and ask the user.
 - When you hand over the project, tell the user what is not committed. Never discard changes of another agent.

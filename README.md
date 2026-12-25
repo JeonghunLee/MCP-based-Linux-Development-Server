@@ -773,10 +773,10 @@ project/
 │   ├── linux-dev-mcp/         # source of this project (Git)
 │   ├── tools/                 # toolchains
 │   ├── configs/               # devices.toml, paths of toolchains and other tools
-│   ├── pipelines/             # pipelines for all agents, one file each
 │   ├── test_interfaces/       # for example OpenOCD configurations
 │   └── test_equipment/        # for example instrument drivers and scripts
-├── mcp/                       # files of the running MCPs, one folder each
+├── mcp/                       # pipelines, and the files of the running MCPs
+│   ├── pipelines/             # pipelines for all agents, one file for each board or purpose
 │   ├── main/                  # Main MCP: its socket and what is in use
 │   └── sub/                   # Sub MCPs
 │       ├── build/             # Build MCP: log
@@ -818,7 +818,8 @@ Each folder has **one kind of author**:
 | `project-main/` | Developers and AI agents | It keeps its own structure. Its tests belong to the commit of the firmware, so an old version is tested with its own tests. With several boards, each project has its own folder next to it |
 | **`test_envs/`** | The user and AI agents | What the automation of the boards needs, for all projects |
 | `test_envs/linux-dev-mcp/` | AI agents | Only the source. The server that runs is installed in `~/.local`, so work on the source does not change it |
-| `mcp/` | The running MCPs | Nobody edits it by hand |
+| **`mcp/pipelines/`** | The user and AI agents | The steps that build, flash, and test each board |
+| `mcp/main/`, `mcp/sub/` | The running MCPs | Nobody edits them by hand |
 | `result/<job_id>/` | Pipelines and jobs | Everything about one job is in one place, also when it repeats 100 times |
 
 The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `result/drafts`. The agents analyze its reports.

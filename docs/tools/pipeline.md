@@ -120,13 +120,13 @@ hot-spots = { profile_seconds = 3 }
 **One file for each pipeline** is easier to share and review. Set `pipelines_dir` in `devices.toml` once:
 
 ```toml
-pipelines_dir = "~/workspace/test_envs/pipelines"
+pipelines_dir = "~/workspace/mcp/pipelines"
 ```
 
 The name of the file is the name of the pipeline, and its content is the same without `pipelines.<name>`:
 
 ```toml
-# ~/workspace/test_envs/pipelines/smoke.toml
+# ~/workspace/mcp/pipelines/smoke.toml
 directory = "~/workspace/test_envs/linux-dev-mcp/examples/firmware"
 device = "sim-1"
 firmware = "hello.elf"
@@ -145,7 +145,7 @@ boot = { expect = "tick" }
 | Same name twice | In `devices.toml` and in a file: neither of them runs |
 
 !!! danger "Who may write there"
-    A pipeline runs commands on the development server. Only files that the user has reviewed belong in `test_envs/pipelines/`.
+    A pipeline runs commands on the development server. Only files that the user has reviewed belong in `mcp/pipelines/`.
 
 | Setting | Meaning |
 |---|---|

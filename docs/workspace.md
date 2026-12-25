@@ -10,23 +10,25 @@
 flowchart LR
     subgraph IN["WHAT YOU FILL"]
         PROJ["PROJECT-MAIN <br/> source of the board"]
-        ENV["TEST_ENVS <br/> settings, pipelines <br/> tools, equipment"]
+        ENV["TEST_ENVS <br/> settings, tools <br/> equipment"]
+        DEF["MCP/PIPELINES <br/> steps of each board"]
     end
     subgraph RUN["WHAT RUNS"]
         PIPE["PIPELINE <br/> build, flash, test"]
         MCP["MCP <br/> main, sub"]
     end
     PROJ -->|1. source| PIPE
-    ENV -->|2. steps, connections| PIPE
-    PIPE <-->|3. who uses the board| MCP
-    PIPE -->|4. logs, report| RES["RESULT <br/> one folder per job"]
+    DEF -->|2. steps| PIPE
+    ENV -->|3. connections, tools| PIPE
+    PIPE <-->|4. who uses the board| MCP
+    PIPE -->|5. logs, report| RES["RESULT <br/> one folder per job"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
     classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
-    class PROJ entry
-    class ENV,PIPE focus
+    class PROJ,ENV entry
+    class DEF,PIPE focus
     class MCP mcp
     class RES result
 ```
@@ -50,7 +52,7 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 | 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `test_envs/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
 | 4 | Debug probe, such as an OpenOCD configuration | `test_envs/test_interfaces/board-a.cfg` |
 | 5 | Scripts of the instruments | `test_envs/test_equipment/` |
-| **6** | **Build, flash, and test** | `test_envs/pipelines/board-a.toml`, see [Pipeline](tools/pipeline.md#configure) |
+| **6** | **Build, flash, and test** | `mcp/pipelines/board-a.toml`, see [Pipeline](tools/pipeline.md#configure) |
 | 7 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
 
 The log of its Target Board MCP is in `mcp/sub/boards/board-a/`.
@@ -95,7 +97,7 @@ The names of the folders are in one place, `[folders]` in `devices.toml`. Other 
 ```toml
 lock_dir = "{mcp}"
 result_dir = "{result}"
-pipelines_dir = "{workspace}/test_envs/pipelines"
+pipelines_dir = "{mcp}/pipelines"
 
 [folders]
 workspace = "~/workspace"
@@ -113,9 +115,9 @@ directory = "{project}"
 | `server` | Source of this MCP server |
 | **`project`** | Your project for the target board |
 | `result` | Reports, logs, captures, and drafts of all jobs |
-| `mcp` | [Files of the running MCPs](#files-of-each-mcp) |
+| `mcp` | Pipelines, and the [files of the running MCPs](#files-of-each-mcp) |
 
-You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` of a pipeline, also in `test_envs/pipelines/`. A name can use the names above it.
+You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` of a pipeline, also in `mcp/pipelines/`. A name can use the names above it.
 
 !!! tip "Rename a folder"
     Wait until no job runs, rename the folder, and change its line in `[folders]`. The next run uses it. Only after a change of `lock_dir`, restart the Main MCP.
@@ -148,23 +150,27 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 | `project-main/` | Its own repository | Clone it again |
 | `test_envs/linux-dev-mcp/` | The repository of this server | Clone it again |
 | **`test_envs/`** | **A local repository**, without a remote | Lost without a backup |
-| `mcp/` | No | Created again; only the history of the local LLM is lost |
+| **`mcp/pipelines/`** | **A local repository**, without a remote | Lost without a backup |
+| `mcp/main/`, `mcp/sub/` | No | Created again; only the history of the local LLM is lost |
 | `result/` | No | Old results are lost |
 
-Pipelines, interfaces, and equipment scripts are your work, so keep their history. Create the repository once:
+Pipelines, interfaces, and equipment scripts are your work, so keep their history. Create both repositories once:
 
 ```bash
 cd ~/workspace/test_envs
 git init
 printf '%s\n' /linux-dev-mcp/ /tools/ /configs/ > .gitignore
 git add . && git commit -m "chore: start the history of the test environment"
+
+cd ~/workspace/mcp/pipelines
+git init
 ```
 
 !!! warning "Keep internal details out of Git"
-    `test_envs/configs/devices.toml` describes internal equipment, and logs can contain internal details. Never push `test_envs/` to a public repository.
+    `test_envs/configs/devices.toml` describes internal equipment, and logs can contain internal details. Never push `test_envs/` or `mcp/pipelines/` to a public repository.
 
 !!! tip "Backup"
-    A local repository is on the same disk. Copy it, and `test_envs/configs/`, to another place from time to time.
+    A local repository is on the same disk. Copy both, and `test_envs/configs/`, to another place from time to time.
 
 ## Files of Each MCP
 
@@ -187,7 +193,7 @@ git add . && git commit -m "chore: start the history of the test environment"
 `log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.
 
 !!! info "Tasks of each Sub MCP"
-    See [Sub MCP](tools/sub-mcp.md). Pipelines have no folder here, because they run without MCP.
+    See [Sub MCP](tools/sub-mcp.md). `mcp/pipelines/` keeps the definitions of the pipelines. They run without MCP, so their logs are only in `result/`.
 
 !!! warning "Do not delete them while the Main MCP runs"
     The agents would lose the connection and the list of what is in use.

@@ -422,6 +422,18 @@ def board_label(config: PipelineConfig) -> str:
     return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"
 
 
+def tested_hardware(config: PipelineConfig) -> tuple[str, str]:
+    """Return the target board and the instruments of a run, for its report. A board counts too if it is only connected."""
+    entries = load_config().devices
+    names = [*([config.device] if config.device else []), *_other_devices(config)]
+    boards = [f"{name} (virtual)" if entries[name].target else name for name in names if is_board(entries[name])]
+    instruments = [name for name in names if not is_board(entries[name])]
+    if not boards:
+        boards = [f"{name}, connected to {used}" for used in instruments for name, entry in entries.items() if used in entry.equipments]
+    imitated = config.variables.get("FIXTURE_MODE") == "mock"
+    return ", ".join(boards) or ("imitated (mock)" if imitated else "none"), ", ".join(instruments) or ("imitated (mock)" if imitated else "none")
+
+
 def _begin_run(device: str) -> None:
     """Output of an earlier run must not let a test of this run pass."""
     with locks.holding(device):

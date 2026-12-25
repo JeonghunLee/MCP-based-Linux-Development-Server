@@ -33,7 +33,7 @@ from pipeline_runner import db_branch, github
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.results import ResultFolder, describe_statistics, measure, redact
 from pipeline_runner.test_results import summary_table
-from sub_mcp.boards.devices import lock_for, locks, pipeline_runs
+from sub_mcp.boards.devices import lock_for, locks, pipeline_runs, tested_hardware
 from sub_mcp.local_llm.work import describe_problems, summarize
 from sub_mcp.local_llm.work_queue import ticket
 
@@ -181,13 +181,14 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
         lines += [f"Go to the [Test Results Index]({links.index})", ""]
     lines += [*times.table(), "", "## Test Summary", ""]
     if job.tests:
-        known = db_branch.describe_tests()
-        tests = {name: test | {"description": known.get(name, "")} for name, test in job.tests.items()}
-        lines += [*(redact(line) for line in summary_table(tests, links.page)[:MOST_LINES]), ""]
+        known = db_branch.describe_tests(job.tests)
+        tests = {name: test | known[name] for name, test in job.tests.items()}
+        lines += [*(redact(line) for line in summary_table(tests, links.page or None)[:MOST_LINES]), ""]
     if pipeline.kind == "pipeline":
         lines += ["| Step | Passed | Failed | Skipped |", "|---|---|---|---|"]
         lines += [f"| `{name}` | {count['passed']} | {count['failed']} | {count['skipped']} |" for name, count in counts.items()]
         lines.append("")
+    target_board, equipment = tested_hardware(pipeline)
     lines += [
         "### Test envs",
         "",
@@ -196,7 +197,8 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
         *([f"| Pipeline | `{pipeline.name}` |"] if pipeline.kind == "pipeline" else []),
         *([f"| Test ID | {test} |"] if (test := pipeline.variables.get("TEST_ID")) else []),
         *([f"| Fixture Mode | {mode} |"] if (mode := pipeline.variables.get("FIXTURE_MODE")) else []),
-        f"| Board | {job.board} |",
+        f"| **Target Board** | {target_board} |",
+        f"| Equipment | {equipment} |",
         *([f"| Server | {links.server} |"] if links.server else []),
         f"| Failure rate | {describe_statistics(measure(reports))} |",
         *([f"| Result page | {links.result} |"] if links.result else []),

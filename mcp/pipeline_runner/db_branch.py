@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from pipeline_runner.github import read_token
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.results import ResultFolder, Statistics, describe_statistics, failed_steps, measure, redact
 from pipeline_runner.test_results import summary_table
+from sub_mcp.boards.devices import tested_hardware
 from sub_mcp.boards.known_tests import read_tests
 from sub_mcp.local_llm.work import describe_problems
 
@@ -108,7 +110,8 @@ def wait_for_page(published: Published, seconds: float = PAGE_SECONDS) -> bool:
 
 def public_data(config: PipelineConfig, results: ResultFolder, reports: list[PipelineReport], server: str) -> dict:
     """Return what may be public: no paths, no addresses, and no text from logs."""
-    failed, known = [name for report in reports for name in failed_steps(report)], describe_tests()
+    failed, known = [name for report in reports for name in failed_steps(report)], describe_tests(results.tests)
+    target_board, equipment = tested_hardware(config)
     return {
         "job_id": results.path.name,
         "server": server,
@@ -116,6 +119,8 @@ def public_data(config: PipelineConfig, results: ResultFolder, reports: list[Pip
         "test_id": config.variables.get("TEST_ID", ""),
         "fixture_mode": config.variables.get("FIXTURE_MODE", ""),
         "board": results.board,
+        "target_board": target_board,
+        "equipment": equipment,
         "source": _source(config.directory),
         "statistics": asdict(measure(reports)),
         "failed_steps": sorted(set(failed)),
@@ -123,7 +128,7 @@ def public_data(config: PipelineConfig, results: ResultFolder, reports: list[Pip
             {"step": f"{step.stage}.{step.name}", "status": step.status, "seconds": step.seconds, "values": step.values}
             for step in reports[-1].steps
         ],
-        "tests": {redact(name): test | {"description": known.get(name, "")} for name, test in results.tests.items()},
+        "tests": {redact(name): test | known[name] for name, test in results.tests.items()},
     }
 
 
@@ -143,7 +148,8 @@ def public_page(data: dict, captures: list[tuple[str, str]]) -> str:
         *([f"| Pipeline | {data['pipeline']} |"] if data["pipeline"] != data["test_id"] else []),
         *([f"| Test ID | {data['test_id']} |"] if data["test_id"] else []),
         *([f"| Fixture Mode | {data['fixture_mode']} |"] if data["fixture_mode"] else []),
-        f"| Board | {data['board']} |",
+        f"| **Target Board** | {data['target_board']} |",
+        f"| Equipment | {data['equipment']} |",
         f"| Server | {data['server']} |",
         f"| Execution date | {day[:4]}-{day[4:6]}-{day[6:8]} {day[9:11]}:{day[11:13]} |",
         f"| Execution ID | {day} |",
@@ -151,16 +157,15 @@ def public_page(data: dict, captures: list[tuple[str, str]]) -> str:
         *([f"| Failed steps | {', '.join(data['failed_steps'])} |"] if data["failed_steps"] else []),
     ]
     if tests:
-        lines += ["", "## Tests", "", *summary_table(tests)]
+        lines += ["", "## Tests", "", *summary_table(tests, "")]
     for name, test in tests.items():
         own = [(title.removeprefix(f"{name}: "), link) for title, link in captures if title.startswith(f"{name}: ")]
-        if not own and not test["values"]:
-            continue
-        lines += ["", f"### {_title(name)}", ""]
-        if test["description"]:
-            lines += [f"{test['description']}.", ""]
+        facts = [("Description", test["description"]), ("Category", test["category"]), ("Fixture ID", test["fixture_id"])]
+        facts += [("Fixture mode", test["mode"]), ("Result", "FAIL" if test["failed"] else "PASS" if test["passed"] else "SKIP")]
+        lines += ["", f"### {_title(name)}", "", "| Item | Value |", "|---|---|"]
+        lines += [f"| {title} | {value} |" for title, value in facts if value]
         if test["values"]:
-            lines += ["| Measurement | Last run | Lowest | Highest |", "|---|---:|---:|---:|"]
+            lines += ["", "| Measurement | Last run | Lowest | Highest |", "|---|---:|---:|---:|"]
             lines += [f"| {_title(key)} | {last:g} | {low:g} | {high:g} |" for key, (low, high, last) in test["values"].items()]
         for title, link in own:
             lines += ["", f"**{title}**", "", f"![{title}]({link})"]
@@ -169,6 +174,8 @@ def public_page(data: dict, captures: list[tuple[str, str]]) -> str:
         lines += ["", "## Captures"]
     for title, link in others:
         lines += ["", f"### {title}", "", f"![{title}]({link})"]
+    if data["pipeline"] == data["test_id"]:  # a single test has no other steps
+        return "\n".join(lines) + "\n"
     lines += ["", "## Steps of the Last Run", "", "| Step | Result | Seconds | Values |", "|---|---|---|---|"]
     for step in data["last_run"]:
         values = ", ".join(f"{name} = {value:g}" for name, value in step["values"].items())
@@ -184,12 +191,14 @@ def _image_name(path: Path, job: Path) -> str:
     return re.sub(r"[^\w.-]", "_", "-".join(path.relative_to(job).parts))
 
 
-def describe_tests() -> dict[str, str]:
-    """Return what each test of mcp/pytest checks. A report is also written without it."""
+def describe_tests(names: Iterable[str]) -> dict[str, dict[str, str]]:
+    """Return what the tests check, from their markers in mcp/pytest. Other tests get empty texts."""
+    keys = ("description", "category", "fixture_id")
     try:
-        return {test["test_id"]: test["description"] for test in read_tests(tests_folder())}
+        known = {test["test_id"]: test for test in read_tests(tests_folder())}
     except (ToolError, OSError, ValueError, LookupError, SyntaxError):
-        return {}
+        known = {}
+    return {name: {key: str(known.get(name, {}).get(key, "")) for key in keys} for name in names}
 
 
 def _block(text: str) -> str:

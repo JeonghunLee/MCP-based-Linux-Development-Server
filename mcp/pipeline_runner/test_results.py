@@ -130,12 +130,12 @@ def test_table(tests: dict[str, dict]) -> list[str]:
     return lines
 
 
-def summary_table(tests: dict[str, dict], page: str = "") -> list[str]:
-    """Return one row for each test, the failed ones first. With the address of the result page, each ID links to its part."""
+def summary_table(tests: dict[str, dict], page: str | None) -> list[str]:
+    """Return one row for each test, the failed ones first. Each ID links to its part of the result page, "" is this page."""
     lines = ["| Test ID | Description | Result | Passed runs | Time (s) |", "|---|---|---|---|---:|"]
     for name, test in sorted(tests.items(), key=lambda item: (not item[1]["failed"], item[0])):
         result = "**FAIL**" if test["failed"] else "**PASS**" if test["passed"] else "SKIP"
-        shown = f"[{_cell(name)}]({page}#{name.lower()})" if page and TEST_ID.fullmatch(name) else _cell(name)
+        shown = f"[{_cell(name)}]({page}#{name.lower()})" if page is not None and TEST_ID.fullmatch(name) else _cell(name)
         runs = test["passed"] + test["failed"] + test["skipped"]
         lines.append(f"| {shown} | {_cell(test.get('description', ''))} | {result} | {test['passed']} of {runs} | {test['seconds']:g} |")
     return lines

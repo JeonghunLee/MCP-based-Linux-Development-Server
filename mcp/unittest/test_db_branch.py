@@ -216,7 +216,7 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     subprocess.run([sys.executable, str(script), "--index", str(index)], cwd=clone, check=True)
     page = (clone / "docs/tests/index.md").read_text()
     assert page.index('=== "db_result_01"') < page.index('=== "db_result_00"')
-    assert f"[hello](server-a/{names[1]}.md) | server-a | MOCK sim-1 | **failed** | 1 of 1 |" in page
+    assert f"[hello](server-a/{names[1]}.md) | server-a | none | - | **failed** | 1 of 1 |" in page
     for name, other in (names, names[::-1]):
         text = (clone / f"docs/tests/server-a/{name}.md").read_text()
         assert text.split("\n")[2].startswith("Go Back to the [Test Results Index](../index.md)")
@@ -240,7 +240,7 @@ def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, sit
     page = f"https://owner.github.io/name/tests/server-a/{name}.html"
     assert text.startswith(f"# Test Result: 1 of 1 runs passed\n\nGo to the [Test Results Index](https://owner.github.io/name/tests/index.html)")
     assert f"| Result page | [{name}]({page}) |" in text and "| Server | server-a |" in text
-    assert f"/blob/db_result_00/docs/tests/server-a/{name}.md) |" in text and "| Board | MOCK sim-1 |" in text
+    assert f"/blob/db_result_00/docs/tests/server-a/{name}.md) |" in text and "| **Target Board** | none |" in text
 
     monkeypatch.setattr(db_branch, "API", "nothing://site")  # the report is there, but not the page
     text = answer()
@@ -248,3 +248,17 @@ def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, sit
     monkeypatch.setattr(db_branch, "remote_url", lambda repository: str(tmp_path / "missing"))
     assert "| Result page | not published" in answer()
     assert "git ls-remote failed" in capsys.readouterr().err
+
+
+def test_page_describes_each_test():
+    values = {"mode": "mock", "passed": 2, "failed": 1, "skipped": 0, "seconds": 0.5, "values": {"error": [0.01, 0.03, 0.02]}}
+    test = values | {"description": "Check it", "category": "timing", "fixture_id": "FIXTURE-001"}
+    data = {
+        "job_id": "20260115-100000-board-test", "server": "server-a", "pipeline": "CT-A-001", "test_id": "CT-A-001", "source": "",
+        "fixture_mode": "mock", "board": "MOCK", "target_board": "sim-1 (virtual)", "equipment": "none", "failed_steps": [], "last_run": [], "tests": {"CT-A-001": test},
+        "statistics": {"runs": 3, "failed_runs": 1, "failure_percent": 33.3, "lowest_percent": 6, "highest_percent": 79, "failures_by_step": {}},
+    }  # fmt: skip
+    page = db_branch.public_page(data, [("CT-A-001: Wave", "x/wave.svg"), ("other", "x/other.svg")])
+    assert "| [CT-A-001](#ct-a-001) | Check it | **FAIL** | 2 of 3 | 0.5 |" in page and "| Fixture ID | FIXTURE-001 |" in page
+    assert "| error | 0.02 | 0.01 | 0.03 |" in page and "Pipeline" not in page
+    assert page.index("### CT-A-001") < page.index("![Wave](x/wave.svg)") < page.index("## Captures") < page.index("![other]")

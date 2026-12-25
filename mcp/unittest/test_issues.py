@@ -139,7 +139,7 @@ def test_only_a_test_needs_no_pipeline(run, tmp_path):
     (tmp_path / "pytest").symlink_to(TESTS)
     output, edits, [comment] = run(["id:CT-UART-001", "mode:mock", "repeat:2"])
     assert output == "#7: test:passed\n", comment
-    assert "2 of 2 runs passed" in comment and "| Test ID | CT-UART-001 |" in comment and "| Board | MOCK |" in comment
+    assert "2 of 2 runs passed" in comment and "| Test ID | CT-UART-001 |" in comment and "| **Target Board** | imitated (mock) |" in comment
     assert "Pipeline" not in comment
 
 
@@ -229,3 +229,27 @@ def test_runner_without_a_token(tools, tmp_path):
     github.unpack(data, hashlib.sha256(data).hexdigest(), tmp_path / "tools")
     with pytest.raises(ToolError, match="needs a GitHub token"):
         github.call("list_issues", "owner/name")
+
+
+def test_report_names_the_target_board(tmp_path, monkeypatch):
+    from main_mcp.config import PipelineConfig
+    from sub_mcp.boards.devices import tested_hardware
+
+    config = tmp_path / "devices.toml"
+    config.write_text(f"""
+[devices.board-a]
+serial = "/dev/ttyUSB0"
+equipments = ["ft2232"]
+[devices.sim-1]
+target = "qemu-mps2-an385"
+""")
+    (tmp_path / "pytest.test_equipments.ftdi.toml").write_text('[equipment.ft2232]\nusb_id = "0403:6010"\n')
+    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+
+    def hardware(device, uses, mode):
+        return tested_hardware(PipelineConfig("a", tmp_path, device, None, [], [], [], [], uses=uses, variables={"FIXTURE_MODE": mode}))
+
+    assert hardware(None, ["ft2232"], "hil") == ("board-a, connected to ft2232", "ft2232")
+    assert hardware("board-a", ["ft2232"], "hil") == ("board-a", "ft2232")
+    assert hardware("sim-1", [], "mock") == ("sim-1 (virtual)", "imitated (mock)")
+    assert hardware(None, [], "mock") == ("imitated (mock)", "imitated (mock)")

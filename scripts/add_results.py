@@ -49,7 +49,7 @@ def row(data: dict) -> str:
         raise ValueError("not a name")
     result = "failed" if statistics["failed_runs"] else "passed"
     return (
-        f"| {date_of(data)} | [{data['pipeline']}]({data['server']}/{data['job_id']}.md) | {data['server']} | {data['board']} "
+        f"| {date_of(data)} | [{data['pipeline']}]({data['server']}/{data['job_id']}.md) | {data['server']} | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} "
         f"| **{result}** | {statistics['failed_runs']} of {statistics['runs']} |"
     )
 
@@ -93,7 +93,7 @@ def tab(branch: str, results: list[dict]) -> str:
                 print(f"{name} is not a report.")
     rows.sort(reverse=True)
     count = f"Latest {ROWS} of {len(rows)} jobs." if len(rows) > ROWS else f"{len(rows)} jobs."
-    lines = [count, "", "| Date | Test or pipeline | Server | Board | Result | Failed runs |", "|---|---|---|---|---|---|"]
+    lines = [count, "", "| Date | Test or pipeline | Server | Target Board | Mode | Result | Failed runs |", "|---|---|---|---|---|---|---|"]
     lines += [text for _, text in rows[:ROWS]]
     return f'=== "{branch}"\n\n' + "\n".join(f"    {line}" if line else "" for line in lines)
 

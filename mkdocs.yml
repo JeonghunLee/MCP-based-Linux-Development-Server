@@ -34,7 +34,9 @@ nav:
       - Pipeline Runner:
           - Pipeline: tools/pipeline.md
           - Repeat Tests: tools/repeat-tests.md
-  - Test Results: tests/index.md
+  - Tests:
+      - Test Results: tests/index.md
+      - Supported Tests: tests/supported-tests.md
   - Local LLM: tools/local-llm.md
   - Target Board: target-board.md
   - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server

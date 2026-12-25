@@ -17,7 +17,9 @@ CASE = "test_cases/test_fixture_001_uart_timing.py"
 def run(tmp_path):
     folder = tmp_path / "pytest"
     shutil.copytree(SOURCE, folder, ignore=shutil.ignore_patterns("__pycache__"))
-    (folder / "test_cases" / "test_firmware.py").unlink()  # needs a firmware file
+    for path in [*folder.glob("test_cases/test_*.py"), *folder.glob("fixtures/fixture_*.py")]:
+        if "fixture_001" not in path.name:  # the other tests are in test_board_tests.py
+            path.unlink()
 
     def _run(*arguments, **environment):
         # As in a pipeline: from another directory, here with settings of another pytest.
@@ -137,5 +139,5 @@ def test_hil_uses_only_what_it_is_given(interface):
         assert (usb.write(b"abc"), usb.read()) == (3, b"ok")
     assert calls == ["open", "close"]
 """)
-    code, output = start("-k", "usb or mock or hil_uses")
+    code, output = start("-k", "test_usb")
     assert code == 0 and "4 passed" in output, output

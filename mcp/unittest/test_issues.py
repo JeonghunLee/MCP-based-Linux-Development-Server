@@ -125,6 +125,11 @@ def test_failures_are_counted(run, tmp_path):
     assert "No [local_llm] table" in report.read_text()
 
 
+def test_number_of_runs_in_a_label(run):
+    _, _, [comment] = run(["pipeline:good", "repeat:3"])
+    assert "Test Result: 3 of 3 runs passed" in comment
+
+
 def test_published_details_are_redacted(run):
     _, _, [comment] = run(["pipeline:flaky"], "publish_details = true")
     assert "ERROR <address> in ~/a" in comment and "10.1.2.3" not in comment
@@ -143,7 +148,9 @@ def test_success_and_busy_device(run, tmp_path, monkeypatch):
     assert "waiting" in output and not edits and not comments
 
 
-@pytest.mark.parametrize("labels", [["pipeline:secret"], ["pipeline:../x"], [], ["pipeline:good", "pipeline:flaky"]])
+@pytest.mark.parametrize("labels", [["pipeline:secret"], ["pipeline:../x"], [], ["pipeline:good", "pipeline:flaky"],
+    ["pipeline:good", "mode:hil"], ["pipeline:good", "mode:x"], ["pipeline:good", "repeat:101"], ["pipeline:good", "id:CT-A-001", "id:CT-A-002"],
+    ["pipeline:good", "id:CT-A-001"]])  # its steps are not in a script, so it cannot select a test
 def test_only_enabled_pipelines_start(run, tmp_path, labels):
     output, edits, [comment] = run(labels)
     assert "not started" in output and comment.startswith("Not started.")

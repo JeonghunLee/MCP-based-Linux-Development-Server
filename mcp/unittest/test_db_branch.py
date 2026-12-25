@@ -231,7 +231,7 @@ def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, sit
 
     def answer():
         links = issues.link_result(pipeline, results, reports, 7)
-        return issues.write_comment("hello", results, reports, datetime.now().astimezone(), links)
+        return issues.write_comment(pipeline, results, reports, datetime.now().astimezone(), links)
 
     text, name = answer(), results.path.name
     page = f"https://owner.github.io/name/tests/server-a/{name}.html"

@@ -16,10 +16,13 @@ from pathlib import Path
 
 import pytest
 
+from test_equipments.settings import instrument
+
 MODES = ("mock", "hil")
 FIELDS = ("test_id", "category", "fixture_id", "fixture_mode")
 RESULT = pytest.StashKey["CTResultRecorder"]()
 RESULTS = pytest.StashKey[list]()
+LEFT_OUT = pytest.StashKey[list]()  # tests of a group that cannot run now, and why
 registry: dict[str, dict] = {}  # FIXTURE_META of each file in fixtures/
 
 
@@ -45,7 +48,7 @@ def pytest_addoption(parser):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "ct(test_id, category, fixture_id, fixture_mode): test of a board with a fixture")
-    config.stash[RESULTS] = []
+    config.stash[RESULTS], config.stash[LEFT_OUT] = [], []
     registry.clear()
     for path in sorted(Path(__file__).with_name("fixtures").glob("fixture_*.py")):
         module = importlib.import_module(f"fixtures.{path.stem}")
@@ -91,15 +94,31 @@ def pytest_collection_modifyitems(config, items):
             item for item in items
             if (marker := item.get_closest_marker("ct")) and fnmatchcase(marker.kwargs["test_id"], wanted)
         ]  # fmt: skip
-        if "*" in wanted and config.getoption("--fixture-mode") == "hil":  # tests that need wires are run one by one
-            items[:] = [item for item in items if "wiring" not in item.get_closest_marker("ct").kwargs]
+        if "*" in wanted and config.getoption("--fixture-mode") == "hil":
+            _leave_out(config, items)
         if not items:
-            raise pytest.UsageError(f"There is no test with the TEST ID {wanted}.")
+            why = "; ".join(config.stash[LEFT_OUT])
+            raise pytest.UsageError(f"Nothing to run: {why}." if why else f"There is no test with the TEST ID {wanted}.")
     for item in items:  # never use mock instead of hil without saying so
         if marker := item.get_closest_marker("ct"):
             fixture, mode = marker.kwargs["fixture_id"], _mode(item)
             if not registry[fixture]["modes"][mode].get("enabled"):
                 raise pytest.UsageError(f"{item.nodeid}: {fixture} has no {mode} mode.")
+
+
+def _leave_out(config, items):
+    """Remove the tests of a group that need wires, or outputs that the settings of the instrument do not allow."""
+    keep = []
+    for item in items:
+        marker = item.get_closest_marker("ct").kwargs
+        kind = registry[marker["fixture_id"]].get("instrument")
+        if wiring := marker.get("wiring"):
+            config.stash[LEFT_OUT].append(f"{marker['test_id']} needs wires: {wiring}")
+        elif marker.get("outputs") and kind and not instrument(kind)[1].allow_outputs:
+            config.stash[LEFT_OUT].append(f"{marker['test_id']} needs allow_outputs = true: it drives {marker['outputs']}")
+        else:
+            keep.append(item)
+    items[:] = keep
 
 
 def effective_fixture_mode(request: pytest.FixtureRequest) -> str:
@@ -139,6 +158,8 @@ def pytest_runtest_makereport(item, call):
 
 def pytest_terminal_summary(terminalreporter, config):
     """Print the measured numbers, so that a step of a pipeline can check them with --min and --max."""
+    for reason in config.stash[LEFT_OUT]:
+        terminalreporter.write_line(f"NOT RUN {reason}")
     for result in config.stash[RESULTS]:
         terminalreporter.write_line(f"{result['status']} {result['test_id']} {result['mode'].upper()}")
         for name, value in {**result["metrics"], **result["statistics"]}.items():

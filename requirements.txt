@@ -4,6 +4,7 @@
 -e .
 
 # Test
+pyusb>=1.3,<2  # for the FTDI tests in mcp/pytest
 pytest>=9.2,<10
 pytest-xdist>=3.8,<4  # -n 3 --dist loadfile runs the test files side by side
 

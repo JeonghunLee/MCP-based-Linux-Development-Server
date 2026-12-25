@@ -130,6 +130,12 @@ step hot-spots --profile 3
 
 **You decide what is in it:** only CI, CI / CD, CI / CD / CT, or only CT.
 
+The pipeline `ct` is also installed. It only runs the [Supported Tests](../tests/supported-tests.md), so it is the one to repeat them many times:
+
+```bash
+linux-dev-pipeline run ct --test-id "CT-FTDI-*" --repeat 10
+```
+
 | Rule | Detail |
 |---|---|
 | Names | Without a TOML file and a script with the name of the folder, the pipeline does not run |
@@ -155,6 +161,7 @@ step hot-spots --profile 3
 | `device` | No | The board under test. `linux-dev-pipeline` and `delegate_work` lock it; before `run_pipeline`, the agent locks it |
 | `firmware` | No | ELF file for `step flash` and for the symbols of GDB |
 | `uses` | No | Instruments that the script uses besides the power supply of the board; the run locks them |
+| `uses_hil` | No | Instruments that a Test ID or a group uses, locked only with `--fixture-mode hil`, for example `"CT-FTDI-*" = ["ft2232"]` |
 
 ### Reports
 
@@ -179,7 +186,7 @@ A step has a name and does one thing. A name can tell its stage, such as `build.
 | `--expect`, `--send`, `--power`, `--gdb` | The same name |
 | `--uart "..."`, `--ssh "..."` | `uart_command`, `ssh_command` |
 | `--profile`, `--timeout`, `--off-seconds` | `profile_seconds`, `timeout_seconds`, `off_seconds` |
-| `--with perf`, `memcheck`, or `strace`, before a command | `profiler`, see [Profilers in a Pipeline](profiling.md#profilers-in-a-pipeline) |
+| `--with perf`, `gdb`, `tcpdump`, ..., before a command | `profiler`, see [Linux Tools in a Pipeline](profiling.md#linux-tools-in-a-pipeline) |
 | `--min NAME=NUMBER`, `--max NAME=NUMBER` | `values` |
 
 Scripts know the folders of `server.toml` as variables, such as `$PROJECT_DIR` and `$MCP_DIR`, and also `$DEVICE`, `$FIRMWARE`, and `$RUN_DIR`.

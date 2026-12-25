@@ -1,0 +1,8 @@
+# Settings of the pipeline "ct". Its steps are in ct.sh.
+timeout_seconds = 600
+
+# Instruments that tests with real hardware (hil) use. A run locks them, so no other agent can use them meanwhile.
+# The names are those in mcp/configs/pytest.test_equipments.<name>.toml.
+[uses_hil]
+"CT-FTDI-*" = ["ft2232"]
+"CT-DIGILENT-*" = ["digilent"]

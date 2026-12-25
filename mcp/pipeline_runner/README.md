@@ -31,7 +31,7 @@ You decide what a pipeline does and how many there are. Only these rules apply:
 | CI: only build | `step build make` |
 | CI / CD | and `step flash` |
 | CI / CD / CT | and tests, such as `step boot --expect "login:"` |
-| CT: only test | only tests |
+| CT: only test | only tests, such as `ct/` |
 
 ## Steps
 
@@ -44,7 +44,7 @@ You decide what a pipeline does and how many there are. Only these rules apply:
 | `step memory --uart "cat /proc/meminfo" --min MemAvailable=100000` | Runs a command on the console and checks a number |
 | `step link --ssh "ethtool eth0" --expect "Link detected: yes"` | Runs a command on the board through SSH |
 | `step print --gdb "break print" --gdb "continue" --expect "print"` | Runs GDB commands |
-| `step speed --with perf ./app` | Runs a command with a Linux profiler: `perf`, `memcheck`, or `strace` |
+| `step speed --with perf ./app` | Runs a command with a Linux tool: `perf`, `memcheck`, `helgrind`, `massif`, `strace`, `ltrace`, `gdb`, `time`, `vmstat`, `tcpdump`, or `usbmon` |
 | `step hot-spots --profile 3` | Measures where the firmware spends its time, on a virtual board |
 
 Each one can have `--timeout SECONDS`. The script knows the folders of `server.toml`, such as `$PROJECT_DIR` and

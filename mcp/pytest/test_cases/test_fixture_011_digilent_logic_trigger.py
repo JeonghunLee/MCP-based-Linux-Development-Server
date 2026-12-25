@@ -1,0 +1,25 @@
+import pytest
+
+from conftest import CTResultRecorder
+from fixtures.fixture_011_digilent import Fixture011, fixture_011
+from test_equipments.digilent.captures import logic_svg
+
+
+@pytest.mark.ct(
+    test_id="CT-DIGILENT-026",
+    category="functional",
+    fixture_id="FIXTURE-011",
+    fixture_mode="mock",
+    description="Trigger the logic analyzer on a rising edge of DIO 0",
+    outputs="DIO 0",
+)
+def test_digilent_logic_trigger(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:
+    fixture_011.digilent.start_patterns({0: 1_000})
+    samples = 4_000
+    capture = fixture_011.digilent.capture_logic(samples=samples, trigger_pin=0)
+    middle = samples // 2
+    nearest = min(capture.rising_edges(0), key=lambda edge: abs(edge - middle))
+    ct_result.metrics["trigger_error_samples"] = nearest - middle
+    svg = logic_svg(capture, "Rising edge trigger on DIO 0 at 2000 µs", (0,), samples=samples)
+    with ct_result.sub_test("Trigger position", svg):
+        assert abs(nearest - middle) <= 5

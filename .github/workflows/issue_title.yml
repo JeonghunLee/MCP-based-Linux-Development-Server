@@ -1,6 +1,6 @@
-name: Title of a test request
+name: Title and labels of a test request
 
-# Writes the choices of the form "Test Request" into the title. It starts no test.
+# Writes the choices of the form "Test Request" into the title and the labels. It starts no test.
 on:
   issues:
     types: [opened]
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # The text of the issue is only in variables, never in a command.
-      - name: Write the title
+      - name: Write the title and the labels
         env:
           TITLE: ${{ github.event.issue.title }}
           BODY: ${{ github.event.issue.body }}
@@ -26,7 +26,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          title=$(python3 scripts/issue_title.py)
+          { read -r title; read -r labels; } < <(python3 scripts/issue_title.py)
           if [ -n "$title" ]; then
-            gh issue edit "$NUMBER" --title "$title"
+            set -f  # the * in a label such as id:CT-FTDI-* is only text
+            for label in ${labels//,/ }; do
+              gh label create "$label" --color c5def5 --force
+            done
+            gh issue edit "$NUMBER" --title "$title" --add-label "$labels"
           fi

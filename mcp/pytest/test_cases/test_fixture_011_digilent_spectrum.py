@@ -1,0 +1,28 @@
+import pytest
+
+from conftest import CTResultRecorder
+from fixtures.fixture_011_digilent import Fixture011, fixture_011
+from test_equipments.digilent.captures import scope_svg, spectrum_svg
+
+
+@pytest.mark.ct(
+    test_id="CT-DIGILENT-008",
+    category="functional",
+    fixture_id="FIXTURE-011",
+    fixture_mode="mock",
+    description="Check the level and distortion of a sine wave with the spectrum analyzer",
+    outputs="W1",
+    wiring="W1 to 1+, GND to 1-",
+)
+def test_digilent_spectrum(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:
+    fixture_011.digilent.start_wave(frequency=1_000, amplitude=1.0)
+    capture = fixture_011.digilent.capture_scope()
+    level = capture.level(0, 1_000)
+    ct_result.metrics["level_v"] = level
+    ct_result.statistics.update({"wiring": "W1 to 1+, GND to 1-"})
+    with ct_result.sub_test("Level at 1 kHz", spectrum_svg(capture, "Spectrum of W1, 1 kHz sine wave")):
+        assert level == pytest.approx(1.0, rel=0.1)
+    distortion = capture.distortion(0, 1_000)
+    ct_result.metrics["distortion"] = distortion
+    with ct_result.sub_test("Distortion", scope_svg(capture, "W1 sine wave, 1 kHz, 1 V", (0,))):
+        assert distortion < 0.02

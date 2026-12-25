@@ -1,11 +1,13 @@
 """Pipelines whose steps are in a script, with the command linux-dev-pipeline."""
 
 import json
+import shlex
 import shutil
 import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -124,6 +126,23 @@ def test_real_hardware_needs_approval(pipeline, tmp_path):
     assert not (tmp_path / "project" / "started").exists()
 
 
+def test_selected_test_and_mode(pipeline, tmp_path):
+    script = """step one sh -c 'echo "${TEST_ID:-all} ${FIXTURE_MODE:-mock}" >> chosen'"""
+    run(pipeline(script), 0)
+    run(pipeline(script, "", "--test-id", "CT-UART-*"), 0)
+    run(pipeline(script, "", "--test-id", "CT-UART-001", "--fixture-mode", "hil", "--approved"), 0)
+    chosen = tmp_path / "project" / "chosen"
+    assert chosen.read_text().splitlines() == ["all mock", "CT-UART-* mock", "CT-UART-001 hil"]
+    for text, script, arguments in (
+        ("--approved", script, ["--fixture-mode", "hil"]),
+        ("not a Test ID", script, ["--test-id", "x; y"]),
+        ("does not use $TEST_ID", "step one true", ["--test-id", "CT-UART-001"]),
+    ):
+        process = subprocess.run(pipeline(script, "", *arguments), capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
+        assert process.returncode == 2 and text in process.stderr
+    assert len(chosen.read_text().splitlines()) == 3
+
+
 def test_report_never_changes_the_result(pipeline):
     process = subprocess.run(
         pipeline("step one sh -c 'echo warning: old'", 'report = ["local-llm"]'), capture_output=True, text=True, timeout=30
@@ -180,7 +199,7 @@ esac
     [report] = run(pipeline("step speed --with perf sh -c 'exit 3'"), 1)["runs"]
     assert report["steps"][0]["failure"] == "Exit code 3."
     [report] = run(pipeline("step speed --with magic true"), 1)["runs"]
-    assert "perf, memcheck, strace" in report["steps"][0]["log_end"]
+    assert "perf, memcheck, helgrind" in report["steps"][0]["log_end"]
 
 
 @pytest.mark.skipif(not shutil.which("valgrind") or not shutil.which("gcc"), reason="valgrind and gcc are needed")
@@ -201,3 +220,113 @@ def test_memcheck(pipeline, tmp_path):
 def test_strace(pipeline):
     [report] = run(pipeline("step calls --with strace cat /dev/null"), 0)["runs"]
     assert any("openat" in line for line in report["steps"][0]["profile"])
+
+
+def compiled(tmp_path, code, *options):
+    (tmp_path / "project" / "app.c").write_text(code)
+    subprocess.run(["gcc", "-g", "-O0", "app.c", "-o", "app", *options], cwd=tmp_path / "project", check=True)
+
+
+def only_step(reports):
+    return reports["runs"][0]["steps"][-1]
+
+
+@pytest.mark.skipif(not shutil.which("valgrind") or not shutil.which("gcc"), reason="valgrind and gcc are needed")
+def test_threads_and_heap(pipeline, tmp_path):
+    script = pipeline("step race --with helgrind ./app")
+    compiled(tmp_path, """
+#include <pthread.h>
+#include <stdlib.h>
+int shared; char *kept;
+void *add(void *p) { shared++; return p; }
+int main(void) { pthread_t a, b; kept = malloc(50000);
+  pthread_create(&a, 0, add, 0); pthread_create(&b, 0, add, 0); pthread_join(a, 0); pthread_join(b, 0); return 0; }
+""", "-pthread")
+    assert only_step(run(script, 1))["failure"].startswith("helgrind found thread errors: Possible data race")
+    step = only_step(run(pipeline("step heap --with massif ./app"), 0))
+    assert int(step["profile"][0].split()[-2]) >= 50000 and any("main (app.c" in line for line in step["profile"])
+
+
+@pytest.mark.skipif(not shutil.which("gdb") or not shutil.which("gcc"), reason="gdb and gcc are needed")
+def test_gdb_shows_where_a_program_crashed(pipeline, tmp_path):
+    script = pipeline("step crash --with gdb ./app now")
+    compiled(tmp_path, "int broken(int *p) { return *p; }\nint main(int n, char **v) { return n > 1 ? broken(0) : 3; }\n")
+    step = only_step(run(script, 1))
+    assert "SIGSEGV" in step["failure"] and "broken (p=0x0) at app.c:1" in step["failure"]
+    assert only_step(run(pipeline("step code --with gdb ./app"), 1))["failure"] == "Exit code 3."
+    assert only_step(run(pipeline("step good --with gdb true"), 0))["status"] == "passed"
+
+
+@pytest.mark.skipif(not Path("/usr/bin/time").exists() or not shutil.which("vmstat"), reason="time and vmstat are needed")
+def test_time_and_load(pipeline):
+    step = only_step(run(pipeline("step memory --with time true"), 0))
+    assert any(line.startswith("Maximum resident set size") for line in step["profile"])
+    step = only_step(run(pipeline("step load --with vmstat sleep 2.5"), 0))
+    assert step["profile"][0].startswith("Processor: ") and "seconds measured" in step["profile"][-1]
+    assert only_step(run(pipeline("step code --with vmstat sh -c 'exit 7'"), 1))["failure"] == "Exit code 7."
+
+
+@pytest.mark.skipif(not shutil.which("ltrace"), reason="ltrace is needed")
+def test_ltrace(pipeline, tmp_path):
+    script = pipeline("step calls --with ltrace ./app")
+    compiled(tmp_path, '#include <stdio.h>\nint main(void) { puts("x"); return 0; }\n', "-Wl,-z,lazy", "-no-pie")
+    assert any("puts" in line for line in only_step(run(script, 0))["profile"])
+
+
+SEND = """
+import socket
+server = socket.create_server(("127.0.0.1", 0))
+client = socket.create_connection(server.getsockname())
+client.sendall(b"hello"); server.accept()[0].recv(5)
+print("port", server.getsockname()[1])
+"""
+
+
+def can_capture():
+    if not shutil.which("tcpdump"):
+        return False
+    return "listening on" in subprocess.run(["timeout", "1", "tcpdump", "-i", "lo"], capture_output=True, text=True).stderr
+
+
+@pytest.mark.skipif(not can_capture(), reason="tcpdump with the permission to capture is needed")
+def test_tcpdump(pipeline, tmp_path):
+    script = pipeline(f"step net --with tcpdump --max port=65535 {shlex.quote(sys.executable)} send.py")
+    (tmp_path / "project" / "send.py").write_text(SEND)
+    step = only_step(run(script, 0))
+    port = int(step["values"]["port"])
+    assert any("127.0.0.1" in line and f".{port}" in line for line in step["profile"]), step["profile"]
+    assert list((tmp_path / "result").glob("*/run-001/profiling/net.pcap"))
+
+
+def test_packets_of_both_directions_count_together():
+    from sub_mcp.profiling.profiler import summarize_packets
+
+    text = "lo In IP 127.0.0.1.4 > 127.0.0.1.5: tcp 0\nlo In IP 127.0.0.1.5 > 127.0.0.1.4: tcp 9\nBULK COMPLETE from 1:2:1\n"
+    assert summarize_packets(text)[:2] == ["3 packets in 2 connections", "2 packets  127.0.0.1.4 - 127.0.0.1.5"]
+
+
+def test_recorder_without_permission_fails_clearly(pipeline, tmp_path, monkeypatch):
+    tool = tmp_path / "tools" / "tcpdump"
+    tool.parent.mkdir(exist_ok=True)
+    tool.write_text("#!/bin/sh\necho 'any: You do not have permission to capture' >&2\nexit 1\n")
+    tool.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tool.parent), prepend=":")
+    step = only_step(run(pipeline("step net --with tcpdump true"), 1))
+    assert step["failure"] == "Exit code 126." and "do not have permission" in step["log_end"]
+
+
+def test_instruments_are_locked_only_with_real_hardware(pipeline, tmp_path):
+    (tmp_path / "pytest.test_equipments.ftdi.toml").write_text('[equipment.ft2232]\nusb_id = "0403:6010"\n')
+    script = 'step tests echo "$TEST_ID" "$FIXTURE_MODE"'
+    command = pipeline(script, '[uses_hil]\n"CT-FTDI-*" = ["ft2232"]\n')
+
+    assert run([*command, "--fixture-mode", "mock"], 0)["board"] == "MOCK"
+    assert run([*command, "--test-id", "CT-FTDI-*", "--fixture-mode", "hil", "--approved"], 0)["board"] == "HIL ft2232"
+    for arguments in (["--test-id", "CT-UART-001"], []):  # nothing tells which instrument this one uses
+        process = subprocess.run([*command, "--fixture-mode", "hil", "--approved", *arguments], capture_output=True, text=True)
+        assert process.returncode and "needs one of these Test IDs for hil: CT-FTDI-*" in process.stderr
+
+    lock = [sys.executable, "-m", "main_mcp.main_mcp", "use", "ft2232", *command, "--test-id", "CT-FTDI-001", "--fixture-mode"]
+    process = subprocess.run([*lock, "hil", "--approved"], capture_output=True, text=True)
+    assert process.returncode == 2 and "ft2232 is" in process.stdout, process.stdout
+    assert subprocess.run([*lock, "mock"], capture_output=True).returncode == 0

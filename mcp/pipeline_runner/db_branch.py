@@ -106,6 +106,8 @@ def public_data(config: PipelineConfig, results: ResultFolder, reports: list[Pip
         "job_id": results.path.name,
         "server": server,
         "pipeline": config.name,
+        "test_id": config.variables.get("TEST_ID", ""),
+        "fixture_mode": config.variables.get("FIXTURE_MODE", ""),
         "board": results.board,
         "source": _source(config.directory),
         "statistics": asdict(measure(reports)),
@@ -128,6 +130,7 @@ def public_page(data: dict) -> str:
         f"| Server | {data['server']} |",
         f"| Tested source | {data['source'] or '-'} |",
     ]
+    lines += [f"| {title} | {data[key]} |" for key, title in (("test_id", "Test ID"), ("fixture_mode", "Fixture Mode")) if data[key]]
     if data["failed_steps"]:
         lines.append(f"| Failed steps | {', '.join(data['failed_steps'])} |")
     lines += ["", "## Last Run", "", "| Step | Result | Seconds | Values |", "|---|---|---|---|"]

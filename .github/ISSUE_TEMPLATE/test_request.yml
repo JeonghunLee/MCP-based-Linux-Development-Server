@@ -9,15 +9,17 @@ body:
       value: |
         This form starts nothing. A maintainer reads it and adds the labels `test:repeat` and `pipeline:<name>`. Then the server runs the pipeline and answers here, with a link to the **MkDocs Result**.
 
-        **Title:** add a few words after `[TEST-REQUEST]`, or leave it. Your choices are added by themselves, for example `[TEST-REQUEST] hello / CT-UART-001 / mock: fails sometimes`.
+        **Title:** add a few words after `[TEST-REQUEST]`, or leave it. Your choices are added by themselves, for example `[TEST-REQUEST] ct / CT-UART-001 / mock / 10 runs: fails sometimes`.
 
-  # mcp/unittest/test_issue_forms.py checks that the lists below have exactly what exists.
+  # scripts/list_tests.py writes the lists of pipelines and tests and the table below.
+  # mcp/unittest/test_issue_forms.py checks that they have exactly what exists.
   - type: dropdown
     id: pipeline
     attributes:
       label: Pipeline
-      description: A folder in mcp/pipeline_runner. It builds, deploys, and tests.
+      description: A folder in mcp/pipeline_runner. ct only tests; hello also builds and flashes the example firmware.
       options:
+        - ct
         - hello
       default: 0
     validations:
@@ -27,10 +29,63 @@ body:
     id: test_id
     attributes:
       label: Test ID
-      description: The supported tests in mcp/pytest/test_cases. A run always has all steps of the pipeline; the Test ID says which result you need.
+      description: One test, or a group such as CT-FTDI-*. All steps of the pipeline before the tests always run.
       options:
         - All tests of the pipeline
+        - CT-FTDI-*
+        - CT-DIGILENT-*
+        - CT-BRIDGE-001
+        - CT-DIGILENT-001
+        - CT-DIGILENT-002
+        - CT-DIGILENT-003
+        - CT-DIGILENT-004
+        - CT-DIGILENT-005
+        - CT-DIGILENT-006
+        - CT-DIGILENT-007
+        - CT-DIGILENT-008
+        - CT-DIGILENT-009
+        - CT-DIGILENT-010
+        - CT-DIGILENT-011
+        - CT-DIGILENT-012
+        - CT-DIGILENT-013
+        - CT-DIGILENT-014
+        - CT-DIGILENT-015
+        - CT-DIGILENT-016
+        - CT-DIGILENT-017
+        - CT-DIGILENT-018
+        - CT-DIGILENT-019
+        - CT-DIGILENT-020
+        - CT-DIGILENT-021
+        - CT-DIGILENT-022
+        - CT-DIGILENT-023
+        - CT-DIGILENT-024
+        - CT-DIGILENT-025
+        - CT-DIGILENT-026
+        - CT-DIGILENT-027
+        - CT-DIGILENT-028
+        - CT-FPGA-001
+        - CT-FTDI-001
+        - CT-FTDI-002
+        - CT-FTDI-003
+        - CT-FTDI-004
+        - CT-FTDI-005
+        - CT-FTDI-006
+        - CT-FTDI-007
+        - CT-FTDI-008
+        - CT-FTDI-009
+        - CT-FTDI-010
+        - CT-FTDI-011
+        - CT-FTDI-012
+        - CT-FTDI-013
+        - CT-FTDI-014
+        - CT-FTDI-015
+        - CT-FTDI-016
+        - CT-GATEWAY-001
+        - CT-NETWORK-001
+        - CT-SOFTCORE-001
+        - CT-SYSTEM-001
         - CT-UART-001
+        - CT-USB-001
       default: 0
     validations:
       required: true
@@ -39,7 +94,7 @@ body:
     id: fixture_mode
     attributes:
       label: Fixture Mode
-      description: mock needs no hardware. hil uses a real board and changes its state, so the owner of the board has to approve it.
+      description: mock needs no hardware. hil uses a real board or instrument, so its owner has to approve it.
       options:
         - mock
         - hil
@@ -47,14 +102,37 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: repeat
+    attributes:
+      label: Number of runs
+      description: Many runs find failures that happen only sometimes, and show how likely they are.
+      options:
+        - 1
+        - 10
+        - 50
+        - 100
+      default: 1
+    validations:
+      required: true
+
   - type: markdown
     attributes:
       value: |
-        **What is supported?**
+        **What is supported?** All tests: [Supported Tests](https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/tests/supported-tests.html)
 
         | Test ID | What it checks | mock | hil |
         | --- | --- | --- | --- |
+        | CT-FTDI-* | 16 tests. FT2232H adapter, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART | **Yes** | **Yes** |
+        | CT-DIGILENT-* | 28 tests. Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies | **Yes** | **Yes** |
+        | CT-BRIDGE-001 | Forward USB data to UART and measure both links | **Yes** | Not yet |
+        | CT-FPGA-001 | Program the FPGA and check the JTAG data path | **Yes** | Not yet |
+        | CT-GATEWAY-001 | Forward USB data to the network and check every packet | **Yes** | Not yet |
+        | CT-NETWORK-001 | Send a network packet and read it back | **Yes** | Not yet |
+        | CT-SOFTCORE-001 | Program the FPGA soft core and measure its UART console | **Yes** | Not yet |
+        | CT-SYSTEM-001 | Check every interface and instrument in one system test | **Yes** | Not yet |
         | CT-UART-001 | Data and bit timing of a UART | **Yes** | Not yet |
+        | CT-USB-001 | Send USB data and read it back | **Yes** | Not yet |
 
   - type: input
     id: request_ref
@@ -67,8 +145,9 @@ body:
   - type: textarea
     id: reason
     attributes:
-      label: What do you want to find out?
-      description: Do not add internal addresses, serial numbers, or keys.
+      label: Purpose (optional)
+      description: Why do you need this test? The maintainer and the AI agent read it; it does not change the test. Do not add internal addresses, serial numbers, or keys.
+      placeholder: The first character of the UART is sometimes wrong. How often does this happen?
 
   - type: checkboxes
     id: reports

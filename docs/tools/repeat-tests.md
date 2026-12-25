@@ -62,24 +62,11 @@ The title of a request is short: only the Test ID, or the name of the pipeline, 
 
 <br/>
 
-1. Install the [GitHub MCP](github-mcp.md) on the Linux development server, and save a [GitHub token](../agent-setup.md#github-token). The runner starts from `cron`, so nobody can log in for it.
+Do it once, step by step, in [Set Up GitHub](../github-setup.md).
 
-2. Create the labels of the table above on the **Labels** page of the repository, with one `pipeline:<name>` for each pipeline.
+## What Happens
 
-3. Add the repository to `~/workspace/mcp/configs/server.toml`.
-
-    ```toml
-    [issues]
-    repository = "owner/name"
-    pipelines = ["hello"]   # tests with mock need no entry here
-    repeat = 10
-    ```
-
-4. Run it once, then start it every 10 minutes with `crontab -e`.
-
-    ```text
-    */10 * * * * $HOME/.local/bin/linux-dev-mcp-issues >> $HOME/workspace/mcp/main_mcp/issues.log 2>&1
-    ```
+<br/>
 
 | Behavior | Detail |
 |---|---|

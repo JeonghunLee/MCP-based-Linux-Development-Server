@@ -77,18 +77,9 @@ After 1000 jobs, the next number starts by itself. Every server has its own fold
 
 <br/>
 
-1. Create a fine-grained token on GitHub for this repository, with **Contents: Read and write**, and save it as described in [GitHub Token](../agent-setup.md#github-token). It is the same token as for the issues.
+1. Set up the token and `[db_branch]`, see [Result Site](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/blob/main/docs/github-setup.md#result-site).
 
-2. Add the repository to `~/workspace/mcp/configs/server.toml`. Give every server another name.
-
-    ```toml
-    [db_branch]
-    repository = "owner/name"
-    server = "server-a"
-    site = "https://owner.github.io/name"
-    ```
-
-3. Turn it on for a pipeline, or in `pipeline_runner.toml` for all. Jobs for GitHub issues need no setting.
+2. Turn it on for a pipeline, or in `pipeline_runner.toml` for all. Jobs for GitHub issues need no setting.
 
     ```toml
     report = ["db-branch"]

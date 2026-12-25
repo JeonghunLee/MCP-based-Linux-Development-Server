@@ -62,7 +62,7 @@ For steps 4 to 6, open a second window with **Remote-SSH: Connect to Host** or *
 | Only if you need it | Task |
 |---|---|
 | The local LLM commits and pushes | `Setup: GitHub SSH Key`, in the window on the server |
-| Tests start from GitHub issues | No task: create a [GitHub Token](agent-setup.md#github-token) |
+| Tests start from GitHub issues | No task: see [Set Up GitHub](github-setup.md) |
 | You change the source of this server | `Setup: Install`, then `Test: Pytest`, on Linux or WSL |
 
 ## Install

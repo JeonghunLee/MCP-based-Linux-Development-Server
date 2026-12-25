@@ -19,6 +19,7 @@ nav:
       - Set Up AI Agents: agent-setup.md
       - Install and Connect: mcp-server.md
       - Check the Workspace: workspace.md
+      - Set Up GitHub: github-setup.md
   - MCP:
       - Tool Overview: tools/overview.md
       - Main MCP:

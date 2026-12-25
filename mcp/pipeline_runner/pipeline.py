@@ -494,7 +494,7 @@ class PipelineRuns:
             if results is None:
                 if self._temporary is None:
                     self._temporary = tempfile.TemporaryDirectory(
-                        prefix="linux-dev-mcp-result-", ignore_cleanup_errors=True
+                        prefix="lnxdev-mcp-result-", ignore_cleanup_errors=True
                     )
                 results = Path(self._temporary.name)
         return ResultFolder(config.name, results, config.device, self._actions.label(config))

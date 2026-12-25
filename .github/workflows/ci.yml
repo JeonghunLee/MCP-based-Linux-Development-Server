@@ -54,6 +54,9 @@ jobs:
       - name: Check the lists of tests in the documents
         run: .venv/bin/python scripts/list_tests.py --check
 
+      - name: Check that the documents agree with the source
+        run: .venv/bin/python scripts/check_docs.py
+
       - name: Run tests
         if: steps.changes.outputs.only_docs == 'false'
         shell: bash

@@ -48,7 +48,7 @@ class QemuTarget:
             raise ToolError(f"{QEMU} is not installed. On Ubuntu: sudo apt install qemu-system-arm")
 
         self._stderr = tempfile.TemporaryFile()
-        self._directory = tempfile.TemporaryDirectory(prefix="linux-dev-mcp-")  # only this user can enter it
+        self._directory = tempfile.TemporaryDirectory(prefix="lnxdev-mcp-")  # only this user can enter it
         self.gdb_address = f"{self._directory.name}/gdb"
         self._uart_socket, uart = socket.socketpair()
         self._qmp, qmp = socket.socketpair()

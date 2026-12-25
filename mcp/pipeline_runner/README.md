@@ -1,7 +1,7 @@
 # Pipeline Runner
 
 A pipeline connects **at least two steps**, runs them one after another, and reports the result. Repeating it is an option.
-One test, also repeated, is not a pipeline: use `linux-dev-board-test run CT-UART-001 --repeat 10`.
+One test, also repeated, is not a pipeline: use `lnxdev-board-test run CT-UART-001 --repeat 10`.
 
 Each pipeline has its own folder, so that everyone can manage it separately:
 
@@ -15,7 +15,7 @@ pipeline_runner/
     └── README.md          # what it is for
 ```
 
-Run it with `linux-dev-pipeline run board-a`, and see all of them with `linux-dev-pipeline list`.
+Run it with `lnxdev-pipeline run board-a`, and see all of them with `lnxdev-pipeline list`.
 
 ## Rules
 

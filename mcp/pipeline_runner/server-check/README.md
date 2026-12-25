@@ -4,5 +4,5 @@ Looks at the server and changes nothing: which programs are installed, and wheth
 is missing is only a warning, with what needs it, because not every server needs all of them.
 
 ```bash
-linux-dev-pipeline run server-check
+lnxdev-pipeline run server-check
 ```

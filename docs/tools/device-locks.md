@@ -59,7 +59,7 @@ flowchart LR
 | **Any of them in a pipeline** | **No** | The run locks its board and instruments, and `get_mcp_status` shows `pipeline` with the name of the run |
 
 !!! warning "One exception: the tool run_pipeline"
-    `linux-dev-pipeline` and `delegate_work` lock the board themselves. If an agent starts a pipeline with the MCP tool `run_pipeline`, it has to lock the board first.
+    `lnxdev-pipeline` and `delegate_work` lock the board themselves. If an agent starts a pipeline with the MCP tool `run_pipeline`, it has to lock the board first.
 
 `profile_firmware` belongs to the Profiling MCP but runs on a board, so it needs the lock of the board.
 
@@ -99,7 +99,7 @@ flowchart LR
 | Work | Who locks | If the device is in use | Release |
 |---|---|---|---|
 | **`delegate_work`** | The Sub Agent | It waits for up to one hour; the report says for whom | After the last run |
-| **`linux-dev-pipeline`** | The command itself, also the instruments | It ends at once, or waits with `--wait` | After the last run |
+| **`lnxdev-pipeline`** | The command itself, also the instruments | It ends at once, or waits with `--wait` | After the last run |
 | `collect_logs` with a serial port | The Sub Agent | It waits, as above | After listening for `uart_seconds` |
 | `run_pipeline`, `run_gdb`, and other device tools | The AI Agent, with `lock_device` | `lock_device` fails at once | `unlock_device` |
 
@@ -149,7 +149,7 @@ All settings are in two places: `mcp/configs/` for the server, the boards, and t
 | **`pytest.test_equipments.<name>.toml`** | Test equipment, one file for each kind: `saleae`, `digilent`, `ftdi`, `power_supply`. The name is that of its folder in `mcp/pytest/test_equipments/` |
 | `server.toml` | Everything else: the [names of the folders](../workspace.md#folder-names), the [local LLM](local-llm.md), and [repeated tests](repeat-tests.md) |
 
-`linux-dev-config` finds connected USB devices and shows their entries, and `linux-dev-config --write` adds them.
+`lnxdev-config` finds connected USB devices and shows their entries, and `lnxdev-config --write` adds them.
 
 An instrument can have a `usb_id`, such as `"0403:6010"`, so that `get_mcp_status` tells whether it is connected. If several have the same one, add `serial_number`. List the pins that a board drives in `input_only_pins`; `get_devices` shows them, and they must never be used as outputs.
 
@@ -164,21 +164,21 @@ A name can be used only once. Instruments in `devices.toml`, as in older version
 
 <br/>
 
-`linux-dev-main use` reserves a device, runs a command, and releases the device when the command has ended:
+`lnxdev-main_mcp use` reserves a device, runs a command, and releases the device when the command has ended:
 
 ```bash
-linux-dev-main use --wait 600 board-a python -m pytest tests/hil
+lnxdev-main_mcp use --wait 600 board-a python -m pytest tests/hil
 ```
 
 | Goal | Command |
 |---|---|
-| **See what is in use, by whom, and which Sub MCPs are free** | `linux-dev-main status` |
-| Reserve a device for one command | `linux-dev-main use board-a openocd -f board.cfg` |
-| Check the service | `systemctl --user status linux-dev-main` |
-| Run it without `systemd` | `linux-dev-main serve` |
+| **See what is in use, by whom, and which Sub MCPs are free** | `lnxdev-main_mcp status` |
+| Reserve a device for one command | `lnxdev-main_mcp use board-a openocd -f board.cfg` |
+| Check the service | `systemctl --user status lnxdev-main_mcp` |
+| Run it without `systemd` | `lnxdev-main_mcp serve` |
 
 !!! warning "Not for a device that you already hold"
-    While an agent holds the lock through MCP, `linux-dev-main use` for the same device waits or is refused.
+    While an agent holds the lock through MCP, `lnxdev-main_mcp use` for the same device waits or is refused.
 
 !!! warning "The Main MCP must run"
     Without it no device can be locked and no pipeline starts. The error message names the command that starts it.

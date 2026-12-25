@@ -1,4 +1,4 @@
-"""linux-dev-config: write the settings of connected USB devices into the TOML files in mcp/configs.
+"""lnxdev-config: write the settings of connected USB devices into the TOML files in mcp/configs.
 
 It only reads what Linux knows about the devices and does not open them. Entries that exist are never changed.
 """
@@ -14,6 +14,7 @@ from pathlib import Path
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import DEVICE_NAME, DeviceEntry, config_path, load_config
+from main_mcp.process_name import show_command
 from sub_mcp.equipment.usb import CHIPS, FTDI_CHIPS, UsbAdapter, adapter_of, read_adapters
 
 
@@ -37,12 +38,12 @@ PRODUCTS = {
 
 def supported_list() -> str:
     """Return the text of mcp/configs/supported_list.txt."""
-    lines = ["Supported boards, chips, and instruments", "", "Written by: linux-dev-config --supported", ""]
+    lines = ["Supported boards, chips, and instruments", "", "Written by: lnxdev-config --supported", ""]
     lines += ["BOARDS", ""]
     lines += ["  Virtual board   target = \"qemu-mps2-an385\"   UART, GDB, flash, reset, profile", ""]
     lines += ["  Any real board  serial, gdb, ssh, power        UART, GDB, SSH, power supply", "",
               "  Board with a debug probe   openocd = \"board-a.cfg\"   flash, reset, registers, GDB; crash dump of a Cortex-M", ""]
-    lines += ["PRODUCTS WITH AN FTDI CHIP   linux-dev-config --write --product ft2232=ESP-Prog", ""]
+    lines += ["PRODUCTS WITH AN FTDI CHIP   lnxdev-config --write --product ft2232=ESP-Prog", ""]
     for name, product in PRODUCTS.items():
         channels = ", ".join(f"{channel}: {' '.join(functions)}" for channel, functions in product.channels.items())
         lines.append(f"  {name:<9} {product.chip:<8} {channels}")
@@ -207,7 +208,7 @@ def make(products: dict[str, str], boards: dict[str, str], write: bool) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="linux-dev-config", description=__doc__)
+    parser = argparse.ArgumentParser(prog="lnxdev-config", description=__doc__)
     parser.add_argument("--write", action="store_true", help="write the entries; without it, they are only shown")
     parser.add_argument("--product", action="append", default=[], metavar="NAME=PRODUCT",
                         help=f"what a new FTDI chip is built into, for example ft2232=ESP-Prog; known: {', '.join(PRODUCTS)}")  # fmt: skip
@@ -215,6 +216,7 @@ def main() -> int:
                         help="add a board with its UART, for example board-a=/dev/ttyUSB0")  # fmt: skip
     parser.add_argument("--supported", action="store_true", help="show the supported boards, chips, and instruments")
     arguments = parser.parse_args()
+    show_command()
     if arguments.supported:
         print(supported_list(), end="")
         return 0

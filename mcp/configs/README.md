@@ -25,13 +25,13 @@ The files in the repository work as they are, with the virtual board `sim-1`. Th
 
 ## Let the server write them
 
-`linux-dev-config` finds the connected USB devices and writes their entries. It reads only what Linux knows, opens no
+`lnxdev-config` finds the connected USB devices and writes their entries. It reads only what Linux knows, opens no
 device, and never changes an entry that exists.
 
 ```bash
-linux-dev-config                                                          # only show
-linux-dev-config --write --product ft2232=ESP-Prog                        # write
-linux-dev-config --write --board board-a=/dev/ttyUSB1                     # a board and its UART
+lnxdev-config                                                          # only show
+lnxdev-config --write --product ft2232=ESP-Prog                        # write
+lnxdev-config --write --board board-a=/dev/ttyUSB1                     # a board and its UART
 ```
 
 The entry of an FTDI chip fits its type:
@@ -72,7 +72,7 @@ It is recognized by its maker, so describe it only in `pytest.test_equipments.di
   `mcp/pytest/test_equipments/saleae/`. For another kind of instrument, add a file with its name; it is found by itself.
   So far only `saleae` has such tests; those of `digilent` and `ftdi` will come from AI-driven-CI-CT.
 - A name is used only once, for boards and equipment together. Pipelines, tests, and locks use the same name.
-- Changes apply to the next call. Only for `lock_dir`, restart the Main MCP: `systemctl --user restart linux-dev-main`.
+- Changes apply to the next call. Only for `lock_dir`, restart the Main MCP: `systemctl --user restart lnxdev-main_mcp`.
 - Describe your boards and equipment only on the server. The files in the repository are public. Never write tokens or
   passwords into any of them. The GitHub token has its own file,
-  `~/.config/linux-dev-mcp/github-token`.
+  `~/.config/lnxdev-mcp/github-token`.

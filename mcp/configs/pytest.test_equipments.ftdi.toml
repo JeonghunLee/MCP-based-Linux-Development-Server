@@ -12,7 +12,7 @@
 # board = "ESP-Prog"
 # allow_outputs = false   # true lets tests drive its pins; first check what is connected
 
-# What each channel is used for. linux-dev-config writes what the chip can do.
+# What each channel is used for. lnxdev-config writes what the chip can do.
 # [equipment.ft2232.channels]
 # A = ["jtag"]
 # B = ["uart"]

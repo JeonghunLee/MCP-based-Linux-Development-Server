@@ -4,7 +4,7 @@
 
 !!! abstract "Sub MCP"
     The **Slaves**: each one does the single jobs of one area for the [Main MCP](main-mcp.md) and keeps its own status.
-    For known steps that repeat, use a [Pipeline](pipeline.md) instead.
+    For known steps that repeat, use a [pipeline](pipeline.md) instead.
 
 ## What Is a Sub MCP
 
@@ -159,7 +159,7 @@ flowchart LR
 | **Today** | `build_project`, `get_build_status` |
 | Planned | `run_rtl_simulation`, `get_waveform` |
 
-`build_project` runs only the `build` steps of a [Pipeline](pipeline.md), for example to check whether a change compiles. It needs no board and no lock.
+`build_project` runs only the `build` steps of a [pipeline](pipeline.md), for example to check whether a change compiles. It needs no board and no lock.
 
 - The same pipeline never builds twice in one directory at the same time, also not while a pipeline run uses it.
 - The logs are in `result/<time>-<pipeline>-build`. These builds do not count in the failure rate of the pipeline.
@@ -450,7 +450,7 @@ D0_first_edge = { max = 0.3 }
 | Saleae | `logic2 = "127.0.0.1:10430"`: the program Logic 2 must run with its automation server on, and the package `logic2-automation` is needed |
 | Multimeter | `scpi = "dmm.example:5025"` and `query = "MEAS:VOLT:DC?"` |
 
-Set the board in `[uses_hil]` of `~/workspace/mcp/pytest/tests.toml`, then run `linux-dev-board-test run "CT-BENCH-*" --fixture-mode hil`.
+Set the board in `[uses_hil]` of `~/workspace/mcp/pytest/tests.toml`, then run `lnxdev-board-test run "CT-BENCH-*" --fixture-mode hil`.
 
 !!! warning "The board is off afterwards"
     Each test switches the board off and on, and leaves it **off**. Above `max_current`, it is switched off at once.
@@ -460,10 +460,10 @@ Set the board in `[uses_hil]` of `~/workspace/mcp/pytest/tests.toml`, then run `
 
 #### Thermal Images of the Target Board
 
-`linux-dev-thermal` analyzes an image of a thermal camera: which part of the board gets how hot, where the hot spots are, and what has warmed up. It reads the CSV file that the program of the camera saves, with one temperature in °C for each pixel, so it works with every camera.
+`lnxdev-thermal` analyzes an image of a thermal camera: which part of the board gets how hot, where the hot spots are, and what has warmed up. It reads the CSV file that the program of the camera saves, with one temperature in °C for each pixel, so it works with every camera.
 
 ```bash
-linux-dev-thermal load.csv --before idle.csv --area cpu=48,38,24,24 --limit 60 --svg board.svg
+lnxdev-thermal load.csv --before idle.csv --area cpu=48,38,24,24 --limit 60 --svg board.svg
 ```
 
 | Option | Result |
@@ -477,7 +477,7 @@ linux-dev-thermal load.csv --before idle.csv --area cpu=48,38,24,24 --limit 60 -
 In a pipeline, the numbers can have limits, so a board that gets too hot fails the step:
 
 ```bash
-step heat --max cpu=85 --max hot_spots=1 linux-dev-thermal load.csv --area cpu=48,38,24,24 --limit 60
+step heat --max cpu=85 --max hot_spots=1 lnxdev-thermal load.csv --area cpu=48,38,24,24 --limit 60
 ```
 
 The tests `CT-THERMAL-*` in [Thermal Camera](../test-framework/test-equipment.md#thermal-camera) do the same with an imitated camera, and predict the final temperature from the first minute. Taking the images from a real camera (`hil`) is not implemented yet.
@@ -538,7 +538,7 @@ flowchart LR
 
 | | Tools |
 |---|---|
-| **Today** | No single tools yet. `delegate_work` commits and pushes, and the command `linux-dev-mcp-pr` writes pull requests, see [Local LLM](local-llm.md). |
+| **Today** | No single tools yet. `delegate_work` commits and pushes, and the command `lnxdev-mcp-pr` writes pull requests, see [Local LLM](local-llm.md). |
 | Planned | A Sub MCP with its own status |
 
 ## All MCP Servers

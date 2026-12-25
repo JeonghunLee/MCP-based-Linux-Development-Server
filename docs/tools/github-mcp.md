@@ -8,9 +8,9 @@
 
 ```mermaid
 flowchart LR
-    AG["AI Agent"] --> LD["linux-dev-mcp <br/> boards, pipelines"]
+    AG["AI Agent"] --> LD["lnxdev-agent_mcp <br/> boards, pipelines"]
     AG --> GH["GITHUB MCP <br/> official <br/> issues"]
-    RUN["linux-dev-mcp-issues <br/> repeats tests"] --> GH
+    RUN["lnxdev-mcp-issues <br/> repeats tests"] --> GH
     GH --> WEB["GitHub issues"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
@@ -37,9 +37,9 @@ flowchart LR
 
 | Step | Command |
 |---|---|
-| **1. Install it** into `mcp/tools/` | `~/.local/bin/linux-dev-github-mcp install` |
+| **1. Install it** into `mcp/tools/` | `~/.local/bin/lnxdev-github-mcp install` |
 | 2. Save a token, if tests start from issues | See [GitHub Token](../github-setup.md#token) |
-| 3. Connect an agent | Like `linux-dev`, with the command `~/.local/bin/linux-dev-github-mcp` |
+| 3. Connect an agent | Like `lnxdev`, with the command `~/.local/bin/lnxdev-github-mcp` |
 
 Without a token, an agent can still use it: GitHub then asks you to log in with the browser, again after each start.
 

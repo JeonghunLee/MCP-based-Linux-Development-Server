@@ -27,7 +27,7 @@ flowchart LR
 
 <br/>
 
-Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), or to the [Pipeline Runner](pipeline.md). Today all of them are called through one server, `linux-dev-mcp`.
+Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), or to the [Pipeline Runner](pipeline.md). Today all of them are called through one server, `lnxdev-agent_mcp`.
 
 | MCP | Tool | Purpose | Needs lock |
 |---|---|---|---|

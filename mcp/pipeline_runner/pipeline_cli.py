@@ -1,4 +1,4 @@
-"""linux-dev-pipeline: run pipelines without MCP, from a shell, cron, or GitHub Actions."""
+"""lnxdev-pipeline: run pipelines without MCP, from a shell, cron, or GitHub Actions."""
 
 import argparse
 import json
@@ -29,7 +29,7 @@ from pipeline_runner.results import ResultFolder, describe_statistics, measure
 from sub_mcp.boards.devices import JOB_LOCK_SECONDS, board_label, lock_for, locks, pipeline_runs, uses_hardware
 from sub_mcp.build.build_state import SameBuild
 
-AGENT = "linux-dev-pipeline"
+AGENT = "lnxdev-pipeline"
 PASSED, FAILED, NOT_RUN, INTERRUPTED = 0, 1, 2, 130
 MOST_RUNS = 100_000
 
@@ -235,7 +235,7 @@ def start_command(work: Callable[[], int]) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="linux-dev-pipeline", description=__doc__)
+    parser = argparse.ArgumentParser(prog="lnxdev-pipeline", description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("list", help="show the configured pipelines and their steps")
     command = commands.add_parser("run", help="run a pipeline, one step after another")

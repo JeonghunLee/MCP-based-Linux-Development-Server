@@ -3,12 +3,12 @@
 <br/>
 
 !!! abstract "Repeat with GitHub Issues"
-    Label a GitHub issue to run a [test](../pytest_framework.md) or a [Pipeline](pipeline.md) many times and find failures that happen only sometimes.
+    Label a GitHub issue to run a [test](../pytest_framework.md) or a [pipeline](pipeline.md) many times and find failures that happen only sometimes.
     The [Local LLM](local-llm.md) groups the failures, and an AI agent analyzes only the issues that need it.
 
 ```mermaid
 flowchart LR
-    ISSUE["GitHub issue <br/> test:repeat"] --> RUN["linux-dev-mcp-issues <br/> repeats the test <br/> or the pipeline"]
+    ISSUE["GitHub issue <br/> test:repeat"] --> RUN["lnxdev-mcp-issues <br/> repeats the test <br/> or the pipeline"]
     RUN --> OK{"All passed?"}
     OK -->|yes| PASS["test:passed"]
     OK -->|no| LLM["Local LLM <br/> groups failures"]

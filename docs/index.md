@@ -111,7 +111,7 @@ A self-hosted runner of GitHub Actions runs fixed steps on a computer with board
 | **Install the server and connect an agent** | [Install and Connect](mcp-server.md) |
 | Let the server work with GitHub issues and results | [Setup GitHub](github-setup.md) |
 | Give each AI agent a role | [Roles of the AI Agents](agent-setup.md#roles-of-the-ai-agents) |
-| Set up the folders for projects, tools, and results | [Workspace](workspace.md) |
+| Create the folders for projects, tools, and results | [Check the Workspace](workspace.md) |
 | Find your way in the source code | [Source Structure](source-structure.md) |
 | See every tool | [Tool Overview](tools/overview.md) |
 | Share boards between agents | [Device Locks](tools/device-locks.md) |
@@ -119,7 +119,7 @@ A self-hosted runner of GitHub Actions runs fixed steps on a computer with board
 | Use a serial port or GDB | [Serial and GDB](tools/serial-and-gdb.md) |
 | Find out why firmware crashed | [Crash Analysis](tools/crash-analysis.md) |
 | Find slow code | [Profiler](test-framework/profiler.md) |
-| Build, flash, and test in one go | [Pipeline](tools/pipeline.md) |
+| Build, flash, and test in one go | [Pipeline Runner](tools/pipeline.md) |
 | Repeat tests from a GitHub issue | [Repeat with GitHub Issues](tools/repeat-tests.md) |
 | **See how work reaches the board** | [Target Board](target-board.md) |
 | Hand work to a local LLM | [Local LLM](tools/local-llm.md) |
@@ -262,7 +262,7 @@ config:
     curve: step
 ---
 flowchart LR
-    START["linux-dev-pipeline <br/> run hello"]
+    START["lnxdev-pipeline <br/> run hello"]
     REG["Register at <br/> the Main MCP"]
     subgraph Steps["Pipeline: strictly one after another"]
         S1["CI <br/> build"] --> S2["CD <br/> deploy, flash"] --> S3["CT <br/> UART, SSH, GDB <br/> equipment"]
@@ -285,7 +285,7 @@ flowchart LR
     style Steps fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
 
-A pipeline is a macro that repeats fast. It needs **no MCP** and goes before single jobs. Details: [Why Use a Pipeline](tools/pipeline.md#why-use-a-pipeline), [Pipeline](tools/pipeline.md), and [Pipeline Plan](pipeline-plan.md).
+A pipeline is a macro that repeats fast. It needs **no MCP** and goes before single jobs. Details: [Why Use a Pipeline](tools/pipeline.md#why-use-a-pipeline), [Pipeline Runner](tools/pipeline.md), and [Pipeline Plan](pipeline-plan.md).
 
 ### Sub MCP
 
@@ -521,7 +521,7 @@ flowchart LR
 ```
 <!-- --8<-- [end:diagram-results] -->
 
-Everything about one job is in one folder. A summary never replaces its log. Details: [Workspace](workspace.md).
+Everything about one job is in one folder. A summary never replaces its log. Details: [Check the Workspace](workspace.md).
 
 ## Component Roles
 

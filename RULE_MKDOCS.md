@@ -118,7 +118,7 @@ Indent the body by 4 spaces.
     1. Register the server.
 
         ```bash
-        claude mcp add linux-dev -- ssh -T dev-server .local/bin/linux-dev-mcp
+        claude mcp add lnxdev -- ssh -T dev-server .local/bin/lnxdev-agent_mcp
         ```
 
 === "Codex (SSH)"
@@ -126,7 +126,7 @@ Indent the body by 4 spaces.
     1. Register the server.
 
         ```bash
-        codex mcp add linux-dev -- ssh -T dev-server .local/bin/linux-dev-mcp
+        codex mcp add lnxdev -- ssh -T dev-server .local/bin/lnxdev-agent_mcp
         ```
 ```
 

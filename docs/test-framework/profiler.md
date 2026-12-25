@@ -84,4 +84,4 @@ A tool that is missing or has no permission makes the step fail, and the log sho
     `perf` can usually profile only your own processes. If it is refused, check `/proc/sys/kernel/perf_event_paranoid`.
 
 !!! success "Next"
-    Connect interfaces and instruments with [Fixtures](fixtures.md), or run these steps in a [Pipeline](../tools/pipeline.md).
+    Connect interfaces and instruments with [Fixtures](fixtures.md), or run these steps in a [pipeline](../tools/pipeline.md).

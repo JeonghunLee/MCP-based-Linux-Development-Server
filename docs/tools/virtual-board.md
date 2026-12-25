@@ -36,7 +36,7 @@ flowchart LR
     make -C ~/workspace/project-main
     ```
 
-3. Add a virtual board to `~/.config/linux-dev-mcp/devices.toml`.
+3. Add a virtual board to `~/.config/lnxdev-mcp/devices.toml`.
 
     ```toml
     [devices.sim-1]

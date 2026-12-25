@@ -17,7 +17,7 @@ It is a **macro**: a fixed list of steps, written once in a file and started wit
 
 ```mermaid
 flowchart LR
-    AGENT["AI Agent"] -->|linux-dev-pipeline| CI["CI <br/> Build"]
+    AGENT["AI Agent"] -->|lnxdev-pipeline| CI["CI <br/> Build"]
     CI --> CD["CD <br/> Deploy, then flash"]
     CD --> T1["CT <br/> Test Interface <br/> UART, GDB"]
     T1 -->|only after a failure| T2["Check <br/> Test Equipment <br/> power, scripts"]
@@ -45,9 +45,9 @@ Not every part is needed, but one step alone is not a pipeline: the runner refus
 
 | You want | Use | Example |
 |---|---|---|
-| **Several steps in order**, such as build, flash, and test | Pipeline | `linux-dev-pipeline run hello` |
-| The same, many times | Pipeline with the option `--repeat` | `linux-dev-pipeline run hello --repeat 10` |
-| **One test, also many times** | [Board test](../pytest_framework.md) of the Target Board MCP | `linux-dev-board-test run CT-UART-001 --repeat 100` |
+| **Several steps in order**, such as build, flash, and test | Pipeline | `lnxdev-pipeline run hello` |
+| The same, many times | Pipeline with the option `--repeat` | `lnxdev-pipeline run hello --repeat 10` |
+| **One test, also many times** | [Board test](../pytest_framework.md) of the Target Board MCP | `lnxdev-board-test run CT-UART-001 --repeat 100` |
 | Only a build | `build_project` of the Build MCP | |
 
 ### Why Use a Pipeline
@@ -96,7 +96,7 @@ An AI agent works in two ways, and chooses one for each task:
 | | **1. Pipeline** | 2. MCP tools |
 |---|---|---|
 | For | Known steps, often repeated | One new question, for example after a failure |
-| With | `linux-dev-pipeline`, `run_pipeline`, `delegate_work` | `lock_device`, `write_uart`, `run_gdb`, `read_register`, ... |
+| With | `lnxdev-pipeline`, `run_pipeline`, `delegate_work` | `lock_device`, `write_uart`, `run_gdb`, `read_register`, ... |
 | The agent | Chooses or writes the pipeline, asks the user for approval, and analyzes the report | Reads each result and decides on the next step |
 | Does not | Take part in the steps, count the runs, or decide pass or fail | Repeat the same steps by hand: make a pipeline of them |
 
@@ -142,7 +142,7 @@ step hot-spots --profile 3
 | **Number of steps** | A script with only one step is refused before it starts; one without a step fails |
 | `on_failure` | A function of the script that runs once after a failure, to find its cause; it can only measure and read |
 | Change | Used by the next run, without a restart; a running one keeps its version, which is also in its result folder |
-| Mistake in a file | Only this pipeline cannot run; `get_pipelines` and `linux-dev-pipeline list` show the reason |
+| Mistake in a file | Only this pipeline cannot run; `get_pipelines` and `lnxdev-pipeline list` show the reason |
 
 !!! danger "Who may write there"
     A script can run anything on the development server. Only files that the user has reviewed belong in `mcp/pipeline_runner/`.
@@ -157,7 +157,7 @@ step hot-spots --profile 3
 | **`report`** | Yes | Where to report besides the result folder, see [Reports](#reports) |
 | `directory` | Yes | Where the script starts |
 | `timeout_seconds` | Yes | Limit of the whole script, 3600 by default |
-| `device` | No | The board under test. `linux-dev-pipeline` and `delegate_work` lock it; before `run_pipeline`, the agent locks it |
+| `device` | No | The board under test. `lnxdev-pipeline` and `delegate_work` lock it; before `run_pipeline`, the agent locks it |
 | `firmware` | No | ELF file for `step flash` and for the symbols of GDB |
 | `uses` | No | Instruments that the script uses besides the power supply of the board; the run locks them |
 | `test_groups` | No | Your own names for several Test IDs, for example `smoke = ["CT-UART-001", "CT-USB-*"]` for `--test-id smoke` |
@@ -171,7 +171,7 @@ The report goes to these places after a run. A report that fails never changes t
 |---|---|---|
 | **`result/<job_id>/`** | Always | `report.md` for people, `report.json` for agents, and all logs |
 | Who started it | Always | Each step, and the result folder |
-| **Main MCP** | Always | The latest 50 jobs, in `get_job_results` and `linux-dev-main status` |
+| **Main MCP** | Always | The latest 50 jobs, in `get_job_results` and `lnxdev-main_mcp status` |
 | One file for people | `report = ["html"]`, `["docx"]` | `report.html` or `report.docx` for Word, with the pictures in it, see below |
 | Local LLM | `report = ["local-llm"]` | A summary of the errors and warnings in `report.md`, once after the last run |
 | **DB Branch on GitHub** | `report = ["db-branch"]` | The report and SVG captures, on this site as well, see [Test Results](../tests/index.md) |
@@ -187,9 +187,9 @@ One file for somebody without access to the server:
 
 | Command | What it does |
 |---|---|
-| `linux-dev-report install` | Once: downloads Pandoc into `mcp/tools`, without administrator rights |
-| **`linux-dev-report html`** | Writes `report.html` of the latest job |
-| `linux-dev-report docx <job_id>` | Writes `report.docx` of this job |
+| `lnxdev-report install` | Once: downloads Pandoc into `mcp/tools`, without administrator rights |
+| **`lnxdev-report html`** | Writes `report.html` of the latest job |
+| `lnxdev-report docx <job_id>` | Writes `report.docx` of this job |
 
 ### Steps
 
@@ -222,7 +222,7 @@ test = { boot = { expect = "tick" } }
 | Setting | Meaning |
 |---|---|
 | **`directory`** | Where the commands run |
-| `device` | The board under test. `linux-dev-pipeline` and `delegate_work` lock it; before `run_pipeline`, the agent locks it |
+| `device` | The board under test. `lnxdev-pipeline` and `delegate_work` lock it; before `run_pipeline`, the agent locks it |
 | `firmware` | ELF file that is flashed after the `deploy` steps |
 | `build`, `deploy`, `test` | Named steps of the stage; they run in this order, and the first failure ends the run |
 | `check` | Steps that run only after a failure in `deploy` or `test`, to find its cause; they can only measure and read |
@@ -340,15 +340,15 @@ In a terminal, or through an AI agent.
 
 ### Run Without MCP
 
-`linux-dev-pipeline` runs a pipeline from a shell, `cron`, or GitHub Actions. It locks the board and the instruments itself, so do not lock them before.
+`lnxdev-pipeline` runs a pipeline from a shell, `cron`, or GitHub Actions. It locks the board and the instruments itself, so do not lock them before.
 
 | Goal | Command |
 |---|---|
-| Show the pipelines and all their steps | `linux-dev-pipeline list` |
-| **Run one** | `linux-dev-pipeline run hello` |
-| Repeat it and get the failure rate | `linux-dev-pipeline run hello --repeat 100` |
+| Show the pipelines and all their steps | `lnxdev-pipeline list` |
+| **Run one** | `lnxdev-pipeline run hello` |
+| Repeat it and get the failure rate | `lnxdev-pipeline run hello --repeat 100` |
 | End at the first failure | Add `--stop-on-failure` |
-| **Test for a time**, for example overnight | `linux-dev-pipeline run hello --minutes 480` |
+| **Test for a time**, for example overnight | `lnxdev-pipeline run hello --minutes 480` |
 | **Same build: only test again** | Add `--continuous` |
 | Wait up to 10 minutes for a board in use | Add `--wait 600` |
 | Get the result as JSON | Add `--json` |
@@ -381,9 +381,9 @@ With `--continuous`, a run after the first one skips build, deploy, and flash:
 | Behavior | Detail |
 |---|---|
 | Background | `run_pipeline` returns at once, so the agent can work on something else |
-| **Stop** | `stop_pipeline` ends build and test commands at once, but lets deploying and flashing finish; the run is marked `stopped` and does not count in the statistics. Stop `linux-dev-pipeline` with ++ctrl+c++ |
+| **Stop** | `stop_pipeline` ends build and test commands at once, but lets deploying and flashing finish; the run is marked `stopped` and does not count in the statistics. Stop `lnxdev-pipeline` with ++ctrl+c++ |
 | Progress | For repeated runs, the status shows for example `run-037 of 100, 2 failed, test.boot` |
-| Expected end | `get_job_status` and `linux-dev-main status` show the usual and the slow time, from the latest 30 passed runs with the same steps, folder, and device; with fewer than 5 runs they show nothing |
+| Expected end | `get_job_status` and `lnxdev-main_mcp status` show the usual and the slow time, from the latest 30 passed runs with the same steps, folder, and device; with fewer than 5 runs they show nothing |
 | Order | Steps run one after another; different pipelines on different devices run at the same time |
 | Failure | All later steps are skipped, and the `check` steps run |
 | `skipped` | The step did not run, for example because the command is not installed on the board; `failure` has the reason |
@@ -395,14 +395,14 @@ With `--continuous`, a run after the first one skips build, deploy, and flash:
 | End | Commands stop when the agent disconnects |
 
 !!! tip "Keep the results"
-    Set `result_dir` in `server.toml`; the installation does it. Every job then keeps its folder `<job_id>` in the shared [Workspace](../workspace.md), with `report.json` for all runs and `run-001`, `run-002`, ... for the logs of each run.
+    Set `result_dir` in `server.toml`; the installation does it. Every job then keeps its folder `<job_id>` in the shared [workspace](../workspace.md), with `report.json` for all runs and `run-001`, `run-002`, ... for the logs of each run.
     Without it, they are deleted when the agent disconnects.
 
 !!! warning "Issues are found by keywords"
     Words such as `error`, `fault`, and `warning` mark a line. A step passes or fails by its result, not by its issues.
 
 !!! danger "Pipelines can change real devices"
-    On real hardware, agents must ask for approval before `run_pipeline`. Do not use `linux-dev-main use` for the same device inside a step: it would wait for the lock of the run.
+    On real hardware, agents must ask for approval before `run_pipeline`. Do not use `lnxdev-main_mcp use` for the same device inside a step: it would wait for the lock of the run.
 
 !!! success "Next"
     Repeat a pipeline from a GitHub issue with [Repeat with GitHub Issues](repeat-tests.md). Explain a crash with [Crash Analysis](crash-analysis.md), or look closer with [Serial and GDB](serial-and-gdb.md) and [Profiler](../test-framework/profiler.md).

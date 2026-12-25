@@ -67,7 +67,7 @@ config:
     curve: step
 ---
 flowchart LR
-    A1["1. AI AGENT <br/> linux-dev-pipeline <br/> run hello"]
+    A1["1. AI AGENT <br/> lnxdev-pipeline <br/> run hello"]
     M1["2. MAIN MCP <br/> reserves the board <br/> status: pipeline"]
     subgraph Run["PIPELINE RUNNER: no AI, no MCP in between"]
         CI["3. CI <br/> build"] --> CD["4. CD <br/> deploy, flash"] --> CT["5. CT <br/> UART, then <br/> SSH, GDB"]
@@ -172,4 +172,4 @@ They belong together: the pipeline finds the failure, the agent finds the cause 
     Flashing, resetting, and switching the power change a real board. The agent asks for approval first. A virtual board needs none.
 
 !!! success "Next"
-    Connect a board in [Pipeline](tools/pipeline.md#connect-the-board), or try both ways without hardware on the [Virtual Board](tools/virtual-board.md).
+    Connect a board in [Pipeline Runner](tools/pipeline.md#connect-the-board), or try both ways without hardware on the [Virtual Board](tools/virtual-board.md).

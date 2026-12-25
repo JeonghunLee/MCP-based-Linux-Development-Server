@@ -50,18 +50,18 @@ flowchart LR
 A board test is a single job of the [Target Board MCP](tools/sub-mcp.md#target-board-mcp). It builds and flashes nothing, so it can repeat a test often:
 
 ```bash
-linux-dev-board-test list                                              # all tests and your own groups
-linux-dev-board-test run CT-UART-001 --repeat 10                       # one test, 10 times, mock
-linux-dev-board-test run "CT-FTDI-*"                                   # one group
-linux-dev-board-test run smoke                                         # your own group in mcp/pytest/tests.toml
-linux-dev-board-test run CT-FTDI-001 --fixture-mode hil --approved --repeat 100
+lnxdev-board-test list                                              # all tests and your own groups
+lnxdev-board-test run CT-UART-001 --repeat 10                       # one test, 10 times, mock
+lnxdev-board-test run "CT-FTDI-*"                                   # one group
+lnxdev-board-test run smoke                                         # your own group in mcp/pytest/tests.toml
+lnxdev-board-test run CT-FTDI-001 --fixture-mode hil --approved --repeat 100
 ```
 
 An AI agent does the same with `run_test` and reads the result with `get_test_result`.
 
 ### Test or Pipeline
 
-| | Board test | [Pipeline](tools/pipeline.md) |
+| | Board test | [Pipeline Runner](tools/pipeline.md) |
 |---|---|---|
 | **What** | One test or a group | At least two steps in order, such as build, flash, and test |
 | Repeat | `--repeat` | `--repeat`, as an option |
@@ -115,4 +115,4 @@ def test_uart_timing(fixture_001, ct_result): ...
 | `wiring` | If it needs wires | Which ones; a group leaves it out in `hil` |
 
 !!! success "Next"
-    Run several steps in order, such as build, flash, and these tests, with a [Pipeline](tools/pipeline.md).
+    Run several steps in order, such as build, flash, and these tests, with a [pipeline](tools/pipeline.md).

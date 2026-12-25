@@ -33,7 +33,7 @@ nav:
           - All Sub MCPs: tools/sub-mcp.md
           - Serial and GDB: tools/serial-and-gdb.md
           - Crash Analysis: tools/crash-analysis.md
-          - GitHub: tools/github-mcp.md
+          - GitHub MCP: tools/github-mcp.md
   - Local LLM: tools/local-llm.md
   - Target Board:
       - Boards: target-board.md

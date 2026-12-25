@@ -1,8 +1,8 @@
-"""linux-dev-report: turn the report of a job into one HTML or Word file, with the pictures in it, by means of Pandoc.
+"""lnxdev-report: turn the report of a job into one HTML or Word file, with the pictures in it, by means of Pandoc.
 
-    linux-dev-report install             # once: downloads Pandoc into mcp/tools
-    linux-dev-report html                # the latest job
-    linux-dev-report docx 20260115-100000-ct
+    lnxdev-report install             # once: downloads Pandoc into mcp/tools
+    lnxdev-report html                # the latest job
+    lnxdev-report docx 20260115-100000-ct
 """
 
 import argparse
@@ -18,6 +18,7 @@ from pathlib import Path
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import load_result_dir, load_tools_dir
+from main_mcp.process_name import show_command
 from pipeline_runner.github import unpack
 
 FORMATS = ("html", "docx")
@@ -61,7 +62,7 @@ def find_pandoc() -> str:
         return str(own)
     if program := shutil.which("pandoc"):
         return program
-    raise ToolError("Pandoc is missing. Install it with: linux-dev-report install")
+    raise ToolError("Pandoc is missing. Install it with: lnxdev-report install")
 
 
 def convert(job: Path, kind: str) -> Path:
@@ -102,10 +103,11 @@ def find_job(name: str | None) -> Path:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="linux-dev-report", description="Turn the report of a job into one HTML or Word file.")
+    parser = argparse.ArgumentParser(prog="lnxdev-report", description="Turn the report of a job into one HTML or Word file.")
     parser.add_argument("action", choices=[*FORMATS, "install"], help="the format, or install to download Pandoc into mcp/tools")
     parser.add_argument("job", nargs="?", help="the name of the folder in result/; without it, the latest job")
     arguments = parser.parse_args()
+    show_command()
     try:
         print(install() if arguments.action == "install" else convert(find_job(arguments.job), arguments.action))
         return 0

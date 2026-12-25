@@ -22,7 +22,7 @@ class HILLogic2Controller:
         try:
             from saleae import automation
         except ImportError:
-            raise RuntimeError('The package logic2-automation is missing. Install linux-dev-mcp with "[pytest,saleae]".') from None
+            raise RuntimeError('The package logic2-automation is missing. Install lnxdev-mcp with "[pytest,saleae]".') from None
         self._automation = automation
         host, _, port = self._entry.logic2.rpartition(":")
         try:

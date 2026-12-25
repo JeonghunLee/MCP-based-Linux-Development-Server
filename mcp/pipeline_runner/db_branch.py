@@ -233,7 +233,7 @@ def _git(folder: Path, *arguments: str) -> subprocess.CompletedProcess:
             "GIT_CONFIG_KEY_0": "http.https://github.com/.extraHeader",
             "GIT_CONFIG_VALUE_0": f"Authorization: Basic {login}",
         }
-    command = ["git", "-c", "user.name=linux-dev-mcp", "-c", "user.email=linux-dev-mcp@localhost", *arguments]
+    command = ["git", "-c", "user.name=lnxdev-mcp", "-c", "user.email=lnxdev-mcp@localhost", *arguments]
     try:
         return subprocess.run(command, cwd=folder, env=environment, capture_output=True, text=True, timeout=GIT_SECONDS)
     except (OSError, subprocess.TimeoutExpired) as exc:

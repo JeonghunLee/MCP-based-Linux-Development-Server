@@ -33,7 +33,7 @@ flowchart TD
         end
 
         subgraph Main["MASTER"]
-            MCP["MAIN MCP <br/> linux-dev-mcp <br/> one, always running"]
+            MCP["MAIN MCP <br/> lnxdev-main_mcp <br/> one, always running"]
             REPORT["Report <br/> collect and save"]
             JOBS["JOB LIST <br/> waiting, running, ended <br/> duplicates, devices in use <br/> one AI Agent for each project"]
             SCHED["SCHEDULER <br/> knows status, queues, duplicates, devices <br/> decides what runs next"]
@@ -317,7 +317,7 @@ AI agents connect only to the Main MCP, never to a Sub MCP. The local LLM connec
 <!-- --8<-- [end:shared-queues] -->
 
 <!-- --8<-- [start:one-agent] -->
-**Only one AI agent can use a project at a time.** The projects are `project-main` for the target board and `linux-dev-mcp`, the source of this server. So two agents never change, build, or test the same files at once:
+**Only one AI agent can use a project at a time.** The projects are `project-main` for the target board and `MCP-based-Linux-Development-Server`, the source of this server. So two agents never change, build, or test the same files at once:
 
 - The first request of an agent for a project reserves it. The Main MCP keeps the owner in the job list and refuses requests of every other agent for this project, with the name of the owner. It does not queue them.
 - This counts for each connection, not only for each agent ID: a second session of the same agent is also refused while the first one is connected. After a lost connection, the same agent can connect again and goes on.

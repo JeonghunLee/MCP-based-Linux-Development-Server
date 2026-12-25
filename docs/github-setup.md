@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-    CRON["cron <br/> every 10 minutes"] --> RUN["linux-dev-mcp-issues"]
+    CRON["cron <br/> every 10 minutes"] --> RUN["lnxdev-mcp-issues"]
     TOKEN["GITHUB TOKEN <br/> file on the server"] --> RUN
     RUN -->|Issues| ISSUE["Labels and <br/> comment"]
     RUN -->|Contents| DB[("DB Branch <br/> results")]
@@ -43,7 +43,7 @@ The server **changes something on GitHub while you are not there**. GitHub allow
 
 ```mermaid
 flowchart LR
-    CRON["cron at night <br/> nobody is logged in"] --> RUN["linux-dev-mcp-issues"]
+    CRON["cron at night <br/> nobody is logged in"] --> RUN["lnxdev-mcp-issues"]
     RUN -->|with token| OK["GITHUB <br/> knows the server <br/> and its permissions"]
     RUN -.->|without token| NO["Refused <br/> anonymous, read only"]
     OK --> DO["Label, comment, <br/> result"]
@@ -106,7 +106,7 @@ On GitHub, open your picture, then **Settings**, **Developer settings**, **Perso
 
 | Field | Value |
 |---|---|
-| Token name | For example `linux-dev-server-a` |
+| Token name | For example `test-server-a` |
 | Expiration | A date. After it, issues start no more tests until you [renew the token](#renew-the-token) |
 | **Repository access** | **Only select repositories**, and only this one |
 | Permission **Issues** | **Read and write** |
@@ -128,7 +128,7 @@ Afterwards, the page of the token shows what it can do. Compare it with this one
 Run this **on the Linux server**, not in PowerShell. Paste the token and press Enter. It is not shown while you paste it, and it does not get into the history of the shell.
 
 ```bash
-file=~/.config/linux-dev-mcp/github-token
+file=~/.config/lnxdev-mcp/github-token
 install -m 600 /dev/null "$file"
 read -rsp "Token: " token && printf '%s\n' "$token" > "$file"; unset token
 ```
@@ -158,7 +158,7 @@ The meaning of each one is in [Repeat with GitHub Issues](tools/repeat-tests.md#
 On the server, install the official GitHub MCP, which reads and answers the issues:
 
 ```bash
-~/.local/bin/linux-dev-github-mcp install
+~/.local/bin/lnxdev-github-mcp install
 ```
 
 Then add the repository to `~/workspace/mcp/configs/server.toml`:
@@ -181,13 +181,13 @@ repeat = 10               # without a label such as repeat:50
 1. Run it once by hand. Without a waiting request, this prints no error and starts nothing.
 
     ```bash
-    ~/.local/bin/linux-dev-mcp-issues
+    ~/.local/bin/lnxdev-mcp-issues
     ```
 
 2. Start it every 10 minutes: run `crontab -e` and add this line.
 
     ```text
-    */10 * * * * $HOME/.local/bin/linux-dev-mcp-issues >> $HOME/workspace/mcp/main_mcp/issues.log 2>&1
+    */10 * * * * $HOME/.local/bin/lnxdev-mcp-issues >> $HOME/workspace/mcp/main_mcp/issues.log 2>&1
     ```
 
 ### Result Site
@@ -247,13 +247,13 @@ You can delete it at any time. Issues, comments, results, and result pages stay.
 2. On the server, delete the file:
 
     ```bash
-    rm ~/.config/linux-dev-mcp/github-token
+    rm ~/.config/lnxdev-mcp/github-token
     ```
 
-3. Run `crontab -e` and delete the line with `linux-dev-mcp-issues`. Otherwise it writes an error into its log every 10 minutes.
+3. Run `crontab -e` and delete the line with `lnxdev-mcp-issues`. Otherwise it writes an error into its log every 10 minutes.
 
 !!! warning "If someone else may have seen it"
     Delete the token on GitHub **first**. Deleting only the file does not make it invalid.
 
 !!! success "Next"
-    Start and find requests with [Repeat with GitHub Issues](tools/repeat-tests.md), or check the [Workspace](workspace.md#check-after-the-installation).
+    Start and find requests with [Repeat with GitHub Issues](tools/repeat-tests.md), or check the [workspace](workspace.md#check-after-the-installation).

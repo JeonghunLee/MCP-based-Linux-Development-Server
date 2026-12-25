@@ -102,7 +102,7 @@ def test_only_one_main_mcp(service, tmp_path):
 def test_without_the_main_mcp_nothing_starts(service, monkeypatch):
     monkeypatch.setattr("main_mcp.locks.CONNECT_SECONDS", 0.2)
     monkeypatch.setattr("main_mcp.locks.MainClient._ask.__defaults__", (0.2,))
-    with pytest.raises(ToolError, match="systemctl --user start linux-dev-main"):
+    with pytest.raises(ToolError, match="systemctl --user start lnxdev-main_mcp"):
         LockManager(lambda _: None).acquire("board-a", "claude", "test", 60)
 
 
@@ -131,7 +131,7 @@ def test_state_that_cannot_be_read(service, tmp_path):
     assert claims() == {}
 
 
-def test_names_in_the_process_list(service):
+def test_names_in_the_process_list(service, tmp_path):
     assert Path(f"/proc/{service().pid}/cmdline").read_bytes().rstrip(b"\0") == b"lnxdev-main_mcp"
     code = (
         "import sys; from pathlib import Path; from main_mcp.process_name import *\n"
@@ -139,10 +139,13 @@ def test_names_in_the_process_list(service):
         "show_sub_mcp() if 'sub_mcp' in sys.argv[0] else show_command()\n"
         "print(Path('/proc/self/cmdline').read_text().rstrip('\\0'))"
     )
+    old_name = tmp_path / "linux-dev-pipeline"
+    old_name.symlink_to("/x/bin/lnxdev-pipeline")
     for arguments, name in (
         (["/x/sub_mcp/equipment/equipment_mcp.py", "digilent"], "lnxdev-sub_mcp_equipment digilent"),
         (["/x/sub_mcp/local_llm/llm_mcp.py"], "lnxdev-sub_mcp_local_llm"),
-        (["/x/bin/linux-dev-pipeline", "run", "hello"], "lnxdev-pipeline run hello"),
+        (["/x/bin/lnxdev-pipeline", "run", "hello"], "lnxdev-pipeline run hello"),
+        ([str(old_name), "run", "hello"], "lnxdev-pipeline run hello"),
     ):
         command = [sys.executable, "-c", code, *arguments]
         assert subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip() == name

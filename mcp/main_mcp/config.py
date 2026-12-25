@@ -10,7 +10,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-DEFAULT_PATH = Path("~/.config/linux-dev-mcp/devices.toml")
+DEFAULT_PATH = Path("~/.config/lnxdev-mcp/devices.toml")
 DEFAULT_LOCK_DIR = Path("~/workspace/mcp")
 TARGETS = ("qemu-mps2-an385",)
 STAGES = ("build", "deploy", "test", "check")
@@ -386,7 +386,8 @@ def select_test(config: PipelineConfig, test_id: str | None, mode: str | None) -
 # A test job. In hil mode, the tests first run once in mock, so a test that is broken itself never reaches the hardware.
 TEST_JOB = "board-test"
 TEST_SCRIPT = """
-pytest="$(dirname "$LDM_PYTHON")/pytest"
+pytest="$(dirname "$LDM_PYTHON")/lnxdev-pytest"
+[ -x "$pytest" ] || pytest="$(dirname "$LDM_PYTHON")/pytest"  # when the server itself is developed
 if [ "$FIXTURE_MODE" = hil ]; then
     step mock env -u RUN_DIR "$pytest" -q "$MCP_DIR/pytest/test_cases" --test-id "$TEST_ID" --fixture-mode mock
 fi
@@ -481,7 +482,7 @@ def load_pipeline(name: str, one_step: bool = False) -> PipelineConfig:
     if not one_step and has_one_step(good[name]):
         raise ToolError(
             f"{name} has only one step. A pipeline connects at least two, such as build and test. "
-            "For one test, also repeated, use run_test or linux-dev-board-test; for one build, build_project."
+            "For one test, also repeated, use run_test or lnxdev-board-test; for one build, build_project."
         )
     return good[name]
 

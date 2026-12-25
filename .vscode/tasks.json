@@ -88,47 +88,47 @@
         {
             "label": "Main MCP: Status",
             "type": "process",
-            "command": "${userHome}/.local/bin/linux-dev-main",
+            "command": "${userHome}/.local/bin/lnxdev-main_mcp",
             "args": ["status"],
             "problemMatcher": []
         },
         {
             "label": "Main MCP: Restart",
             "type": "shell",
-            "command": "systemctl --user restart linux-dev-main && systemctl --user --no-pager status linux-dev-main",
+            "command": "systemctl --user restart lnxdev-main_mcp && systemctl --user --no-pager status lnxdev-main_mcp",
             "problemMatcher": []
         },
         {
             "label": "Main MCP: Log",
             "type": "shell",
-            "command": "journalctl --user -u linux-dev-main -n 50 --no-pager",
+            "command": "journalctl --user -u lnxdev-main_mcp -n 50 --no-pager",
             "problemMatcher": []
         },
         {
             "label": "Board Test: List",
             "type": "process",
-            "command": "${userHome}/.local/bin/linux-dev-board-test",
+            "command": "${userHome}/.local/bin/lnxdev-board-test",
             "args": ["list"],
             "problemMatcher": []
         },
         {
             "label": "Board Test: Run",
             "type": "process",
-            "command": "${userHome}/.local/bin/linux-dev-board-test",
+            "command": "${userHome}/.local/bin/lnxdev-board-test",
             "args": ["run", "${input:test}", "--repeat", "${input:repeat}"],
             "problemMatcher": []
         },
         {
             "label": "Pipeline: List",
             "type": "process",
-            "command": "${userHome}/.local/bin/linux-dev-pipeline",
+            "command": "${userHome}/.local/bin/lnxdev-pipeline",
             "args": ["list"],
             "problemMatcher": []
         },
         {
             "label": "Pipeline: Run",
             "type": "process",
-            "command": "${userHome}/.local/bin/linux-dev-pipeline",
+            "command": "${userHome}/.local/bin/lnxdev-pipeline",
             "args": ["run", "${input:pipeline}", "--repeat", "${input:repeat}"],
             "problemMatcher": []
         },

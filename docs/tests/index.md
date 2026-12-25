@@ -76,7 +76,7 @@ After 1000 jobs, the next number starts by itself. Every server has its own fold
 
 <br/>
 
-1. Set up the token and `[db_branch]`, see [Result Site](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/blob/main/docs/github-setup.md#result-site).
+1. Create the token and `[db_branch]`, see [Result Site](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/blob/main/docs/github-setup.md#result-site).
 
 2. Turn it on for a pipeline, or in `pipeline_runner.toml` for all. Jobs for GitHub issues need no setting.
 

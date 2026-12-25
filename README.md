@@ -773,12 +773,10 @@ project/
 │   └── tests/                 # test specifications and fixtures
 ├── setup-automation/
 │   └── linux-dev-mcp/         # source of this project (Git)
-├── installed/                 # one installation: MCP server and pipeline command
 ├── test_envs/                 # tools, settings, and equipment for all projects
 │   ├── tools/                 # toolchains
 │   ├── configs/               # devices.toml, paths of toolchains and other tools
 │   ├── pipelines/             # pipelines for all agents, one file each
-│   ├── scripts/
 │   ├── test_interfaces/       # for example OpenOCD configurations
 │   └── test_equipment/        # for example instrument drivers and scripts
 ├── run/                       # files of running programs, such as locks and the queue
@@ -808,7 +806,7 @@ There are **two projects**, and **each one has one AI agent at a time**. So Clau
 
 | Folder | Why it is separate |
 | :--- | :--- |
-| `installed/` | Work on the source does not change the server that is running; there is only one installation, so the MCP server and the pipeline command always have the same version |
+| `setup-automation/linux-dev-mcp/` | Only the source. The server that runs is installed in `~/.local`, so work on the source does not change it |
 | `project-main/tests/` | Tests belong to the commit of the firmware, so an old version is tested with its own tests |
 | `test_envs/` | Tools and equipment that all projects use |
 | `result/<job_id>/` | Everything about one job is in one place, also when it repeats 100 times |

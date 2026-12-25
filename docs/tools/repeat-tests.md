@@ -67,7 +67,7 @@ To repeat the tests, add `test:repeat` again.
 4. Run it once, then start it every 10 minutes with `crontab -e`.
 
     ```text
-    */10 * * * * $HOME/workspace/installed/.venv/bin/linux-dev-mcp-issues >> $HOME/workspace/run/issues.log 2>&1
+    */10 * * * * $HOME/.local/bin/linux-dev-mcp-issues >> $HOME/workspace/run/issues.log 2>&1
     ```
 
 | Behavior | Detail |

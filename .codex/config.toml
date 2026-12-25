@@ -1,8 +1,3 @@
 [mcp_servers.linux-dev]
 command = "wsl.exe"
-args = [
-    "-d",
-    "Ubuntu",
-    "--",
-    "/home/ahyuo/workspace/common/mcp_server/.venv/bin/linux-dev-mcp",
-]
+args = ["-d", "Ubuntu", "--cd", "~", "--", ".local/bin/linux-dev-mcp"]

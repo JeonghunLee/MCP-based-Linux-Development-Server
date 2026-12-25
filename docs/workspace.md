@@ -3,14 +3,14 @@
 <br/>
 
 !!! abstract "Workspace"
-    There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. The installed server, tools, and results have their own folders.
+    There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. Tools and results have their own folders, and the installed server is outside, in `~/.local`.
     Set it up after [Install and Connect](mcp-server.md).
 
 ```mermaid
 flowchart LR
     A1["AI Agent"] --> MAIN["PROJECT-MAIN <br/> target board"]
     A2["AI Agent"] --> SRC["LINUX-DEV-MCP <br/> source of this server"]
-    MAIN -->|pipeline, MCP| INST["installed <br/> MCP server, pipeline"]
+    MAIN -->|pipeline, MCP| INST["~/.local <br/> MCP server, pipeline"]
     SRC -->|update| INST
     ENV["test_envs <br/> tools, settings"] --> INST
     INST --> RES["result <br/> one folder per job"]
@@ -48,12 +48,12 @@ flowchart LR
 
 2. Put your project for the target board into `~/workspace/project-main`. The name is only an example: use the name of your project, and set it in [Folder Names](#folder-names).
 
-3. Connect the agents to `~/workspace/installed/.venv/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
+3. Connect the agents to `~/.local/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
 
 | The script | Detail |
 |---|---|
 | Creates the folders | Those that exist are not changed |
-| Installs the server | The commit that is checked out in the source folder, as a separate Git worktree in `installed/` |
+| Installs the server | A copy of the commit that is checked out in the source folder, in `~/.local/share/linux-dev-mcp`, with its commands in `~/.local/bin` |
 | Creates `devices.toml` | Only if there is none; `~/.config/linux-dev-mcp/devices.toml` is a link to it |
 | **Starts the Main MCP** | As the service `linux-dev-main` of your account; `systemd` restarts it when it is dead |
 
@@ -87,9 +87,6 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 
 !!! tip "Rename a folder"
     Wait until no job runs, rename the folder, and change its line in `[folders]`. The next run uses it. Only after a change of `lock_dir`, restart the Main MCP.
-
-!!! warning "Do not rename server or installed by hand"
-    `installed/` is a Git worktree of the source, and the service and the agents use its path.
 
 ## Take Turns
 

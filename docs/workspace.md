@@ -46,7 +46,7 @@ flowchart LR
     bash scripts/setup_workspace.sh
     ```
 
-2. Put your project for the target board into `~/workspace/project-main`. The name is only an example: use the name of your project, and set the same path as `directory` in its [pipelines](tools/pipeline.md).
+2. Put your project for the target board into `~/workspace/project-main`. The name is only an example: use the name of your project, and set it in [Folder Names](#folder-names).
 
 3. Connect the agents to `~/workspace/installed/.venv/bin/linux-dev-mcp`, as in [Connect an Agent](mcp-server.md#connect-an-agent).
 
@@ -56,6 +56,40 @@ flowchart LR
 | Installs the server | The commit that is checked out in the source folder, as a separate Git worktree in `installed/` |
 | Creates `devices.toml` | Only if there is none; `~/.config/linux-dev-mcp/devices.toml` is a link to it |
 | **Starts the Main MCP** | As the service `linux-dev-main` of your account; `systemd` restarts it when it is dead |
+
+## Folder Names
+
+<br/>
+
+The names of the folders are in one place, `[folders]` in `devices.toml`. Other paths use them as `{name}`:
+
+```toml
+result_dir = "{result}"
+pipelines_dir = "{workspace}/envs/pipelines"
+
+[folders]
+workspace = "~/workspace"
+server = "{workspace}/setup-automation/linux-dev-mcp"
+project = "{workspace}/project-main"
+result = "{workspace}/result"
+
+[pipelines.board]
+directory = "{project}"
+```
+
+| Name | Keeps |
+|---|---|
+| `server` | Source of this MCP server |
+| **`project`** | Your project for the target board |
+| `result` | Reports, logs, captures, and drafts of all jobs |
+
+You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` of a pipeline, also in `envs/pipelines/`. A name can use the names above it.
+
+!!! tip "Rename a folder"
+    Wait until no job runs, rename the folder, and change its line in `[folders]`. The next run uses it. Only after a change of `lock_dir`, restart the Main MCP.
+
+!!! warning "Do not rename server or installed by hand"
+    `installed/` is a Git worktree of the source, and the service and the agents use its path.
 
 ## Take Turns
 

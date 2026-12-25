@@ -6,10 +6,20 @@
 lock_dir = "/tmp"
 
 # Where pipelines keep logs and reports. Without it, they are deleted when the agent disconnects.
-# result_dir = "~/workspace/result"
+# result_dir = "{result}"
 
 # Pipelines in files of their own: <name>.toml has the settings of [pipelines.<name>] without this prefix.
-# pipelines_dir = "~/workspace/envs/pipelines"
+# pipelines_dir = "{workspace}/envs/pipelines"
+
+# The names of the folders. Other paths use them as {name}, so a folder that is renamed is changed only here.
+[folders]
+workspace = "~/workspace"
+# Source of this MCP server
+server = "{workspace}/setup-automation/linux-dev-mcp"
+# Your project for the target board; replace project-main with its name
+project = "{workspace}/project-main"
+# Reports, logs, captures, and drafts
+result = "{workspace}/result"
 
 # A real board. serial and gdb are optional: gdb is the address of a GDB server such as OpenOCD.
 [devices.board-a]
@@ -48,11 +58,11 @@ queue = "fifo"          # or "priority": high before normal before low
 queue_limit = 3         # with this many waiting jobs, agents do the work themselves
 think = false           # some models reason anyway
 # The only directory that the local LLM may write files to
-# output_dir = "~/workspace/result/drafts"
+# output_dir = "{result}/drafts"
 
 # Build (CI), deploy and flash (CD), and test (CT), one step after another. Also run by linux-dev-pipeline.
 [pipelines.hello]
-directory = "~/workspace/setup-automation/linux-dev-mcp/examples/firmware"
+directory = "{server}/examples/firmware"
 device = "sim-1"
 firmware = "hello.elf"
 
@@ -67,7 +77,7 @@ hot-spots = { profile_seconds = 3 }
 
 # A real board: power on reset, then a command on its console. The check steps run only after a failure.
 # [pipelines.board]
-# directory = "~/workspace/project-main"
+# directory = "{project}"
 # device = "board-a"
 # [pipelines.board.test]
 # boot = { power = "cycle", expect = "login:", timeout_seconds = 60 }

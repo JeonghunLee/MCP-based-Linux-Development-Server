@@ -8,7 +8,9 @@ import time
 from pathlib import Path
 
 import pytest
+from mcp.server.mcpserver.exceptions import ToolError
 
+from linux_dev_mcp import config
 from linux_dev_mcp.pipeline import check_values, find_issues
 
 FIRMWARE = Path(__file__).parent.parent / "examples" / "firmware"
@@ -409,3 +411,38 @@ def test_check_values():
     values, failure = check_values(text, {"MemTotal": {"max": 100}, "Mem": {"min": 1}, "voltage": {"min": 6}})
     assert values == {"MemTotal": 900, "voltage": 5.1}
     assert failure == "MemTotal is 900, above 100. No value for Mem in the output. voltage is 5.1, below 6."
+
+
+def test_folder_names(tmp_path, monkeypatch):
+    path = tmp_path / "devices.toml"
+    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(path))
+    (tmp_path / "pipelines").mkdir()
+    step = 'test = { step = { command = ["true"] } }\n'
+    (tmp_path / "pipelines" / "file.toml").write_text(f'directory = "{{project}}/{{worktree}}"\n{step}')
+    (tmp_path / "pipelines" / "typo.toml").write_text(f'directory = "{{projekt}}"\n{step}')
+    text = (
+        'lock_dir = "{root}/run"\nresult_dir = "{result}"\npipelines_dir = "{root}/pipelines"\n'
+        f'[folders]\nroot = "{tmp_path}"\nproject = "{{root}}/my-board"\nresult = "{{root}}/result"\n'
+        '[local_llm]\nmodel = "test"\noutput_dir = "{result}/drafts"\n'
+        f'[pipelines.table]\ndirectory = "{{project}}"\n{step}'
+    )
+    path.write_text(text)
+    good, bad = config.load_pipelines()
+    assert good["table"].directory == tmp_path / "my-board"
+    assert config.select_worktree(good["file"], "a").directory == tmp_path / "my-board" / "a"
+    assert bad.keys() == {"typo"} and "{projekt}" in bad["typo"]
+    assert config.load_result_dir() == tmp_path / "result"
+    assert config.load_config().lock_dir == tmp_path / "run"
+    assert config.load_local_llm_config().output_dir == f"{tmp_path}/result/drafts"
+
+    for wrong in ('worktree = "/x"', 'a = "relative"', 'a = "{later}/x"\nlater = "/x"', "a = 1"):
+        path.write_text(f'result_dir = "/x"\n[folders]\n{wrong}\n')
+        with pytest.raises(ToolError, match="folders"):
+            config.load_result_dir()
+
+
+def test_example_configuration(monkeypatch):
+    example = Path(__file__).parents[1] / "configs" / "devices.example.toml"
+    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(example))
+    good, bad = config.load_pipelines()
+    assert good["hello"].directory.parts[-3:] == ("linux-dev-mcp", "examples", "firmware") and not bad

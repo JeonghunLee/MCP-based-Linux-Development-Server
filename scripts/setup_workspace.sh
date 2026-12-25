@@ -57,10 +57,11 @@ else
     [[ ! -L "$config" ]] || fail "$config is a link to a file that does not exist."
     target="$workspace/envs/configs/devices.toml"
     if [[ ! -e "$target" ]]; then
-        sed -e "s|^lock_dir = .*|lock_dir = \"$workspace/run\"|" \
-            -e "s|^# result_dir = .*|result_dir = \"$workspace/result\"|" \
-            -e "s|^# pipelines_dir = .*|pipelines_dir = \"$workspace/envs/pipelines\"|" \
-            -e "s|~/workspace/setup-automation/linux-dev-mcp|$root|" \
+        sed -e 's|^lock_dir = .*|lock_dir = "{workspace}/run"|' \
+            -e 's|^# result_dir = |result_dir = |' \
+            -e 's|^# pipelines_dir = |pipelines_dir = |' \
+            -e "s|^workspace = .*|workspace = \"$workspace\"|" \
+            -e "s|^server = .*|server = \"$root\"|" \
             "$installed/configs/devices.example.toml" > "$target"
         chmod 600 "$target"
     fi

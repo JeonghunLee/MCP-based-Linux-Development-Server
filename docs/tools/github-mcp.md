@@ -38,7 +38,7 @@ flowchart LR
 | Step | Command |
 |---|---|
 | **1. Install it** into `mcp/tools/` | `~/.local/bin/linux-dev-github-mcp install` |
-| 2. Save a token, if tests start from issues | See [GitHub Token](../github-token.md) |
+| 2. Save a token, if tests start from issues | See [GitHub Token](../agent-setup.md#github-token) |
 | 3. Connect an agent | Like `linux-dev`, with the command `~/.local/bin/linux-dev-github-mcp` |
 
 Without a token, an agent can still use it: GitHub then asks you to log in with the browser, again after each start.

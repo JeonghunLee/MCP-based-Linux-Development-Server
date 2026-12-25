@@ -63,7 +63,7 @@ def test_order_across_agents(connect, ollama, tmp_path, queue, expected):
         async with connect("claude") as claude, connect("codex") as codex:
             await ask(claude, "a")
             async with asyncio.timeout(10):
-                while ollama != ["a"]:  # it is running now, so the next ones have to wait
+                while (await jobs(claude))[0]["status"] != "running":  # so the next ones have to wait
                     await asyncio.sleep(0.02)
             await ask(claude, "low", "low")
             await ask(codex, "b")

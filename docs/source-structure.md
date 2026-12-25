@@ -11,7 +11,7 @@ flowchart LR
     AGENT["AI Agent"] -->|MCP| SERVER["server.py <br/> all MCP tools"]
     SERVER --> LOCKS["Devices <br/> devices, locks, uart, <br/> scpi, gdb, qemu"]
     SERVER --> PIPE["CI / CD / CT <br/> pipeline.py"]
-    SERVER --> LLM["Sub Agent <br/> work_queue, work, local_llm"]
+    SERVER --> LLM["Sub Agent <br/> work_queue, work, <br/> llm_mcp, local_llm"]
     CONFIG["config.py <br/> devices.toml"] --> SERVER
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
@@ -52,6 +52,7 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 | | `config.py` | Reads `devices.toml` again for every call |
 | Devices | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | **Main MCP** | **`main_mcp.py`** | The service that always runs: who uses which device and pipeline |
+| | `request_queue.py` | Request and response queue of the local LLM; starts its Sub MCP again |
 | | `ssh.py` | Commands on the Linux of a board |
 | | `build_state.py` | Tells whether the source has changed since the last run |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
@@ -67,7 +68,8 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 | CI / CD / CT | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
 | | `pipeline_cli.py` | Runs pipelines without MCP |
 | | `results.py` | Failure rates, and the result folder of each job |
-| Sub Agent | `work_queue.py` | The shared queue and the reports |
+| Sub Agent | `work_queue.py` | The jobs of all agents and their reports |
+| | `llm_mcp.py` | The Local LLM MCP: takes requests from the Main MCP and returns the responses |
 | | `work.py` | Delegated work: repeats, failure rate, summary, commit, push |
 | | `local_llm.py` | Talks to Ollama; the model gets and returns only text |
 | | `pull_request.py` | Writes pull requests |
@@ -101,7 +103,7 @@ What happens when an agent calls `delegate_work`:
 6. `work_queue.py` keeps every result with its time for the report.
 
 !!! info "State between processes"
-    Every connection has its own server process. They share the Main MCP, and files: the queue in `lock_dir` and the results in `result_dir`.
+    Every connection has its own server process. They share the Main MCP, which also has the queues, and files: the job records in `lock_dir` and the results in `result_dir`.
 
 ## Add an MCP Tool
 

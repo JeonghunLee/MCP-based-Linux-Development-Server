@@ -2,6 +2,7 @@
 
 Every MCP server and every pipeline keeps one connection to it. What a process has registered belongs to it until it
 releases it or ends. If the Main MCP restarts, the processes that are still alive keep what they had.
+It also keeps the request and response queue of the local LLM, and restarts the Sub MCP that works on it.
 """
 
 import argparse
@@ -21,9 +22,11 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from linux_dev_mcp.request_queue import RequestQueue, SubMcpProcess
+
 SOCKET = "main.sock"
 STATE = "main-state.json"
-MESSAGE_LIMIT = 256 * 1024
+MESSAGE_LIMIT = 16 * 1024 * 1024  # a request to the local LLM contains its input
 
 
 @dataclass
@@ -137,6 +140,8 @@ class Registry:
 class _Handler(socketserver.StreamRequestHandler):
     def handle(self) -> None:
         registry: Registry = self.server.registry
+        queue: RequestQueue = self.server.queue
+        local_llm: SubMcpProcess = self.server.local_llm
         credentials = self.request.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
         pid = struct.unpack("3i", credentials)[0]
         client = ""
@@ -158,6 +163,21 @@ class _Handler(socketserver.StreamRequestHandler):
                         answer = registry.release(client, message["resource"])
                     elif action == "progress":
                         answer = registry.progress(client, message["resource"], str(message["text"])[:500])
+                    elif action == "submit":
+                        answer = queue.submit(client, message["request"])
+                        local_llm.start()
+                    elif action == "response":
+                        answer = queue.response(client, message["id"])
+                    elif action == "forget":
+                        answer = queue.forget(client, message["id"])
+                    elif action == "waiting":
+                        answer = queue.waiting()
+                    elif action in ("take", "respond") and not local_llm.is_process(pid):
+                        answer = {"ok": False, "error": "only the Local LLM MCP may do this"}
+                    elif action == "take":
+                        answer = queue.take(float(message["seconds"]))
+                    elif action == "respond":
+                        answer = queue.respond(message["id"], message["response"])
                     else:
                         answer = {"ok": False, "error": f"unknown action {action!r}"}
                 except (ValueError, KeyError, TypeError, AttributeError) as exc:
@@ -169,6 +189,7 @@ class _Handler(socketserver.StreamRequestHandler):
             pass  # the client is gone
         finally:
             if client:
+                queue.forget(client)
                 with contextlib.suppress(OSError):
                     registry.goodbye(self, client)
 
@@ -190,11 +211,14 @@ class MainMcp(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.registry = Registry(directory)
         path = directory / SOCKET
         path.unlink(missing_ok=True)
+        self.queue = RequestQueue()
+        self.local_llm = SubMcpProcess("linux_dev_mcp.llm_mcp", path, self.queue)
         super().__init__(str(path), _Handler)
         os.chmod(path, 0o666)  # other accounts share the boards; they can only register, not control
 
     def service_actions(self) -> None:
         """Called by the main loop. The mutex shows that the registry does not hang."""
+        self.local_llm.check()
         now = time.monotonic()
         if now >= getattr(self, "_next_sign", 0):
             self.registry.status()
@@ -203,6 +227,7 @@ class MainMcp(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
     def server_close(self) -> None:
         super().server_close()
+        self.local_llm.close()
         self._single.close()
 
 

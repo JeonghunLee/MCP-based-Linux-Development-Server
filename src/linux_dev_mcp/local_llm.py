@@ -3,15 +3,18 @@
 The model only gets text and returns text. It has no tools and cannot reach any device.
 """
 
+import http.client
 import json
 import os
 import re
+import socket
 import threading
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass
+from contextlib import suppress
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Generic, TypeVar
 
@@ -33,8 +36,29 @@ SYSTEM_PROMPT = (
     "If the input does not contain the answer, say so. Reply with the result only."
 )
 
+_sockets: dict[int, socket.socket] = {}  # the latest connection of each thread, to stop a request
+
+
+class _Connection(http.client.HTTPConnection):
+    def connect(self) -> None:
+        super().connect()
+        _sockets[threading.get_ident()] = self.sock
+
+
+class _Handler(urllib.request.HTTPHandler):
+    def http_open(self, request: urllib.request.Request) -> http.client.HTTPResponse:
+        return self.do_open(_Connection, request)
+
+
 # Ollama is on this machine or the local network, so skip any configured web proxy.
-_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Handler)
+
+
+def stop_request(thread: int) -> None:
+    """End the request of another thread. Ollama stops working when the connection closes."""
+    if connection := _sockets.get(thread):
+        with suppress(OSError):
+            connection.shutdown(socket.SHUT_RDWR)
 
 
 Result = TypeVar("Result")
@@ -220,17 +244,32 @@ def run_task(
 ) -> LocalLlmResult:
     """Run the task on each input, in parts that fit the model's context, or once to write a file.
 
-    Waits for the turn of the ticket first.
+    The request goes through the Main MCP to the Local LLM MCP. Only this process writes the file.
     """
-    with ticket.turn():
-        return _run_task(config, model, task, inputs, output)
+    body = {"config": asdict(config), "model": model, "task": task, "inputs": inputs, "file": output and output.name}
+    response = ticket.ask(body)
+    if "error" in response:
+        raise ToolError(response["error"])
+    if not output:
+        answers = [LocalLlmAnswer(**answer) for answer in response["answers"]]
+        return LocalLlmResult(model, None, answers, response["unprocessed"])
+    try:
+        output.write_text(extract_file(response["text"], output.suffix == ".md"), encoding="utf-8")
+    except OSError as exc:
+        raise ToolError(f"Cannot write {output}: {exc.strerror}") from None
+    return LocalLlmResult(model, str(output), [], [])
 
 
-def _run_task(
-    config: LocalLlmConfig, model: str, task: str, inputs: list[tuple[str, str]], output: Path | None
-) -> LocalLlmResult:
-    if output:
-        return _write_file(config, model, task, inputs, output)
+def answer_request(body: dict) -> dict:
+    """Ask Ollama what run_task has sent. Runs in the Local LLM MCP."""
+    config = LocalLlmConfig(**body["config"])
+    if body["file"]:
+        return {"text": _draft_file(config, body["model"], body["task"], body["inputs"], body["file"])}
+    result = _answer_parts(config, body["model"], body["task"], body["inputs"])
+    return {"answers": [asdict(answer) for answer in result.answers], "unprocessed": result.unprocessed}
+
+
+def _answer_parts(config: LocalLlmConfig, model: str, task: str, inputs: list[tuple[str, str]]) -> LocalLlmResult:
     # Logs need up to one token for each 1 to 2 characters, and the answer needs room as well.
     pending = [part for name, text in inputs for part in split_text(name, text, config.context_tokens)]
     if len(pending) > MAX_PARTS:
@@ -266,11 +305,9 @@ def _run_task(
     return result
 
 
-def _write_file(
-    config: LocalLlmConfig, model: str, task: str, inputs: list[tuple[str, str]], output: Path
-) -> LocalLlmResult:
-    text = "\n\n".join(f"File {name}:\n{content}" for name, content in inputs if content)
-    task += f"\nReply with the complete content of the file {output.name} and nothing else."
+def _draft_file(config: LocalLlmConfig, model: str, task: str, inputs: list[tuple[str, str]], name: str) -> str:
+    text = "\n\n".join(f"File {source}:\n{content}" for source, content in inputs if content)
+    task += f"\nReply with the complete content of the file {name} and nothing else."
     part = Part("input", 1, text.split("\n"))
     try:
         answer = _answer(config, model, task, part, config.timeout_seconds)
@@ -279,12 +316,8 @@ def _write_file(
     except TimeoutError:
         raise ToolError(f"{model} did not answer within {config.timeout_seconds} seconds.") from None
     if answer.cut_off:
-        raise ToolError(f"{model} ran out of context, so {output} was not written. Ask for a smaller file.")
-    try:
-        output.write_text(extract_file(answer.answer, output.suffix == ".md"), encoding="utf-8")
-    except OSError as exc:
-        raise ToolError(f"Cannot write {output}: {exc.strerror}") from None
-    return LocalLlmResult(model, str(output), [], [])
+        raise ToolError(f"{model} ran out of context, so {name} was not written. Ask for a smaller file.")
+    return answer.answer
 
 
 class Job(Generic[Result]):

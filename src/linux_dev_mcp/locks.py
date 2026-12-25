@@ -138,6 +138,11 @@ class MainClient:
         with self._mutex:
             return [Claim(**claim) for claim in self._ask({"action": "status"})["claims"]]
 
+    def request(self, action: str, **fields: object) -> dict:
+        """Use the request and response queue of the Main MCP."""
+        with self._mutex:
+            return self._ask({"action": action, **fields})
+
     def _watch(self) -> None:
         """Register again soon after a restart of the Main MCP."""
         while True:

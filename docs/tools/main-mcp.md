@@ -87,9 +87,9 @@ In a terminal, `linux-dev-main status` shows the same status, and `linux-dev-mai
 | Status | `get_job_status`, `get_mcp_status` | Reports from Sub MCPs that are processes of their own |
 | Time estimate | End of a pipeline run, from at least 5 earlier runs | Start of waiting jobs |
 | Connection | Each connection starts its own `linux-dev-mcp` with all tools, locally or through SSH; `run_pipeline` ends with it, `linux-dev-pipeline` does not | One STDIO connector to the Main MCP, HTTP gateway |
-| Queues | Only the queue of the local LLM, as files | Request and response queue, a pair for each Sub MCP, scheduler |
+| **Queues** | Request and response queue of the local LLM | A pair for every other Sub MCP, scheduler |
 | One agent for each project | A rule for the agents | Checked by the Main MCP |
-| Monitor MCP | Missing tools and cables are shown | Checks and restarts the Sub MCPs |
+| Monitor MCP | Missing tools and cables are shown; the Main MCP restarts the Local LLM MCP when it ends or hangs | Checks and restarts all Sub MCPs |
 
 !!! warning "The rest of this page is the plan"
     It describes how the finished Main MCP works.

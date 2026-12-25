@@ -164,10 +164,11 @@ def test_parallel_jobs(connect, ollama, tmp_path):
 
     async def scenario():
         async with connect("claude") as client:
+            await client.call_tool(*ask(text="x"))  # starts the Local LLM MCP
             start = time.monotonic()
             for _ in range(2):
                 await client.call_tool("ask_local_llm", {"task": "Count", "text": "slow-ish"})
-            for job_id in (1, 2):
+            for job_id in (2, 3):
                 result = await client.call_tool("get_local_llm_result", {"job_id": job_id, "wait_seconds": 10})
                 assert result.structured_content["finished"]
             return time.monotonic() - start

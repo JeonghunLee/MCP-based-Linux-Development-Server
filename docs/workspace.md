@@ -12,7 +12,7 @@ flowchart LR
     A2["AI Agent"] --> SRC["LINUX-DEV-MCP <br/> source of this server"]
     MAIN -->|pipeline, MCP| INST["installed <br/> MCP server, pipeline"]
     SRC -->|update| INST
-    ENV["envs, test_envs <br/> tools, settings"] --> INST
+    ENV["test_envs <br/> tools, settings"] --> INST
     INST --> RES["result <br/> one folder per job"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
@@ -65,7 +65,7 @@ The names of the folders are in one place, `[folders]` in `devices.toml`. Other 
 
 ```toml
 result_dir = "{result}"
-pipelines_dir = "{workspace}/envs/pipelines"
+pipelines_dir = "{workspace}/test_envs/pipelines"
 
 [folders]
 workspace = "~/workspace"
@@ -83,7 +83,7 @@ directory = "{project}"
 | **`project`** | Your project for the target board |
 | `result` | Reports, logs, captures, and drafts of all jobs |
 
-You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` of a pipeline, also in `envs/pipelines/`. A name can use the names above it.
+You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` of a pipeline, also in `test_envs/pipelines/`. A name can use the names above it.
 
 !!! tip "Rename a folder"
     Wait until no job runs, rename the folder, and change its line in `[folders]`. The next run uses it. Only after a change of `lock_dir`, restart the Main MCP.
@@ -111,7 +111,7 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
     An agent can change the source without breaking the server that it is using.
 
 !!! warning "Keep shared files out of Git"
-    `envs/configs/devices.toml` describes internal equipment, and logs can contain internal details.
+    `test_envs/configs/devices.toml` describes internal equipment, and logs can contain internal details.
 
 !!! info "What is in run"
     The socket of the Main MCP, the list of what is in use, and the queue of the local LLM. Do not delete them while the Main MCP runs.

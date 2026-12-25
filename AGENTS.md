@@ -132,12 +132,11 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
 ├── setup-automation/
 │   └── linux-dev-mcp/         # source of this project (Git)
 ├── installed/                 # one installation: MCP server and pipeline command
-├── envs/
+├── test_envs/                 # tools, settings, and equipment for all projects
 │   ├── tools/                 # toolchains
 │   ├── configs/               # devices.toml, paths of toolchains and other tools
 │   ├── pipelines/             # pipelines for all agents, one file each
-│   └── scripts/
-├── test_envs/
+│   ├── scripts/
 │   ├── test_interfaces/       # for example OpenOCD configurations
 │   └── test_equipment/        # for example instrument drivers and scripts
 ├── run/                       # files of running programs, such as locks and the queue
@@ -167,7 +166,7 @@ git worktree add --detach ../../installed origin/main    # once: the installed s
 
 - The local LLM writes its drafts in `result/drafts`. Claude Code or Codex reviews them, copies what is good into the project, then has it tested and committed with `delegate_work`.
 - Read the results of other agents in `result/`. Each pipeline job has its own folder with `report.json`.
-- `envs/`, `test_envs/`, `run/`, and `result/` are shared and outside Git. Never put secrets there, and never copy `envs/configs/devices.toml` into a repository.
+- `test_envs/`, `run/`, and `result/` are shared and outside Git. Never put secrets there, and never copy `test_envs/configs/devices.toml` into a repository.
 - Do not work in `installed/`. It changes only with an update.
 - Before you start, run `git status`. If there are uncommitted changes that are not yours, another agent is still working: change nothing and ask the user.
 - When you hand over the project, tell the user what is not committed. Never discard changes of another agent.

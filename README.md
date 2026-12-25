@@ -774,12 +774,11 @@ project/
 ├── setup-automation/
 │   └── linux-dev-mcp/         # source of this project (Git)
 ├── installed/                 # one installation: MCP server and pipeline command
-├── envs/
+├── test_envs/                 # tools, settings, and equipment for all projects
 │   ├── tools/                 # toolchains
 │   ├── configs/               # devices.toml, paths of toolchains and other tools
 │   ├── pipelines/             # pipelines for all agents, one file each
-│   └── scripts/
-├── test_envs/
+│   ├── scripts/
 │   ├── test_interfaces/       # for example OpenOCD configurations
 │   └── test_equipment/        # for example instrument drivers and scripts
 ├── run/                       # files of running programs, such as locks and the queue
@@ -811,7 +810,7 @@ There are **two projects**, and **each one has one AI agent at a time**. So Clau
 | :--- | :--- |
 | `installed/` | Work on the source does not change the server that is running; there is only one installation, so the MCP server and the pipeline command always have the same version |
 | `project-main/tests/` | Tests belong to the commit of the firmware, so an old version is tested with its own tests |
-| `envs/`, `test_envs/` | Tools and equipment that all projects use |
+| `test_envs/` | Tools and equipment that all projects use |
 | `result/<job_id>/` | Everything about one job is in one place, also when it repeats 100 times |
 
 The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `result/drafts`. The agents analyze its reports.

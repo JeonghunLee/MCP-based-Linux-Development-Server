@@ -27,8 +27,7 @@ python3 -c 'import sys, ensurepip; sys.exit(sys.version_info < (3, 11))' 2>/dev/
 
 echo "1. Folders in $workspace"
 mkdir -p "$workspace"/{setup-automation,run} \
-    "$workspace"/envs/{tools,configs,pipelines,scripts} \
-    "$workspace"/test_envs/{test_interfaces,test_equipment} \
+    "$workspace"/test_envs/{tools,configs,pipelines,scripts,test_interfaces,test_equipment} \
     "$workspace"/result/{reports,reviews,captures,drafts}
 
 echo "2. Installation"
@@ -55,7 +54,7 @@ if [[ -e "$config" ]]; then
     echo "   $config is kept."
 else
     [[ ! -L "$config" ]] || fail "$config is a link to a file that does not exist."
-    target="$workspace/envs/configs/devices.toml"
+    target="$workspace/test_envs/configs/devices.toml"
     if [[ ! -e "$target" ]]; then
         sed -e 's|^lock_dir = .*|lock_dir = "{workspace}/run"|' \
             -e 's|^# result_dir = |result_dir = |' \

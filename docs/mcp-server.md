@@ -47,7 +47,7 @@ flowchart LR
     bash scripts/setup_workspace.sh
     ```
 
-4. Describe your boards in `~/workspace/envs/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices). A virtual board is already there.
+4. Describe your boards in `~/workspace/test_envs/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices). A virtual board is already there.
 
 !!! tip "Update"
     After `git pull`, run `bash scripts/setup_workspace.sh` again. It installs the commit that is checked out, keeps your `devices.toml`, and restarts the Main MCP. Boards in use stay with the processes that use them.

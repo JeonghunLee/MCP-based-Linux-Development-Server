@@ -53,4 +53,4 @@ arm-none-eabi-addr2line -f -e ~/workspace/project-main/crash.elf 0x00000056
     - **Process stack:** for code such as RTOS tasks, the cause is reported but not the `pc`.
 
 !!! success "Next"
-    See every tool in [Tool Overview](overview.md).
+    See every tool in [MCP Overview](overview.md).

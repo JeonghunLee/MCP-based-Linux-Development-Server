@@ -77,6 +77,37 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 | **`mock`** | None: the program imitates the instrument | Not needed |
 | **`hil`** | The real instrument. The run locks it, so nobody else can use it meanwhile | Ask the user, then `--approved` |
 
+## HIL: What Works With Real Hardware
+
+<br/>
+
+| Part | Implemented | Tried with real hardware |
+|---|---|---|
+| **FT2232H**, `CT-FTDI-*` | **Yes**: 11 of 16 tests use only the loopback inside the chip | See the [results](tests/pytest-results.md) |
+| **Digilent**, `CT-DIGILENT-*` | **Yes**: 6 of 28 tests use only inputs | Needs the WaveForms SDK for Linux on the server, in WSL too; the one of Windows is not enough |
+| Bench, `CT-BENCH-*` | **Yes** | Not yet |
+| UART, USB, network, and JTAG of the target board | Not yet: only `mock` | - |
+| Start from a [GitHub issue](tools/repeat-tests.md) | **Yes**, with `hil = true` in `[issues]` | Not yet |
+
+### Next: JTAG of the Target Board
+
+!!! note "Planned"
+    This section defines how it will work.
+
+The first interface with a real target board is JTAG, because it needs no firmware of its own and changes nothing in the flash.
+
+| Part | Name | Job |
+|---|---|---|
+| Interface | `test_interfaces/jtag/hil/` | Reads the chip number (IDCODE) through channel A of the FT2232H |
+| Fixture | `FIXTURE-015`: JTAG + FT2232H | Locks the adapter and the board, connects, and releases them |
+| Test | `CT-JTAG-001` | The chip number is valid, and the same in each of 10 reads |
+
+| Rule | Reason |
+|---|---|
+| **Only the chip number is read** | The flash and the memory of the board belong to its owner |
+| No reset, no halt, no serial output | The firmware goes on and is not recorded |
+| Drives only TCK, TDI, and TMS | They are the three inputs of JTAG; every other pin stays an input |
+
 ## All Tests
 
 <br/>

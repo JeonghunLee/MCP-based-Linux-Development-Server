@@ -44,7 +44,7 @@ def problems() -> list[str]:
     found += [f"docs/tools/overview.md: the tool {name} is missing" for name in sorted(tools() - listed)]
     found += [f"docs/tools/overview.md: the tool {name} does not exist" for name in sorted(listed - tools())]
     names = read("docs/workspace.md")
-    return found + [f"docs/workspace.md: the command {name} is missing in Names" for name in sorted(commands) if f"| `{name}` |" not in names.replace("**", "")]
+    return found + [f"docs/workspace.md: the command {name} is missing in Names" for name in sorted(commands) if f"| [`{name}`](" not in names.replace("**", "")]
 
 
 if __name__ == "__main__":

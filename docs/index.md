@@ -113,7 +113,7 @@ A self-hosted runner of GitHub Actions runs fixed steps on a computer with board
 | Give each AI agent a role | [Roles of the AI Agents](agent-setup.md#roles-of-the-ai-agents) |
 | Create the folders for projects, tools, and results | [Check the Workspace](workspace.md) |
 | Find your way in the source code | [Source Structure](source-structure.md) |
-| See every tool | [Tool Overview](tools/overview.md) |
+| See every tool | [MCP Overview](tools/overview.md) |
 | Share boards between agents | [Device Locks](tools/device-locks.md) |
 | Run firmware without hardware | [Virtual Board](tools/virtual-board.md) |
 | Use a serial port or GDB | [Serial and GDB](tools/serial-and-gdb.md) |

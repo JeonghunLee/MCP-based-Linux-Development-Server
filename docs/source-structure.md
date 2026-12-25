@@ -4,7 +4,7 @@
 
 !!! abstract "Source Structure"
     Where to find what in the repository, and how a tool call passes through the code.
-    [Tool Overview](tools/overview.md) · [System Architecture](index.md)
+    [MCP Overview](tools/overview.md) · [System Architecture](index.md)
 
 ```mermaid
 flowchart LR
@@ -138,10 +138,10 @@ What happens when an agent calls `delegate_work`:
 1. Write the work in the folder of its MCP. Raise `ToolError` for problems that the agent should read.
 2. Add a short function with `@mcp.tool` in `server.py`. Its docstring tells the agents when to use it.
 3. Test it in `mcp/unittest/`.
-4. Add it to `README.md` and the [Tool Overview](tools/overview.md).
+4. Add it to `README.md` and the [MCP Overview](tools/overview.md).
 
 !!! warning "Never print to stdout"
     STDIO carries the MCP messages, so a `print` in the server breaks the connection.
 
 !!! success "Next"
-    Run the tests with the Task `Test: Pytest`, or see every tool in the [Tool Overview](tools/overview.md).
+    Run the tests with the Task `Test: Pytest`, or see every tool in the [MCP Overview](tools/overview.md).

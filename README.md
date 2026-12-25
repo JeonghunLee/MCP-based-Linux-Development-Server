@@ -919,29 +919,31 @@ Embedded Target / Test Equipment
 
 ## 5. Linux Native Tool vs MCP Tool
 
+### 5.1 Linux Native Tools
+
 <!-- --8<-- [start:native-tools] -->
-| Function | Interface |
+| Work | Linux native tools |
 | :--- | :--- |
-| Source Code Analysis | AI Agent |
-| Source Code Modification | AI Agent |
-| Command / Analysis | AI Agent |
-| Easy Tasks (Summaries / Drafts / Simple Code) | Local LLM |
-| CI / CD / CT Execution | Local LLM / MCP |
-| Commit / Push / Pull Request | Local LLM / Git CLI / GitHub CLI |
-| Log Collection (UART / dmesg / proc / sys) | Local LLM / MCP |
-| Profile Collection (CPU / Memory / perf / ftrace) | Local LLM / MCP |
-| File Management | Linux CLI |
-| Git Management | Git CLI |
-| Build | Make / CMake / CLI |
-| Remote Target Access | SSH |
-| Debugging | GDB CLI |
-| Unit Test | pytest / unittest CLI |
-| Hardware Control | Python API / MCP |
-| Test Equipment Control | MCP |
-| Hardware Validation | Test Framework / MCP |
-| Shared Resource Management | MCP / Reservation by the scheduler |
-| External Service Integration | MCP |
+| Files and source code | `grep`, `find`, an editor |
+| Version control | `git`, `gh` |
+| Build | `make`, `cmake`, `ninja`, `gcc`, `clang` |
+| Unit test | `pytest`, `unittest` |
+| Debug a program of the server | `gdb`, `strace`, `valgrind` |
+| Reach a remote target | `ssh`, `scp` |
 <!-- --8<-- [end:native-tools] -->
+
+### 5.2 MCP Tools
+
+<!-- --8<-- [start:mcp-work] -->
+| Work | Why MCP |
+| :--- | :--- |
+| Hardware control: flash, reset, UART, registers | Only one user for each board |
+| Test equipment | Only one user for each instrument |
+| Validation with real hardware | The run locks what it uses |
+| Shared resources and their status | One place knows what is in use |
+| Work for the local LLM: CI / CD / CT, logs, profiles, summaries | One queue for all agents |
+| External services, such as GitHub issues | The token stays on the server |
+<!-- --8<-- [end:mcp-work] -->
 
 ## 6. Embedded Target Interface
 

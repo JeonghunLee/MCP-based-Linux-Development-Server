@@ -4,7 +4,7 @@
 
 !!! abstract "Install and Connect"
     Install the MCP server on the Linux development server, then register it with **Claude Code** or **Codex**.
-    Next: [Tool Overview](tools/overview.md) · [Virtual Board](tools/virtual-board.md)
+    Next: [MCP Overview](tools/overview.md) · [Virtual Board](tools/virtual-board.md)
 
 ```mermaid
 flowchart LR

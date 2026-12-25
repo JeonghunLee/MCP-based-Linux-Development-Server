@@ -131,7 +131,7 @@ def test_a_command_uses_the_board_directly(connect, board, main_mcp):
 
 
 def test_each_board_has_its_own_log(connect, board, main_mcp, tmp_path):
-    log = tmp_path / "boards" / "board-s" / "log.txt"
+    log = tmp_path / "sub" / "boards" / "board-s" / "log.txt"
     log.parent.mkdir(parents=True)
     log.write_text("x" * (LOG_BYTES + 1))
 
@@ -140,7 +140,7 @@ def test_each_board_has_its_own_log(connect, board, main_mcp, tmp_path):
             await ok(claude, "lock_device", purpose="test")
 
     asyncio.run(scenario())
-    assert log.read_text().endswith("linux_dev_mcp.boards.board_mcp is started.\n") and len(log.read_text()) < 1000
+    assert log.read_text().endswith("linux_dev_mcp.sub.boards.board_mcp is started.\n") and len(log.read_text()) < 1000
     assert (log.parent / "log.old.txt").stat().st_size > LOG_BYTES
     message = {"board": "../x", "config": "", "request": {}}
     assert "invalid name" in main_mcp.sub_mcps.submit("client", os.getuid(), message)["error"]

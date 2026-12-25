@@ -44,7 +44,7 @@ MCP-based-Linux-Development-Server/
 
 <br/>
 
-All modules are in `src/linux_dev_mcp/`, with **one folder for each MCP**, like the folders of the running MCPs in the [Workspace](workspace.md#files-of-each-mcp). **Start reading at `server.py`**: it defines every MCP tool in one short function and leaves the work to the other modules.
+All modules are in `src/linux_dev_mcp/`, with `main/` for the Main MCP and **one folder in `sub/` for each Sub MCP**, like the folders of the running MCPs in the [Workspace](workspace.md#files-of-each-mcp). **Start reading at `server.py`**: it defines every MCP tool in one short function and leaves the work to the other modules.
 
 | Folder | Module | Task |
 |---|---|---|
@@ -55,26 +55,26 @@ All modules are in `src/linux_dev_mcp/`, with **one folder for each MCP**, like 
 | | `request_queue.py` | Request and response queue of a Sub MCP; starts its process again |
 | | `sub_mcp.py` | Both ends of the queues: the loop of a Sub MCP, and how a client asks it |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
-| `boards/` | `board_mcp.py` | The Target Board MCP and the Equipment MCP: single jobs of one reserved device |
+| `sub/boards/` | `board_mcp.py` | The Target Board MCP and the Equipment MCP: single jobs of one reserved device |
 | | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
 | | `ssh.py` | Commands on the Linux of a board |
 | | `qemu.py` | Virtual Cortex-M3 board |
-| `build/` | `area_mcp.py` | The Build MCP and the Profiling MCP: single jobs without a board |
+| `sub/build/` | `area_mcp.py` | The Build MCP and the Profiling MCP: single jobs without a board |
 | | `build_state.py` | Tells whether the source has changed since the last run |
-| `profiling/` | `profiler.py` | CPU and memory use of processes |
+| `sub/profiling/` | `profiler.py` | CPU and memory use of processes |
 | | `system.py` | CPU, memory, and system information |
-| `debug/` | `gdb.py` | Runs a limited set of GDB commands |
+| `sub/debug/` | `gdb.py` | Runs a limited set of GDB commands |
 | | `elf.py` | Checks firmware files and finds function names |
 | | `cortex_m.py` | Explains the fault registers after a crash |
-| `equipment/` | `scpi.py` | Controls power supplies |
+| `sub/equipment/` | `scpi.py` | Controls power supplies |
 | | `digilent.py` | Measures with a Digilent device; it has no functions for outputs |
 | | `usb.py` | Tells apart FTDI chips and other USB adapters without opening them |
 | `pipeline/` | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
 | | `pipeline_cli.py` | Runs pipelines without MCP |
 | | `results.py` | Failure rates, and the result folder of each job |
 | | `issues.py` | Repeats pipelines for labeled GitHub issues |
-| `local_llm/` | `llm_mcp.py` | The Local LLM MCP: takes requests from the Main MCP and returns the responses |
+| `sub/local_llm/` | `llm_mcp.py` | The Local LLM MCP: takes requests from the Main MCP and returns the responses |
 | | `local_llm.py` | Talks to Ollama; the model gets and returns only text |
 | | `work_queue.py` | The jobs of all agents and their reports |
 | | `work.py` | Delegated work: repeats, failure rate, summary, commit, push |

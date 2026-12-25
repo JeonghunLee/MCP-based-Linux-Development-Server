@@ -18,16 +18,16 @@ from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.boards.qemu import QemuTarget
-from linux_dev_mcp.boards.ssh import run_ssh_command
-from linux_dev_mcp.boards.uart import Uart, open_serial
+from linux_dev_mcp.sub.boards.qemu import QemuTarget
+from linux_dev_mcp.sub.boards.ssh import run_ssh_command
+from linux_dev_mcp.sub.boards.uart import Uart, open_serial
 from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, load_config, load_result_dir
-from linux_dev_mcp.debug.cortex_m import to_hex
-from linux_dev_mcp.debug.gdb import run_gdb
-from linux_dev_mcp.equipment.digilent import Digilent, Trigger, describe, write_csv
-from linux_dev_mcp.equipment.scpi import PowerSupply, Scpi
+from linux_dev_mcp.sub.debug.cortex_m import to_hex
+from linux_dev_mcp.sub.debug.gdb import run_gdb
+from linux_dev_mcp.sub.equipment.digilent import Digilent, Trigger, describe, write_csv
+from linux_dev_mcp.sub.equipment.scpi import PowerSupply, Scpi
 from linux_dev_mcp.main.locks import Holder, LockManager, main_client
-from linux_dev_mcp.main.mcp_status import BUILD, DEBUG, NO_BOARD, PROFILING, device_mcp
+from linux_dev_mcp.main.mcp_status import BUILD, DEBUG, NO_BOARD, PROFILING, device_mcp, is_board
 from linux_dev_mcp.main.sub_mcp import ask
 from linux_dev_mcp.pipeline.pipeline import NotAvailable, PipelineRuns
 
@@ -107,7 +107,8 @@ def board_job(device: str, action: str, **arguments: object) -> Any:
         return BOARD_ACTIONS[action](device, **arguments)
     with locks.holding(device):
         pass
-    response = ask({"board": device}, {"action": action, "arguments": arguments})
+    sub_mcp = {"board": device, "equipment": not is_board(find_device(device))}
+    response = ask(sub_mcp, {"action": action, "arguments": arguments})
     if response is None:
         name = device_mcp(device, find_device(device))
         raise ToolError(f"The {name} ended during {action!r}. Check the state of the device.")

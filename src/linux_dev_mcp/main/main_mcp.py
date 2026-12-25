@@ -165,7 +165,7 @@ class SubMcps:
         self._socket = str(directory / SOCKET)
         self._registry = registry
         self._mutex = threading.Lock()
-        self.local_llm = SubMcp("linux_dev_mcp.local_llm.llm_mcp", [self._socket], directory / "local-llm")
+        self.local_llm = SubMcp("linux_dev_mcp.sub.local_llm.llm_mcp", [self._socket], directory / "sub" / "local-llm")
         self.boards: dict[str, SubMcp] = {}
         self.areas: dict[tuple[str, str], SubMcp] = {}  # by area and configuration file
 
@@ -207,7 +207,7 @@ class SubMcps:
                 key = area, message["config"]
                 if key not in self.areas:
                     arguments = [self._socket, area]
-                    self.areas[key] = SubMcp("linux_dev_mcp.build.area_mcp", arguments, self._directory / area, attempts=1)
+                    self.areas[key] = SubMcp("linux_dev_mcp.sub.build.area_mcp", arguments, self._directory / "sub" / area, attempts=1)
                 sub_mcp = self.areas[key]
         elif board is not None:
             if not isinstance(board, str) or not DEVICE_NAME.fullmatch(board):  # it becomes the name of a folder
@@ -218,8 +218,9 @@ class SubMcps:
                 if board not in self.boards:
                     # A job that was cut off is never repeated: it may have changed the board.
                     arguments = [self._socket, board]
-                    folder = self._directory / "boards" / board
-                    self.boards[board] = SubMcp("linux_dev_mcp.boards.board_mcp", arguments, folder, client, attempts=1)
+                    kind = "equipment" if message.get("equipment") else "boards"
+                    folder = self._directory / "sub" / kind / board
+                    self.boards[board] = SubMcp("linux_dev_mcp.sub.boards.board_mcp", arguments, folder, client, attempts=1)
                 sub_mcp = self.boards[board]
         answer = sub_mcp.queue.submit(client, message["request"])
         sub_mcp.process.start(environment)

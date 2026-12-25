@@ -80,8 +80,9 @@ def format_report(record: JobRecord) -> str:
 
 class Queue:
     def __init__(self) -> None:
-        parent = load_config().lock_dir
+        parent = load_config().lock_dir / "sub"
         try:
+            parent.mkdir(parents=True, exist_ok=True)
             # The account of the Main MCP has the plain name; others that share lock_dir have their own folder.
             directory = parent / ("local-llm" if parent.stat().st_uid == os.getuid() else f"local-llm-{os.getuid()}")
             directory.mkdir(mode=0o700, exist_ok=True)

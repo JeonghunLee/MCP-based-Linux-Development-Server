@@ -21,7 +21,7 @@ from typing import Generic, TypeVar
 from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp.config import LocalLlmConfig
-from linux_dev_mcp.local_llm.work_queue import Ticket
+from linux_dev_mcp.sub.local_llm.work_queue import Ticket
 
 MAX_INPUT_BYTES = 1024 * 1024
 MAX_PARTS = 50

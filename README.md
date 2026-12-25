@@ -778,10 +778,12 @@ project/
 │   └── test_equipment/        # for example instrument drivers and scripts
 ├── mcp/                       # files of the running MCPs, one folder each
 │   ├── main/                  # Main MCP: its socket and what is in use
-│   ├── build/                 # Build MCP: log
-│   ├── profiling/             # Profiling MCP: log
-│   ├── boards/                # Target Board MCP: one folder with a log for each board
-│   └── local-llm/             # Local LLM MCP: log, queue, and history
+│   └── sub/                   # Sub MCPs
+│       ├── build/             # Build MCP: log
+│       ├── profiling/         # Profiling MCP: log
+│       ├── boards/            # Target Board MCP: one folder with a log for each board
+│       ├── equipment/         # Equipment MCP: one folder with a log for each instrument
+│       └── local-llm/         # Local LLM MCP: log, queue, and history
 └── result/
     ├── <job_id>/              # for example 20260115-100000-hello
     │   ├── report.json        # statistics of all runs; report.md is for people

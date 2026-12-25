@@ -13,8 +13,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from linux_dev_mcp.config import ToolError, load_local_llm_config
-from linux_dev_mcp.local_llm.local_llm import run_task
-from linux_dev_mcp.local_llm.work_queue import ticket
+from linux_dev_mcp.sub.local_llm.local_llm import run_task
+from linux_dev_mcp.sub.local_llm.work_queue import ticket
 from linux_dev_mcp.main.locks import main_client
 from linux_dev_mcp.main.request_queue import RequestQueue
 
@@ -126,8 +126,8 @@ def test_requests_of_an_agent_that_is_gone_are_stopped(main_mcp, ollama):
     seen, cut_off = ollama
     code = (
         "from linux_dev_mcp.config import load_local_llm_config as load\n"
-        "from linux_dev_mcp.local_llm.local_llm import run_task\n"
-        "from linux_dev_mcp.local_llm.work_queue import ticket\n"
+        "from linux_dev_mcp.sub.local_llm.local_llm import run_task\n"
+        "from linux_dev_mcp.sub.local_llm.work_queue import ticket\n"
         "with ticket(load(), 'gone', 'x') as job: run_task(job, load(), 'small', 'long 30', [('text', 'x')])\n"
     )
     process = subprocess.Popen([sys.executable, "-c", code])

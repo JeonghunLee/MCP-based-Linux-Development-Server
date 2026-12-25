@@ -122,14 +122,15 @@ Every MCP that is a process of its own has a folder in `mcp/`:
 | Folder | MCP | Files |
 |---|---|---|
 | **`main/`** | Main MCP | Its socket, and `state.json` with what is in use |
-| `build/`, `profiling/` | Build MCP, Profiling MCP | `log.txt` |
-| `boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board |
-| `local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` |
+| `sub/build/`, `sub/profiling/` | Build MCP, Profiling MCP | `log.txt` |
+| `sub/boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board |
+| `sub/equipment/<name>/` | Equipment MCP | `log.txt`, one folder for each instrument |
+| `sub/local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` |
 
 `log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.
 
-!!! note "Debug and equipment"
-    They have no folder yet: debug jobs run in the Target Board MCP, and measurements in the server of the agent.
+!!! note "Debug"
+    It has no folder, because debug jobs run in the Target Board MCP of the board.
 
 !!! warning "Do not delete them while the Main MCP runs"
     The agents would lose the connection and the list of what is in use.

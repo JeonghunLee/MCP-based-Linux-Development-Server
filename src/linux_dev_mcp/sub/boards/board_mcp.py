@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from linux_dev_mcp.boards import devices
+from linux_dev_mcp.sub.boards import devices
 from linux_dev_mcp.main.sub_mcp import serve
 from linux_dev_mcp.pipeline.pipeline import NotAvailable
 

@@ -6,9 +6,9 @@ import sys
 
 import pytest
 
-from linux_dev_mcp.boards.devices import used_mcps
+from linux_dev_mcp.sub.boards.devices import used_mcps
 from linux_dev_mcp.config import load_local_llm_config, load_pipelines
-from linux_dev_mcp.local_llm.work_queue import ticket
+from linux_dev_mcp.sub.local_llm.work_queue import ticket
 from linux_dev_mcp.main.mcp_status import McpStatus, read_mcp_status
 
 EXTRA = """

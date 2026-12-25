@@ -10,9 +10,9 @@ from shutil import which
 from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp.config import DeviceEntry, has_local_llm, load_config, load_local_llm_config, load_result_dir
-from linux_dev_mcp.equipment.usb import digilent_error
-from linux_dev_mcp.local_llm.local_llm import list_models
-from linux_dev_mcp.local_llm.work_queue import Queue
+from linux_dev_mcp.sub.equipment.usb import digilent_error
+from linux_dev_mcp.sub.local_llm.local_llm import list_models
+from linux_dev_mcp.sub.local_llm.work_queue import Queue
 from linux_dev_mcp.main.locks import main_client
 from linux_dev_mcp.main.main_mcp import Claim
 from linux_dev_mcp.pipeline.results import TimeEstimate, estimate_end
@@ -33,10 +33,14 @@ class McpStatus:
     error: str = ""  # what is missing, also while it is in use
 
 
+def is_board(entry: DeviceEntry) -> bool:
+    """An entry without a connection to a board is an instrument."""
+    return bool(entry.target or entry.serial or entry.gdb or entry.power or entry.ssh)
+
+
 def device_mcp(name: str, entry: DeviceEntry) -> str:
-    """Every board and every instrument has its own Sub MCP. An entry without a connection is an instrument."""
-    is_board = entry.target or entry.serial or entry.gdb or entry.power or entry.ssh
-    return f"{'Target Board' if is_board else 'Equipment'} MCP {name}"
+    """Every board and every instrument has its own Sub MCP."""
+    return f"{'Target Board' if is_board(entry) else 'Equipment'} MCP {name}"
 
 
 def run_estimate(claim: Claim) -> TimeEstimate | None:

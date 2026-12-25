@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from linux_dev_mcp.config import ToolError, load_config
-from linux_dev_mcp.equipment.digilent import describe
+from linux_dev_mcp.sub.equipment.digilent import describe
 
 pytestmark = pytest.mark.skipif(not shutil.which("gcc") and "CI" not in os.environ, reason="not installed: gcc")
 
@@ -97,6 +97,7 @@ def test_measure_and_capture(connect, bench, main_mcp):
             assert (folder / "calls").read_text().split("\n") == ["open 0", "close", ""]
 
     asyncio.run(scenario())
+    assert (folder / "sub" / "equipment" / "scope" / "log.txt").exists() and not (folder / "sub" / "boards" / "scope").exists()
 
 
 def test_what_cannot_be_measured(connect, bench):

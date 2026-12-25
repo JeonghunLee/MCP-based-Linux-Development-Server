@@ -10,8 +10,8 @@ from dataclasses import asdict
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.boards.devices import JOB_LOCK_SECONDS, board_label, lock_for, locks, pipeline_runs, uses_hardware
-from linux_dev_mcp.build.build_state import SameBuild
+from linux_dev_mcp.sub.boards.devices import JOB_LOCK_SECONDS, board_label, lock_for, locks, pipeline_runs, uses_hardware
+from linux_dev_mcp.sub.build.build_state import SameBuild
 from linux_dev_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
 from linux_dev_mcp.main.locks import DeviceBusy
 from linux_dev_mcp.pipeline.pipeline import PipelineReport, StepReport

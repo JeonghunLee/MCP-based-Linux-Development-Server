@@ -106,6 +106,10 @@ def _read_config() -> tuple[Path, dict]:
         raise ToolError(f"Cannot read configuration {path}: {exc}") from exc
 
 
+def has_local_llm() -> bool:
+    return "local_llm" in _read_config()[1]
+
+
 def load_local_llm_config() -> LocalLlmConfig:
     path, data = _read_config()
     entry = data.get("local_llm")

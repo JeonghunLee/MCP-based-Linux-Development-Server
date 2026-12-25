@@ -31,7 +31,7 @@ flowchart LR
 |---|---|---|---|
 | System | `get_system_info` | OS, kernel, CPU, memory, root disk, and uptime | No |
 | System | `get_job_status` | What runs now for all agents: pipelines with their current step and the expected end, and devices in use | No |
-| System | `get_mcp_status` | Which areas are free: build, profiling, debug, and each board and instrument | No |
+| System | `get_mcp_status` | Which areas are free: build, profiling, debug, the local LLM, and each board and instrument | No |
 | Device | `get_devices` | Shared devices and who has locked them | No |
 | Device | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
 | Device | `unlock_device` | Release a device; a virtual board stops | Yes |
@@ -63,9 +63,9 @@ flowchart LR
     |---|---|
     | `idle` | Nothing is registered. It does not mean that the tools or the board were checked |
     | **`pipeline`** | A pipeline run uses it, from the start of the run to its end; the run and its current step are shown |
-    | `busy` | An agent or a command in a terminal holds the board or the instrument |
+    | `busy` | An agent or a command in a terminal holds the board or the instrument, or the local LLM has jobs |
 
-    Single calls such as `run_gdb` show only as a busy board. Git and the local LLM are not included yet; for the local LLM, use `get_local_llm_jobs`.
+    Single calls such as `run_gdb` show only as a busy board. Git is not included yet. A device without any connection in `devices.toml` counts as an instrument.
 
 !!! info "Real and virtual boards"
     `read_uart_log`, `write_uart`, and `run_gdb` work on both. The other Target and Debug tools and `profile_firmware` need a [Virtual Board](virtual-board.md).

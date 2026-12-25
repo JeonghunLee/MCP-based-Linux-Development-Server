@@ -164,9 +164,9 @@ def get_job_status() -> list[JobStatus]:
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def get_mcp_status() -> list[McpStatus]:
-    """Show which areas are free: build, profiling, debug, and each board and instrument.
+    """Show which areas are free: build, profiling, debug, the local LLM, and each board and instrument.
 
-    "pipeline" means that a pipeline run uses it, "busy" that someone holds the device, "idle" that nothing is
+    "pipeline" means that a pipeline run uses it, "busy" that someone holds the device or that the local LLM has jobs, "idle" that nothing is
     registered. It does not check whether the tools or the device work. Single calls such as run_gdb show only as a
     busy device.
     """

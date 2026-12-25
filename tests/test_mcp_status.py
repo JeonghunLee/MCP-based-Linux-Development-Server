@@ -6,8 +6,10 @@ import sys
 
 import pytest
 
-from linux_dev_mcp.config import load_pipelines
+from linux_dev_mcp.config import load_local_llm_config, load_pipelines
 from linux_dev_mcp.devices import used_mcps
+from linux_dev_mcp.mcp_status import McpStatus, read_mcp_status
+from linux_dev_mcp.work_queue import ticket
 
 EXTRA = """
 [devices.meter]
@@ -56,6 +58,43 @@ def test_which_sub_mcps_belong_to_a_pipeline(config):
     assert used_mcps(pipelines["measure"]) == ["Build MCP", "Target Board MCP sim-1", "Equipment MCP meter"]
     assert used_mcps(pipelines["debug"]) == ["Profiling MCP", "Debug MCP", "Target Board MCP sim-1"]
     assert used_mcps(pipelines["unit"]) == ["Build MCP"]
+
+
+def test_expected_end(config, connect, tmp_path):
+    with (tmp_path / "devices.toml").open("r+") as file:
+        text = file.read()
+        file.seek(0)
+        file.write(f'result_dir = "{tmp_path}/result"\n{text}')
+    (tmp_path / "go").touch()
+
+    async def scenario():
+        async with connect("claude") as claude:
+            await call(claude, "lock_device", device="sim-1", purpose="test")
+            for run_id in range(1, 6):
+                await call(claude, "run_pipeline", pipeline="measure")
+                assert (await call(claude, "get_pipeline_result", run_id=run_id, wait_seconds=20))["passed"]
+            (tmp_path / "go").unlink()
+            await call(claude, "run_pipeline", pipeline="measure")
+            jobs = {job["resource"].split(" ")[0]: job for job in (await call(claude, "get_job_status"))["result"]}
+            assert jobs["sim-1"]["estimate"] is None
+            estimate = jobs["pipeline/measure"]["estimate"]
+            assert estimate["runs"] == 5 and estimate["usual_seconds"] <= estimate["slow_seconds"] < 10
+            command = [sys.executable, "-m", "linux_dev_mcp.main_mcp", "status"]
+            text = (await asyncio.to_thread(subprocess.run, command, capture_output=True, text=True, timeout=20)).stdout
+            assert ", usually " in text
+            (tmp_path / "go").touch()
+
+    asyncio.run(scenario())
+
+
+def test_local_llm(config, tmp_path):
+    assert "Local LLM MCP" not in [entry.name for entry in read_mcp_status()]
+    with (tmp_path / "devices.toml").open("a") as file:
+        file.write('\n[local_llm]\nmodel = "a"\n')
+    assert read_mcp_status()[-1] == McpStatus("Local LLM MCP", "idle", [])
+    with ticket(load_local_llm_config(), "codex", "Summarize the log"):
+        assert read_mcp_status()[-1] == McpStatus("Local LLM MCP", "busy", ["codex: Summarize the log (running)"])
+    assert read_mcp_status()[-1].status == "idle"
 
 
 def test_status_during_a_lock_and_a_pipeline(config, connect, tmp_path):

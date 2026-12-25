@@ -72,7 +72,7 @@ To repeat the tests, add `test:repeat` again.
     Never add `test:repeat` to an issue template: then anyone could start the tests.
 
 !!! tip "Ask for a test"
-    The form **Test request** describes which pipeline to run and why. It starts nothing: a maintainer reads it and adds the labels.
+    The form **Test Request** lists the supported pipelines and Test IDs. It starts nothing: a maintainer reads it and adds the labels. Add every new pipeline and `test_id` to `.github/ISSUE_TEMPLATE/test_request.yml`; a test checks this.
 
 !!! info "Issue text is never read"
     Anyone can write an issue, but labels need triage access to the repository. The runner uses only the labels.

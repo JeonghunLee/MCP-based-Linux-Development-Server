@@ -84,7 +84,7 @@ The most important lines are in the report. The whole output is in `run-001/prof
 !!! danger "Packets can contain secrets"
     `tcpdump` and `usbmon` record everything on the server while the step runs, also the data of others. The `.pcap` file stays in the result folder and is never published.
 
-## Set Up
+## Setup
 
 <br/>
 

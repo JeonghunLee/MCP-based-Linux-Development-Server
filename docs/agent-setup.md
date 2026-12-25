@@ -1,10 +1,10 @@
-# Set Up AI Agents
+# Setup AI Agents
 
 <br/>
 
-!!! abstract "Set Up AI Agents"
+!!! abstract "Setup AI Agents"
     Install **Claude Code** and **Codex**, sign in, connect them to the MCP server, and give them their first task.
-    Next: [Install and Connect](mcp-server.md) · [Set Up GitHub](github-setup.md)
+    Next: [Install and Connect](mcp-server.md) · [Setup GitHub](github-setup.md)
 
 ```mermaid
 flowchart LR
@@ -182,4 +182,4 @@ You give each AI Agent a role in the prompt. An agent can change its role, and b
 | Claude Code finds the server only in one project | `claude mcp add` registers it for the current project. Add `--scope user` for all projects |
 
 !!! success "Next"
-    Install the server in [Install and Connect](mcp-server.md), then check the [Workspace](workspace.md#check-after-the-installation). Set up the Sub Agent in [Local LLM](tools/local-llm.md#set-up).
+    Install the server in [Install and Connect](mcp-server.md), then check the [Workspace](workspace.md#check-after-the-installation). Set up the Sub Agent in [Local LLM](tools/local-llm.md#setup).

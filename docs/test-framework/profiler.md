@@ -64,7 +64,7 @@ The most important lines are in the report. The whole output is in `run-001/prof
 !!! note "Programs of the server, not of the board"
     For a program on the board, use `step load --ssh "..."`. `massif` makes a program many times slower, so set `--timeout`, and do not use it for tests of time.
 
-## Set Up
+## Setup
 
 <br/>
 

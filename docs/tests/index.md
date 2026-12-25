@@ -75,7 +75,7 @@ After 1000 jobs, the next number starts by itself. Every server has its own fold
 !!! warning "Keep these branches"
     Do not merge, edit, or delete them. They hold the results, and comments in issues link to them.
 
-## Set Up
+## Setup
 
 <br/>
 

@@ -58,11 +58,11 @@ The title of a request is short: only the Test ID, or the name of the pipeline, 
 | Passed | [`is:issue label:"test:passed"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3A%22test%3Apassed%22) |
 | Running now | [`is:issue label:"test:running"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3A%22test%3Arunning%22) |
 
-## Set Up
+## Setup
 
 <br/>
 
-Do it once, step by step, in [Set Up GitHub](../github-setup.md).
+Do it once, step by step, in [Setup GitHub](../github-setup.md).
 
 ## What Happens
 

@@ -1,8 +1,8 @@
-# Set Up GitHub
+# Setup GitHub
 
 <br/>
 
-!!! abstract "Set Up GitHub"
+!!! abstract "Setup GitHub"
     **Optional.** Start tests from a **GitHub issue**, get the answer as a comment, and publish the results on this site.
     Do it once, after [Install and Connect](mcp-server.md). Tests in a terminal or with an AI agent need nothing of this page.
 
@@ -32,7 +32,7 @@ flowchart LR
 |---|---|
 | **Start tests from an issue** | [Token](#token), [Labels](#labels), [Server](#server), [Start by Itself](#start-by-itself) |
 | Also publish the results on a site | And [Result Site](#result-site) |
-| Let an AI agent read and write issues | Only [install and connect the GitHub MCP](tools/github-mcp.md#set-up); it can log in with the browser |
+| Let an AI agent read and write issues | Only [install and connect the GitHub MCP](tools/github-mcp.md#setup); it can log in with the browser |
 | Let the local LLM commit and push | Only the [SSH key from the server to GitHub](mcp-server.md#ssh-keys) |
 
 !!! question "Why does a self-hosted runner not need a token?"
@@ -55,7 +55,7 @@ On GitHub, open your picture, then **Settings**, **Developer settings**, **Perso
 | **Repository access** | **Only select repositories**, and only this one |
 | Permission **Issues** | **Read and write** |
 | Permission **Contents** | **Read and write**, only for results on a DB Branch |
-| Other permissions | None. **Pull requests** only if you allow them in the [GitHub MCP](tools/github-mcp.md#set-up) |
+| Other permissions | None. **Pull requests** only if you allow them in the [GitHub MCP](tools/github-mcp.md#setup) |
 
 Copy the token at once: GitHub shows it only this one time.
 
@@ -152,7 +152,7 @@ Only if the results should be on a MkDocs site like this one. The repository nee
 The server creates the [DB Branch](tests/index.md#db-branches) for the results by itself.
 
 !!! danger "The results can be public"
-    See [what is published](tests/index.md#set-up) before you turn it on.
+    See [what is published](tests/index.md#setup) before you turn it on.
 
 ## Check It
 

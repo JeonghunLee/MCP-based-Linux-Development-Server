@@ -107,9 +107,9 @@ A self-hosted runner of GitHub Actions runs fixed steps on a computer with board
 
 | Goal | Documentation |
 |---|---|
-| Install Claude Code or Codex | [Set Up AI Agents](agent-setup.md) |
+| Install Claude Code or Codex | [Setup AI Agents](agent-setup.md) |
 | **Install the server and connect an agent** | [Install and Connect](mcp-server.md) |
-| Let the server work with GitHub issues and results | [Set Up GitHub](github-setup.md) |
+| Let the server work with GitHub issues and results | [Setup GitHub](github-setup.md) |
 | Give each AI agent a role | [Roles of the AI Agents](agent-setup.md#roles-of-the-ai-agents) |
 | Set up the folders for projects, tools, and results | [Workspace](workspace.md) |
 | Find your way in the source code | [Source Structure](source-structure.md) |
@@ -530,4 +530,4 @@ Everything about one job is in one folder. A summary never replaces its log. Det
 --8<-- "README.md:roles"
 
 !!! success "Next"
-    [Set Up AI Agents](agent-setup.md), then [Install and Connect](mcp-server.md)
+    [Setup AI Agents](agent-setup.md), then [Install and Connect](mcp-server.md)

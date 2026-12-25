@@ -31,7 +31,7 @@ flowchart LR
 | Status in `get_mcp_status` | No | Yes |
 | Lock and queue | Not needed: it uses no board | Yes |
 
-## Set Up
+## Setup
 
 <br/>
 

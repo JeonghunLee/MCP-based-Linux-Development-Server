@@ -21,7 +21,7 @@ flowchart LR
     class BOARD focus
 ```
 
-## Set Up a Real Board
+## Real Board Setup
 
 <br/>
 

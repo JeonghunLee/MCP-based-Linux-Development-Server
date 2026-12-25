@@ -14,8 +14,8 @@ lock_dir = "{mcp}"
 # The names of the folders. Other paths use them as {name}, so a folder that is renamed is changed only here.
 [folders]
 workspace = "~/workspace"
-# Source of this MCP server
-server = "{workspace}/test_envs/linux-dev-mcp"
+# Source of this MCP server, with the example firmware
+server = "~/linux-dev-mcp"
 # Your project for the target board; replace project-main with its name
 project = "{workspace}/project-main"
 # Reports, logs, captures, and drafts

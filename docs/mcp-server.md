@@ -36,7 +36,7 @@ flowchart LR
 2. Clone the repository.
 
     ```bash
-    mkdir -p ~/workspace/test_envs && cd ~/workspace/test_envs
+    cd ~
     git clone https://github.com/JeonghunLee/MCP-based-Linux-Development-Server.git linux-dev-mcp
     cd linux-dev-mcp
     ```
@@ -142,7 +142,7 @@ The same steps in a terminal:
 
 <br/>
 
-Connect with **Remote-SSH: Connect to Host**, open `~/workspace/test_envs/linux-dev-mcp`, and choose **Tasks: Run Task**.
+Connect with **Remote-SSH: Connect to Host**, open `~/linux-dev-mcp`, and choose **Tasks: Run Task**.
 
 | Task | Action |
 |---|---|

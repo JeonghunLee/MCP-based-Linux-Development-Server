@@ -27,7 +27,7 @@ python3 -c 'import sys, ensurepip; sys.exit(sys.version_info < (3, 11))' 2>/dev/
 
 echo "1. Folders in $workspace"
 mkdir -p "$workspace"/mcp/{configs,pipelines,tools,main,sub/{build,profiling,boards,equipment}} \
-    "$workspace"/test_envs/{test_interfaces,test_equipment} \
+    "$workspace"/mcp/fixtures/{test_interfaces,test_equipment} \
     "$workspace"/result/{reports,reviews,captures,drafts}
 
 echo "2. Installation"

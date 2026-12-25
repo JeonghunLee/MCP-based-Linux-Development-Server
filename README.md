@@ -294,7 +294,7 @@ flowchart TD
 - **SSH and HTTP share the same two queues**, one for requests and one for responses. There is no separate queue for each transport, because two queues could accept the same work or give the same board to two jobs.
     - An agent has one agent ID, which belongs to its SSH key or HTTP token, not to the connection. It is the same agent through SSH and through HTTP, and can change between them without losing a job or a status.
     - Only the one Main MCP changes the queues, one request after another, so SSH and HTTP can use both queues at the same time without a conflict.
-- **Only one AI agent can use a project at a time.** The projects are `project-main` for the target board and `linux-dev-mcp` for this server. So two agents never change, build, or test the same files at once:
+- **Only one AI agent can use a project at a time.** The projects are `project-main` for the target board and `linux-dev-mcp`, the source of this server. So two agents never change, build, or test the same files at once:
     - The first request of an agent for a project reserves it. The Main MCP keeps the owner in the job list and refuses requests of every other agent for this project, with the name of the owner. It does not queue them.
     - This counts for each connection, not only for each agent ID: a second session of the same agent is also refused while the first one is connected. After a lost connection, the same agent can connect again and goes on.
     - The project becomes free when the agent releases it, or when it has been disconnected for a short time. It stays reserved while one of its jobs is waiting or running.
@@ -769,14 +769,13 @@ project/
 ```text
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
-├── test_envs/                 # the MCP server, interfaces, and equipment for all projects
-│   ├── linux-dev-mcp/         # source of this project (Git)
-│   ├── test_interfaces/       # for example OpenOCD configurations
-│   └── test_equipment/        # for example instrument drivers and scripts
-├── mcp/                       # settings, pipelines, tools, and the files of the running MCPs
+├── mcp/                       # everything that automates the boards
 │   ├── configs/               # devices.toml: boards, instruments, and the names of the folders
 │   ├── pipelines/             # pipelines for all agents, one file for each board or purpose
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
+│   ├── fixtures/              # what connects and measures the boards
+│   │   ├── test_interfaces/   # for example OpenOCD configurations
+│   │   └── test_equipment/    # for example instrument drivers and scripts
 │   ├── main/                  # Main MCP: its socket and what is in use
 │   └── sub/                   # Sub MCPs
 │       ├── build/             # Build MCP: log
@@ -806,21 +805,20 @@ project/
 
 | Who | Works in | Role |
 | :--- | :--- | :--- |
-| AI Agent: Claude Code or Codex | `project-main` **or** `linux-dev-mcp`, on a work branch | Development / Analysis |
+| AI Agent: Claude Code or Codex | `project-main` **or** the source of this server, on a work branch | Development / Analysis |
 | Sub Agent (Local LLM, Ollama) | The project of the AI agent that it works for; drafts in `result/drafts` | CI/CD/CT / Logs / Git |
 
-There are **two projects**, and **each one has one AI agent at a time**. So Claude Code can work on the target while Codex works on the MCP server. In the same project the agents take turns: the next one starts when the one before has committed its work.
+There are **two projects**: `project-main` in the workspace, and the source of this server, which is outside. **Each one has one AI agent at a time**. So Claude Code can work on the target while Codex works on the MCP server. In the same project the agents take turns: the next one starts when the one before has committed its work.
 
 Each folder has **one kind of author**:
 
 | Folder | Filled by | Why it is separate |
 | :--- | :--- | :--- |
 | `project-main/` | Developers and AI agents | It keeps its own structure. Its tests belong to the commit of the firmware, so an old version is tested with its own tests. With several boards, each project has its own folder next to it |
-| **`test_envs/`** | The user and AI agents | What the automation of the boards needs, for all projects |
-| `test_envs/linux-dev-mcp/` | AI agents | Only the source. The server that runs is installed in `~/.local`, so work on the source does not change it |
 | `mcp/configs/` | The user | Internal details of the boards and instruments, so it is never in Git |
 | **`mcp/pipelines/`** | The user and AI agents | The steps that build, flash, and test each board |
 | `mcp/tools/` | The user | Programs that pipelines and MCPs use; they are installed, not written |
+| `mcp/fixtures/` | The user and AI agents | Configurations and scripts for debug probes and instruments, for all projects |
 | `mcp/main/`, `mcp/sub/` | The running MCPs | Nobody edits them by hand |
 | `result/<job_id>/` | Pipelines and jobs | Everything about one job is in one place, also when it repeats 100 times |
 

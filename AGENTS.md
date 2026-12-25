@@ -122,19 +122,18 @@ Write commit messages in English as `<type>: <summary>`, for example `feat: add 
 
 ### Workspace
 
-There are two projects: `project-main` for the target board and `linux-dev-mcp`, the source of this server. Only one AI Agent works in each of them at a time.
+There are two projects: `project-main` for the target board, and the source of this server in `~/linux-dev-mcp`, outside the workspace. Only one AI Agent works in each of them at a time.
 
 ```text
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
-├── test_envs/                 # the MCP server, interfaces, and equipment for all projects
-│   ├── linux-dev-mcp/         # source of this project (Git)
-│   ├── test_interfaces/       # for example OpenOCD configurations
-│   └── test_equipment/        # for example instrument drivers and scripts
-├── mcp/                       # settings, pipelines, tools, and the files of the running MCPs
+├── mcp/                       # everything that automates the boards
 │   ├── configs/               # devices.toml: boards, instruments, and the names of the folders
 │   ├── pipelines/             # pipelines for all agents, one file for each board or purpose
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
+│   ├── fixtures/              # what connects and measures the boards
+│   │   ├── test_interfaces/   # for example OpenOCD configurations
+│   │   └── test_equipment/    # for example instrument drivers and scripts
 │   ├── main/                  # Main MCP: its socket and what is in use
 │   └── sub/                   # Sub MCPs
 │       ├── build/             # Build MCP: log
@@ -163,15 +162,15 @@ There are two projects: `project-main` for the target board and `linux-dev-mcp`,
 ```
 
 ```bash
-cd ~/workspace/test_envs/linux-dev-mcp
+cd ~/linux-dev-mcp
 git fetch origin
 git switch -c feat/build-tool origin/main                # one branch for each task
 ```
 
 - The local LLM writes its drafts in `result/drafts`. Claude Code or Codex reviews them, copies what is good into the project, then has it tested and committed with `delegate_work`.
 - Read the results of other agents in `result/`. Each pipeline job has its own folder with `report.json`.
-- `test_envs/` (except `linux-dev-mcp/`), `mcp/`, and `result/` are shared and outside Git. Never put secrets there, and never copy `mcp/configs/devices.toml` into a repository.
-- Give everything that belongs to a board the same name: `[devices.board-a]`, `test_envs/test_interfaces/board-a.cfg`, `mcp/pipelines/board-a.toml`.
+- `mcp/` and `result/` are shared and not in the repository of a project. Never put secrets there, and never copy `mcp/configs/devices.toml` into a repository.
+- Give everything that belongs to a board the same name: `[devices.board-a]`, `mcp/fixtures/test_interfaces/board-a.cfg`, `mcp/pipelines/board-a.toml`.
 - Do not change the installed server in `~/.local/share/linux-dev-mcp` by hand. `scripts/setup_workspace.sh` updates it.
 - Before you start, run `git status`. If there are uncommitted changes that are not yours, another agent is still working: change nothing and ask the user.
 - When you hand over the project, tell the user what is not committed. Never discard changes of another agent.

@@ -3,31 +3,29 @@
 <br/>
 
 !!! abstract "Workspace"
-    There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. Tools and results have their own folders, and the installed server is outside, in `~/.local`.
+    There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. The workspace has the project of the board, everything that automates it, and the results. The source of this server and the installed server are outside.
     Set it up after [Install and Connect](mcp-server.md).
 
 ```mermaid
 flowchart LR
     subgraph IN["WHAT YOU FILL"]
         PROJ["PROJECT-MAIN <br/> source of the board"]
-        ENV["TEST_ENVS <br/> interfaces <br/> equipment"]
-        DEF["MCP <br/> pipelines, tools <br/> configs"]
+        DEF["MCP <br/> configs, pipelines <br/> tools, fixtures"]
     end
     subgraph RUN["WHAT RUNS"]
         PIPE["PIPELINE <br/> build, flash, test"]
         MCP["MAIN MCP, <br/> SUB MCPS"]
     end
     PROJ -->|1. source| PIPE
-    DEF -->|2. steps, settings| PIPE
-    ENV -->|3. connections| PIPE
-    PIPE <-->|4. who uses the board| MCP
-    PIPE -->|5. logs, report| RES["RESULT <br/> one folder per job"]
+    DEF -->|2. steps, settings, tools| PIPE
+    PIPE <-->|3. who uses the board| MCP
+    PIPE -->|4. logs, report| RES["RESULT <br/> one folder per job"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
     classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
-    class PROJ,ENV entry
+    class PROJ entry
     class DEF,PIPE focus
     class MCP mcp
     class RES result
@@ -50,8 +48,8 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 | 1 | Project of the board | `project-main/`, or a folder with the name of the project |
 | 2 | Compiler and other programs | `mcp/tools/` |
 | 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
-| 4 | Debug probe, such as an OpenOCD configuration | `test_envs/test_interfaces/board-a.cfg` |
-| 5 | Scripts of the instruments | `test_envs/test_equipment/` |
+| 4 | Debug probe, such as an OpenOCD configuration | `mcp/fixtures/test_interfaces/board-a.cfg` |
+| 5 | Scripts of the instruments | `mcp/fixtures/test_equipment/` |
 | **6** | **Build, flash, and test** | `mcp/pipelines/board-a.toml`, see [Pipeline](tools/pipeline.md#configure) |
 | 7 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
 
@@ -73,7 +71,7 @@ The log of its Target Board MCP is in `mcp/sub/boards/board-a/`.
 1. Run the setup script in the source folder, or the Task `Setup: Workspace`, as in [Install and Connect](mcp-server.md#install).
 
     ```bash
-    cd ~/workspace/test_envs/linux-dev-mcp
+    cd ~/linux-dev-mcp
     bash scripts/setup_workspace.sh
     ```
 
@@ -101,7 +99,7 @@ pipelines_dir = "{mcp}/pipelines"
 
 [folders]
 workspace = "~/workspace"
-server = "{workspace}/test_envs/linux-dev-mcp"
+server = "~/linux-dev-mcp"
 project = "{workspace}/project-main"
 result = "{workspace}/result"
 mcp = "{workspace}/mcp"
@@ -112,10 +110,10 @@ directory = "{project}"
 
 | Name | Keeps |
 |---|---|
-| `server` | Source of this MCP server |
+| `server` | Source of this MCP server, outside the workspace |
 | **`project`** | Your project for the target board |
 | `result` | Reports, logs, captures, and drafts of all jobs |
-| `mcp` | Settings, pipelines, tools, and the [files of the running MCPs](#files-of-each-mcp) |
+| `mcp` | Settings, pipelines, tools, fixtures, and the [files of the running MCPs](#files-of-each-mcp) |
 
 You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` of a pipeline, also in `mcp/pipelines/`. A name can use the names above it.
 
@@ -148,31 +146,26 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 | Folder | Git | If it is deleted |
 |---|---|---|
 | `project-main/` | Its own repository | Clone it again |
-| `test_envs/linux-dev-mcp/` | The repository of this server | Clone it again |
-| **`test_envs/`** | **A local repository**, without a remote | Lost without a backup |
-| **`mcp/pipelines/`** | **A local repository**, without a remote | Lost without a backup |
+| **`mcp/pipelines/`, `mcp/fixtures/`** | **A local repository** in `mcp/`, without a remote | Lost without a backup |
 | `mcp/configs/` | No, internal details | Lost without a backup |
 | `mcp/tools/` | No, too large | Install the programs again |
 | `mcp/main/`, `mcp/sub/` | No | Created again; only the history of the local LLM is lost |
 | `result/` | No | Old results are lost |
 
-Pipelines, interfaces, and equipment scripts are your work, so keep their history. Create both repositories once:
+Pipelines, interfaces, and equipment scripts are your work, so keep their history. Create the repository once. It leaves out the other folders:
 
 ```bash
-cd ~/workspace/test_envs
+cd ~/workspace/mcp
 git init
-echo /linux-dev-mcp/ > .gitignore
-git add . && git commit -m "chore: start the history of the test environment"
-
-cd ~/workspace/mcp/pipelines
-git init
+printf '%s\n' /configs/ /tools/ /main/ /sub/ > .gitignore
+git add . && git commit -m "chore: start the history of the pipelines and fixtures"
 ```
 
 !!! warning "Keep internal details out of Git"
-    `mcp/configs/devices.toml` describes internal equipment, and logs can contain internal details. Never push `test_envs/` or `mcp/pipelines/` to a public repository.
+    `mcp/configs/devices.toml` describes internal equipment, and logs can contain internal details. Never push the repository in `mcp/` to a public place.
 
 !!! tip "Backup"
-    A local repository is on the same disk. Copy both, and `mcp/configs/`, to another place from time to time.
+    A local repository is on the same disk. Copy it, and `mcp/configs/`, to another place from time to time.
 
 ## Files of Each MCP
 

@@ -103,7 +103,7 @@ Add pipelines to `~/.config/linux-dev-mcp/devices.toml`. This one builds and tes
 
 ```toml
 [pipelines.hello]
-directory = "~/workspace/test_envs/linux-dev-mcp/examples/firmware"
+directory = "~/linux-dev-mcp/examples/firmware"
 device = "sim-1"
 firmware = "hello.elf"
 
@@ -127,7 +127,7 @@ The name of the file is the name of the pipeline, and its content is the same wi
 
 ```toml
 # ~/workspace/mcp/pipelines/smoke.toml
-directory = "~/workspace/test_envs/linux-dev-mcp/examples/firmware"
+directory = "~/linux-dev-mcp/examples/firmware"
 device = "sim-1"
 firmware = "hello.elf"
 

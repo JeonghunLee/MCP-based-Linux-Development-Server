@@ -76,7 +76,7 @@ while IFS= read -r -d '' file; do
         echo "   mcp/$name is kept. It differs from the repository."
     fi
 done < <(find "$root"/mcp/{configs,pipeline_runner,tools,fixtures,pytest} -type f -not -path '*/__pycache__/*' \
-    -not -path '*/pipeline_runner/*.py' -print0 | sort -z)
+    \( -not -path '*/pipeline_runner/*.py' -o -path '*/pipeline_runner/*/*.py' \) -print0 | sort -z)
 # The pipeline "hello" builds an example until there is a project.
 if [[ -d "$workspace/project-main" && -z "$(ls -A "$workspace/project-main")" ]]; then
     cp "$root"/examples/firmware/{Makefile,hello.s} "$workspace/project-main/"

@@ -304,23 +304,40 @@ def test_bad_configuration(connect, configure, settings, message):
 
 
 def test_files_of_their_own(connect, configure, tmp_path):
-    step = '[test]\nstep = { command = ["true"] }\n'
     folder = tmp_path / "pipelines"
+
+    def write(name, settings, script="step ok true"):
+        (folder / name).mkdir()
+        (folder / name / f"{name}.toml").write_text(settings)
+        (folder / name / f"{name}.sh").write_text(script)
+
     folder.mkdir()
     config = tmp_path / "devices.toml"
     config.write_text(f'pipelines_dir = "{folder}"\n{config.read_text()}')
     configure('[pipelines.twice]\ndirectory = "DIR"\ntest = { step = { command = ["true"] } }\n')
-    (folder / "good.toml").write_text(f'directory = "{tmp_path}"\n{step}')
-    (folder / "twice.toml").write_text(f'directory = "{tmp_path}"\n{step}')
-    (folder / "syntax.toml").write_text("directory =")
-    (folder / "setting.toml").write_text(f'directory = "{tmp_path}"\ncolor = 1\n{step}')
+    (folder / "pipeline_runner.toml").write_text(f'directory = "{tmp_path}"\n')
+    write("good", "")
+    write("twice", "")
+    write("syntax", "directory =")
+    write("setting", "color = 1")
+    write("steps", '[test]\na = { command = ["true"] }')
+    write("place", 'report = ["moon"]')
+    write("tool", 'tools = ["/does/not/exist"]')
+    (folder / "flat.toml").write_text("")
+    (folder / "other").mkdir()
+    (folder / "other" / "another.toml").write_text("")
     (folder / "notes.txt").write_text("not a pipeline")
 
     async def scenario():
         async with connect("claude") as claude:
             listed = {entry["name"]: entry["error"] for entry in (await ok(claude, "get_pipelines"))["result"]}
-            assert listed.keys() == {"good", "twice", "syntax", "setting"} and not listed["good"]
-            for name, reason in (("twice", "defined twice"), ("syntax", "Cannot read"), ("setting", "color")):
+            assert listed.keys() == {
+                "good", "twice", "syntax", "setting", "steps", "place", "tool", "flat", "other"
+            } and not listed["good"]  # fmt: skip
+            for name, reason in (
+                ("twice", "defined twice"), ("syntax", "Cannot read"), ("setting", "color"), ("steps", "steps.sh"),
+                ("place", "moon"), ("tool", "/does/not/exist"), ("flat", "flat/flat.toml"), ("other", "other.toml and other.sh"),
+            ):  # fmt: skip
                 assert reason in listed[name]
                 assert reason in await error(claude, "run_pipeline", pipeline=name)
             assert (await ok(claude, "run_pipeline", pipeline="good", wait_seconds=20))["passed"]
@@ -418,8 +435,10 @@ def test_folder_names(tmp_path, monkeypatch):
     monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(path))
     (tmp_path / "pipelines").mkdir()
     step = 'test = { step = { command = ["true"] } }\n'
-    (tmp_path / "pipelines" / "file.toml").write_text(f'directory = "{{project}}/{{worktree}}"\n{step}')
-    (tmp_path / "pipelines" / "typo.toml").write_text(f'directory = "{{projekt}}"\n{step}')
+    for name, directory in (("file", "{project}/{worktree}"), ("typo", "{projekt}")):
+        (tmp_path / "pipelines" / name).mkdir()
+        (tmp_path / "pipelines" / name / f"{name}.toml").write_text(f'directory = "{directory}"\n')
+        (tmp_path / "pipelines" / name / f"{name}.sh").write_text("step ok true")
     text = (
         'lock_dir = "{root}/run"\nresult_dir = "{result}"\npipelines_dir = "{root}/pipelines"\n'
         f'[folders]\nroot = "{tmp_path}"\nproject = "{{root}}/my-board"\nresult = "{{root}}/result"\n'
@@ -430,6 +449,7 @@ def test_folder_names(tmp_path, monkeypatch):
     good, bad = config.load_pipelines()
     assert good["table"].directory == tmp_path / "my-board"
     assert config.select_worktree(good["file"], "a").directory == tmp_path / "my-board" / "a"
+    assert good["file"].variables["PROJECT_DIR"] == f"{tmp_path}/my-board"
     assert bad.keys() == {"typo"} and "{projekt}" in bad["typo"]
     assert config.load_result_dir() == tmp_path / "result"
     path.write_text(text + 'build = { b = { command = ["{project}/run", "{print $1}", "{other}"] } }\n')

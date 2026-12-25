@@ -21,6 +21,7 @@ import sys
 import threading
 import time
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from main_mcp.config import DEVICE_NAME
@@ -29,6 +30,8 @@ from main_mcp.request_queue import RequestQueue, SubMcpProcess
 # Each MCP has a folder of its own in lock_dir
 SOCKET = "main_mcp/main.sock"
 STATE = "main_mcp/state.json"
+RESULTS = "main_mcp/results.json"
+MOST_RESULTS = 50
 AREAS = ("build", "profiling")  # Sub MCPs that need no board
 MESSAGE_LIMIT = 16 * 1024 * 1024  # a request to the local LLM contains its input
 
@@ -148,6 +151,36 @@ class Registry:
         with self._mutex:
             self._forget_dead()
             return {"ok": True, "claims": [asdict(claim) for claim in self._claims.values()]}
+
+
+class Results:
+    """The latest finished jobs, for all agents. The details are in their result folders."""
+
+    def __init__(self, directory: Path) -> None:
+        self._path = directory / RESULTS
+        self._mutex = threading.Lock()
+        try:
+            self._jobs = [dict(job) for job in json.loads(self._path.read_text(encoding="utf-8"))][-MOST_RESULTS:]
+        except (OSError, ValueError, TypeError):
+            self._jobs = []
+
+    def add(self, job: dict) -> dict:
+        """Add a job, or update it after its next run."""
+        statistics = job["statistics"]
+        entry = {key: str(job[key] or "")[:500] for key in ("job_id", "pipeline", "board", "directory", "folder")}
+        entry |= {"runs": int(statistics["runs"]), "failed_runs": int(statistics["failed_runs"])}
+        entry["ended"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        with self._mutex:
+            self._jobs = [other for other in self._jobs if other["folder"] != entry["folder"]] + [entry]
+            self._jobs = self._jobs[-MOST_RESULTS:]
+            temporary = self._path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(self._jobs, indent=2), encoding="utf-8")
+            os.replace(temporary, self._path)
+        return {"ok": True}
+
+    def latest(self) -> dict:
+        with self._mutex:
+            return {"ok": True, "jobs": self._jobs[::-1]}
 
 
 class SubMcp:
@@ -271,6 +304,8 @@ class _Handler(socketserver.StreamRequestHandler):
                         answer = registry.hello(self, client, pid, message["claims"])
                     elif action == "status":
                         answer = registry.status()
+                    elif action == "results":
+                        answer = self.server.results.latest()
                     elif not client:
                         answer = {"ok": False, "error": "hello must come first"}
                     elif action == "claim":
@@ -280,6 +315,8 @@ class _Handler(socketserver.StreamRequestHandler):
                         answer = registry.release(client, message["resource"])
                     elif action == "progress":
                         answer = registry.progress(client, message["resource"], str(message["text"])[:500])
+                    elif action == "report":
+                        answer = self.server.results.add(message["job"])
                     elif action == "submit":
                         answer = sub_mcps.submit(client, uid, message)
                     elif action == "response":
@@ -328,6 +365,7 @@ class MainMcp(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             self._single.close()
             raise SystemExit(f"A Main MCP is already running in {directory}.") from None
         self.registry = Registry(directory)
+        self.results = Results(directory)
         path = directory / SOCKET
         path.unlink(missing_ok=True)
         self.sub_mcps = SubMcps(directory, self.registry)
@@ -370,6 +408,11 @@ def _serve(directory: Path) -> int:
     return 0
 
 
+def describe_result(job: dict) -> str:
+    result = "failed" if job["failed_runs"] else "passed"
+    return f"{result}  {job['pipeline']}, {job['board']}: {job['failed_runs']} of {job['runs']} runs failed, {job['folder']}"
+
+
 def _print_status() -> int:
     from main_mcp.locks import main_client
     from main_mcp.mcp_status import read_mcp_status, run_estimate
@@ -383,6 +426,10 @@ def _print_status() -> int:
         if time_estimate := run_estimate(claim):
             text += f", usually {time_estimate.usual_seconds:g} s, slow {time_estimate.slow_seconds:g} s"
         print(text)
+    if jobs := main_client().request("results")["jobs"][:5]:
+        print("\nLatest results:")
+    for job in jobs:
+        print(f"  {describe_result(job)}")
     print("\nSub MCPs:")
     for entry in read_mcp_status():
         print(f"  {entry.status:<9} {entry.name}" + (f": {entry.error}" if entry.error else ""))

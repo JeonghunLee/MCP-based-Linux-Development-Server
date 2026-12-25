@@ -50,14 +50,14 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 | 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
 | 4 | Debug probe, such as an OpenOCD configuration | `mcp/fixtures/test_interfaces/board-a.cfg` |
 | 5 | Scripts of the instruments | `mcp/fixtures/test_equipment/` |
-| **6** | **Build, flash, and test** | `mcp/pipeline_runner/board-a.toml`, see [Pipeline](tools/pipeline.md#configure) |
+| **6** | **Build, flash, and test** | `mcp/pipeline_runner/board-a/`, with `board-a.toml` and `board-a.sh`, see [Pipeline](tools/pipeline.md#configure) |
 | 7 | Tests in Python, if texts and limits are not enough | `mcp/pytest/board-a/` |
 | 8 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
 
 The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
 !!! note "Not automatic yet"
-    Programs in `mcp/tools/` are not found by themselves: write their full path in the pipeline. Start OpenOCD yourself, or in a step with a `command`.
+    Programs directly in `mcp/tools/` are found. For a toolchain, add its `bin` folder to `tools` in `mcp/pipeline_runner/pipeline_runner.toml`. Start OpenOCD yourself, or in a step with a `command`.
 
 ## Development Environment
 
@@ -184,7 +184,7 @@ git add . && git commit -m "chore: start the history of the pipelines and fixtur
 
 | Folder | MCP | Files | Today |
 |---|---|---|---|
-| **`main_mcp/`** | Main MCP | Its socket, and `state.json` with what is in use | Yes |
+| **`main_mcp/`** | Main MCP | Its socket, `state.json` with what is in use, and `results.json` with the latest results | Yes |
 | `sub_mcp/build/` | Build MCP | `log.txt` | Yes |
 | `sub_mcp/boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board | Yes |
 | `sub_mcp/debug/` | Debug MCP | - | Planned; its jobs run in the Target Board MCP, because only one process can hold the connection to a board |

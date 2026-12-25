@@ -60,6 +60,8 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
 | **`pipeline_runner/`** | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
 | | `pipeline_cli.py` | Runs pipelines without MCP |
+| | `script.py`, `step.py` | Run the script of a pipeline, and its command `step` |
+| | `reports.py` | Reports after the last run, for example to the local LLM |
 | | `results.py` | Failure rates, and the result folder of each job |
 | | `issues.py` | Repeats pipelines for labeled GitHub issues |
 | `sub_mcp/boards/` | `board_mcp.py` | The Target Board MCP: single jobs of one reserved board |

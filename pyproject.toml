@@ -21,6 +21,7 @@ linux-dev-mcp-issues = "pipeline_runner.issues:main"
 
 [tool.setuptools.packages.find]
 where = ["mcp"]
+namespaces = false  # the folders of pipelines are no packages
 include = ["main_mcp*", "pipeline_runner*", "sub_mcp*"]
 
 [tool.pytest.ini_options]

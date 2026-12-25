@@ -70,6 +70,7 @@ flowchart LR
 |---|---|
 | **`get_mcp_status`** | Which Sub MCPs are free, used by a pipeline, or have an error |
 | **`get_job_status`** | What runs now, with the current step and the expected end |
+| **`get_job_results`** | The latest results of all pipelines, no matter who started them |
 | `get_devices` | The devices and who uses them |
 | `lock_device`, `unlock_device` | Reserve a device for your own work, see [Device Locks](device-locks.md) |
 | `get_system_info` | OS, CPU, memory, and disk of the server |

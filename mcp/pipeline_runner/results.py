@@ -129,6 +129,7 @@ class ResultFolder:
         self._text = ""  # of the page, without the summary
         self.planned: int | None = None  # number of runs, if it is known
         self.path: Path | None = None  # created by the first run
+        self.summary: dict | None = None  # of all finished runs, as in report.json
 
     def add_run(self) -> Path:
         """Create the folder of the next run."""
@@ -167,7 +168,7 @@ class ResultFolder:
             if len(self._failures) < MAX_FAILURES:
                 self._failures.append((folder.name, report))
         statistics = estimate(self._finished, len(self._failed), self._steps)
-        summary = {
+        self.summary = {
             "job_id": self.path.name,
             "pipeline": self._pipeline,
             "directory": report.directory,
@@ -176,7 +177,7 @@ class ResultFolder:
             "statistics": asdict(statistics),
             "failed_runs": self._failed,
         }
-        _write(self.path / "report.json", summary)
+        _write(self.path / "report.json", self.summary)
         self._text = self._page(statistics, folder.name, report)
         _replace(self.path / "report.md", self._text)
 

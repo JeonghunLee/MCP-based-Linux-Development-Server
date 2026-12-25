@@ -346,8 +346,8 @@ def _capture_waveform(device: str, channels: list[int], sample_rate: float, samp
 def _other_devices(config: PipelineConfig) -> list[str]:
     """Return the instruments that a pipeline uses besides its board."""
     steps = [*config.test, *config.check]
-    names = [name for step in steps for name in step.uses]
-    if config.device and any(step.power for step in steps):
+    names = [*config.uses, *(name for step in steps for name in step.uses)]
+    if config.device and (config.script or any(step.power for step in steps)):  # a script can always use the power
         entry = find_device(config.device)
         if entry.power:
             names.append(entry.power.supply)
@@ -363,11 +363,11 @@ def used_mcps(config: PipelineConfig) -> list[str]:
     """Return the Sub MCPs that belong to a pipeline."""
     steps = [*config.test, *config.check]
     names = []
-    if config.build or not config.device:  # without a board, tests are unit tests or simulations
+    if config.build or "step build" in config.script or not config.device:  # without a board, tests are unit tests or simulations
         names.append(BUILD)
-    if any(step.profile_seconds for step in steps):
+    if "--profile" in config.script or any(step.profile_seconds for step in steps):
         names.append(PROFILING)
-    if any(step.gdb for step in steps):
+    if "--gdb" in config.script or any(step.gdb for step in steps):
         names.append(DEBUG)
     devices = ([config.device] if config.device else []) + _other_devices(config)
     return names + [device_mcp(name, find_device(name)) for name in devices]
@@ -531,6 +531,10 @@ class PipelineActions:
 
     def diagnose(self, device: str) -> tuple[str, str] | None:
         return board_job(device, "diagnose")
+
+    def finished(self, job: dict) -> None:
+        """Tell the Main MCP the result of a job, so that every agent can ask for it. Repeated runs update it."""
+        main_client().request("report", job=job)
 
 
 pipeline_runs = PipelineRuns(PipelineActions())

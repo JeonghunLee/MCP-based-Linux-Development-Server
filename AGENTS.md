@@ -129,13 +129,14 @@ There are two projects: `project-main` for the target board, and the source of t
 ├── project-main/              # the project for the target board (Git)
 ├── mcp/                       # everything that automates the boards
 │   ├── configs/               # devices.toml: boards and instruments; server.toml: all other settings
-│   ├── pipeline_runner/       # pipelines for all agents, one file for each board or purpose
+│   ├── pipeline_runner/       # settings for all pipelines, and one folder for each pipeline
+│   │   └── <name>/            # <name>.toml: settings; <name>.sh: steps; README.md
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
 │   ├── fixtures/              # what connects and measures the boards
 │   │   ├── test_interfaces/   # for example OpenOCD configurations
 │   │   └── test_equipment/    # for example instrument drivers and scripts
 │   ├── pytest/                # tests of the boards, one folder for each board
-│   ├── main_mcp/              # Main MCP: its socket and what is in use
+│   ├── main_mcp/              # Main MCP: its socket, what is in use, and the latest results
 │   └── sub_mcp/               # Sub MCPs
 │       ├── build/             # Build MCP: log
 │       ├── boards/            # Target Board MCP: one folder with a log for each board
@@ -170,7 +171,7 @@ git switch -c feat/build-tool origin/main                # one branch for each t
 - The local LLM writes its drafts in `result/drafts`. Claude Code or Codex reviews them, copies what is good into the project, then has it tested and committed with `delegate_work`.
 - Read the results of other agents in `result/`. Each pipeline job has its own folder with `report.json`.
 - `mcp/` and `result/` are shared and not in the repository of a project. Never put secrets there, and never copy the files of `mcp/configs/` from the server into a repository. `mcp/` in this repository has only defaults for all servers.
-- Give everything that belongs to a board the same name: `[devices.board-a]`, `mcp/fixtures/test_interfaces/board-a.cfg`, `mcp/pipeline_runner/board-a.toml`, `mcp/pytest/board-a/`.
+- Give everything that belongs to a board the same name: `[devices.board-a]`, `mcp/fixtures/test_interfaces/board-a.cfg`, `mcp/pipeline_runner/board-a/board-a.toml` with `board-a.sh`, `mcp/pytest/board-a/`.
 - Do not change the installed server in `~/.local/share/linux-dev-mcp` by hand. Change it in this repository, and install it with `scripts/install_server.py`.
 - Before you start, run `git status`. If there are uncommitted changes that are not yours, another agent is still working: change nothing and ask the user.
 - When you hand over the project, tell the user what is not committed. Never discard changes of another agent.

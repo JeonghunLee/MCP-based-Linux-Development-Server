@@ -14,14 +14,16 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Protocol
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from main_mcp.config import PipelineConfig, PipelineStep
+from main_mcp.config import PipelineConfig, PipelineStep, parse_script_step
 from pipeline_runner.results import ResultFolder
+from pipeline_runner.script import StepServer, script_command, script_environment
 
 MAX_ISSUES = 50
 LOG_READ_LIMIT = 8 * 1024 * 1024
@@ -95,6 +97,7 @@ class DeviceActions(Protocol):
     def flash(self, device: str, firmware: Path) -> tuple[str, str]: ...
     def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]: ...
     def diagnose(self, device: str) -> tuple[str, str] | None: ...
+    def finished(self, job: dict) -> None: ...
 
 
 def find_issues(log: str) -> list[Issue]:
@@ -149,10 +152,11 @@ def _kill_all() -> None:
 
 
 def run_command(
-    command: list[str], directory: Path, timeout_seconds: float, log: Path, stop: threading.Event | None = None
-) -> str:
+    command: list[str], directory: Path, timeout_seconds: float, log: Path, stop: threading.Event | None = None,
+    environment: dict[str, str] | None = None, limited: bool = True,
+) -> str:  # fmt: skip
     """Run a command and return why it failed, or "". Setting stop ends it early."""
-    with _command_slots, log.open("wb") as output:
+    with _command_slots if limited else nullcontext(), log.open("wb") as output:
         try:
             process = subprocess.Popen(
                 ["setpriv", "--pdeathsig", "KILL", *command],  # do not outlive this server
@@ -161,6 +165,7 @@ def run_command(
                 stdout=output,  # stdout of the server carries the MCP protocol
                 stderr=subprocess.STDOUT,
                 start_new_session=True,
+                env=environment,
             )
         except OSError as exc:
             return f"Cannot run in {directory}: {exc.strerror}"
@@ -205,9 +210,10 @@ class Run:
         self._mutex = threading.Lock()
         self._done = threading.Event()
         self._stop = threading.Event()
+        self._script_stopped = False
         stages = {"build": config.build, "deploy": config.deploy, "test": config.test, "check": config.check}
         steps = [StepReport(stage, step.name) for stage, group in stages.items() for step in group]
-        if self._firmware:
+        if self._firmware and not config.script:
             position = len(config.build) + len(config.deploy)
             steps.insert(position, StepReport("deploy", "flash"))
         self._report = PipelineReport(run_id, config.name, str(config.directory), str(self._folder), False, False, steps)
@@ -228,12 +234,14 @@ class Run:
     def _run(self) -> None:
         config = self.config
         try:
-            if self._same_build:
+            if config.script:
+                passed = self._run_script()
+            elif self._same_build:
                 self._skip_build()
                 passed = True
             else:
                 passed = self._stage("build", config.build) and self._stage("deploy", config.deploy)
-            if passed and self._firmware and not self._same_build and not self._stop.is_set():
+            if passed and self._firmware and not config.script and not self._same_build and not self._stop.is_set():
                 passed = self._device_step(self._find("deploy", "flash"), self._flash)
             passed = passed and self._stage("test", config.test)
             if not passed and not self._stop.is_set() and (self._find_started("deploy") or self._find_started("test")):
@@ -260,9 +268,72 @@ class Run:
             report = copy.deepcopy(self._report)
         try:
             self._results.finish_run(self._folder, report)
-        except OSError:
+            if self._results.summary and not report.stopped:
+                self._actions.finished({**self._results.summary, "folder": str(self._results.path)})
+        except (OSError, ToolError):
             pass  # the agent still gets the report
         self._done.set()
+
+    def _run_script(self) -> bool:
+        """Run the script of the pipeline. A step that failed counts, even if the script goes on after it."""
+        script, log = self._folder / f"{self.config.name}.sh", self._folder / "logs" / "_script.log"
+        script.write_text(self.config.script, encoding="utf-8")  # so a change of the original cannot change this run
+        log.parent.mkdir(exist_ok=True)
+        with StepServer(self._script_step) as server:
+            environment = script_environment({**self.config.variables, "RUN_DIR": str(self._folder)}, server)
+            failure = run_command(script_command(script), self.config.directory, self.config.timeout_seconds, log,
+                                  self._stop, environment, limited=False)  # fmt: skip
+        self._script_stopped = failure == STOPPED
+        with self._mutex:
+            if any(step.status == "failed" for step in self._report.steps):
+                return False
+            if not failure and not self._report.steps:
+                failure = "The script has no step, so nothing was tested."
+            if failure and not self._script_stopped:  # a command that is not a step, or a mistake in the script
+                text = log.read_text(encoding="utf-8", errors="replace")[-LOG_READ_LIMIT:]
+                self._report.steps.append(
+                    StepReport("test", "script", "failed", 0, failure, find_issues(text), str(log), text[-LOG_END:])
+                )
+        return not failure
+
+    def _script_step(self, message: dict) -> dict:
+        """Do a step for the script. Names such as build.app tell the stage; without one it is a test."""
+        if self._stop.is_set():
+            return {"ok": False, "text": STOPPED}
+        config, name, entry = self.config, message["name"], message["entry"]
+        stage, dot, rest = name.partition(".")
+        if dot and stage in ("build", "deploy", "test"):
+            name = rest
+        else:
+            stage = {"build": "build", "deploy": "deploy", "flash": "deploy"}.get(name, "test")
+        flash = (stage, name) == ("deploy", "flash") and not entry
+        if message["check"]:
+            stage = "check"
+        if flash and (stage == "check" or not self._firmware):
+            raise ToolError("step flash needs firmware in the TOML file, and is not possible in on_failure.")
+        step = None if flash else parse_script_step(config, stage, name, entry)
+        with self._mutex:
+            names, number, first = {report.name for report in self._report.steps}, 2, name
+            while name in names:  # for example in a loop
+                name, number = f"{first}-{number}", number + 1
+            report = StepReport(stage, name)
+            self._report.steps.append(report)
+            if skipped := self._same_build and stage in ("build", "deploy"):
+                report.status, report.failure = "skipped", SAME_BUILD
+        if skipped:
+            if flash:
+                self._actions.restart(config.device)
+        elif flash:
+            self._device_step(report, self._flash)
+        else:
+            self._folders[name] = _test_folder(step)
+            if step.command:
+                directory, environment = Path(message["directory"]), message["environment"]
+                self._step(report, lambda log: self._command(stage, step, log, directory, environment), step.values)
+            else:
+                self._device_step(report, lambda: self._test(step), step)
+        text = f"{report.status} {stage}.{name} {report.seconds:g} s {report.failure}".rstrip()
+        return {"ok": report.status != "failed" and report.failure != STOPPED, "text": text}
 
     def _skip_build(self) -> None:
         with self._mutex:
@@ -289,6 +360,8 @@ class Run:
 
     def _ended_early(self) -> bool:
         steps = [step for step in self._report.steps if step.stage != "check"]
+        if self._script_stopped:
+            return not any(step.status == "failed" for step in steps)
         return not any(step.status == "failed" for step in steps) and any(
             step.status == "waiting" or step.failure == STOPPED for step in steps
         )
@@ -309,11 +382,13 @@ class Run:
             return self._step(report, lambda log: self._command(stage, step, log), step.values)
         return self._device_step(report, lambda: self._test(step), step)
 
-    def _command(self, stage: str, step: PipelineStep, log: Path) -> str:
+    def _command(
+        self, stage: str, step: PipelineStep, log: Path, directory: Path | None = None, environment: dict | None = None
+    ) -> str:
         if self.config.device and stage != "build":
             self._actions.require_lock(self.config.device)
         stop = None if stage == "deploy" else self._stop  # a deployment that is cut off can leave a broken board
-        return run_command(step.command, self.config.directory, step.timeout_seconds, log, stop)
+        return run_command(step.command, directory or self.config.directory, step.timeout_seconds, log, stop, environment)
 
     def _flash(self) -> tuple[str, str]:
         return self._actions.flash(self.config.device, self._firmware)

@@ -4,9 +4,10 @@ The STDIO transport uses stdout for protocol messages, so never print to stdout.
 """
 
 import time
+import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -27,6 +28,7 @@ from main_mcp.config import (
 from main_mcp.locks import DeviceBusy, Holder, main_client
 from main_mcp.mcp_status import McpStatus, read_mcp_status, run_estimate
 from pipeline_runner.pipeline import PipelineReport
+from pipeline_runner.reports import send_reports
 from pipeline_runner.results import TimeEstimate
 from sub_mcp.boards.devices import (
     JOB_LOCK_SECONDS,
@@ -180,6 +182,24 @@ def get_job_status() -> list[JobStatus]:
         JobStatus(claim.resource, claim.agent, claim.purpose, claim.progress, claim.since, run_estimate(claim))
         for claim in main_client().status()
     ]
+
+
+@dataclass
+class JobResult:
+    job_id: str
+    pipeline: str
+    board: str  # with MOCK or HIL
+    directory: str
+    runs: int
+    failed_runs: int
+    ended: str  # the last run that has finished; get_job_status shows whether more follow
+    folder: str  # report.md, report.json, and the logs on the development server
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_job_results() -> list[JobResult]:
+    """Show the latest results of all pipelines, also those that another agent, a terminal, or cron has started."""
+    return [JobResult(**job) for job in main_client().request("results")["jobs"]]
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -499,7 +519,9 @@ class Pipeline:
     flash: str | None
     test: list[str]
     check: list[str]  # only after a failure on the device
-    error: str = ""  # why its file cannot be used
+    script: str = ""  # its steps, if the pipeline is a script
+    report: list[str] = field(default_factory=list)  # where it also reports
+    error: str = ""  # why its files cannot be used
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
@@ -516,9 +538,11 @@ def get_pipelines() -> list[Pipeline]:
             flash=config.firmware,
             test=[step.name for step in config.test],
             check=[step.name for step in config.check],
+            script=config.script,
+            report=config.report,
         )
         for name, config in good.items()
-    ] + [Pipeline(name, "", None, [], [], None, [], [], reason) for name, reason in bad.items()]
+    ] + [Pipeline(name, "", None, [], [], None, [], [], error=reason) for name, reason in bad.items()]
 
 
 @dataclass
@@ -563,6 +587,7 @@ def _build_status(build_id: int, wait_seconds: float) -> BuildStatus:
 @mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
 def run_pipeline(
     pipeline: str,
+    ctx: Context,
     worktree: Annotated[
         str | None, Field(description="Directory name of your Git worktree, if the pipeline directory has {worktree}")
     ] = None,
@@ -576,7 +601,18 @@ def run_pipeline(
     """
     config = select_worktree(load_pipeline(pipeline), worktree)
     results = pipeline_runs.result_folder(config, load_result_dir())
-    return pipeline_runs.report(pipeline_runs.start(config, results), wait_seconds)
+    run_id = pipeline_runs.start(config, results)
+    if config.report:
+        agent = _agent(ctx)
+
+        def report() -> None:
+            while not (ended := pipeline_runs.report(run_id, 60)).finished:
+                pass
+            if not ended.stopped:
+                send_reports(config, results, [ended], agent)
+
+        threading.Thread(target=report, daemon=True).start()
+    return pipeline_runs.report(run_id, wait_seconds)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))

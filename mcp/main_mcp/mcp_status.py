@@ -13,6 +13,7 @@ from main_mcp.config import DeviceEntry, has_local_llm, load_config, load_local_
 from main_mcp.locks import main_client
 from main_mcp.main_mcp import Claim
 from pipeline_runner.results import TimeEstimate, estimate_end
+from sub_mcp.debug.openocd import openocd_command
 from sub_mcp.equipment.usb import adapter_of, digilent_error, usb_error
 from sub_mcp.local_llm.local_llm import list_models
 from sub_mcp.local_llm.work_queue import Queue
@@ -37,7 +38,7 @@ class McpStatus:
 
 def is_board(entry: DeviceEntry) -> bool:
     """An entry without a connection to a board is an instrument."""
-    return bool(entry.target or entry.serial or entry.gdb or entry.power or entry.ssh)
+    return bool(entry.target or entry.serial or entry.gdb or entry.openocd or entry.power or entry.ssh)
 
 
 def device_mcp(name: str, entry: DeviceEntry) -> str:
@@ -70,6 +71,11 @@ def _missing_tool(*names: str) -> str:
 def _missing(entry: DeviceEntry) -> str:
     if entry.target:
         return _missing_tool("qemu-system-arm")
+    if entry.openocd:
+        try:
+            openocd_command(entry.openocd)
+        except ToolError as exc:
+            return str(exc)
     for port in (entry.serial, entry.scpi):
         if port and port.startswith("/") and not Path(port).exists():
             return f"{port} does not exist. Is the cable connected?"

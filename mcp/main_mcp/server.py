@@ -152,9 +152,9 @@ def get_devices() -> list[Device]:
             Device(
                 name=name,
                 description=entry.description,
-                target=entry.target,
+                target=entry.target or ("openocd" if entry.openocd else None),
                 uart=bool(entry.target or entry.serial),
-                gdb=bool(entry.target or entry.gdb),
+                gdb=bool(entry.target or entry.gdb or entry.openocd),
                 locked=claim is not None,
                 holder=claim and Holder(claim.agent, claim.purpose, claim.since, claim.expires_at),
                 board=entry.board,

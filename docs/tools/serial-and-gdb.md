@@ -3,14 +3,14 @@
 <br/>
 
 !!! abstract "Serial and GDB"
-    Talk to a board over its **serial port** and inspect its firmware with **GDB**.
+    Talk to a board over its **serial port** (pyserial), and flash, reset, and debug it with **OpenOCD** and **GDB**.
     The same tools work on real boards and on the [Virtual Board](virtual-board.md).
 
 ```mermaid
 flowchart LR
     AGENT["AI Agent"] -->|write_uart <br/> read_uart_log| UART["Serial port"]
-    AGENT -->|run_gdb| GDB["GDB server <br/> OpenOCD"]
-    UART --> BOARD["Board"]
+    AGENT -->|flash_firmware, reset_target <br/> read_register, run_gdb| GDB["OpenOCD <br/> with a debug probe"]
+    UART -->|pyserial| BOARD["Board"]
     GDB -->|JTAG / SWD| BOARD
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
@@ -28,21 +28,21 @@ flowchart LR
 1. Install GDB and allow your account to open serial ports. Log in again afterwards.
 
     ```bash
-    sudo apt install gdb-multiarch
+    sudo apt install gdb-multiarch openocd
     sudo usermod -aG dialout "$USER"
     ```
 
-2. Add the connections to `~/.config/linux-dev-mcp/devices.toml`. Both are optional.
+2. Add the connections to `~/.config/linux-dev-mcp/devices.toml`. All of them are optional.
 
     ```toml
     [devices.board-a]
     description = "Example target board"
     serial = "/dev/ttyUSB0"
     baudrate = 115200
-    gdb = "localhost:3333"
+    openocd = "board-a.cfg"
     ```
 
-3. For `run_gdb`, start a GDB server such as OpenOCD for the board. The MCP server does not start it.
+3. For `openocd`, write the configuration of your probe and processor, see [OpenOCD](#openocd).
 
 !!! note "Virtual boards need no settings"
     Their UART and GDB connections are built in.
@@ -78,6 +78,40 @@ Copy the entry of `ports` to `serial` in `devices.toml`. If an adapter is not `u
 
 !!! example "Prompt"
     Lock board-a, send "version" over UART, and show the reply.
+
+## OpenOCD
+
+<br/>
+
+OpenOCD connects a debug probe, such as an ESP-Prog, J-Link, or ST-Link, with the JTAG or SWD pins of the board. The server **starts it for each job** and ends it afterwards, so you do not start anything yourself.
+
+1. Save the configuration as `~/workspace/mcp/pytest/test_interfaces/jtag/board-a.cfg`, with the name of the board. OpenOCD has files for most probes and processors; this one is for an ST-Link and an STM32F4:
+
+    ```tcl
+    source [find interface/stlink.cfg]
+    source [find target/stm32f4x.cfg]
+    ```
+
+2. Name it in `devices.toml` with `openocd = "board-a.cfg"`. If the probe is in a `pytest.test_equipments.<name>.toml`, add `equipments = ["ft2232"]`, so that both are locked together.
+
+3. Lock the board, then try `read_register` with `pc`.
+
+| Tool | What OpenOCD does |
+|---|---|
+| **`flash_firmware`**, `step flash` | Writes the ELF file, reads it back to check it, and starts it |
+| `reset_target` | Resets the board and starts a new UART log |
+| `read_register` | Pauses the processor for a moment, reads one register or address, and goes on |
+| `get_crash_dump` | Explains a fault, only for a Cortex-M. A pipeline does this by itself after a failed test |
+| `run_gdb` | GDB starts OpenOCD by itself; the firmware goes on when GDB leaves |
+
+!!! info "No open port"
+    OpenOCD normally opens network ports that every account of the server can use. Here it opens none: commands go through a pipe.
+
+!!! note "What was tested"
+    With a program that plays OpenOCD, and with the real OpenOCD 0.12 and an ESP-Prog **without a board**: the probe opens, and the missing board is reported. Flashing a real board has not been tried yet. `profile_firmware` still needs the virtual board.
+
+!!! tip "A GDB server of your own"
+    With `gdb = "localhost:3333"` instead of `openocd`, `run_gdb` uses a server that you have started. Flash and reset then need a command in a pipeline.
 
 ## GDB
 

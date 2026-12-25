@@ -50,7 +50,7 @@ def test_serial_port(connect, board):
             assert log["truncated"] and len(log["text"]) == 32 * 1024 and "x" not in log["text"]
 
             result = await call(codex, "reset_target")
-            assert "Only virtual boards do" in result.content[0].text
+            assert "It needs openocd in devices.toml, or target" in result.content[0].text
 
             # A new lock starts a new log.
             assert not (await call(codex, "unlock_device")).is_error

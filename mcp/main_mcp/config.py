@@ -37,6 +37,7 @@ class DeviceEntry:
     serial: str | None  # path of the serial port
     baudrate: int
     gdb: str | None  # host:port of a GDB server such as OpenOCD
+    openocd: str | None = None  # path of an OpenOCD configuration; the server starts OpenOCD itself
     scpi: str | None = None  # host:port or serial port of an instrument
     ssh: str | None = None  # user@host of the Linux on the board; keys and ports come from ~/.ssh/config
     digilent: str | None = None  # "auto" or the serial number of a Digilent device
@@ -616,6 +617,19 @@ def _parse_power(where: str, entry: dict, devices: dict) -> PowerConfig | None:
     return PowerConfig(supply, channel, limit)
 
 
+def _openocd_file(name: str | None, path: Path, data: dict) -> str | None:
+    """Return the path of an OpenOCD configuration. A name alone is in mcp/pytest/test_interfaces/jtag."""
+    if name is None:
+        return None
+    folders = _load_folders(path, data)
+    file = Path(_expand(name, folders, f"openocd in {path}")).expanduser()
+    if file.is_absolute():
+        return str(file)
+    if "mcp" not in folders:
+        raise ToolError(f"openocd in {path} needs an absolute path, because mcp is missing in [folders].")
+    return str(Path(folders["mcp"]).expanduser() / "pytest" / "test_interfaces" / "jtag" / file)
+
+
 def _check_bench(where: str, entry: dict, equipment: bool) -> None:
     """Check what the tests CT-BENCH-* use: limits of a board, a query of an instrument, and the settings of a Saleae."""
     limits = entry.get("limits", {})
@@ -646,7 +660,7 @@ def load_config() -> DeviceConfig:
     devices = devices | {name: entry for name, (_, entry) in equipment.items()}
     for name, entry in devices.items():
         path = equipment[name][0] if name in equipment else main_path
-        if name in equipment and (board := entry.keys() & {"target", "serial", "gdb", "power", "ssh"}):
+        if name in equipment and (board := entry.keys() & {"target", "serial", "gdb", "openocd", "power", "ssh"}):
             raise ToolError(f"{name} in {path} has {', '.join(sorted(board))}, which is for a board. Boards are in {main_path}.")
         # The name becomes a file name in lock_dir.
         if not DEVICE_NAME.fullmatch(name):
@@ -655,6 +669,11 @@ def load_config() -> DeviceConfig:
             raise ToolError(f"Unknown target for {name} in {path}. Supported: {', '.join(TARGETS)}.")
         if entry.get("target") and ("serial" in entry or "gdb" in entry):
             raise ToolError(f"{name} in {path} is a virtual board, which has its own serial and gdb connection.")
+        if "openocd" in entry:
+            if entry.keys() & {"target", "gdb"}:
+                raise ToolError(f"{name} in {path} has openocd, which already gives it flash, reset, and GDB. Remove target and gdb.")
+            if not isinstance(entry["openocd"], str) or not re.fullmatch(r"[\w./{}+ -]+\.cfg", entry["openocd"]):
+                raise ToolError(f"openocd of {name} in {path} must be a file such as board-a.cfg.")
         if not str(entry.get("serial", "/")).startswith("/"):
             raise ToolError(f"serial of {name} in {path} must be an absolute path such as /dev/ttyUSB0.")
         if type(entry.get("baudrate", 1)) is not int:
@@ -705,6 +724,7 @@ def load_config() -> DeviceConfig:
                 serial=entry.get("serial"),
                 baudrate=entry.get("baudrate", 115200),
                 gdb=entry.get("gdb"),
+                openocd=_openocd_file(entry.get("openocd"), main_path, data),
                 scpi=entry.get("scpi"),
                 ssh=entry.get("ssh"),
                 digilent=entry.get("digilent"),

@@ -20,9 +20,13 @@ flowchart LR
     class USE result
 ```
 
-## Install an Agent
+## Install and Connect
 
 <br/>
+
+Install one agent, then connect it to the server.
+
+### Install an Agent
 
 Install it on the machine where you type: your PC, or the Linux server if you work there over SSH. One agent is enough to start.
 
@@ -87,9 +91,7 @@ Install it on the machine where you type: your PC, or the Linux server if you wo
 !!! info "Official guides"
     [Claude Code](https://code.claude.com/docs/en/setup) · [Codex](https://github.com/openai/codex) for other systems, accounts, and problems during installation.
 
-## Install in VS Code
-
-<br/>
+### Install in VS Code
 
 The extensions add a chat panel next to your files.
 
@@ -104,9 +106,7 @@ The extensions add a chat panel next to your files.
 !!! note "Remote-SSH and WSL"
     In a remote window, install the extension in that window. The agent then runs on the remote machine and needs its own connection to the server.
 
-## Connect the MCP Server
-
-<br/>
+### Connect the MCP Server
 
 1. Install the server, as in [Install](mcp-server.md#install).
 2. Register it with the command for your agent in [Connect an Agent](mcp-server.md#connect-an-agent).
@@ -142,9 +142,7 @@ Write what you want in plain words, in any language. The agent chooses the tools
 !!! warning "Before you approve"
     Read what the agent wants to run, above all for flash, reset, and power control of a real board. Never put passwords or tokens in a prompt.
 
-## Roles of the AI Agents
-
-<br/>
+### Roles of the AI Agents
 
 You give each AI Agent a role in the prompt. An agent can change its role, and both can have the same one.
 

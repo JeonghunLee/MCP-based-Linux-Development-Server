@@ -3,13 +3,15 @@
 <br/>
 
 !!! abstract "Fixtures"
-    A fixture combines the interface to the target board, the instruments, and the mode into **one ready-to-use set**.
+    A fixture combines the interface to the target board, the instruments, and the mode into **one ready-to-use set**; [test tools and a profiler](#test-tools-and-profiler-in-a-fixture) are planned.
     A test asks for one fixture and gets everything connected. It is disconnected afterwards, also after a failure.
 
 ```mermaid
 flowchart LR
     IF["Test Interface <br/> talks to the board"] --> FIX
     EQ["Test Equipment <br/> measures the board"] --> FIX
+    TOOL["Test Tools <br/> record what happens"] -.->|planned| FIX
+    PROF["Profiler <br/> measures the time"] -.->|planned| FIX
     MODE["Mode <br/> mock or hil"] --> FIX
     FIX["FIXTURE <br/> one set"] --> TEST["Test case <br/> uses the set"]
     TEST --> RES["Result"]
@@ -19,7 +21,7 @@ flowchart LR
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
     classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
     classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
-    class IF,EQ,MODE entry
+    class IF,EQ,TOOL,PROF,MODE entry
     class FIX focus
     class TEST mcp
     class RES result
@@ -48,9 +50,13 @@ flowchart LR
 
 <!-- /fixtures -->
 
-## What Happens in a Run
+## How It Works
 
 <br/>
+
+What a fixture does in a run, how it is written, and how large it can be.
+
+### What Happens in a Run
 
 A fixture does more than connect: most problems are found **before** the hardware is touched, and everything is released **after** a failure.
 
@@ -93,9 +99,7 @@ flowchart TB
 | Two tests have the same Test ID, or the numbers do not match | No test starts, and the message names the test |
 | Somebody else uses the instrument | The run does not start; `--wait <seconds>` waits for it |
 
-## Structure of a Fixture
-
-<br/>
+### Structure of a Fixture
 
 Each file in `fixtures/` has three parts:
 
@@ -128,9 +132,7 @@ The function of `FIXTURE-001` gives the UART to the logic analyzer, so the analy
     --8<-- "mcp/pytest/test_cases/test_fixture_001_uart_timing.py"
     ```
 
-## The Largest Fixture
-
-<br/>
+### The Largest Fixture
 
 `FIXTURE-010` connects four interfaces and three instruments for one test, `CT-SYSTEM-001`:
 
@@ -173,8 +175,69 @@ The test itself stays short, because it only uses `fixture_010.uart`, `fixture_0
     --8<-- "mcp/pytest/fixtures/fixture_010_full_system.py"
     ```
 
-!!! info "Test Tools and Profiler are not part of a fixture"
-    A fixture connects hardware. [Test Tools](test-tools.md) and the [Profiler](profiler.md) watch a program from outside, so they belong to a step of a [Pipeline](../tools/pipeline.md#steps).
+## Test Tools and Profiler in a Fixture
+
+<br/>
+
+!!! note "Planned"
+    This section defines how it will work. Today, use them in a step of a [Pipeline](../tools/pipeline.md#steps) with `--with`.
+
+[Test Tools](test-tools.md) and the [Profiler](profiler.md) become parts of a fixture like an instrument: they start **before** the test and stop **after** it. So one test gives the result **and** what is needed to explain it.
+
+```mermaid
+flowchart LR
+    subgraph SET["FIXTURE: one set"]
+        direction LR
+        START["1. Start <br/> tcpdump, perf"] --> CON["2. Connect <br/> network"]
+        CON --> TEST["3. TEST CASE"]
+        TEST --> DIS["4. Disconnect <br/> network"]
+        DIS --> STOP["5. Stop <br/> perf, tcpdump"]
+    end
+    STOP --> OUT["Result, packets, <br/> and hot functions"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class START,STOP mcp
+    class CON,DIS entry
+    class TEST focus
+    class OUT result
+    style SET fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+The fixture names them, and connects them **first**, so that they also record the start of the others:
+
+```python
+FIXTURE_META = {
+    "fixture_id": "FIXTURE-014",
+    "interfaces": ["Network"],
+    "equipments": [],
+    "tools": ["tcpdump"],
+    "profilers": ["perf"],
+    ...
+}
+
+with connected(tcpdump, perf, network):
+    yield Fixture014(network=network, tcpdump=tcpdump, perf=perf, mode=mode)
+```
+
+| Kind | Tools | How the fixture uses them |
+|---|---|---|
+| **Record beside the test** | `tcpdump`, `usbmon`, `ftrace`, `vmstat` | Start and stop around the test |
+| **Watch a running program** | `perf`, `strace`, `gdb` | Attach to the program under test |
+| Start the program themselves | `memcheck`, `helgrind`, `massif`, `ltrace`, `time` | The test starts its program through them: `fixture.memcheck.run([...])` |
+
+| In a fixture | In a pipeline step with `--with` |
+|---|---|
+| **The test itself can check it**, for example "exactly 10 packets" | Only the report shows it |
+| Belongs to one Test ID, and also works when it is repeated or started from an issue | Belongs to one step |
+| Written once in the fixture | One word before any command |
+
+In `mock` mode, a tool returns prepared data, so the test also runs without the tool and its permissions.
+
+!!! warning "A tool changes the time"
+    `strace`, `memcheck`, and similar tools slow a program down. Do not combine them with an instrument that measures its timing.
 
 ## Add Your Own
 

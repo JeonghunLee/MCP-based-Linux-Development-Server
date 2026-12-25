@@ -94,6 +94,34 @@ flowchart LR
     class H,L focus
 ```
 
+### Who Locks
+
+| Work | Who locks | If the device is in use | Release |
+|---|---|---|---|
+| **`delegate_work`** | The Sub Agent | It waits for up to one hour; the report says for whom | After the last run |
+| **`linux-dev-pipeline`** | The command itself, also the instruments | It ends at once, or waits with `--wait` | After the last run |
+| `collect_logs` with a serial port | The Sub Agent | It waits, as above | After listening for `uart_seconds` |
+| `run_pipeline`, `run_gdb`, and other device tools | The AI Agent, with `lock_device` | `lock_device` fails at once | `unlock_device` |
+
+A pipeline locks its instruments itself in all three cases: with the command, `delegate_work`, and `run_pipeline`.
+
+!!! tip "Keep the board after a failure"
+    A virtual board stops when its lock is released. To debug it afterwards, call `lock_device` before or during the delegated work: the agent then keeps the lock.
+
+### Lock Rules
+
+| Rule | Behavior |
+|---|---|
+| One holder | Other requests of `lock_device` fail at once and report who holds the device, why, and until when |
+| Owner only | Only the connection that locked a device can unlock it |
+| Timeout | For `lock_device`: 30 minutes by default, 24 hours at most; call `lock_device` again to extend it |
+| Disconnect | The lock ends when the agent's connection closes, also after a crash |
+| Main MCP restarts | Processes that are still running keep their devices; nobody else can take them meanwhile. The [Target Board MCPs](../target-board.md) start again, so a virtual board has to be flashed again |
+| Same pipeline | It runs only once at a time in the same directory, also without a board |
+
+!!! danger "Locks are cooperative"
+    The Main MCP does not see programs that nobody has registered, such as `openocd` in a terminal. Start them as below.
+
 ## Register Devices
 
 <br/>
@@ -131,38 +159,6 @@ A name can be used only once. Instruments in `devices.toml`, as in older version
 
 !!! warning "Keep the real file private"
     It describes internal equipment, so do not commit it. Set `LINUX_DEV_MCP_CONFIG` to use another path.
-
-## Who Locks
-
-<br/>
-
-| Work | Who locks | If the device is in use | Release |
-|---|---|---|---|
-| **`delegate_work`** | The Sub Agent | It waits for up to one hour; the report says for whom | After the last run |
-| **`linux-dev-pipeline`** | The command itself, also the instruments | It ends at once, or waits with `--wait` | After the last run |
-| `collect_logs` with a serial port | The Sub Agent | It waits, as above | After listening for `uart_seconds` |
-| `run_pipeline`, `run_gdb`, and other device tools | The AI Agent, with `lock_device` | `lock_device` fails at once | `unlock_device` |
-
-A pipeline locks its instruments itself in all three cases: with the command, `delegate_work`, and `run_pipeline`.
-
-!!! tip "Keep the board after a failure"
-    A virtual board stops when its lock is released. To debug it afterwards, call `lock_device` before or during the delegated work: the agent then keeps the lock.
-
-## Lock Rules
-
-<br/>
-
-| Rule | Behavior |
-|---|---|
-| One holder | Other requests of `lock_device` fail at once and report who holds the device, why, and until when |
-| Owner only | Only the connection that locked a device can unlock it |
-| Timeout | For `lock_device`: 30 minutes by default, 24 hours at most; call `lock_device` again to extend it |
-| Disconnect | The lock ends when the agent's connection closes, also after a crash |
-| Main MCP restarts | Processes that are still running keep their devices; nobody else can take them meanwhile. The [Target Board MCPs](../target-board.md) start again, so a virtual board has to be flashed again |
-| Same pipeline | It runs only once at a time in the same directory, also without a board |
-
-!!! danger "Locks are cooperative"
-    The Main MCP does not see programs that nobody has registered, such as `openocd` in a terminal. Start them as below.
 
 ## Use from a Terminal
 

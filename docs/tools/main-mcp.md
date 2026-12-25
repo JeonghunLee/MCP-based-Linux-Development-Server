@@ -50,9 +50,7 @@ flowchart LR
     style Pair fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
 
-## Why Use a Main MCP
-
-<br/>
+### Why Use a Main MCP
 
 | Reason | Without it |
 |---|---|
@@ -62,9 +60,7 @@ flowchart LR
 | Time estimate | Nobody knows when a run ends |
 | Always on | What is in use is forgotten when an agent disconnects |
 
-## Tools
-
-<br/>
+### Tools
 
 | Tool | Purpose |
 |---|---|
@@ -77,9 +73,7 @@ flowchart LR
 
 In a terminal, `linux-dev-main status` shows the same status, and `linux-dev-main use` reserves a device for a command.
 
-## Available Now
-
-<br/>
+### Available Now
 
 | Part | Today | Planned |
 |---|---|---|

@@ -34,6 +34,7 @@ body:
         - All tests of the pipeline
         - CT-FTDI-*
         - CT-DIGILENT-*
+        - CT-THERMAL-*
         - CT-BRIDGE-001
         - CT-DIGILENT-001
         - CT-DIGILENT-002
@@ -84,6 +85,11 @@ body:
         - CT-NETWORK-001
         - CT-SOFTCORE-001
         - CT-SYSTEM-001
+        - CT-THERMAL-001
+        - CT-THERMAL-002
+        - CT-THERMAL-003
+        - CT-THERMAL-004
+        - CT-THERMAL-005
         - CT-UART-001
         - CT-USB-001
       default: 0
@@ -125,6 +131,7 @@ body:
         | --- | --- | --- | --- |
         | CT-FTDI-* | 16 tests. FT2232H adapter, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART | **Yes** | **Yes** |
         | CT-DIGILENT-* | 28 tests. Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies | **Yes** | **Yes** |
+        | CT-THERMAL-* | 5 tests. Thermal camera on the target board: parts, hot spots, rise, and final temperature | **Yes** | Not yet |
         | CT-BRIDGE-001 | Forward USB data to UART and measure both links | **Yes** | Not yet |
         | CT-FPGA-001 | Program the FPGA and check the JTAG data path | **Yes** | Not yet |
         | CT-GATEWAY-001 | Forward USB data to the network and check every packet | **Yes** | Not yet |

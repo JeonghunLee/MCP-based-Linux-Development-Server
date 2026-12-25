@@ -20,6 +20,7 @@ linux-dev-pipeline = "pipeline_runner.pipeline_cli:main"
 linux-dev-mcp-pr = "sub_mcp.local_llm.pull_request:main"
 linux-dev-github-mcp = "pipeline_runner.github:main"
 linux-dev-mcp-issues = "pipeline_runner.issues:main"
+linux-dev-thermal = "sub_mcp.equipment.thermal:main"
 
 [tool.setuptools.packages.find]
 where = ["mcp"]

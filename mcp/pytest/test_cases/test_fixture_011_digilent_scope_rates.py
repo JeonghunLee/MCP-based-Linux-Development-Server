@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import scope_svg
+from test_equipments.digilent.captures import scope_waves
 
 
 @pytest.mark.ct(
@@ -17,7 +17,7 @@ def test_digilent_scope_rates(fixture_011: Fixture011, ct_result: CTResultRecord
         capture = fixture_011.digilent.capture_scope(samples=4_096, sample_rate=rate)
         name = f"{rate / 1e6:g} MHz"
         ct_result.metrics[f"rate_{rate}"] = capture.sample_rate
-        with ct_result.sub_test(name, scope_svg(capture, f"Open inputs sampled at {name}")):
+        with ct_result.sub_test(name, scope_waves(capture, f"Open inputs sampled at {name}")):
             assert capture.sample_rate == pytest.approx(rate, rel=0.01)
             for channel in (0, 1):
                 assert len(capture.channels[channel]) == 4_096

@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import logic_svg
+from test_equipments.digilent.captures import logic_waves
 
 
 @pytest.mark.ct(
@@ -18,6 +18,6 @@ def test_digilent_slow_pattern(fixture_011: Fixture011, ct_result: CTResultRecor
     capture = fixture_011.digilent.capture_logic(samples=4_000, sample_rate=50e3)
     ct_result.metrics.update({"frequency_hz": capture.frequency(0), "duty": capture.duty(0)})
     ct_result.statistics["sample_rate"] = capture.sample_rate
-    with ct_result.sub_test("100 Hz", logic_svg(capture, "Pattern on DIO 0, 100 Hz", (0,), samples=4_000)):
+    with ct_result.sub_test("100 Hz", logic_waves(capture, "Pattern on DIO 0, 100 Hz", (0,), samples=4_000)):
         assert capture.frequency(0) == pytest.approx(100, rel=0.01)
         assert capture.duty(0) == pytest.approx(0.5, abs=0.03)

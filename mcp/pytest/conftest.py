@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from sub_mcp.equipment.capture_vcd import Waves
 from test_equipments.settings import instrument
 
 MODES = ("mock", "hil")
@@ -33,9 +34,10 @@ class CTResultRecorder:
     sub_tests: list[dict[str, str]] = field(default_factory=list)
 
     @contextmanager
-    def sub_test(self, name: str, capture: str = "") -> Iterator[None]:
-        """Record the checks in this block as one sub test, with an optional SVG capture."""
-        entry = {"name": name, "status": "FAIL", "svg": capture}
+    def sub_test(self, name: str, capture: str | Waves = "") -> Iterator[None]:
+        """Record the checks in this block as one sub test, with an optional SVG picture or waveform."""
+        waves = capture if isinstance(capture, Waves) else Waves(capture)
+        entry = {"name": name, "status": "FAIL", "svg": waves.svg, "vcd": waves.vcd}
         self.sub_tests.append(entry)
         yield
         entry["status"] = "PASS"
@@ -176,4 +178,7 @@ def pytest_sessionfinish(session):
                 if svg := entry.pop("svg"):
                     entry["capture"] = f"{result['test_id']}-{number}.svg"
                     path.with_name(entry["capture"]).write_text(svg, encoding="utf-8")
+                if waves := entry.pop("vcd"):
+                    entry["waveform"] = f"{result['test_id']}-{number}.vcd"
+                    path.with_name(entry["waveform"]).write_text(waves, encoding="ascii")
             path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

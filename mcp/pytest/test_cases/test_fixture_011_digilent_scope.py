@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import scope_svg
+from test_equipments.digilent.captures import scope_waves
 
 
 @pytest.mark.ct(
@@ -19,6 +19,6 @@ def test_digilent_scope(fixture_011: Fixture011, ct_result: CTResultRecorder) ->
         name = f"Channel {channel + 1}"
         ct_result.metrics[f"ch{channel + 1}_offset_v"] = capture.mean(channel)
         ct_result.metrics[f"ch{channel + 1}_noise_v"] = capture.noise(channel)
-        with ct_result.sub_test(name, scope_svg(capture, f"{name}, open input", (channel,))):
+        with ct_result.sub_test(name, scope_waves(capture, f"{name}, open input", (channel,))):
             assert abs(capture.mean(channel)) < 0.2
             assert 0 < capture.noise(channel) < 0.2

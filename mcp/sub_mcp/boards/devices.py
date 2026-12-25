@@ -343,7 +343,8 @@ def _capture_waveform(device: str, channels: list[int], sample_rate: float, samp
             files = save_capture(base, f"{device}, {now:%Y-%m-%d %H:%M:%S}", channels, rate, columns, part)
         except OSError as exc:
             raise ToolError(f"Cannot write {base}: {exc.strerror}") from exc
-    return {"file": files.get("csv"), "svg": files.get("svg"), "mat": files.get("mat"), "sample_rate": rate, "samples": samples,
+    return {"file": files.get("csv"), "svg": files.get("svg"), "mat": files.get("mat"),
+            "vcd": files.get("vcd"), "sample_rate": rate, "samples": samples,
             "channels": [asdict(entry) for entry in described]}  # fmt: skip
 
 

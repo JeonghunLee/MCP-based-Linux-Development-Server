@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import scope_svg
+from test_equipments.digilent.captures import scope_waves
 
 
 @pytest.mark.ct(
@@ -19,6 +19,6 @@ def test_digilent_wavegen(fixture_011: Fixture011, ct_result: CTResultRecorder) 
     capture = fixture_011.digilent.capture_scope()
     ct_result.metrics.update({"frequency_hz": capture.frequency(0), "amplitude_v": capture.amplitude(0)})
     ct_result.statistics.update({"wiring": "W1 to 1+, GND to 1-"})
-    with ct_result.sub_test("Sine wave", scope_svg(capture, "W1 sine wave, 1 kHz, 1 V", (0,))):
+    with ct_result.sub_test("Sine wave", scope_waves(capture, "W1 sine wave, 1 kHz, 1 V", (0,))):
         assert capture.frequency(0) == pytest.approx(1_000, rel=0.02)
         assert capture.amplitude(0) == pytest.approx(1.0, rel=0.1)

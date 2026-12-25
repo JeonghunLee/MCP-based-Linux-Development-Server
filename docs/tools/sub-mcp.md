@@ -372,6 +372,7 @@ Each `capture_waveform` saves files with the same name in `result/captures/`:
 | **`.svg`** | People: only the important part | A browser, or a report |
 | `.csv` | Python, spreadsheets, and the program WaveForms | `pandas.read_csv("x.csv")` |
 | `.mat` | **MATLAB**, Octave, and Python | `load("x.mat")` in MATLAB, `scipy.io.loadmat("x.mat")` in Python |
+| `.vcd` | **GTKWave**, to zoom and compare signals | `gtkwave x.vcd`, after `sudo apt install gtkwave`; also on Windows |
 
 The picture shows four periods of a repeating signal, or the place of the largest sudden change. A slow change is drawn as a whole, and a voltage that does not change gets no picture. The other files always have all samples.
 
@@ -408,6 +409,33 @@ In a pipeline, an analysis is a step like any other, and its numbers can have li
 step spectrum --max hz=1010 python3 analysis/spectrum.py
 step spectrum --max hz=1010 matlab -batch "run('analysis/spectrum.m')"
 ```
+
+### Thermal Images of the Target Board
+
+`linux-dev-thermal` analyzes an image of a thermal camera: which part of the board gets how hot, where the hot spots are, and what has warmed up. It reads the CSV file that the program of the camera saves, with one temperature in °C for each pixel, so it works with every camera.
+
+```bash
+linux-dev-thermal load.csv --before idle.csv --area cpu=48,38,24,24 --limit 60 --svg board.svg
+```
+
+| Option | Result |
+|---|---|
+| None | `highest` with its place, `mean`, and `lowest` |
+| **`--area cpu=x,y,width,height`** | `cpu`: the highest temperature of this part of the board, in pixels from the top left. Repeat it for each part |
+| `--before idle.csv` | `rise` and `cpu_rise`: how much warmer it became. Camera and board must not move in between |
+| `--limit 60` | `hot_spots`: the number of places above 60 °C, with a list |
+| `--svg board.svg` | A picture with the areas and the hottest place |
+
+In a pipeline, the numbers can have limits, so a board that gets too hot fails the step:
+
+```bash
+step heat --max cpu=85 --max hot_spots=1 linux-dev-thermal load.csv --area cpu=48,38,24,24 --limit 60
+```
+
+The tests `CT-THERMAL-*` in [Supported Tests](../tests/supported-tests.md) do the same with an imitated camera, and predict the final temperature from the first minute. Taking the images from a real camera (`hil`) is not implemented yet.
+
+!!! warning "Shiny metal looks colder than it is"
+    A camera measures radiation, and bare metal radiates little. Put matte tape or paint on such a part, and compare images of the same setup.
 
 !!! warning "These tools only measure, but opening a Digilent device can end other work"
     They never switch on a supply or drive a pin. The device is opened with the first measurement and stays open until `unlock_device`. If another program has left signals running on it, they can end at that moment. The lock does not protect against programs that do not use the Main MCP, so make sure that nobody else uses the device.

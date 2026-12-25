@@ -135,7 +135,7 @@ There are two projects: `project-main` for the target board, and the source of t
 │   ├── pytest/                # tests of the boards
 │   │   ├── fixtures/          # combinations of interfaces and instruments
 │   │   ├── test_interfaces/   # communication: uart/, usb/, jtag/, and network/, with mock/ and hil/
-│   │   ├── test_equipments/   # instruments: ftdi/, digilent/, saleae/, and fpga/, with mock/ and hil/
+│   │   ├── test_equipments/   # instruments: ftdi/, digilent/, saleae/, fpga/, and thermal_camera/, with mock/ and hil/
 │   │   └── test_cases/        # tests: test_fixture_001_uart_timing.py
 │   ├── main_mcp/              # Main MCP: its socket, what is in use, and the latest results
 │   └── sub_mcp/               # Sub MCPs
@@ -160,7 +160,7 @@ There are two projects: `project-main` for the target board, and the source of t
     │       └── reports/       # result of the run as JSON
     ├── reports/               # reports of the local LLM and of GitHub issues
     ├── reviews/               # reviews by the AI agents
-    ├── captures/              # recorded waveforms: .svg, .csv, and .mat for MATLAB
+    ├── captures/              # recorded waveforms: .svg, .csv, .mat for MATLAB, and .vcd for GTKWave
     └── drafts/                # files written by the local LLM
 ```
 

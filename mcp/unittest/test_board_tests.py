@@ -37,6 +37,12 @@ def test_all_tests_pass_with_mock(tmp_path):
     count = sum(path.read_text(encoding="utf-8").count("test_id=") for path in SOURCE.glob("test_cases/test_*.py"))
     assert len(results) == count >= 52 and {(result["status"], result["mode"]) for result in results} == {("PASS", "mock")}
     assert (tmp_path / "test" / "CT-DIGILENT-002-1.svg").read_text().startswith("<svg")
+    pattern = (tmp_path / "test" / "CT-DIGILENT-004-1.vcd").read_text()
+    assert "$var wire 1 ! DIO_0 $end" in pattern and pattern.count("\n1!") > 30
+    result = json.loads((tmp_path / "test" / "CT-DIGILENT-004.json").read_text())
+    assert result["sub_tests"] == [
+        {"name": "DIO 0", "status": "PASS", "capture": "CT-DIGILENT-004-1.svg", "waveform": "CT-DIGILENT-004-1.vcd"}
+    ]
 
 
 def test_a_group_leaves_out_what_the_settings_do_not_allow(tmp_path):

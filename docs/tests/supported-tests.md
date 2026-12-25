@@ -57,6 +57,24 @@ A test that is left out is listed in the report as `NOT RUN`, with the reason. P
 !!! warning "Before `allow_outputs = true`"
     Disconnect the board, or check that nothing else drives the pins. Set it to `false` again after the test.
 
+## Look at the Waveforms
+
+<br/>
+
+Tests with an oscilloscope or a logic analyzer save two files for each waveform in `run-001/test/`:
+
+| File | Shows | Open it with |
+|---|---|---|
+| `CT-DIGILENT-004-1.svg` | The important part, also in the published result | A browser |
+| **`CT-DIGILENT-004-1.vcd`** | All samples, to zoom and to measure times | **GTKWave** |
+
+```bash
+sudo apt install gtkwave
+gtkwave ~/workspace/result/<job_id>/run-001/test/CT-DIGILENT-004-1.vcd
+```
+
+Double-click a signal to show it. For voltages, select `Data Format`, then `Analog` and `Step` in its context menu.
+
 ## All Tests
 
 <br/>
@@ -120,6 +138,18 @@ Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies.
 | `CT-DIGILENT-026` | Trigger the logic analyzer on a rising edge of DIO 0 | `FIXTURE-011` | **Yes** | Drives DIO 0 |
 | `CT-DIGILENT-027` | Capture both open oscilloscope channels at four sample rates | `FIXTURE-011` | **Yes** | **Yes** |
 | `CT-DIGILENT-028` | Compare the resolution of the 5 V and 50 V oscilloscope ranges | `FIXTURE-011` | **Yes** | **Yes** |
+
+### CT-THERMAL-*
+
+Thermal camera on the target board: parts, hot spots, rise, and final temperature.
+
+| Test ID | What it checks | Fixture | mock | hil |
+|---|---|---|---|---|
+| `CT-THERMAL-001` | Take a thermal image of the board and check its range | `FIXTURE-013` | **Yes** | Not yet |
+| `CT-THERMAL-002` | Check the temperature of each part of the board under load | `FIXTURE-013` | **Yes** | Not yet |
+| `CT-THERMAL-003` | Find the places that are much warmer than the board | `FIXTURE-013` | **Yes** | Not yet |
+| `CT-THERMAL-004` | Compare the board before and under load, and find what warms up | `FIXTURE-013` | **Yes** | Not yet |
+| `CT-THERMAL-005` | Predict the final temperature of the processor from its warm-up | `FIXTURE-013` | **Yes** | Not yet |
 
 ### Interfaces and fixtures
 

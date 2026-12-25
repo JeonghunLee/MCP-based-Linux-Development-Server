@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import scope_svg
+from test_equipments.digilent.captures import scope_waves
 
 
 @pytest.mark.ct(
@@ -22,5 +22,5 @@ def test_digilent_shapes(fixture_011: Fixture011, ct_result: CTResultRecorder) -
         capture = fixture_011.digilent.capture_scope(samples=8_000)
         measured = capture.voltage(0).ac_rms
         ct_result.metrics[f"{shape}_rms_v"] = measured
-        with ct_result.sub_test(shape.capitalize(), scope_svg(capture, f"W1 {shape} wave, 1 kHz, 1 V", (0,))):
+        with ct_result.sub_test(shape.capitalize(), scope_waves(capture, f"W1 {shape} wave, 1 kHz, 1 V", (0,))):
             assert measured == pytest.approx(rms, rel=0.05), shape

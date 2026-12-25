@@ -113,6 +113,10 @@ def test_measure_and_capture(connect, bench, main_mcp):
             assert variables["sample_rate_hz"] == [1_000_000] and variables["seconds"][:2] == [0, 1e-6]
             assert len(variables["channel_2_volt"]) == 8000 and variables["channel_2_volt"][0] == 3
 
+            lines = Path(waveform["vcd"]).read_text().splitlines()
+            assert "$var real 64 ! Channel_1_(V) $end" in lines and lines[lines.index("#0") + 1 :][:2] == ["r3.3 !", 'r3 "']
+            assert lines[-1] == "#8000000" and lines.count("r3.3 !") == 1  # nanoseconds, and only changes
+
             small = await ok(client, "capture_waveform", device="scope", range_volts=5)
             assert small["channels"][0]["out_of_range"]
             assert small["svg"] is None and Path(small["mat"]).exists()  # nothing to see in a constant voltage

@@ -31,4 +31,3 @@ class TestInterface(ABC):
 
     def __exit__(self, *_: object) -> None:
         self.disconnect()
-

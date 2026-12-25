@@ -556,7 +556,7 @@ Repeated tests are the main work of the local LLM.
     After a failure on the board, `check` steps measure with the instruments. `run_pipeline` and `delegate_work` use the same code through MCP.
     Pipelines are defined in `devices.toml` or in one file each in `envs/pipelines/`, both in the format of [Pipeline](tools/pipeline.md#configure).
 
-    **Planned:** recording the UART during the SSH steps, network commands on the UART after SSH has failed; steps of their own for Digilent, Saleae, SPI, and I2C; the format with `use` and `boards`, and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; the ARM64 virtual board with Linux; the priority over single jobs, which needs the Sub MCPs. Today the Main MCP already registers every run and keeps two runs off the same board. `linux-dev-main status` shows the current step and which Sub MCPs have the status `pipeline`.
+    **Planned:** network commands on the UART after SSH has failed; steps of their own for Digilent, Saleae, SPI, and I2C; the format with `use` and `boards`, and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; the ARM64 virtual board with Linux; the priority over single jobs, which needs the Sub MCPs. Today the Main MCP already registers every run and keeps two runs off the same board. `linux-dev-main status` shows the current step and which Sub MCPs have the status `pipeline`.
 
 !!! success "Next"
     See how the parts work together in [System Architecture](architecture.md), or run a [Pipeline](tools/pipeline.md) today.

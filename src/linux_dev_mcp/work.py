@@ -51,7 +51,7 @@ def describe_problems(reports: list[PipelineReport], warnings: bool = False) -> 
     for report in reports:
         for step in report.steps:
             name = f"{step.stage}.{step.name}"
-            if step.status == "failed":
+            if step.status == "failed" or step.stage == "diagnose":
                 errors = [issue.text for issue in step.issues if issue.level == "error"][:5]
                 problems[" | ".join([f"{name}: {step.failure}", *errors])] += 1
             if warnings:

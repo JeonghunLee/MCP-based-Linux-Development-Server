@@ -30,6 +30,7 @@ STOPPED = "Stopped by stop_pipeline."
 SAME_BUILD = "Same build as in the run before."
 STOP_SECONDS = 5  # how long stop_pipeline waits for the end of the run
 
+_ECHO = re.compile(r"^.*\bldm-[0-9a-f]{12}\b.*$", re.MULTILINE)  # commands that a uart_command step has typed
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 _NO_ISSUE = re.compile(r"\b(?:0|no) (?:errors?|warnings?|failed|failures?)\b", re.IGNORECASE)
 _ERROR = re.compile(
@@ -89,6 +90,7 @@ class DeviceActions(Protocol):
     def label(self, config: PipelineConfig) -> str: ...
     def begin(self, device: str) -> None: ...
     def restart(self, device: str) -> None: ...
+    def uart_log(self, device: str) -> str: ...
     def progress(self, config: PipelineConfig, text: str) -> None: ...
     def flash(self, device: str, firmware: Path) -> tuple[str, str]: ...
     def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]: ...
@@ -245,6 +247,8 @@ class Run:
             with self._mutex:
                 self._report.steps.append(StepReport("diagnose", "pipeline", "failed", failure=repr(exc)))
         finally:
+            if config.device:
+                self._save_uart_log(config.device)
             self._release()
         with self._mutex:
             # A run that has failed or finished all steps before it was stopped keeps its result.
@@ -267,6 +271,21 @@ class Run:
                     step.status, step.failure = "skipped", SAME_BUILD
         if self._firmware:
             self._actions.restart(self.config.device)
+
+    def _save_uart_log(self, device: str) -> None:
+        """Keep what the board printed during the whole run: a crash during another step appears only there."""
+        path = self._folder / "logs" / "_uart.log"  # no step can have this name
+        try:
+            if not (text := self._actions.uart_log(device)):
+                return
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        except (OSError, ToolError):
+            return
+        with self._mutex:
+            failed = any(step.status == "failed" for step in self._report.steps)
+            if failed and (issues := find_issues(_ECHO.sub("", text))):
+                self._report.steps.append(StepReport("diagnose", "uart", "passed", issues=issues, log=str(path)))
 
     def _ended_early(self) -> bool:
         steps = [step for step in self._report.steps if step.stage != "check"]

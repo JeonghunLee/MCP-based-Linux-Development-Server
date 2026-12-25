@@ -253,6 +253,7 @@ With `--continuous`, a run after the first one skips build, deploy, and flash:
 | Instruments | A run locks them itself; the agent locks only the board |
 | `issues` | Lines of the logs that look like errors or warnings, errors first |
 | `log` | Path of the full log of a step, for example for the [Local LLM](local-llm.md) |
+| `logs/_uart.log` | What the board printed during the whole run (the last 32 KiB), also while other steps ran. If the run failed and there are errors in it, the report has a step `diagnose.uart` |
 | Crash | If a test fails and the virtual board has crashed, the crash dump is added |
 | End | Commands stop when the agent disconnects |
 

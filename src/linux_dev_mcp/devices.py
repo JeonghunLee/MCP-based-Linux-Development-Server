@@ -305,6 +305,13 @@ class PipelineActions:
             with locks.holding(device):
                 running_board(device).reset()
 
+    def uart_log(self, device: str) -> str:
+        """Return the output of the current run, or "" without a UART."""
+        with locks.holding(device):
+            if device not in ports and device not in boards:
+                return ""
+            return connected_uart(device).text(self._begin.get(device, 0))
+
     def progress(self, config: PipelineConfig, text: str) -> None:
         locks.progress(run_name(config), text)
 

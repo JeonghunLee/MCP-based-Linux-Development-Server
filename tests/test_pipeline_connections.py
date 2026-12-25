@@ -268,6 +268,24 @@ test = { login = { ssh_command = ["true"] } }
     assert "must look like root@board.example" in run("run", "locked", "--approved").stderr
 
 
+def test_uart_log_of_the_whole_run(config, console, run):
+    """The board crashes during a step that does not look at the UART."""
+    config("""
+[pipelines.crash]
+directory = "DIR"
+device = "board-l"
+[pipelines.crash.test]
+start = { uart_command = ["sh", "-c", "(sleep 0.3; echo Kernel panic - not syncing) &"] }
+network = { command = ["sh", "-c", "sleep 1; exit 1"] }
+""")
+    done = steps(run("run", "crash", "--approved", "--json"))
+    assert done["test.network"]["status"] == "failed" and not done["test.network"]["issues"]
+    found = done["diagnose.uart"]
+    [issue] = found["issues"]  # not the echo of the command
+    assert issue["text"].endswith("Kernel panic - not syncing") and "printf" not in issue["text"]
+    assert "Kernel panic" in Path(found["log"]).read_text()
+
+
 @pytest.fixture
 def powered(tmp_path, config):
     """board-p with a serial line and a power supply."""

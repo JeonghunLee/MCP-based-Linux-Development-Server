@@ -242,7 +242,7 @@ def _print_status() -> int:
         print(text)
     print("\nSub MCPs:")
     for entry in read_mcp_status():
-        print(f"  {entry.status:<9} {entry.name}")
+        print(f"  {entry.status:<9} {entry.name}" + (f": {entry.error}" if entry.error else ""))
     return 0
 
 

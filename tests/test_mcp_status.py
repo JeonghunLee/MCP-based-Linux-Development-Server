@@ -87,6 +87,18 @@ def test_expected_end(config, connect, tmp_path):
     asyncio.run(scenario())
 
 
+def test_missing_cables_and_tools(config, tmp_path, monkeypatch):
+    with (tmp_path / "devices.toml").open("a") as file:
+        file.write(f'\n[devices.board-u]\nserial = "{tmp_path}/ttyUSB0"\n[devices.psu]\nscpi = "{tmp_path}/ttyUSB1"\n')
+    monkeypatch.setattr("linux_dev_mcp.mcp_status.which", lambda name: None if "gdb" in name else name)
+    (tmp_path / "ttyUSB1").touch()
+    status = {entry.name: entry for entry in read_mcp_status()}
+    board = status["Target Board MCP board-u"]
+    assert board.status == "error" and "ttyUSB0 does not exist" in board.error
+    assert status["Debug MCP"].error == "gdb-multiarch is not installed."
+    assert status["Equipment MCP psu"].status == status["Profiling MCP"].status == "idle"
+
+
 def test_local_llm(config, tmp_path):
     assert "Local LLM MCP" not in [entry.name for entry in read_mcp_status()]
     with (tmp_path / "devices.toml").open("a") as file:
@@ -101,7 +113,7 @@ def test_status_during_a_lock_and_a_pipeline(config, connect, tmp_path):
     async def scenario():
         async with connect("claude") as claude, connect("codex") as codex:
             before = await read(codex)
-            assert {status for status, _ in before.values()} == {"idle"}
+            assert {status for status, _ in before.values()} <= {"idle", "error"}  # error if a tool is not installed
             assert {"Build MCP", "Debug MCP", "Target Board MCP sim-1", "Equipment MCP meter"} <= set(before)
 
             await call(claude, "lock_device", device="sim-1", purpose="find a crash")
@@ -117,11 +129,11 @@ def test_status_during_a_lock_and_a_pipeline(config, connect, tmp_path):
                 status, [user] = running[name]
                 assert status == "pipeline"
                 assert user.startswith("pipeline/measure in ") and user.endswith("run-001, build.wait")
-            assert running["Debug MCP"] == ("idle", [])
+            assert running["Debug MCP"][0] in ("idle", "error")
 
             command = [sys.executable, "-m", "linux_dev_mcp.main_mcp", "status"]
             text = (await asyncio.to_thread(subprocess.run, command, capture_output=True, text=True, timeout=20)).stdout
-            assert "  pipeline  Equipment MCP meter\n" in text and "  idle      Debug MCP\n" in text
+            assert "  pipeline  Equipment MCP meter\n" in text and " Debug MCP" in text
 
             (tmp_path / "go").touch()
             assert (await call(claude, "get_pipeline_result", run_id=1, wait_seconds=20))["passed"]

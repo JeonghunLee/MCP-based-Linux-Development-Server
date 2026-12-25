@@ -1,8 +1,11 @@
 import sys
+import threading
 
 import pytest
 from mcp import Client, StdioServerParameters
 from mcp.types import Implementation
+
+from linux_dev_mcp.main_mcp import MainMcp
 
 DEVICES = """
 [devices.board-a]
@@ -13,6 +16,16 @@ description = "Board"
 [devices.sim-1]
 target = "qemu-mps2-an385"
 """
+
+
+@pytest.fixture(autouse=True)
+def main_mcp(tmp_path):
+    """Run the Main MCP for the lock_dir of the test."""
+    server = MainMcp(tmp_path)
+    threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
+    yield server
+    server.shutdown()
+    server.server_close()
 
 
 @pytest.fixture

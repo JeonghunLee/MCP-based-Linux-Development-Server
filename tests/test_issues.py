@@ -1,12 +1,13 @@
 """The issue runner with a fake GitHub CLI."""
 
-import fcntl
 import json
 import os
 import subprocess
 import sys
 
 import pytest
+
+from linux_dev_mcp.locks import LockManager
 
 FAKE_GH = """#!{python}
 import json, sys
@@ -88,14 +89,16 @@ def test_published_details_are_redacted(run):
     assert "ERROR <address> in ~/a" in comment and "10.1.2.3" not in comment
 
 
-def test_success_and_busy_device(run, tmp_path):
+def test_success_and_busy_device(run, tmp_path, monkeypatch):
     output, edits, [comment] = run(["pipeline:good"])
     assert output == "#7: test:passed\n" and edits[-1][-1] == "test:passed"
     assert "0 of 6 runs failed: 0%" in comment
 
-    with (tmp_path / "board-a.lock").open("w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        output, edits, comments = run(["pipeline:good"])
+    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(tmp_path / "devices.toml"))
+    locks = LockManager(lambda _: None)
+    locks.acquire("board-a", "codex", "debug", 60)
+    output, edits, comments = run(["pipeline:good"])
+    locks.release("board-a")
     assert "waiting" in output and not edits and not comments
 
 

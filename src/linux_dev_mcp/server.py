@@ -37,7 +37,7 @@ from linux_dev_mcp.devices import (
     running_board,
 )
 from linux_dev_mcp.local_llm import JobList, LocalLlmResult, check_output_file, list_models, read_system_file, read_text_file, run_task
-from linux_dev_mcp.locks import DeviceBusy, Holder
+from linux_dev_mcp.locks import DeviceBusy, Holder, main_client
 from linux_dev_mcp.pipeline import PipelineReport
 from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry, largest_processes, profile_process
 from linux_dev_mcp.system import SystemInfo, read_system_info
@@ -72,7 +72,7 @@ class Device:
     uart: bool
     gdb: bool
     locked: bool
-    holder: Holder | None  # None while locked means a process outside the MCP server
+    holder: Holder | None
 
 
 @dataclass
@@ -122,9 +122,10 @@ def get_system_info() -> SystemInfo:
 def get_devices() -> list[Device]:
     """List the shared devices and who has locked them."""
     config = load_config()
+    claims = {claim.resource: claim for claim in main_client().status()}
     devices = []
     for name, entry in config.devices.items():
-        locked, holder = locks.status(name, config.lock_dir / f"{name}.lock")
+        claim = claims.get(name)
         devices.append(
             Device(
                 name=name,
@@ -132,11 +133,29 @@ def get_devices() -> list[Device]:
                 target=entry.target,
                 uart=bool(entry.target or entry.serial),
                 gdb=bool(entry.target or entry.gdb),
-                locked=locked,
-                holder=holder,
+                locked=claim is not None,
+                holder=claim and Holder(claim.agent, claim.purpose, claim.since, claim.expires_at),
             )
         )
     return devices
+
+
+@dataclass
+class JobStatus:
+    resource: str  # a device, or a pipeline with its directory
+    agent: str
+    purpose: str
+    progress: str  # the run and step of a pipeline
+    since: str
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_job_status() -> list[JobStatus]:
+    """Show what is running now for all agents: pipelines with their current step, and devices in use."""
+    return [
+        JobStatus(claim.resource, claim.agent, claim.purpose, claim.progress, claim.since)
+        for claim in main_client().status()
+    ]
 
 
 @mcp.tool()
@@ -155,7 +174,7 @@ def lock_device(
 
     Fails at once if the device is in use. Call again while holding the lock to extend it.
     The lock is released by unlock_device, at the timeout, or when this connection closes.
-    While holding it, do not wrap commands for the same device in flock: they would block.
+    In a terminal, reserve a device with: linux-dev-main use <device> <command>
     """
     return lock_for(device, _agent(ctx), purpose, timeout_seconds)
 
@@ -528,7 +547,7 @@ def collect_logs(
         raise ToolError("Name a uart_device or files to read.")
     config = load_local_llm_config()
     if uart_device:
-        entry, _ = find_device(uart_device)
+        entry = find_device(uart_device)
         if locks.held(uart_device) or not entry.serial:  # a virtual board runs only while it is locked
             connected_uart(uart_device)
     ticket = Ticket(config, _agent(ctx), request, priority, waits=analyze)

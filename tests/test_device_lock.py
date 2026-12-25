@@ -1,7 +1,9 @@
 """Device locks between real server processes, one per agent connection."""
 
 import asyncio
+import os
 import subprocess
+import sys
 
 
 def lock(client, device="board-a", **kwargs):
@@ -85,24 +87,23 @@ def test_lock_expires_unless_extended(connect):
     asyncio.run(scenario())
 
 
-def test_lock_excludes_flock_in_a_terminal(connect, tmp_path):
-    lock_file = str(tmp_path / "board-a.lock")
+def test_command_in_a_terminal(connect, tmp_path):
+    use = [sys.executable, "-m", "linux_dev_mcp.main_mcp", "use"]
+    environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")}
 
     async def scenario():
         async with connect("codex") as codex:
             assert not (await lock(codex)).is_error
-            assert subprocess.run(["flock", "-n", lock_file, "true"]).returncode == 1
+            refused = subprocess.run([*use, "board-a", "true"], env=environment, capture_output=True, text=True)
+            assert refused.returncode == 2 and "locked by codex" in refused.stderr
             assert not (await unlock(codex)).is_error
 
-            # cat holds the lock until its stdin closes; the echo shows that it is held.
-            terminal = subprocess.Popen(
-                ["flock", lock_file, "sh", "-c", "echo held; cat"], stdin=subprocess.PIPE, stdout=subprocess.PIPE
-            )
-            with terminal:
+            # The command ends when its stdin closes; the echo shows that the device is reserved.
+            command = [*use, "board-a", "--", "sh", "-c", "echo held; cat; exit 3"]
+            with subprocess.Popen(command, env=environment, stdin=-1, stdout=-1) as terminal:
                 assert terminal.stdout.readline() == b"held\n"
-                assert "outside the MCP server" in (await lock(codex)).content[0].text
-                device = (await devices(codex))["board-a"]
-                assert device["locked"] and device["holder"] is None
+                assert "locked by terminal" in (await lock(codex)).content[0].text
+            assert terminal.returncode == 3
             assert not (await lock(codex)).is_error
 
     asyncio.run(scenario())

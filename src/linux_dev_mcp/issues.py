@@ -19,7 +19,6 @@ from mcp.server.mcpserver.exceptions import ToolError
 from linux_dev_mcp.config import (
     IssuesConfig,
     PipelineConfig,
-    load_config,
     load_issues_config,
     load_local_llm_config,
     load_pipelines,
@@ -164,7 +163,7 @@ def main() -> int:
     try:
         config = load_issues_config()
         # Only one runner at a time, even if cron starts the next one early.
-        locks.acquire(AGENT, load_config().lock_dir / f"{AGENT}.lock", AGENT, "issues", 7 * 86400)
+        locks.acquire(f"runner/{AGENT}", AGENT, "issues", 7 * 86400)
         output = gh(config, "issue", "list", "--label", REPEAT, "--state", "open", "--json", "number,labels")
         for issue in sorted(json.loads(output), key=lambda issue: issue["number"]):
             labels = {label["name"] for label in issue["labels"]}

@@ -20,7 +20,7 @@ from typing import Literal
 from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp.config import LocalLlmConfig, load_config, load_result_dir
-from linux_dev_mcp.locks import process_start
+from linux_dev_mcp.main_mcp import process_start
 
 Priority = Literal["high", "normal", "low"]
 PRIORITIES = ("high", "normal", "low")

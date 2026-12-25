@@ -249,10 +249,14 @@ def test_supply_errors_and_instruments_in_use(powered, run, tmp_path):
     assert "Undefined header" in steps(run("run", "power", "--approved", "--json"))["test.on"]["failure"]
 
     powered.commands.clear()
-    with subprocess.Popen(["flock", tmp_path / "psu-1.lock", "sh", "-c", "echo; read x"], stdin=-1, stdout=-1) as other:
+    with subprocess.Popen([sys.executable, "-m", "linux_dev_mcp.main_mcp", "use", "psu-1", "sh", "-c", "echo; read x"],
+        stdin=-1,
+        stdout=-1,
+        env={**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")},
+    ) as other:
         other.stdout.readline()
         result = run("run", "power", "--approved")
-        assert result.returncode == 2 and "psu-1 is in use" in result.stdout, result.stdout + result.stderr
+        assert result.returncode == 2 and "psu-1 is locked by terminal" in result.stdout, result.stdout + result.stderr
         other.communicate(b"\n")
     assert len(list((tmp_path / "result").iterdir())) == 1  # nothing for the run that did not start
     assert not powered.commands

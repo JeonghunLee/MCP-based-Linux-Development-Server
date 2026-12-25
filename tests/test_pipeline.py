@@ -156,6 +156,30 @@ test = {{ unit = {shell("echo tested")} }}
         assert json.loads((job / run / "reports" / "report.json").read_text())["passed"]
 
 
+def test_same_pipeline_of_two_agents_runs_once(connect, configure):
+    configure(f"""
+[pipelines.one]
+directory = "DIR"
+build = {{ wait = {shell("until [ -e go ]; do sleep 0.05; done", timeout_seconds=20)} }}
+test = {{ end = {shell("true")} }}
+""")
+
+    async def scenario():
+        async with connect("claude") as claude, connect("codex") as codex:
+            await ok(claude, "run_pipeline", pipeline="one")
+            async with asyncio.timeout(10):
+                while not (jobs := (await ok(codex, "get_job_status"))["result"]) or not jobs[0]["progress"]:
+                    await asyncio.sleep(0.05)
+            assert jobs[0]["resource"].startswith("pipeline/one in ")
+            assert jobs[0]["progress"] == "run-001, build.wait"
+            assert "is locked by pipeline" in await error(codex, "run_pipeline", pipeline="one")
+            Path(jobs[0]["resource"].split(" in ")[1], "go").touch()
+            assert (await ok(claude, "get_pipeline_result", run_id=1, wait_seconds=20))["passed"]
+            assert (await ok(codex, "run_pipeline", pipeline="one", wait_seconds=20))["passed"]
+
+    asyncio.run(scenario())
+
+
 def test_old_name_of_the_result_directory(connect, configure, tmp_path):
     config = tmp_path / "devices.toml"
     config.write_text('artifacts_dir = "/tmp"\n' + config.read_text())

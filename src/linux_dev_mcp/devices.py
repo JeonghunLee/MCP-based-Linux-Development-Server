@@ -1,6 +1,6 @@
 """Shared devices: locks, serial ports, virtual boards, and power. Used by the MCP server and by the commands.
 
-Everything here belongs to this process: other processes are kept out by the device locks.
+Everything here belongs to this process: the Main MCP keeps other processes away from the devices.
 """
 
 import json
@@ -47,11 +47,11 @@ def _disconnect(device: str) -> None:
 locks = LockManager(on_release=_disconnect)
 
 
-def find_device(device: str) -> tuple[DeviceEntry, Path]:
+def find_device(device: str) -> DeviceEntry:
     config = load_config()
     if device not in config.devices:
         raise ToolError(f"Unknown device {device!r}. Use get_devices to list the devices.")
-    return config.devices[device], config.lock_dir / f"{device}.lock"
+    return config.devices[device]
 
 
 def connected_uart(device: str) -> Uart:
@@ -60,7 +60,7 @@ def connected_uart(device: str) -> Uart:
 
 def running_board(device: str) -> QemuTarget:
     if device not in boards:
-        entry, _ = find_device(device)
+        entry = find_device(device)
         if entry.target is None:
             raise ToolError(f"{device} does not support this. Only virtual boards do.")
         raise ToolError(f"{device} has no firmware. Call flash_firmware first.")
@@ -69,8 +69,8 @@ def running_board(device: str) -> QemuTarget:
 
 def lock_for(device: str, agent: str, purpose: str, timeout_seconds: int, job: object | None = None) -> Holder:
     """Lock a device or extend its lock, and open its serial port."""
-    entry, lock_path = find_device(device)
-    holder = locks.acquire(device, lock_path, agent, purpose, timeout_seconds, job)
+    entry = find_device(device)
+    holder = locks.acquire(device, agent, purpose, timeout_seconds, job)
     if entry.serial:
         try:
             with locks.holding(device):
@@ -85,7 +85,7 @@ def lock_for(device: str, agent: str, purpose: str, timeout_seconds: int, job: o
 
 
 def flash(device: str, firmware: Path) -> None:
-    entry, _ = find_device(device)
+    entry = find_device(device)
     if entry.target is None:
         raise ToolError(f"{device} has no target configured, so it cannot be flashed.")
     with locks.holding(device):
@@ -95,7 +95,7 @@ def flash(device: str, firmware: Path) -> None:
 
 def debug(device: str, firmware: Path, commands: list[str], timeout_seconds: float) -> tuple[str, bool]:
     """Run GDB commands and return their output and whether the time ran out."""
-    entry, _ = find_device(device)
+    entry = find_device(device)
     with locks.holding(device):
         if entry.gdb:
             return run_gdb(entry.gdb, firmware, commands, timeout_seconds)
@@ -135,7 +135,7 @@ def run_uart_command(device: str, command: list[str], timeout_seconds: float) ->
 
 def switch_power(device: str, step: PipelineStep) -> tuple[str, str]:
     """Switch or measure the power of a board. Return why it failed, or "", and the log."""
-    entry, _ = find_device(device)
+    entry = find_device(device)
     if entry.target:
         if step.power != "cycle":
             raise NotAvailable("A virtual board has no power supply.")
@@ -150,7 +150,7 @@ def switch_power(device: str, step: PipelineStep) -> tuple[str, str]:
 
     with locks.holding(device):
         uart = connected_uart(device) if step.expect else None  # before the power changes
-    supply_entry, _ = find_device(entry.power.supply)
+    supply_entry = find_device(entry.power.supply)
     with Scpi(supply_entry.scpi, supply_entry.baudrate) as connection:
         supply = PowerSupply(connection, entry.power.channel)
         log: list[str] = []
@@ -213,17 +213,22 @@ def _other_devices(config: PipelineConfig) -> list[str]:
     steps = [*config.test, *config.check]
     names = [name for step in steps for name in step.uses]
     if config.device and any(step.power for step in steps):
-        entry, _ = find_device(config.device)
+        entry = find_device(config.device)
         if entry.power:
             names.append(entry.power.supply)
     return [name for name in dict.fromkeys(names) if name != config.device]
+
+
+def run_name(config: PipelineConfig) -> str:
+    """Return the name of a run at the Main MCP. The slash keeps it apart from the devices."""
+    return f"pipeline/{config.name} in {config.directory}"
 
 
 def uses_hardware(config: PipelineConfig) -> bool:
     """Return whether a pipeline uses anything real, so that the user has to approve it."""
     if _other_devices(config):
         return True
-    return config.device is not None and find_device(config.device)[0].target is None
+    return config.device is not None and find_device(config.device).target is None
 
 
 class PipelineActions:
@@ -235,7 +240,10 @@ class PipelineActions:
             pass
 
     def reserve(self, config: PipelineConfig) -> Callable[[], None]:
-        """Lock the instruments of a run and return the function that releases them."""
+        """Register a run with its instruments and return the function that releases them.
+
+        The run itself is registered too, so that the same pipeline never runs twice in the same directory.
+        """
         job, taken = object(), []
 
         def release() -> None:
@@ -243,15 +251,20 @@ class PipelineActions:
                 locks.release_job(name, job)
 
         try:
+            locks.acquire(run_name(config), "pipeline", str(config.device or "no board"), JOB_LOCK_SECONDS, job)
+            taken.append(run_name(config))
             for name in _other_devices(config):
-                _, lock_path = find_device(name)
+                find_device(name)
                 if not locks.held_by_agent(name):  # the agent that started the run keeps its own lock
-                    locks.acquire(name, lock_path, "pipeline", config.name, JOB_LOCK_SECONDS, job)
+                    locks.acquire(name, "pipeline", config.name, JOB_LOCK_SECONDS, job)
                     taken.append(name)
         except ToolError:
             release()
             raise
         return release
+
+    def progress(self, config: PipelineConfig, text: str) -> None:
+        locks.progress(run_name(config), text)
 
     def flash(self, device: str, firmware: Path) -> tuple[str, str]:
         flash(device, firmware)

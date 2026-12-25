@@ -53,7 +53,7 @@ def describe_pipeline(config: PipelineConfig) -> str:
 def board(config: PipelineConfig) -> str:
     if config.device is None:
         return "no board"
-    return f"{'MOCK' if find_device(config.device)[0].target else 'HIL'} {config.device}"
+    return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"
 
 
 def approve(config: PipelineConfig, repeat: int, approved: bool) -> None:

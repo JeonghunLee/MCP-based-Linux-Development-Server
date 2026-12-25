@@ -1,15 +1,14 @@
-"""Exclusive device locks based on flock(2).
+"""Exclusive use of devices, registered with the Main MCP.
 
-Each agent connection runs its own server process, so the process that holds the
-flock is the lock owner. The kernel releases the lock when that process exits,
-and the same lock file also excludes `flock` commands run in a terminal.
+Each agent connection runs its own server process. The Main MCP gives a device to one process at a time and
+releases it when that process ends. Within this process, LockManager knows which agent or job holds it.
 """
 
-import fcntl
 import json
-import os
+import socket
 import threading
 import time
+import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
@@ -17,6 +16,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
+
+from linux_dev_mcp.config import load_config
+from linux_dev_mcp.main_mcp import SOCKET, Claim
+
+CONNECT_SECONDS = 10  # a restart by the watchdog takes less
+ANSWER_SECONDS = 10
+CHECK_SECONDS = 0.5
 
 
 class DeviceBusy(ToolError):
@@ -33,68 +39,141 @@ class Holder:
 
 @dataclass
 class _Held:
-    fd: int
     holder: Holder
     timer: threading.Timer
     job: object | None  # set if a background job took the lock for itself
 
 
-def process_start(pid: int) -> str | None:
-    """Return the start time of a process, which tells apart reused PIDs."""
-    try:
-        stat = Path(f"/proc/{pid}/stat").read_text()
-    except OSError:
-        return None
-    return stat.rpartition(")")[2].split()[19]
+class MainClient:
+    """The connection of this process to the Main MCP. It connects again after a restart of the Main MCP."""
 
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._id = uuid.uuid4().hex
+        self._mutex = threading.Lock()
+        self._socket: socket.socket | None = None
+        self._claims: dict[str, dict] = {}
+        self._watching = False
 
-def _open(path: Path) -> int:
-    flags = os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW
-    while True:
+    def _connect(self) -> None:
+        connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        connection.settimeout(ANSWER_SECONDS)
         try:
-            return os.open(path, flags)
-        except FileNotFoundError:
-            pass
-        try:
-            fd = os.open(path, flags | os.O_CREAT | os.O_EXCL, 0o666)
-        except FileExistsError:
-            continue
-        os.fchmod(fd, 0o666)  # let other accounts use the lock regardless of umask
-        return fd
+            connection.connect(str(self._path))
+            self._socket, self._file = connection, connection.makefile("rb")
+            answer = self._send({"action": "hello", "client": self._id, "claims": list(self._claims.values())})
+            for resource in answer["lost"]:  # only if the Main MCP has lost its state
+                self._claims.pop(resource, None)
+        except BaseException:
+            self._socket = None
+            connection.close()
+            raise
 
+    def _send(self, message: dict) -> dict:
+        self._socket.sendall(json.dumps(message).encode() + b"\n")
+        line = self._file.readline()
+        if not line.endswith(b"\n"):
+            raise ConnectionError("the connection was closed")
+        return json.loads(line)
 
-def _read_holder(fd: int) -> Holder | None:
-    """Return who holds the lock, or None if it was taken outside this server."""
-    try:
-        data = json.loads(os.pread(fd, 65536, 0))
-        if process_start(data["pid"]) != data["process_start"]:
-            return None  # left behind by a process that has exited
-        return Holder(**data["holder"])
-    except (ValueError, KeyError, TypeError):
+    def _close(self) -> None:
+        if self._socket:
+            self._file.close()
+            self._socket.close()
+            self._socket = None
+
+    def _ask(self, message: dict, wait_seconds: float = CONNECT_SECONDS) -> dict:
+        """Send a message, and send it again after a restart. Every action can be repeated without harm."""
+        deadline = time.monotonic() + wait_seconds
+        while True:
+            try:
+                if self._socket is None:
+                    self._connect()
+                answer = self._send(message)
+                break
+            except (OSError, ValueError) as exc:
+                self._close()
+                if time.monotonic() >= deadline:
+                    raise ToolError(
+                        f"The Main MCP does not answer at {self._path}: {exc}. "
+                        "Start it with: systemctl --user start linux-dev-main (or: linux-dev-main serve)"
+                    ) from None
+            time.sleep(0.1)
+        if "error" in answer:
+            raise ToolError(f"The Main MCP reports: {answer['error']}")
+        return answer
+
+    def claim(self, resource: str, holder: Holder) -> Claim | None:
+        """Register the use of a resource. Return who uses it if it is not free."""
+        entry = {"resource": resource, **asdict(holder)}
+        with self._mutex:
+            answer = self._ask({"action": "claim", "claim": entry})
+            if not answer["ok"]:
+                return Claim(**answer["holder"])
+            self._claims[resource] = entry
+            if not self._watching:
+                self._watching = True
+                threading.Thread(target=self._watch, daemon=True).start()
         return None
 
+    def has(self, resource: str) -> bool:
+        return resource in self._claims
 
-def _write_holder(fd: int, holder: Holder) -> None:
-    pid = os.getpid()
-    data = {"pid": pid, "process_start": process_start(pid), "holder": asdict(holder)}
-    os.ftruncate(fd, 0)
-    os.pwrite(fd, json.dumps(data).encode(), 0)
+    def release(self, resource: str) -> None:
+        with self._mutex:
+            self._claims.pop(resource, None)
+            try:
+                self._ask({"action": "release", "resource": resource}, 0)
+            except ToolError:
+                pass  # the next connection tells the Main MCP what is still in use
+
+    def progress(self, resource: str, text: str) -> None:
+        with self._mutex:
+            try:
+                self._ask({"action": "progress", "resource": resource, "text": text}, 0)
+            except ToolError:
+                pass  # only for information
+
+    def status(self) -> list[Claim]:
+        with self._mutex:
+            return [Claim(**claim) for claim in self._ask({"action": "status"})["claims"]]
+
+    def _watch(self) -> None:
+        """Register again soon after a restart of the Main MCP."""
+        while True:
+            time.sleep(CHECK_SECONDS)
+            with self._mutex:
+                try:
+                    self._ask({"action": "status"}, 0)
+                except ToolError:
+                    pass
+
+
+_clients: dict[Path, MainClient] = {}
+_clients_mutex = threading.Lock()
+
+
+def main_client() -> MainClient:
+    path = load_config().lock_dir / SOCKET
+    with _clients_mutex:
+        if path not in _clients:
+            _clients[path] = MainClient(path)
+        return _clients[path]
 
 
 class LockManager:
-    """Locks held by this server process."""
+    """What this process has reserved."""
 
     def __init__(self, on_release: Callable[[str], None]) -> None:
-        self._on_release = on_release  # called while the device is still locked
+        self._on_release = on_release  # called while the device is still reserved
         self._mutexes: dict[str, threading.Lock] = {}  # one per device, so that devices do not wait for each other
         self._held: dict[str, _Held] = {}
+        self._clients: dict[str, MainClient] = {}
 
     def _mutex(self, name: str) -> threading.Lock:
         return self._mutexes.setdefault(name, threading.Lock())
 
-    def acquire(
-        self, name: str, path: Path, agent: str, purpose: str, timeout_seconds: int, job: object | None = None
-    ) -> Holder:
+    def acquire(self, name: str, agent: str, purpose: str, timeout_seconds: int, job: object | None = None) -> Holder:
         """Lock a device, or extend the lock if this process already holds it.
 
         A background job passes itself as job. An agent that locks the device meanwhile takes over the lock.
@@ -103,7 +182,6 @@ class LockManager:
             current = self._held.get(name)
             if job and current:
                 raise DeviceBusy(f"{name} is locked by {current.holder.agent} for {current.holder.purpose!r}.")
-            fd = current.fd if current else self._lock_file(name, path)
             now = datetime.now(UTC)
             holder = Holder(
                 agent=agent,
@@ -111,18 +189,16 @@ class LockManager:
                 since=current.holder.since if current else now.isoformat(timespec="seconds"),
                 expires_at=(now + timedelta(seconds=timeout_seconds)).isoformat(timespec="seconds"),
             )
-            try:
-                _write_holder(fd, holder)
-            except OSError as exc:
-                if not current:
-                    os.close(fd)
-                raise ToolError(f"Cannot write lock file {path}: {exc.strerror}") from exc
+            client = self._clients.setdefault(name, main_client()) if current else main_client()
+            if other := client.claim(name, holder):
+                raise DeviceBusy(f"{name} is locked by {other.agent} for {other.purpose!r} until {other.expires_at}.")
+            self._clients[name] = client
 
             timer = threading.Timer(timeout_seconds, self._expire, args=(name,))
             timer.daemon = True
             if current:
                 current.timer.cancel()
-            self._held[name] = _Held(fd, holder, timer, job)
+            self._held[name] = _Held(holder, timer, job)
             timer.start()
             return holder
 
@@ -139,6 +215,10 @@ class LockManager:
             if held and held.job is job:
                 self._release(name)
 
+    def progress(self, name: str, text: str) -> None:
+        if name in self._held:
+            self._clients[name].progress(name, text)
+
     def held(self, name: str) -> bool:
         """Return whether this process holds the lock, for an agent or for a background job."""
         return name in self._held
@@ -153,48 +233,9 @@ class LockManager:
         with self._mutex(name):
             if name not in self._held:
                 raise ToolError(f"{name} is not locked by this connection. Call lock_device first.")
+            if not self._clients[name].has(name):
+                raise ToolError(f"The Main MCP has lost the lock of {name} and gave it to someone else.")
             yield
-
-    def status(self, name: str, path: Path) -> tuple[bool, Holder | None]:
-        """Return whether a device is locked, and by whom if known."""
-        if held := self._held.get(name):  # without waiting for a running operation
-            return True, held.holder
-        try:
-            fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
-        except FileNotFoundError:
-            return False, None
-        except OSError as exc:
-            raise ToolError(f"Cannot open lock file {path}: {exc.strerror}") from exc
-        try:
-            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-            return False, None
-        except BlockingIOError:
-            return True, _read_holder(fd)
-        finally:
-            os.close(fd)
-
-    def _lock_file(self, name: str, path: Path) -> int:
-        try:
-            fd = _open(path)
-        except OSError as exc:
-            raise ToolError(f"Cannot open lock file {path}: {exc.strerror}") from exc
-        # status() takes a shared lock for an instant, so one failure does not prove the device is in use.
-        for attempt in range(5):
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if attempt < 4:
-                    time.sleep(0.05)
-        else:
-            holder = _read_holder(fd)
-            os.close(fd)
-            if holder is None:
-                raise DeviceBusy(f"{name} is in use by a process outside the MCP server.")
-            raise DeviceBusy(
-                f"{name} is locked by {holder.agent} for {holder.purpose!r} until {holder.expires_at}."
-            )
-        return fd
 
     def _expire(self, name: str) -> None:
         with self._mutex(name):
@@ -208,6 +249,5 @@ class LockManager:
         held.timer.cancel()
         try:
             self._on_release(name)
-            os.ftruncate(held.fd, 0)
         finally:
-            os.close(held.fd)
+            self._clients.pop(name).release(name)

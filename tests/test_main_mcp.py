@@ -1,0 +1,129 @@
+"""The Main MCP as a real process that is killed and started again, as the watchdog does it."""
+
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+import pytest
+
+from linux_dev_mcp.config import ToolError
+from linux_dev_mcp.locks import DeviceBusy, LockManager, main_client
+from linux_dev_mcp.main_mcp import STATE
+
+
+@pytest.fixture
+def service(tmp_path, monkeypatch):
+    """Return a function that starts the Main MCP in its own directory, and stop it at the end."""
+    directory = tmp_path / "run"
+    directory.mkdir()
+    config = tmp_path / "devices.toml"
+    config.write_text(f'lock_dir = "{directory}"\n[devices.board-a]\n[devices.board-b]\n')
+    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    started = []
+
+    def start(**environment):
+        command = [sys.executable, "-m", "linux_dev_mcp.main_mcp", "serve"]
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True, env={**os.environ, **environment})
+        started.append(process)
+        assert "is running" in process.stdout.readline()
+        return process
+
+    yield start
+    for process in started:
+        process.kill()
+        process.communicate()
+
+
+def other_process(*arguments, **options):
+    return subprocess.Popen([sys.executable, "-m", "linux_dev_mcp.main_mcp", *arguments], text=True, stdin=-1, stdout=-1, **options)
+
+
+def claims():
+    return {claim.resource: claim for claim in main_client().status()}
+
+
+def eventually(check, seconds=10):
+    deadline = time.monotonic() + seconds
+    while not check():
+        assert time.monotonic() < deadline
+        time.sleep(0.05)
+
+
+def test_restart_keeps_what_is_in_use(service, tmp_path):
+    first = service()
+    released = []
+    mine = LockManager(released.append)
+    mine.acquire("board-a", "claude", "test", 600)
+    with other_process("use", "board-b", "sh", "-c", "echo; cat") as other:
+        other.stdout.readline()
+        first.kill()
+        first.wait()
+        mine.release("board-a")  # works also while the Main MCP is down
+        assert released == ["board-a"]
+
+        service()
+        eventually(lambda: set(claims()) == {"board-b"})
+        with pytest.raises(DeviceBusy, match="locked by terminal"):
+            mine.acquire("board-b", "claude", "test", 600)
+        other.communicate("")
+    mine.acquire("board-b", "claude", "test", 600)
+
+
+def test_process_that_dies_while_the_main_mcp_is_down(service):
+    first = service()
+    with other_process("use", "board-a", "sh", "-c", "echo; exec sleep 60") as other:
+        other.stdout.readline()
+        first.kill()
+        first.wait()
+        [saved] = json.loads((main_client()._path.parent / STATE).read_text())
+        assert saved["pid"] == other.pid
+        os.kill(other.pid, signal.SIGSTOP)  # alive, but cannot connect again
+        service()
+        assert set(claims()) == {"board-a"}  # so it still has the board
+        os.kill(other.pid, signal.SIGKILL)
+        other.wait()
+        eventually(lambda: not claims())
+        subprocess.run(["pkill", "-KILL", "-P", str(other.pid)])
+
+
+def test_only_one_main_mcp(service, tmp_path):
+    service()
+    second = other_process("serve", stderr=subprocess.PIPE)
+    _, message = second.communicate(timeout=10)
+    assert second.returncode == 1 and "already running" in message
+    assert claims() == {}
+
+
+def test_without_the_main_mcp_nothing_starts(service, monkeypatch):
+    monkeypatch.setattr("linux_dev_mcp.locks.CONNECT_SECONDS", 0.2)
+    monkeypatch.setattr("linux_dev_mcp.locks.MainClient._ask.__defaults__", (0.2,))
+    with pytest.raises(ToolError, match="systemctl --user start linux-dev-main"):
+        LockManager(lambda _: None).acquire("board-a", "claude", "test", 60)
+
+
+def test_bad_messages_do_not_stop_it(service, tmp_path):
+    service()
+    for message in (b"x\n", b"[]\n", b'{"action": "claim"}\n', b'{"action": "hello", "client": "x", "claims": [{}]}\n'):
+        with socket.socket(socket.AF_UNIX) as connection:
+            connection.connect(str(tmp_path / "run" / "main.sock"))
+            connection.sendall(message)
+            assert not json.loads(connection.makefile().readline())["ok"]
+    assert claims() == {}
+
+
+def test_signs_of_life_for_the_watchdog(service, tmp_path):
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as systemd:
+        systemd.bind(str(tmp_path / "notify"))
+        systemd.settimeout(10)
+        service(NOTIFY_SOCKET=str(tmp_path / "notify"))
+        assert {systemd.recv(100), systemd.recv(100)} == {b"READY=1", b"WATCHDOG=1"}
+
+
+def test_state_that_cannot_be_read(service, tmp_path):
+    (tmp_path / "run" / STATE).write_text("{")
+    service()
+    assert claims() == {}

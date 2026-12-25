@@ -219,7 +219,7 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     assert f"[hello](server-a/{names[1]}.md) | server-a | MOCK sim-1 | **failed** | 1 of 1 |" in page
     for name, other in (names, names[::-1]):
         text = (clone / f"docs/tests/server-a/{name}.md").read_text()
-        assert text.split("\n")[2].startswith("[← All Test Results](../index.md)")
+        assert text.split("\n")[2].startswith("Go Back to the [Test Results Index](../index.md)")
         assert f"](../server-a/{other}.md) | server-a |" in text and text.count("this page") == 1
         assert (clone / f"docs/tests/server-a/{name}/run-001-wave_1.svg").exists()
 
@@ -238,13 +238,13 @@ def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, sit
 
     text, name = answer(), results.path.name
     page = f"https://owner.github.io/name/tests/server-a/{name}.html"
-    assert text.startswith(f"# Test Result: 1 of 1 runs passed\n\n**[Result page]({page})** · [All Test Results](https://owner.github.io/name/tests/index.html)")
-    assert f"| **MkDocs Result** | [{name}]({page}) |" in text and "| Server | server-a |" in text
+    assert text.startswith(f"# Test Result: 1 of 1 runs passed\n\nGo to the [Test Results Index](https://owner.github.io/name/tests/index.html)")
+    assert f"| Result page | [{name}]({page}) |" in text and "| Server | server-a |" in text
     assert f"/blob/db_result_00/docs/tests/server-a/{name}.md) |" in text and "| Board | MOCK sim-1 |" in text
 
     monkeypatch.setattr(db_branch, "API", "nothing://site")  # the report is there, but not the page
     text = answer()
-    assert "| **MkDocs Result** | not available yet, see the report on GitHub |" in text and page not in text
+    assert "| Result page | not available yet, see the report on GitHub |" in text and page not in text
     monkeypatch.setattr(db_branch, "remote_url", lambda repository: str(tmp_path / "missing"))
-    assert "| **MkDocs Result** | not published" in answer()
+    assert "| Result page | not published" in answer()
     assert "git ls-remote failed" in capsys.readouterr().err

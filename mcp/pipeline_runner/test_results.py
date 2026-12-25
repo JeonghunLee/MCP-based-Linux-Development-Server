@@ -11,6 +11,8 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from main_mcp.config import TEST_ID
+
 MOST_TESTS = 1000
 MOST_VALUES = 30  # of one test
 XML_BYTES = 20_000_000
@@ -125,6 +127,17 @@ def test_table(tests: dict[str, dict]) -> list[str]:
             f"| {_cell(name)} | {test['mode'] or '-'} | {test['passed']} | {bad} | {test['skipped']} "
             f"| {test['seconds']:g} | {_values(test['values'])} |"
         )
+    return lines
+
+
+def summary_table(tests: dict[str, dict], page: str = "") -> list[str]:
+    """Return one row for each test, the failed ones first. With the address of the result page, each ID links to its part."""
+    lines = ["| Test ID | Description | Result | Passed runs | Time (s) |", "|---|---|---|---|---:|"]
+    for name, test in sorted(tests.items(), key=lambda item: (not item[1]["failed"], item[0])):
+        result = "**FAIL**" if test["failed"] else "**PASS**" if test["passed"] else "SKIP"
+        shown = f"[{_cell(name)}]({page}#{name.lower()})" if page and TEST_ID.fullmatch(name) else _cell(name)
+        runs = test["passed"] + test["failed"] + test["skipped"]
+        lines.append(f"| {shown} | {_cell(test.get('description', ''))} | {result} | {test['passed']} of {runs} | {test['seconds']:g} |")
     return lines
 
 

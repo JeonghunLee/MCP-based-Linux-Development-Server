@@ -60,12 +60,12 @@ def add_ways_back(results: list[dict]) -> None:
     The files on the db branches stay as they are, so this also works for older results.
     """
     results.sort(key=lambda data: data["job_id"], reverse=True)
-    back = "[← All Test Results](../index.md)"
+    back = "Go Back to the [Test Results Index](../index.md)"
     for data in results:
         page = Path(RESULTS) / data["server"] / f"{data['job_id']}.md"
         lines = page.read_text(encoding="utf-8").rstrip().split("\n")
         same = [other for other in results if test_of(other) == test_of(data)]
-        lines[1:1] = ["", f"{back} · [Other results of this test](#other-results)"]
+        lines[1:1] = ["", f"{back} · See the [other results of this test](#other-results)"]
         lines += ["", "## Other Results", "", f"The latest results of {test_of(data)[0]}, {data['board']}:", ""]
         lines += ["| Date | Server | Result | Failed runs |", "|---|---|---|---|"]
         for other in same[:SAME]:

@@ -8,7 +8,7 @@ select a test, or a configured pipeline.
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -32,7 +32,7 @@ from main_mcp.process_name import show_command
 from pipeline_runner import db_branch, github
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.results import ResultFolder, describe_statistics, measure, redact
-from pipeline_runner.test_results import test_table
+from pipeline_runner.test_results import summary_table
 from sub_mcp.boards.devices import lock_for, locks, pipeline_runs
 from sub_mcp.local_llm.work import describe_problems, summarize
 from sub_mcp.local_llm.work_queue import ticket
@@ -53,7 +53,8 @@ class Links:
     index: str = ""
     address: str = ""  # on the db branch
     server: str = ""
-    result: str = ""  # the item "MkDocs Result": the link, or why there is none
+    result: str = ""  # the item "Result page": the link, or why there is none
+    captures: list[tuple[str, str]] = field(default_factory=list)  # titles and addresses of the pictures
 
 
 @dataclass
@@ -69,7 +70,7 @@ class Times:
         stages = [("Waiting for the server", self.received, self.started), ("Runs", self.started, self.tested),
                   ("Report and result page", self.tested, self.answered)]  # fmt: skip
         stages = [stage for stage in stages if stage[1]]
-        lines = ["## Times", "", "| Stage | Start | Duration |", "|---|---|---|"]
+        lines = ["## Request Latency", "", "| Stage | Start | Duration |", "|---|---|---|"]
         lines += [f"| {name} | {_time(start)} | {_duration(end - start)} |" for name, start, end in stages]
         return [*lines, f"| **Total** | | **{_duration(self.answered - stages[0][1])}** |"]
 
@@ -176,31 +177,42 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
         for step in report.steps:
             counts.setdefault(f"{step.stage}.{step.name}", Counter())[step.status] += 1
     lines = [f"# Test Result: {sum(report.passed for report in reports)} of {len(reports)} runs passed", ""]
-    if links.page:
-        lines += [f"**[Result page]({links.page})** · [All Test Results]({links.index})", ""]
+    if links.index:
+        lines += [f"Go to the [Test Results Index]({links.index})", ""]
+    lines += [*times.table(), "", "## Test Summary", ""]
+    if job.tests:
+        known = db_branch.describe_tests()
+        tests = {name: test | {"description": known.get(name, "")} for name, test in job.tests.items()}
+        lines += [*(redact(line) for line in summary_table(tests, links.page)[:MOST_LINES]), ""]
+    if pipeline.kind == "pipeline":
+        lines += ["| Step | Passed | Failed | Skipped |", "|---|---|---|---|"]
+        lines += [f"| `{name}` | {count['passed']} | {count['failed']} | {count['skipped']} |" for name, count in counts.items()]
+        lines.append("")
     lines += [
-        "## Test Summary",
+        "### Test envs",
         "",
         "| Item | Value |",
         "|---|---|",
-        *([f"| **MkDocs Result** | {links.result} |"] if links.result else []),
-        *([f"| DB Branch | [report on GitHub]({links.address}) |"] if links.address else []),
-        *([f"| Server | {links.server} |"] if links.server else []),
         *([f"| Pipeline | `{pipeline.name}` |"] if pipeline.kind == "pipeline" else []),
-        f"| Test ID | {pipeline.variables.get('TEST_ID', 'all tests')} |",
-        f"| Fixture Mode | {pipeline.variables.get('FIXTURE_MODE', 'as in the pipeline')} |",
+        *([f"| Test ID | {test} |"] if (test := pipeline.variables.get("TEST_ID")) else []),
+        *([f"| Fixture Mode | {mode} |"] if (mode := pipeline.variables.get("FIXTURE_MODE")) else []),
         f"| Board | {job.board} |",
+        *([f"| Server | {links.server} |"] if links.server else []),
         f"| Failure rate | {describe_statistics(measure(reports))} |",
-        "",
-        *times.table(),
-        *(redact(line) for line in test_table(job.tests)[:MOST_LINES]),
-        "",
-        "## Steps",
-        "",
-        "| Step | Passed | Failed | Skipped |",
-        "|---|---|---|---|",
-        *(f"| `{name}` | {count['passed']} | {count['failed']} | {count['skipped']} |" for name, count in counts.items()),
+        *([f"| Result page | {links.result} |"] if links.result else []),
+        *([f"| DB Branch | [report on GitHub]({links.address}) |"] if links.address else []),
     ]
+    if links.captures:
+        lines += ["", "### Captures", ""]
+    groups: dict[str, list[tuple[str, str]]] = {}
+    for title, address in links.captures:
+        name, _, part = title.rpartition(": ")
+        groups.setdefault(name or part, []).append((part, address))
+    for name, pictures in groups.items():
+        lines += [f"<details><summary>{name}</summary>", ""]
+        for title, address in pictures:
+            lines += [f"**{title}**", "", f"![{title}]({address})", ""]
+        lines.append("</details>")
     return "\n".join(lines) + "\n"
 
 
@@ -214,9 +226,11 @@ def link_result(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pipel
     except Exception as exc:  # the result of the runs is more important
         print(f"#{number}: No report on GitHub: {exc}", file=sys.stderr)
         return Links(result="not published, see the output of the issue runner on the server")
-    links = Links(address=published.address, server=settings.server)
+    links = Links(address=published.address, server=settings.server, captures=published.captures)
+    if settings.site:
+        links.index = f"{settings.site}/tests/index.html"
     if db_branch.wait_for_page(published):
-        links.page, links.index = published.page, f"{settings.site}/tests/index.html"
+        links.page = published.page
         links.result = f"[{job.path.name}]({published.page})"
     elif published.page:
         print(f"#{number}: {published.problem or 'The result page is not available yet.'}", file=sys.stderr)

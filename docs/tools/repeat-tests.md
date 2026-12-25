@@ -83,9 +83,9 @@ The title of a request is short: only the Test ID, or the name of the pipeline, 
 
 | Behavior | Detail |
 |---|---|
-| Result | A comment with the failure rate, its likely range (95 % confidence), the board, the counts of each step, and one row for each test |
+| Result | A comment with one row for each test: what it checks, its result, and a link to its values. Below are the failure rate with its likely range (95 % confidence), the board, and the pictures. A pipeline also lists its steps |
 | Times | How long the request waited for the server, and how long the runs and the report took |
-| **MkDocs Result** | The first item of the comment: a link to the page of this job in the [Test Results](../tests/index.md). It needs `[db_branch]` in `server.toml` |
+| **Links** | The Test IDs link to the page of this job on this site, and the first line to the index of all [Test Results](../tests/index.md). Each result page leads back to this index. It needs `[db_branch]` in `server.toml` |
 | Full report | `result/reports`, with the failures and the summary, if `result_dir` is set; the logs of each run are in `result/<job_id>` |
 | Device in use | The issue keeps its label and waits for the next start |
 

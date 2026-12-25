@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import logic_svg
+from test_equipments.digilent.captures import logic_waves
 
 
 @pytest.mark.ct(
@@ -18,6 +18,6 @@ def test_digilent_pattern(fixture_011: Fixture011, ct_result: CTResultRecorder) 
     capture = fixture_011.digilent.capture_logic()
     frequency = capture.frequency(0)
     ct_result.metrics.update({"frequency_hz": frequency, "duty": capture.duty(0)})
-    with ct_result.sub_test("DIO 0", logic_svg(capture, "Pattern on DIO 0, 10 kHz", (0,))):
+    with ct_result.sub_test("DIO 0", logic_waves(capture, "Pattern on DIO 0, 10 kHz", (0,))):
         assert frequency == pytest.approx(10_000, rel=0.01)
         assert capture.duty(0) == pytest.approx(0.5, abs=0.03)

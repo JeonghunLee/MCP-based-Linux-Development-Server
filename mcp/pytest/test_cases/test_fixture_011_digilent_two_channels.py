@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import scope_svg
+from test_equipments.digilent.captures import scope_waves
 
 
 @pytest.mark.ct(
@@ -20,7 +20,7 @@ def test_digilent_two_channels(fixture_011: Fixture011, ct_result: CTResultRecor
     levels = [capture.level(channel, 1_000) for channel in (0, 1)]
     ct_result.metrics.update({"ch1_level_v": levels[0], "ch2_level_v": levels[1]})
     ct_result.statistics.update({"wiring": "W1 to 1+, W2 to 2+, GND to 1- and 2-"})
-    with ct_result.sub_test("Levels", scope_svg(capture, "W1 and W2, 1 kHz, 90 degree phase")):
+    with ct_result.sub_test("Levels", scope_waves(capture, "W1 and W2, 1 kHz, 90 degree phase")):
         assert levels == pytest.approx([1.0, 1.0], rel=0.1)
     phase = capture.phase_degrees(1_000)
     ct_result.metrics["phase_deg"] = phase

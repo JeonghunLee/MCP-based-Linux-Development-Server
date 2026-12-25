@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import logic_svg
+from test_equipments.digilent.captures import logic_waves
 
 
 @pytest.mark.ct(
@@ -19,6 +19,6 @@ def test_digilent_logic_rates(fixture_011: Fixture011, ct_result: CTResultRecord
         capture = fixture_011.digilent.capture_logic(sample_rate=rate)
         name = f"{rate // 1_000_000} MHz"
         ct_result.metrics[f"frequency_at_{rate // 1_000_000}mhz"] = capture.frequency(0)
-        with ct_result.sub_test(name, logic_svg(capture, f"100 kHz pattern sampled at {name}", (0,))):
+        with ct_result.sub_test(name, logic_waves(capture, f"100 kHz pattern sampled at {name}", (0,))):
             assert capture.sample_rate == pytest.approx(rate, rel=0.01)
             assert capture.frequency(0) == pytest.approx(100_000, rel=0.02)

@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import scope_svg
+from test_equipments.digilent.captures import scope_waves
 
 
 @pytest.mark.ct(
@@ -17,7 +17,7 @@ def test_digilent_scope_ranges(fixture_011: Fixture011, ct_result: CTResultRecor
     for voltage_range, (low, high) in limits.items():
         capture = fixture_011.digilent.capture_scope(voltage_range=voltage_range)
         name = f"{voltage_range} V range"
-        with ct_result.sub_test(name, scope_svg(capture, f"Open inputs, {name}")):
+        with ct_result.sub_test(name, scope_waves(capture, f"Open inputs, {name}")):
             for channel in (0, 1):
                 step = capture.resolution(channel)
                 ct_result.metrics[f"ch{channel + 1}_step_{voltage_range}v"] = step

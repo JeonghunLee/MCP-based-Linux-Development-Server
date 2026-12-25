@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import scope_svg
+from test_equipments.digilent.captures import scope_waves
 
 
 @pytest.mark.ct(
@@ -19,5 +19,5 @@ def test_digilent_negative_supply(fixture_011: Fixture011, ct_result: CTResultRe
     capture = fixture_011.digilent.capture_scope()
     ct_result.metrics.update({"supply_v": capture.mean(1), "noise_v": capture.noise(1)})
     ct_result.statistics.update({"wiring": "V- to 2+, GND to 2-"})
-    with ct_result.sub_test("V- supply", scope_svg(capture, "V- supply, set to -3.3 V", (1,))):
+    with ct_result.sub_test("V- supply", scope_waves(capture, "V- supply, set to -3.3 V", (1,))):
         assert capture.mean(1) == pytest.approx(-3.3, abs=0.15)

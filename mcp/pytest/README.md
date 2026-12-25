@@ -8,7 +8,7 @@ pytest/
 ├── conftest.py          # loads the fixtures, selects mock or hil, records the results
 ├── fixtures/            # combinations: fixture_001_uart_saleae.py, fixture_012_ftdi.py
 ├── test_interfaces/     # communication with the board: uart/, usb/, jtag/, and network/, each with {mock,hil}/
-├── test_equipments/     # instruments: ftdi/, digilent/, saleae/, and fpga/, with mock/ and hil/
+├── test_equipments/     # instruments: ftdi/, digilent/, saleae/, fpga/, and thermal_camera/, with mock/ and hil/
 └── test_cases/          # tests: test_fixture_001_uart_timing.py
 ```
 
@@ -40,7 +40,8 @@ end, so a step can check them, for example with `--max jitter=0.02`. In a pipeli
 `test/<TEST ID>.json` in the folder of the run.
 
 `ct_result.sub_test("name", svg)` saves a picture with the result. `line_chart` and `logic_chart` of
-`sub_mcp.equipment.capture_svg` draw it.
+`sub_mcp.equipment.capture_svg` draw it. With `Waves(svg, vcd(...))` of `sub_mcp.equipment.capture_vcd`, all samples are
+also saved for GTKWave.
 
 An OpenOCD configuration belongs to `test_interfaces/jtag/`, with the name of the board: `board-a.cfg`.
 

@@ -15,6 +15,7 @@ PAGE = ROOT / "docs" / "tests" / "supported-tests.md"
 GROUPS = {
     "FTDI": "FT2232H adapter, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART",
     "DIGILENT": "Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies",
+    "THERMAL": "Thermal camera on the target board: parts, hot spots, rise, and final temperature",
 }
 
 
@@ -51,7 +52,8 @@ def form_table(tests: list[dict]) -> list[str]:
     lines = ["| Test ID | What it checks | mock | hil |", "| --- | --- | --- | --- |"]
     for name, what in GROUPS.items():
         count = sum(group_of(test) == name for test in tests)
-        lines.append(f"| CT-{name}-* | {count} tests. {what} | **Yes** | **Yes** |")
+        hil = any(group_of(test) == name and test["hil"] for test in tests)
+        lines.append(f"| CT-{name}-* | {count} tests. {what} | **Yes** | {'**Yes**' if hil else 'Not yet'} |")
     others = [test for test in tests if group_of(test) not in GROUPS]
     return lines + [f"| {test['test_id']} | {test['description']} | **Yes** | {hil_text(test)} |" for test in others]
 

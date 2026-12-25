@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import scope_svg
+from test_equipments.digilent.captures import scope_waves
 
 
 @pytest.mark.ct(
@@ -20,7 +20,7 @@ def test_digilent_voltmeter(fixture_011: Fixture011, ct_result: CTResultRecorder
     voltage = capture.voltage(0)
     ct_result.metrics.update({"dc_v": voltage.dc, "ac_rms_v": voltage.ac_rms, "true_rms_v": voltage.true_rms})
     ct_result.statistics.update({"wiring": "W1 to 1+, GND to 1-"})
-    with ct_result.sub_test("DC", scope_svg(capture, "Voltmeter input: 1 kHz, 1 V, 0.5 V offset", (0,))):
+    with ct_result.sub_test("DC", scope_waves(capture, "Voltmeter input: 1 kHz, 1 V, 0.5 V offset", (0,))):
         assert voltage.dc == pytest.approx(0.5, abs=0.05)
     with ct_result.sub_test("AC RMS"):
         assert voltage.ac_rms == pytest.approx(0.7071, rel=0.05)

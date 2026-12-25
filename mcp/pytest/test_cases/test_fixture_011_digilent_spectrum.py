@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import scope_svg, spectrum_svg
+from test_equipments.digilent.captures import scope_waves, spectrum_svg
 
 
 @pytest.mark.ct(
@@ -24,5 +24,5 @@ def test_digilent_spectrum(fixture_011: Fixture011, ct_result: CTResultRecorder)
         assert level == pytest.approx(1.0, rel=0.1)
     distortion = capture.distortion(0, 1_000)
     ct_result.metrics["distortion"] = distortion
-    with ct_result.sub_test("Distortion", scope_svg(capture, "W1 sine wave, 1 kHz, 1 V", (0,))):
+    with ct_result.sub_test("Distortion", scope_waves(capture, "W1 sine wave, 1 kHz, 1 V", (0,))):
         assert distortion < 0.02

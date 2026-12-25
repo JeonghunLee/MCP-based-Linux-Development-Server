@@ -387,6 +387,7 @@ class Waveform:
     file: str | None  # CSV with all samples on the development server; None without result_dir
     svg: str | None  # a picture of the important part, for people; None if the voltage does not change
     mat: str | None  # the same for MATLAB, Octave, and SciPy
+    vcd: str | None  # the same for GTKWave
     sample_rate: float
     samples: int
     channels: list[ChannelResult]
@@ -406,7 +407,7 @@ def capture_waveform(
 ) -> Waveform:
     """Record voltages with the oscilloscope of a Digilent device and return mean, limits, and frequency.
 
-    Requires lock_device. It only measures. It also saves the samples as CSV, for MATLAB, and draws the important part as SVG.
+    Requires lock_device. It only measures. It also saves the samples as CSV, for MATLAB, and for GTKWave, and draws the important part as SVG.
     Give the user the path of the picture, and read the CSV file only if the values are not enough.
     """
     if len(set(channels)) != len(channels):

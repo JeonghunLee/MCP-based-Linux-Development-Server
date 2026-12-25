@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import logic_svg
+from test_equipments.digilent.captures import logic_waves
 
 
 @pytest.mark.ct(
@@ -20,5 +20,5 @@ def test_digilent_phase(fixture_011: Fixture011, ct_result: CTResultRecorder) ->
     period = capture.sample_rate / 10_000
     lead = (first[1] - second[0]) % period / period * 360
     ct_result.metrics["phase_deg"] = lead
-    with ct_result.sub_test("Phase", logic_svg(capture, "DIO 1 leads DIO 0 by 90 degrees, 10 kHz", (0, 1))):
+    with ct_result.sub_test("Phase", logic_waves(capture, "DIO 1 leads DIO 0 by 90 degrees, 10 kHz", (0, 1))):
         assert lead == pytest.approx(90, abs=8)

@@ -40,7 +40,8 @@ bin="$HOME/.local/bin"
 "$installed/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps --force-reinstall "$root"
 mkdir -p "$bin"
 ln -sfn "$installed/bin/pytest" "$bin/linux-dev-pytest"
-for command in linux-dev-mcp linux-dev-main linux-dev-config linux-dev-pipeline linux-dev-mcp-pr linux-dev-mcp-issues linux-dev-github-mcp; do
+for command in linux-dev-mcp linux-dev-main linux-dev-config linux-dev-pipeline linux-dev-mcp-pr linux-dev-mcp-issues linux-dev-github-mcp \
+    linux-dev-thermal; do
     ln -sfn "$installed/bin/$command" "$bin/$command"
 done
 echo "$commit" > "$installed/commit"
@@ -67,17 +68,27 @@ for file in "$root"/mcp/configs/pytest.test_equipments.*.toml; do
     target="$workspace/mcp/configs/${file##*/}"
     [[ -e "$target" ]] || { (umask 077; cp "$file" "$target"); echo "   Describe your instruments in $target"; }
 done
-# The files of mcp/ in the repository, without the source. What exists on the server is never changed.
+# The files of mcp/ in the repository, without the source. A copy of each one is kept in $installed/files, which tells
+# later whether somebody has changed the file on the server. Such a file is never replaced.
 while IFS= read -r -d '' file; do
     name="${file#"$root"/mcp/}"
     [[ "$name" != configs/*.toml ]] || continue  # copied above
-    if [[ ! -e "$workspace/mcp/$name" || "$name" == configs/supported_list.txt ]]; then  # the list belongs to the version
-        mkdir -p "$(dirname "$workspace/mcp/$name")"
-        cp "$file" "$workspace/mcp/$name"
+    target="$workspace/mcp/$name"
+    before="$installed/files/$name"
+    mkdir -p "$(dirname "$target")" "$(dirname "$before")"
+    if [[ ! -e "$target" ]]; then
+        cp "$file" "$target"
         echo "   mcp/$name is new."
-    elif ! cmp -s "$file" "$workspace/mcp/$name"; then
-        echo "   mcp/$name is kept. It differs from the repository."
+    elif cmp -s "$file" "$target"; then
+        :
+    elif [[ "$name" == configs/supported_list.txt ]] || cmp -s "$before" "$target"; then  # nobody has changed it
+        cp "$file" "$target"
+        echo "   mcp/$name is updated."
+    else
+        echo "   mcp/$name is kept, because it was changed on the server. It differs from the repository."
+        continue
     fi
+    cp "$file" "$before"
 done < <(find "$root"/mcp/{configs,pipeline_runner,tools,pytest} -type f -not -path '*/__pycache__/*' \
     \( -not -path '*/pipeline_runner/*.py' -o -path '*/pipeline_runner/*/*.py' \) -print0 | sort -z)
 # The pipeline "hello" builds an example until there is a project.

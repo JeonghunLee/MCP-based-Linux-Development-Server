@@ -2,7 +2,7 @@ import pytest
 
 from conftest import CTResultRecorder
 from fixtures.fixture_011_digilent import Fixture011, fixture_011
-from test_equipments.digilent.captures import scope_svg
+from test_equipments.digilent.captures import scope_waves
 
 
 @pytest.mark.ct(
@@ -23,6 +23,6 @@ def test_digilent_trigger(fixture_011: Fixture011, ct_result: CTResultRecorder) 
     ct_result.metrics.update({"trigger_v": samples[middle], "slope_v": slope})
     ct_result.statistics.update({"wiring": "W1 to 1+, GND to 1-"})
     title = "Rising edge trigger at 0.5 V, trigger at 0 ms"
-    with ct_result.sub_test("Rising edge", scope_svg(capture, title, (0,), center=True)):
+    with ct_result.sub_test("Rising edge", scope_waves(capture, title, (0,), center=True)):
         assert samples[middle] == pytest.approx(0.5, abs=0.05)
         assert slope > 0

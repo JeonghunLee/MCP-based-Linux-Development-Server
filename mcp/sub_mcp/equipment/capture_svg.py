@@ -127,3 +127,61 @@ def logic_chart(title: str, rows: Sequence[tuple[str, Sequence[int]]], sample_ra
         body.append(f'<path d="{"".join(path)}" fill="none" stroke="{COLORS[0]}" stroke-width="2"/>')
         body.append(_text(_LEFT - 8, low - 3, name, anchor="end"))
     return _document(height, title, body)
+
+
+_HEAT = ((255, 243, 232), (247, 178, 122), (214, 96, 28), (92, 28, 4))  # one hue, from light (cold) to dark (hot)
+
+
+def _heat(part: float) -> str:
+    position = min(max(part, 0), 1) * (len(_HEAT) - 1)
+    index = min(int(position), len(_HEAT) - 2)
+    share = position - index
+    red, green, blue = (round(low + (high - low) * share) for low, high in zip(_HEAT[index], _HEAT[index + 1]))
+    return f"#{red:02x}{green:02x}{blue:02x}"
+
+
+def heat_map(
+    title: str, rows: Sequence[Sequence[float]], areas: Sequence[tuple[str, int, int, int, int]] = (), unit: str = "°C"
+) -> str:
+    """Draw a thermal image with its scale, its hottest pixel, and named areas (name, x, y, width, height)."""
+    across, down = len(rows[0]), len(rows)
+    low, high = min(map(min, rows)), max(map(max, rows))
+    span = max(high - low, 5)  # so that the noise of a cold board does not look like a hot spot
+    size = math.ceil(max(across / 160, down / 120))  # a cell can stand for several pixels and shows the hottest one
+    scale = min((_WIDTH - _LEFT - 110) / across, 560 / down)
+    left, top, height = _LEFT, _TOP, _TOP + down * scale + _BOTTOM
+    body = [f'<g shape-rendering="crispEdges" transform="translate({left} {top}) scale({scale:.5f})">']
+    for y in range(0, down, size):
+        row = [max(max(line[x : x + size]) for line in rows[y : y + size]) for x in range(0, across, size)]
+        colors, start = [_heat(round((value - low) / span, 2)) for value in row], 0
+        for index in range(1, len(colors) + 1):  # neighbors of the same color are one rectangle
+            if index == len(colors) or colors[index] != colors[start]:
+                width = min(index * size, across) - start * size
+                body.append(f'<path d="M{start * size} {y}h{width}v{min(size, down - y)}h-{width}z" fill="{colors[start]}"/>')
+                start = index
+    body.append("</g>")
+    for name, x, y, width, tall in areas:
+        px, py = left + x * scale, top + y * scale
+        body.append(f'<rect x="{px:.1f}" y="{py:.1f}" width="{width * scale:.1f}" height="{tall * scale:.1f}" fill="none" stroke="{_SURFACE}" stroke-width="4"/>')
+        body.append(f'<rect x="{px:.1f}" y="{py:.1f}" width="{width * scale:.1f}" height="{tall * scale:.1f}" fill="none" stroke="{_INK}" stroke-width="1.5"/>')
+        body.append(_label(px + 2, py - 5 if py > top + 16 else py + tall * scale + 15, name))
+    value, y, x = max((value, -y, -x) for y, row in enumerate(rows) for x, value in enumerate(row))
+    px, py = left + (0.5 - x) * scale, top + (0.5 - y) * scale
+    for color, thick in ((_SURFACE, 5), (_INK, 2)):
+        body.append(f'<path d="M{px - 9:.1f} {py:.1f}h18M{px:.1f} {py - 9:.1f}v18" stroke="{color}" stroke-width="{thick}"/>')
+    near_edge = px > left + across * scale - 80
+    body.append(_label(px - 14 if near_edge else px + 14, py + 4, f"{value:.1f} {unit}", "end" if near_edge else "start"))
+    bar, tall = left + across * scale + 24, down * scale
+    for index in range(50):
+        body.append(f'<rect x="{bar:.1f}" y="{top + tall * index / 50:.1f}" width="14" height="{tall / 50 + 0.5:.1f}" fill="{_heat(1 - index / 49)}"/>')
+    for tick in _ticks(low, low + span):
+        body.append(_text(bar + 20, top + tall * (1 - (tick - low) / span) + 4, f"{tick:.6g}"))
+    body.append(_text(bar, top - 10, unit))
+    body.append(_text(left, height - 20, f"{across} x {down} pixels, + marks the hottest one"))
+    return _document(round(height), title, body)
+
+
+def _label(x: float, y: float, value: str, anchor: str = "start") -> str:
+    """A text that can be read on every color."""
+    text = _text(x, y, value, 13, _INK, anchor)
+    return text.replace("<text ", f'<text stroke="{_SURFACE}" stroke-width="3" paint-order="stroke" ', 1)

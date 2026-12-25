@@ -72,8 +72,13 @@ def test_install_and_update(install):
     hello.write_text("# mine\n" + hello.read_text())
     (workspace / "project-main").rename(workspace / "my-board")
     (workspace / "mcp/tools/README.md").unlink()
+    conftest = workspace / "mcp/pytest/conftest.py"
+    newest = conftest.read_text()
+    for path in (conftest, home / ".local/share/linux-dev-mcp/files/pytest/conftest.py"):
+        path.write_text("# an older version that nobody has changed\n")
     second = run("me@server", "--no-service")
     assert second.returncode == 0, second.stdout + second.stderr
+    assert "pytest/conftest.py is updated" in second.stdout and conftest.read_text() == newest
     assert "hello/hello.toml is kept" in second.stdout and "tools/README.md is new" in second.stdout
     assert hello.read_text().startswith("# mine") and not (workspace / "project-main").exists()
     assert f"in {workspace}/my-board" in pipelines()

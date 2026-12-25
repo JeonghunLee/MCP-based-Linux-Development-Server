@@ -1,10 +1,11 @@
-"""Save a recorded waveform as CSV and for MATLAB, and draw the important part of it."""
+"""Save a recorded waveform as CSV, for MATLAB, and for GTKWave, and draw the important part of it."""
 
 import csv
 import struct
 from pathlib import Path
 
 from sub_mcp.equipment.capture_svg import line_chart
+from sub_mcp.equipment.capture_vcd import vcd
 
 PERIODS = 4  # of a repeating signal in the picture
 
@@ -36,13 +37,15 @@ def important_part(columns: list[list[float]], frequencies: list[float | None], 
 def save_capture(
     base: Path, title: str, channels: list[int], sample_rate: float, columns: list[list[float]], part: range | None
 ) -> dict[str, str]:
-    """Write all samples to base.csv and base.mat, and draw part in base.svg, if there is one. Return the paths."""
+    """Write all samples to base.csv, base.mat, and base.vcd, and draw part in base.svg, if there is one. Return the paths."""
     base.parent.mkdir(parents=True, exist_ok=True)
-    files = {kind: base.with_name(f"{base.name}.{kind}") for kind in ("csv", "mat", *(["svg"] if part else []))}
+    files = {kind: base.with_name(f"{base.name}.{kind}") for kind in ("csv", "mat", "vcd", *(["svg"] if part else []))}
     write_csv(files["csv"], channels, sample_rate, columns)
     if part:
         files["svg"].write_text(draw(title, channels, sample_rate, columns, part), encoding="utf-8")
     write_mat(files["mat"], channels, sample_rate, columns)
+    signals = [(f"Channel {channel} (V)", values) for channel, values in zip(channels, columns, strict=True)]
+    files["vcd"].write_text(vcd(signals, sample_rate), encoding="ascii")
     return {kind: str(path) for kind, path in files.items()}
 
 

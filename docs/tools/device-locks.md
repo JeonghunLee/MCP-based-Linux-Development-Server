@@ -6,14 +6,83 @@
     A lock gives **one job at a time** exclusive use of a board or instrument. The Sub Agent locks the device for the work that it gets.
     An agent locks it only to work on the device itself. The **Main MCP**, which always runs, gives each device to one process at a time.
 
+## What Needs a Lock
+
+<br/>
+
+Only **hardware** needs a lock: mostly the **target board**, and the instruments. Everything else is protected by its [queue](main-mcp.md#queues-and-time-estimates), and a pipeline locks by itself.
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    A["AI Agent"]
+    subgraph Own["LOCK: you work on the hardware yourself"]
+        L["lock_device"] --> B["Target Board MCP <br/> Debug MCP <br/> Equipment MCP"] --> U["unlock_device"]
+    end
+    subgraph Auto["NO LOCK BY YOU: the pipeline does it"]
+        P["Pipeline, delegate_work"] --> S["Board and instruments <br/> status: pipeline"] --> E["Free after the last run"]
+    end
+    subgraph Queue["NO LOCK: the queue is enough"]
+        Q@{ shape: das, label: "Request <br/> FIFO" }
+        Q --> M["Build MCP, Profiling MCP <br/> Local LLM MCP"]
+    end
+    A ==>|"debug a board"| L
+    A -->|"known steps"| P
+    A -->|"single job"| Q
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class A entry
+    class L focus
+    class P,Q,M mcp
+    class B,S target
+    class U,E result
+    style Own fill:#e6498011,stroke:#e64980,stroke-width:3px
+    style Auto fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style Queue fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+| Sub MCP | Lock it yourself? | Why |
+|---|---|---|
+| **[Target Board MCP](sub-mcp.md#target-board-mcp)**, Debug MCP | **Yes**, for single tools such as `flash_firmware`, `read_uart_log`, or `run_gdb` | Several calls belong together, and nobody may flash the board between them |
+| Equipment MCP | **Yes**, for single measurements | An instrument has one connection and one setting at a time |
+| Build MCP, Profiling MCP, Local LLM MCP | No | Each job is complete in itself, so the queue puts them one after another |
+| Git, GitHub MCP | No | They use no hardware |
+| **Any of them in a pipeline** | **No** | The run locks its board and instruments, and `get_mcp_status` shows `pipeline` with the name of the run |
+
+!!! warning "One exception: the tool run_pipeline"
+    `linux-dev-pipeline` and `delegate_work` lock the board themselves. If an agent starts a pipeline with the MCP tool `run_pipeline`, it has to lock the board first.
+
+`profile_firmware` belongs to the Profiling MCP but runs on a board, so it needs the lock of the board.
+
+### Why a Queue Is Not Enough for a Board
+
+A queue only puts **single calls** in order. To debug, an agent flashes the board, sets a breakpoint, and reads a register: three calls, with time to think in between. With only a queue, the flash of another agent could come between them, and the register would belong to other firmware. The lock keeps the board for the whole time.
+
+### The Status Pipeline
+
+While a pipeline runs, its Sub MCPs show `pipeline`, so everyone sees that the board is in use and by which run. The status **shows** it; the lock behind it **prevents** that somebody else gets the board. A `lock_device` meanwhile fails at once and names the run.
+
+## How a Device Is Given Out
+
+<br/>
+
 ```mermaid
 flowchart LR
-    A["AI Agent <br/> delegates work"] -->|delegate_work| S["Sub Agent"]
+    A["AI Agent <br/> delegates work"] -->|delegate_work| S["Sub Agent, <br/> pipeline"]
     B["AI Agent <br/> debugs itself"] -->|lock_device| L{"board-a <br/> free?"}
     S -->|locks it| L
     L -->|yes| H["Uses the board"]
-    L -->|no, Sub Agent| W["Waits for its turn"]
-    L -->|no, AI Agent| F["Fails at once <br/> and names the holder"]
+    L -->|"no, may wait"| W["Waits for its turn"]
+    L -->|"no, lock_device"| F["Fails at once <br/> and names the holder"]
     W --> L
     H --> R["Released"]
 

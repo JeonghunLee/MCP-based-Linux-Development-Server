@@ -115,6 +115,9 @@ flowchart TD
             subgraph M6["Local LLM MCP"]
                 S6["STATUS <br/> jobs, reports"] --> N6["ollama"]
             end
+            subgraph M8["GitHub MCP: official, no queue"]
+                S9["Issues <br/> pull requests, if allowed"] --> N9["github-mcp-server"]
+            end
         end
 
         subgraph Virtual["MOCK: virtual board"]
@@ -163,6 +166,8 @@ flowchart TD
     C1 & C2 <-->|STDIO| C3
     Agent ==>|"1. PIPELINE <br/> through SSH"| PR
     C3 -->|"2. SUB MCP <br/> request"| Q0
+    Agent -->|"GitHub MCP <br/> directly, through SSH"| S9
+    N9 <-->|issues| V2
     Q0 -->|new request| MCP
     %% Responses go up: drawn from top to bottom for the layout, with only the upper arrowhead
     C3 up1@<-->|response| Q8
@@ -209,10 +214,10 @@ flowchart TD
     classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
     classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
     class A1,A2,L1 entry
-    class N1,N2,N3,N4,N5,N6,N7,N8 native
+    class N1,N2,N3,N4,N5,N6,N7,N8,N9 native
     class R1,R2,R3,V1,V2,V3 result
     class MCP,SCHED,JOBS,J1,J2,J3,J4,J5,J6,J7,J8,Q0,Q8,Q6,S8,WD,PR focus
-    class Q1,Q2,Q3,Q4,Q5,Q7,P1,P2,P3,P4,P5,P6,P7,STAT,REPORT,S1,S2,S3,S4,S5,S6,S7 mcp
+    class Q1,Q2,Q3,Q4,Q5,Q7,P1,P2,P3,P4,P5,P6,P7,STAT,REPORT,S1,S2,S3,S4,S5,S6,S7,S9 mcp
     classDef access fill:#868e9633,stroke:#868e96,stroke-width:2px
     class C1,C2,C3 access
     classDef up marker-end:none
@@ -264,6 +269,7 @@ flowchart TD
     style M5 fill:#f08c0022,stroke:#f08c00,stroke-width:2px
     style M6 fill:#f08c0022,stroke:#f08c00,stroke-width:2px
     style M7 fill:#f08c0022,stroke:#f08c00,stroke-width:2px
+    style M8 fill:#f08c0022,stroke:#f08c00,stroke-width:2px
     style Interface fill:#7048e811,stroke:#7048e8,stroke-dasharray:5 5
     style Virtual fill:#e6498011,stroke:#e64980,stroke-width:3px,stroke-dasharray:5 5
     style Target fill:#e6498011,stroke:#e64980,stroke-width:3px
@@ -286,60 +292,83 @@ flowchart TD
 | Debug MCP | Slave | GDB, registers, crash dump | `gdb-multiarch`, `openocd`, `addr2line` |
 | Equipment MCP, one for each instrument | Slave | **CT**: equipment test with oscilloscope, logic analyzer, power supply, multimeter | `sigrok-cli`; Python: PyVISA (SCPI), Digilent WaveForms SDK, Saleae Logic 2 Automation API |
 | Git MCP | Slave | Commit, push, pull request | `git`, `gh` |
+| GitHub MCP, the official one of GitHub | Slave; the agent uses it directly, without the Main MCP and its queues | Issues, and pull requests if allowed | `github-mcp-server` |
 | Local LLM MCP | Slave | Jobs of the local LLM, the pipelines that it registers, and its reports | `ollama` |
 <!-- --8<-- [end:mcp-servers] -->
 
-<!-- --8<-- [start:remote-access] -->
-- The AI agents are **remote**. The local LLM, the Main MCP, and the Sub MCPs run on the Linux development server.
-- **One Main MCP runs all the time** as a service. It holds the queues, registers every pipeline run, and knows which job uses which device, also while no agent is connected.
-- The agents speak only **STDIO** with it. Every connection starts a small **STDIO connector**, which passes the messages to the Main MCP through a local Unix socket and decides nothing itself. A remote agent reaches the connector in one of two ways:
-    - **SSH:** the agent runs `ssh`, which starts the connector on the server and carries its STDIO.
-    - **HTTP:** a gateway on the server receives HTTP and passes it to the STDIO of a connector. It needs TLS and authentication, and is reachable only in the internal network or VPN.
-- AI agents connect only to the Main MCP, never to a Sub MCP. The local LLM connects only to the Local LLM MCP.
-- **SSH and HTTP share the same two queues**, one for requests and one for responses. There is no separate queue for each transport, because two queues could accept the same work or give the same board to two jobs.
-    - An agent has one agent ID, which belongs to its SSH key or HTTP token, not to the connection. It is the same agent through SSH and through HTTP, and can change between them without losing a job or a status.
-    - Only the one Main MCP changes the queues, one request after another, so SSH and HTTP can use both queues at the same time without a conflict.
-- **Only one AI agent can use a project at a time.** The projects are `project-main` for the target board and `linux-dev-mcp`, the source of this server. So two agents never change, build, or test the same files at once:
-    - The first request of an agent for a project reserves it. The Main MCP keeps the owner in the job list and refuses requests of every other agent for this project, with the name of the owner. It does not queue them.
-    - This counts for each connection, not only for each agent ID: a second session of the same agent is also refused while the first one is connected. After a lost connection, the same agent can connect again and goes on.
-    - The project becomes free when the agent releases it, or when it has been disconnected for a short time. It stays reserved while one of its jobs is waiting or running.
-    - The local LLM works in a project only for the agent that owns it. Its own drafts are in `result/drafts`.
-    - Other agents can still read the reports and the status, and they take over the project when it is free.
-    - The Main MCP can refuse only requests that go through it. It cannot stop an agent that edits the files directly through SSH, so an agent changes files only while it owns the project.
-- **One request queue (FIFO) is at the entry**, shared by all SSH and HTTP connections, so that nothing runs twice. Requests are taken one at a time, and the scheduler checks each one against its job list before it becomes a job:
-    - **Same request ID:** the agent sent it again, for example after a lost connection. It gets the ID of the existing job, or its result if the job has ended.
-    - **Same work:** a job with the same project, command, commit, uncommitted changes, and device is still waiting or running. The request joins that job and gets the same job ID and report. Jobs of different projects are never joined, and code that was changed after the first request is new work.
-    - **New request:** it gets a new job ID and enters the job list.
-    - The check and the registration are one step in the one Main MCP, so two connections cannot register the same work at the same moment. FIFO alone gives only the order; this check is what prevents duplicates.
-    - A request leaves this queue as soon as it is registered, not when its job ends, so a long job does not block other agents. Requests that only read, such as a status or a report, do not wait in it.
-    - To run the same work several times on purpose, an agent sets the number of runs in one request.
-- **One response queue (FIFO) is next to it**, also shared by all SSH and HTTP connections. The Main MCP reports every job to the remote agents through it, from the registration to the end:
+<!-- --8<-- [start:agents-connect] -->
+The AI agents are **remote**. The local LLM, the Main MCP, and the Sub MCPs run on the Linux development server.
 
-    | Status | Meaning | Sent with it |
-    | :--- | :--- | :--- |
-    | `queued` | Registered, waits for its turn or for a device | Job ID, position, reason for waiting, expected start |
-    | `running` | A Sub MCP or a pipeline run works on a step | Step, for example 2 of 3, Sub MCP or pipeline, expected end |
-    | `passed` / `failed` | Ended | Result, errors, where the report and the logs are |
-    | `cancelled` / `timeout` / `interrupted` | Ended early | Reason |
+**One Main MCP runs all the time** as a service. It holds the queues, registers every pipeline run, and knows which job uses which device, also while no agent is connected.
 
-    - The Main MCP adds an entry at every change of status, and at a fixed interval while a step runs, so that a long job is not mistaken for a stalled one. Sub MCPs report to the Main MCP, never to the agent.
-    - Every entry has a number and the IDs of the agents that it is for. Reading does not remove an entry: the queue remembers the last number that each agent has read. So no agent takes the status of another, and an entry for all agents, such as the status of a Sub MCP, reaches each of them. An entry is removed when all its agents have read it.
-    - A tool call returns the job ID at once and does not wait for the job. The status then reaches the agent in two ways: the Main MCP **sends** it as an MCP notification over the open connection, and the agent can **ask** for it with `get_job_status`. Asking is always possible, because some agents do not act on notifications.
-    - The Main MCP also keeps the current status of every job, so `get_job_status` answers at once, also for all jobs together.
-    - After a lost connection, the entries stay in the queue, and the agent gets them when it connects again.
-    - A slow agent never stops the Main MCP: when the queue is full, older `running` entries of the same job are dropped, but never the last status of a job.
-    - The queue holds only short entries. Logs and reports stay in `result/`.
-- **The remote agents also see the status of every Sub MCP**, so that they can plan their work. The Main MCP sends it through the response queue when it changes, to all agents, and `get_mcp_status` returns it for all Sub MCPs at any time:
+The agents speak only **STDIO** with it. Every connection starts a small **STDIO connector**, which passes the messages to the Main MCP through a local Unix socket and decides nothing itself. A remote agent reaches the connector in one of two ways:
 
-    | Field | Content |
-    | :--- | :--- |
-    | State | `idle`, `pipeline` (in use by a pipeline), `busy`, `waiting` (for a device), `error`, `stalled`, `offline`, or `unknown` |
-    | Updated | Time of the last report of the Sub MCP and of the last check by the Monitor MCP |
-    | Now | Job ID, step, and time since its start; **the pipeline and the run that use it** |
-    | Queue | Number of waiting jobs |
-    | Time estimate | When the current job ends, and when a new job could start |
-    | Statistics | Number of runs, usual time (median), slow time (90 % of the runs are faster), and success rate |
-<!-- --8<-- [end:remote-access] -->
+- **SSH:** the agent runs `ssh`, which starts the connector on the server and carries its STDIO.
+- **HTTP:** a gateway on the server receives HTTP and passes it to the STDIO of a connector. It needs TLS and authentication, and is reachable only in the internal network or VPN.
+
+AI agents connect only to the Main MCP, never to a Sub MCP. The local LLM connects only to the Local LLM MCP.
+<!-- --8<-- [end:agents-connect] -->
+
+<!-- --8<-- [start:shared-queues] -->
+**SSH and HTTP share the same two queues**, one for requests and one for responses. There is no separate queue for each transport, because two queues could accept the same work or give the same board to two jobs.
+
+- An agent has one agent ID, which belongs to its SSH key or HTTP token, not to the connection. It is the same agent through SSH and through HTTP, and can change between them without losing a job or a status.
+- Only the one Main MCP changes the queues, one request after another, so SSH and HTTP can use both queues at the same time without a conflict.
+<!-- --8<-- [end:shared-queues] -->
+
+<!-- --8<-- [start:one-agent] -->
+**Only one AI agent can use a project at a time.** The projects are `project-main` for the target board and `linux-dev-mcp`, the source of this server. So two agents never change, build, or test the same files at once:
+
+- The first request of an agent for a project reserves it. The Main MCP keeps the owner in the job list and refuses requests of every other agent for this project, with the name of the owner. It does not queue them.
+- This counts for each connection, not only for each agent ID: a second session of the same agent is also refused while the first one is connected. After a lost connection, the same agent can connect again and goes on.
+- The project becomes free when the agent releases it, or when it has been disconnected for a short time. It stays reserved while one of its jobs is waiting or running.
+- The local LLM works in a project only for the agent that owns it. Its own drafts are in `result/drafts`.
+- Other agents can still read the reports and the status, and they take over the project when it is free.
+- The Main MCP can refuse only requests that go through it. It cannot stop an agent that edits the files directly through SSH, so an agent changes files only while it owns the project.
+<!-- --8<-- [end:one-agent] -->
+
+<!-- --8<-- [start:request-queue] -->
+**One request queue (FIFO) is at the entry**, shared by all SSH and HTTP connections, so that nothing runs twice. Requests are taken one at a time, and the scheduler checks each one against its job list before it becomes a job:
+
+- **Same request ID:** the agent sent it again, for example after a lost connection. It gets the ID of the existing job, or its result if the job has ended.
+- **Same work:** a job with the same project, command, commit, uncommitted changes, and device is still waiting or running. The request joins that job and gets the same job ID and report. Jobs of different projects are never joined, and code that was changed after the first request is new work.
+- **New request:** it gets a new job ID and enters the job list.
+- The check and the registration are one step in the one Main MCP, so two connections cannot register the same work at the same moment. FIFO alone gives only the order; this check is what prevents duplicates.
+- A request leaves this queue as soon as it is registered, not when its job ends, so a long job does not block other agents. Requests that only read, such as a status or a report, do not wait in it.
+- To run the same work several times on purpose, an agent sets the number of runs in one request.
+<!-- --8<-- [end:request-queue] -->
+
+<!-- --8<-- [start:response-queue] -->
+**One response queue (FIFO) is next to it**, also shared by all SSH and HTTP connections. The Main MCP reports every job to the remote agents through it, from the registration to the end:
+
+| Status | Meaning | Sent with it |
+| :--- | :--- | :--- |
+| `queued` | Registered, waits for its turn or for a device | Job ID, position, reason for waiting, expected start |
+| `running` | A Sub MCP or a pipeline run works on a step | Step, for example 2 of 3, Sub MCP or pipeline, expected end |
+| `passed` / `failed` | Ended | Result, errors, where the report and the logs are |
+| `cancelled` / `timeout` / `interrupted` | Ended early | Reason |
+
+- The Main MCP adds an entry at every change of status, and at a fixed interval while a step runs, so that a long job is not mistaken for a stalled one. Sub MCPs report to the Main MCP, never to the agent.
+- Every entry has a number and the IDs of the agents that it is for. Reading does not remove an entry: the queue remembers the last number that each agent has read. So no agent takes the status of another, and an entry for all agents, such as the status of a Sub MCP, reaches each of them. An entry is removed when all its agents have read it.
+- A tool call returns the job ID at once and does not wait for the job. The status then reaches the agent in two ways: the Main MCP **sends** it as an MCP notification over the open connection, and the agent can **ask** for it with `get_job_status`. Asking is always possible, because some agents do not act on notifications.
+- The Main MCP also keeps the current status of every job, so `get_job_status` answers at once, also for all jobs together.
+- After a lost connection, the entries stay in the queue, and the agent gets them when it connects again.
+- A slow agent never stops the Main MCP: when the queue is full, older `running` entries of the same job are dropped, but never the last status of a job.
+- The queue holds only short entries. Logs and reports stay in `result/`.
+<!-- --8<-- [end:response-queue] -->
+
+<!-- --8<-- [start:agents-sub-status] -->
+**The remote agents also see the status of every Sub MCP**, so that they can plan their work. The Main MCP sends it through the response queue when it changes, to all agents, and `get_mcp_status` returns it for all Sub MCPs at any time:
+
+| Field | Content |
+| :--- | :--- |
+| State | `idle`, `pipeline` (in use by a pipeline), `busy`, `waiting` (for a device), `error`, `stalled`, `offline`, or `unknown` |
+| Updated | Time of the last report of the Sub MCP and of the last check by the Monitor MCP |
+| Now | Job ID, step, and time since its start; **the pipeline and the run that use it** |
+| Queue | Number of waiting jobs |
+| Time estimate | When the current job ends, and when a new job could start |
+| Statistics | Number of runs, usual time (median), slow time (90 % of the runs are faster), and success rate |
+<!-- --8<-- [end:agents-sub-status] -->
 
 <!-- --8<-- [start:sub-mcp-status] -->
 - **Every Sub MCP always keeps its own status**, from its start to its end, also while no job runs. It is the only one that writes it:
@@ -358,65 +387,187 @@ flowchart TD
     - After a restart it first ends processes that are left from the old job, and only then becomes `idle`.
 <!-- --8<-- [end:sub-mcp-status] -->
 
-<!-- --8<-- [start:main-mcp] -->
-- **The Main MCP keeps one job status for each Sub MCP and each pipeline run, next to its job queues.** So the state of the whole system is known in real time, without asking any Sub MCP:
+<!-- --8<-- [start:status-place] -->
+**The Main MCP keeps one job status for each Sub MCP and each pipeline run, next to its job queues.** So the state of the whole system is known in real time, without asking any Sub MCP:
 
-    | In the Main MCP | Holds | When something new arrives |
-    | :--- | :--- | :--- |
-    | Job queue | All jobs and responses that wait | It is added at the end |
-    | **Job status** | Only the current state: status, job ID, step, progress, board, time of the last report | It **replaces** the old value |
+| In the Main MCP | Holds | When something new arrives |
+| :--- | :--- | :--- |
+| Job queue | All jobs and responses that wait | It is added at the end |
+| **Job status** | Only the current state: status, job ID, step, progress, board, time of the last report | It **replaces** the old value |
 
-    - The status of a pipeline run holds the pipeline, the run, for example 37 of 100, the step, the failures so far, and Mock or HIL. The runner reports it in the same way as a Sub MCP.
-    - The scheduler, `get_mcp_status`, and the reports to the agents all read this one place, so they never show different states.
-    - The status is written by the Sub MCP and corrected by the Monitor MCP when the Sub MCP is dead. The scheduler only reads it.
-    - Every change of the state goes to the agents at once through the shared response queue. Progress is sent at an interval, so that it does not fill the queue.
-- **Every Sub MCP reports its status directly to the Main MCP, not through a queue:**
-    - In a queue, a status would wait behind older entries. On its own path the newest report replaces the last one.
-    - It reports **at once** when the status changes, which makes the job status real time, and in addition at a fixed interval, also when nothing has changed, as a sign of life.
-    - **The Main MCP gives every Sub MCP a start number.** A Sub MCP registers with the Main MCP each time it starts and gets a new, higher number. It puts this number and a report number, which begins at 1, into every status report and every response.
-    - The Main MCP accepts only the newest start number, and within it only a higher report number. So a late report from before the restart never replaces a newer one, and the first report after the restart is never taken for an old one.
-    - The Main MCP saves the last start number in the small file with the job list, so that it goes on counting after its own restart.
-    - When several reports in a row are missing, the Main MCP sets the status to `unknown` and gives no more jobs, until a report arrives or the Monitor MCP has restarted the Sub MCP.
-- **The scheduler knows everything that it needs for a decision.** It is the only part that puts jobs into queues and starts them:
+- The status of a pipeline run holds the pipeline, the run, for example 37 of 100, the step, the failures so far, and Mock or HIL. The runner reports it in the same way as a Sub MCP.
+- The scheduler, `get_mcp_status`, and the reports to the agents all read this one place, so they never show different states.
+- The status is written by the Sub MCP and corrected by the Monitor MCP when the Sub MCP is dead. The scheduler only reads it.
+- Every change of the state goes to the agents at once through the shared response queue. Progress is sent at an interval, so that it does not fill the queue.
+<!-- --8<-- [end:status-place] -->
 
-    | It knows | From | It decides |
-    | :--- | :--- | :--- |
-    | **Status** of every Sub MCP and board | Job status | Who can take a job now |
-    | **State of every queue**: number of jobs, their order, how long they wait, responses that are not processed yet | Request and response queues | Which job is next, and which one has waited too long |
-    | **Duplicates** | Job list: all waiting and running jobs, and the recently ended ones | Whether a request is new or joins an existing job |
-    | **Projects in use** | Job list: every project with the agent that owns it | Whether the request comes from the owner |
-    | **Devices in use** | Job list: every running job with its devices | Whether all devices of the job are free |
-    | Times | Statistics | What can run in parallel, and when it ends |
+<!-- --8<-- [start:status-path] -->
+**The status takes its own path**, not a queue, so the newest report always replaces the old one:
 
-    - **Every new job is checked for duplicates**, no matter where it comes from: an agent through SSH or HTTP, or a plan of the local LLM. So a job that Claude Code asked for and the local LLM also planned runs only once.
-    - It checks again right before the start, because a job can be cancelled, or its result can become available, while it waits.
-    - Each run of a repeated test has its own run number, so the runs are not duplicates of each other.
-    - It decides again whenever something changes: a new job, a new status, a response, or a device that became free. It handles one change after another, so two decisions never use the same free Sub MCP or board.
-    - It reads the information at one moment for each decision. If the status of a Sub MCP is too old, it counts as `unknown` and gets no job.
-    - When a job cannot start, the scheduler records the reason, for example "waits for board A" or "Build MCP is offline". The agents see it with `get_job_status`.
-<!-- --8<-- [end:main-mcp] -->
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    M["SUB MCP, <br/> PIPELINE RUNNER"]
+    O["MONITOR MCP"]
+    U["JOB STATUS <br/> only the newest"]
+    S["SCHEDULER"]
+    G["get_mcp_status"]
+    A["AI Agent"]
+    M -->|"at every change <br/> and at an interval"| U
+    O -->|"when a Sub MCP is dead"| U
+    U --> S
+    U --> G --> A
 
-<!-- --8<-- [start:pipeline-priority] -->
-- **An AI agent works in two ways: 1. through a pipeline, 2. through the Sub MCPs.** It uses a pipeline for known steps that repeat, and a Sub MCP for a single new question. It chooses or defines the pipeline and analyzes the report, but takes no part in the steps.
-- **A pipeline is a macro**: a list of steps that is defined before and repeats fast. Most of the work of the AI agents is a pipeline, a ready one or one that they have defined themselves:
-    - A whole run is **one job**. The **Pipeline Runner** runs it directly with the Linux native tools, and it does not go step by step through the Sub MCPs and their queues.
-    - **Its steps run strictly one after another**, in the defined order. So the order is the same in every run, and no two steps use the board at the same time.
-    - Runs on the same board also follow one after another. Runs on different boards can go in parallel.
-    - **It needs no MCP.** The order is fixed, so no AI has to choose a tool in between. The runner is a command that an AI agent, a person, `cron`, or GitHub Actions can start. It only registers with the Main MCP and reports its status; the steps do not go through MCP.
-    - The MCP tools `run_pipeline`, `stop_pipeline`, and `get_pipeline_result` only start and stop this command and read its result, for example for an agent that is connected through HTTP and has no shell.
-    - It uses only the board and the tools of its own steps. The other Sub MCPs stay free.
-    - The Sub MCPs are for single jobs, for example when an agent looks deeper into a failure.
-- **A pipeline has priority over single jobs** that need the same board or instrument, because its runs are short and repeat:
-    - At the start of a run, the runner tells the Main MCP what it uses. **All Sub MCPs that belong to the pipeline change their status to `pipeline`**, hand over the board and the instruments, and refuse other jobs until the run ends. The status names the pipeline and the run.
-    - This status is the only protection that is needed, because the Main MCP always runs and every run registers there before its first step. If another run uses the same board, the new one waits.
-    - While the watchdog restarts the Main MCP, which takes a few seconds, a run that has started goes on to its end, the Sub MCPs take no new work, and no new run starts.
-    - The queues stay FIFO: the scheduler keeps a single job in the job list and puts it into the queue only when no pipeline needs the Sub MCP.
-    - A job that already runs is not interrupted. A single job that has waited too long gets one turn between two runs.
-- **There is no separate device lock.** All work goes through the one scheduler, so it is enough that the job list shows which running job uses which device:
-    - The status of a Sub MCP alone is not enough, because several of them use the same board: while the Target Board MCP tests board A, the Debug MCP is `idle` but must not halt board A.
-    - An agent that wants to work on a board itself, for example to debug it, reserves it with `lock_device`. This is a job like every other: it waits in the queue, has a time limit, and ends with `unlock_device`.
-    - A person who works in a terminal, for example with `openocd`, also reserves the board first. Work that nobody has registered is not in the job list, and the Main MCP cannot see it.
-<!-- --8<-- [end:pipeline-priority] -->
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class M,O,G mcp
+    class U,S focus
+    class A entry
+```
+
+**Every Sub MCP reports its status directly to the Main MCP, not through a queue:**
+
+- In a queue, a status would wait behind older entries. On its own path the newest report replaces the last one.
+- It reports **at once** when the status changes, which makes the job status real time, and in addition at a fixed interval, also when nothing has changed, as a sign of life.
+- **The Main MCP gives every Sub MCP a start number.** A Sub MCP registers with the Main MCP each time it starts and gets a new, higher number. It puts this number and a report number, which begins at 1, into every status report and every response.
+- The Main MCP accepts only the newest start number, and within it only a higher report number. So a late report from before the restart never replaces a newer one, and the first report after the restart is never taken for an old one.
+- The Main MCP saves the last start number in the small file with the job list, so that it goes on counting after its own restart.
+- When several reports in a row are missing, the Main MCP sets the status to `unknown` and gives no more jobs, until a report arrives or the Monitor MCP has restarted the Sub MCP.
+<!-- --8<-- [end:status-path] -->
+
+<!-- --8<-- [start:scheduler] -->
+**The scheduler decides from what the Main MCP knows**, and starts a job only when every answer is yes:
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    subgraph Know["What the MAIN MCP knows"]
+        J["JOB LIST <br/> duplicates, projects, <br/> devices in use"]
+        U["JOB STATUS <br/> each Sub MCP <br/> and pipeline run"]
+        W["JOB QUEUES <br/> order, waiting time"]
+        T["STATISTICS <br/> times"]
+    end
+    S["SCHEDULER"]
+    N{"New work, <br/> Sub MCP idle, <br/> devices free?"}
+    G["START <br/> the job"]
+    X["WAIT <br/> with the reason, <br/> decide again at a change"]
+    E["JOIN <br/> the same job"]
+    J & U & W & T --> S --> N
+    N -->|yes| G
+    N -->|not free| X
+    N -->|not new| E
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class J,U,W,T,N mcp
+    class S focus
+    class G result
+    class X native
+    class E entry
+    style Know fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+**The scheduler knows everything that it needs for a decision.** It is the only part that puts jobs into queues and starts them:
+
+| It knows | From | It decides |
+| :--- | :--- | :--- |
+| **Status** of every Sub MCP and board | Job status | Who can take a job now |
+| **State of every queue**: number of jobs, their order, how long they wait, responses that are not processed yet | Request and response queues | Which job is next, and which one has waited too long |
+| **Duplicates** | Job list: all waiting and running jobs, and the recently ended ones | Whether a request is new or joins an existing job |
+| **Projects in use** | Job list: every project with the agent that owns it | Whether the request comes from the owner |
+| **Devices in use** | Job list: every running job with its devices | Whether all devices of the job are free |
+| Times | Statistics | What can run in parallel, and when it ends |
+
+- **Every new job is checked for duplicates**, no matter where it comes from: an agent through SSH or HTTP, or a plan of the local LLM. So a job that Claude Code asked for and the local LLM also planned runs only once.
+- It checks again right before the start, because a job can be cancelled, or its result can become available, while it waits.
+- Each run of a repeated test has its own run number, so the runs are not duplicates of each other.
+- It decides again whenever something changes: a new job, a new status, a response, or a device that became free. It handles one change after another, so two decisions never use the same free Sub MCP or board.
+- It reads the information at one moment for each decision. If the status of a Sub MCP is too old, it counts as `unknown` and gets no job.
+- When a job cannot start, the scheduler records the reason, for example "waits for board A" or "Build MCP is offline". The agents see it with `get_job_status`.
+<!-- --8<-- [end:scheduler] -->
+
+<!-- --8<-- [start:two-ways] -->
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    A["AI Agent"]
+    subgraph Many["1. PIPELINE: known steps that repeat, most of the work"]
+        R["PIPELINE RUNNER"] --> B["build"] --> D["deploy, flash"] --> T["test"] --> K["Report"]
+        T -->|"next run"| B
+    end
+    subgraph One["2. SUB MCP: a single new question"]
+        M["MAIN MCP"] --> S["One Sub MCP"] --> K2["One answer"]
+    end
+    A ==> R
+    A --> M
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class A entry
+    class R focus
+    class M,S mcp
+    class B,D,T native
+    class K,K2 result
+    style Many fill:#f08c0022,stroke:#f08c00,stroke-width:3px
+    style One fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+**An AI agent works in two ways: 1. through a pipeline, 2. through the Sub MCPs.** It uses a pipeline for known steps that repeat, and a Sub MCP for a single new question. It chooses or defines the pipeline and analyzes the report, but takes no part in the steps.
+<!-- --8<-- [end:two-ways] -->
+
+<!-- --8<-- [start:pipeline-macro] -->
+**A pipeline is a macro**: a list of steps that is defined before and repeats fast. Most of the work of the AI agents is a pipeline, a ready one or one that they have defined themselves:
+
+- A whole run is **one job**. The **Pipeline Runner** runs it directly with the Linux native tools, and it does not go step by step through the Sub MCPs and their queues.
+- **Its steps run strictly one after another**, in the defined order. So the order is the same in every run, and no two steps use the board at the same time.
+- Runs on the same board also follow one after another. Runs on different boards can go in parallel.
+- **It needs no MCP.** The order is fixed, so no AI has to choose a tool in between. The runner is a command that an AI agent, a person, `cron`, or GitHub Actions can start. It only registers with the Main MCP and reports its status; the steps do not go through MCP.
+- The MCP tools `run_pipeline`, `stop_pipeline`, and `get_pipeline_result` only start and stop this command and read its result, for example for an agent that is connected through HTTP and has no shell.
+- It uses only the board and the tools of its own steps. The other Sub MCPs stay free.
+- The Sub MCPs are for single jobs, for example when an agent looks deeper into a failure.
+<!-- --8<-- [end:pipeline-macro] -->
+
+<!-- --8<-- [start:pipeline-first] -->
+**A pipeline has priority over single jobs** that need the same board or instrument, because its runs are short and repeat:
+
+- At the start of a run, the runner tells the Main MCP what it uses. **All Sub MCPs that belong to the pipeline change their status to `pipeline`**, hand over the board and the instruments, and refuse other jobs until the run ends. The status names the pipeline and the run.
+- This status is the only protection that is needed, because the Main MCP always runs and every run registers there before its first step. If another run uses the same board, the new one waits.
+- While the watchdog restarts the Main MCP, which takes a few seconds, a run that has started goes on to its end, the Sub MCPs take no new work, and no new run starts.
+- The queues stay FIFO: the scheduler keeps a single job in the job list and puts it into the queue only when no pipeline needs the Sub MCP.
+- A job that already runs is not interrupted. A single job that has waited too long gets one turn between two runs.
+<!-- --8<-- [end:pipeline-first] -->
+
+<!-- --8<-- [start:no-device-lock] -->
+**There is no separate device lock.** All work goes through the one scheduler, so it is enough that the job list shows which running job uses which device:
+
+- The status of a Sub MCP alone is not enough, because several of them use the same board: while the Target Board MCP tests board A, the Debug MCP is `idle` but must not halt board A.
+- An agent that wants to work on a board itself, for example to debug it, reserves it with `lock_device`. This is a job like every other: it waits in the queue, has a time limit, and ends with `unlock_device`.
+- A person who works in a terminal, for example with `openocd`, also reserves the board first. Work that nobody has registered is not in the job list, and the Main MCP cannot see it.
+<!-- --8<-- [end:no-device-lock] -->
 
 <!-- --8<-- [start:mock-hil] -->
 - **A board is either virtual (Mock) or real (HIL), and the results are always reported apart:**
@@ -453,70 +604,152 @@ flowchart TD
         | Failed | Passed | The virtual board, which may lack a peripheral, or the test |
 <!-- --8<-- [end:mock-hil] -->
 
-<!-- --8<-- [start:main-mcp-work] -->
-- **The Main MCP gives work only by this status:**
-    1. The scheduler takes the next job of a queue only when its Sub MCP is `idle`, the result of its last job has been processed, and the devices are free.
-    2. The Main MCP sends the job. The Sub MCP compares it with its own status and either accepts it and becomes `busy`, or refuses it with the reason. Both answers come through its response queue.
-    3. A refused job stays first in its request queue. So a status that changed at the last moment never leads to two jobs at once.
-<!-- --8<-- [end:main-mcp-work] -->
+<!-- --8<-- [start:job-start] -->
+**The Main MCP gives work only by this status:**
 
-<!-- --8<-- [start:monitor] -->
-- **The Monitor MCP is a Sub MCP that finds another one that is dead and restarts it.** A Sub MCP that crashed cannot report it itself. The Monitor MCP therefore checks every other Sub MCP at a short interval and sends the result to the Main MCP:
+1. The scheduler takes the next job of a queue only when its Sub MCP is `idle`, the result of its last job has been processed, and the devices are free.
+2. The Main MCP sends the job. The Sub MCP compares it with its own status and either accepts it and becomes `busy`, or refuses it with the reason. Both answers come through its response queue.
+3. A refused job stays first in its request queue. So a status that changed at the last moment never leads to two jobs at once.
+<!-- --8<-- [end:job-start] -->
 
-    | Check | Finds | State | Action |
-    | :--- | :--- | :--- | :--- |
-    | Is the process alive, and does it answer? | A Sub MCP that crashed or hangs | `offline` | **Restart** |
-    | Does the running step make progress? | A step without output or a sign of life for too long | `stalled` | None; the step ends at its time limit |
-    | Are its devices connected? | A board, debug adapter, or instrument that is unplugged | `error`, with the device | None; a person must connect it |
+<!-- --8<-- [start:monitor-mcp] -->
+**The Monitor MCP is a Sub MCP that finds another one that is dead and restarts it.** A Sub MCP that crashed cannot report it itself. The Monitor MCP therefore checks every other Sub MCP at a short interval and sends the result to the Main MCP:
 
-    - **Restart in this order:**
-        1. The Sub MCP misses several checks in a row, or its process is gone. One late answer is not enough.
-        2. The Monitor MCP reports `offline` to the Main MCP, which gives it no more jobs, ends the running job as `failed`, and gives its devices to no other job yet.
-        3. The Monitor MCP restarts the Sub MCP with `systemctl restart`. This also ends the native tools that it had started.
-        4. The Sub MCP registers with the Main MCP, gets a new start number, checks its tools and devices, and reports `idle`. The Main MCP then marks the devices as free and gives it the next job.
-    - The failed job does not start again by itself. The waiting jobs stay in the request queue, because the queues are in the Main MCP.
-    - It restarts only the Sub MCP and **never resets the board**. After a crash during a flash, the state of the board is unknown, so the Main MCP marks the board, and the next job must flash it first.
-    - After several restarts in a short time it stops trying. The state becomes `error`, and the agents are told, because a restart does not repair the cause.
-    - It also checks the process of every pipeline run. If it dies, the run ends as `failed`; it is not restarted.
-    - It has no job queue: a check that waits behind a long job would come too late.
-    - It never opens a UART or uses an instrument, because that would disturb the running test. It checks only that the device is there.
-    - The watchdog restarts the Monitor MCP if it crashes or hangs. While the results of the Monitor MCP are too old, the Main MCP says so in the status.
-- **A watchdog restarts the Main MCP when it is dead.** The Main MCP cannot check itself, and the Monitor MCP only checks the Sub MCPs. So `systemd`, which always runs, is the watchdog:
-    - The Main MCP sends a sign of life to `systemd` at a short interval (`WatchdogSec`). It sends it from the loop of the scheduler, so a scheduler that hangs is found too, not only a process that has ended.
-    - When the sign of life is missing, `systemd` ends the Main MCP and starts it again. After several restarts in a short time it stops trying, and the STDIO connector tells the agents that the Main MCP is down.
-    - **A running pipeline goes on without the Main MCP.** The runner is its own process. It finishes the current run, keeps the result until the Main MCP has confirmed it, and observes the time limit itself.
-    - **The Sub MCPs go on too.** Each one finishes only its current step, because a flash that is cut off can damage the firmware on the board. It keeps the result until the Main MCP has confirmed it, and takes no new work.
-    - **After its restart the Main MCP starts in this order:**
-        1. It reads the job list from the small file and gives no work yet.
-        2. Every Sub MCP and every running pipeline registers again, gets a new start number, and reports its status, its current job, and the results that were not confirmed.
-        3. The Main MCP saves these results and reports the single jobs that were running as `interrupted`. It starts none of their next steps. A pipeline run is not interrupted, and a repeated test goes on with the next run.
-        4. A device becomes free only when no Sub MCP and no pipeline uses it any more. Devices of a Sub MCP that does not answer stay reserved until the Monitor MCP has restarted it.
-        5. Only then the scheduler goes on with the waiting jobs, so a board that is just being flashed is never given to another job. The STDIO connectors connect again by themselves.
-<!-- --8<-- [end:monitor] -->
+| Check | Finds | State | Action |
+| :--- | :--- | :--- | :--- |
+| Is the process alive, and does it answer? | A Sub MCP that crashed or hangs | `offline` | **Restart** |
+| Does the running step make progress? | A step without output or a sign of life for too long | `stalled` | None; the step ends at its time limit |
+| Are its devices connected? | A board, debug adapter, or instrument that is unplugged | `error`, with the device | None; a person must connect it |
 
-<!-- --8<-- [start:main-mcp-queues] -->
-- **The time estimates come from statistics of earlier runs**, not from the local LLM:
-    - The Main MCP measures the time of every step and saves it in the report. It calculates the statistics from the reports, so they survive a restart of the server.
-    - Only passed runs of the same work on the same device count, for example the same pipeline step on the same board, and only the latest ones, because the build time changes with the code. Failed runs count only for the success rate.
-    - An estimate is a range from the usual time to the slow time, with the number of runs behind it. With too few runs, the status says `unknown` instead of a guess.
-    - The start of a waiting job is estimated from the rest of the running job and the usual times of the jobs before it, also those in other queues that need the same device.
-    - A step that takes longer than the slow time is reported as `slow`. It ends only at its time limit.
-- **The job queues are in the Main MCP, always as a pair for each Sub MCP:**
+- **Restart in this order:**
+    1. The Sub MCP misses several checks in a row, or its process is gone. One late answer is not enough.
+    2. The Monitor MCP reports `offline` to the Main MCP, which gives it no more jobs, ends the running job as `failed`, and gives its devices to no other job yet.
+    3. The Monitor MCP restarts the Sub MCP with `systemctl restart`. This also ends the native tools that it had started.
+    4. The Sub MCP registers with the Main MCP, gets a new start number, checks its tools and devices, and reports `idle`. The Main MCP then marks the devices as free and gives it the next job.
+- The failed job does not start again by itself. The waiting jobs stay in the request queue, because the queues are in the Main MCP.
+- It restarts only the Sub MCP and **never resets the board**. After a crash during a flash, the state of the board is unknown, so the Main MCP marks the board, and the next job must flash it first.
+- After several restarts in a short time it stops trying. The state becomes `error`, and the agents are told, because a restart does not repair the cause.
+- It also checks the process of every pipeline run. If it dies, the run ends as `failed`; it is not restarted.
+- It has no job queue: a check that waits behind a long job would come too late.
+- It never opens a UART or uses an instrument, because that would disturb the running test. It checks only that the device is there.
+- The watchdog restarts the Monitor MCP if it crashes or hangs. While the results of the Monitor MCP are too old, the Main MCP says so in the status.
+<!-- --8<-- [end:monitor-mcp] -->
 
-    | Queue | Direction | Order | Content |
-    | :--- | :--- | :--- | :--- |
-    | **Request** | Main MCP to Sub MCP | FIFO; for the local LLM FIFO or priority | Jobs that wait for the Sub MCP |
-    | **Response** | Sub MCP to Main MCP | **Always FIFO** | Accepted or refused, finished steps, and results, each with the job ID; not the status of the Sub MCP |
+<!-- --8<-- [start:watchdog] -->
+**A watchdog restarts the Main MCP when it is dead.** The Main MCP cannot check itself, and the Monitor MCP only checks the Sub MCPs. So `systemd`, which always runs, is the watchdog:
 
-    - The scheduler puts each job into the request queue of its area. The job leaves the queue when the Sub MCP accepts it.
-    - A response is never sorted by priority, also not for the local LLM: the result of a job must not arrive before the steps that led to it.
-    - A Sub MCP puts its response into the queue and goes on, without waiting for the Main MCP. The Main MCP never waits for one queue: it takes the next response from whichever queue has one. So neither side can block the other.
-    - An entry is removed only after the Main MCP has processed it. No entry is ever dropped; the queue stays short, because a Sub MCP has only one job at a time and progress is part of the status.
-    - The Main MCP updates the job and the statistics from each response, starts the next job, and passes what concerns an agent on to the shared response queue at the entry.
-    - Every Target Board MCP and every Equipment MCP has its own pair, so that a busy board or instrument does not delay another one.
-    - Pipelines do not use these queues. They are only for single jobs.
-- The queues are in the **memory** of the Main MCP. They hold only requests, jobs, status entries, and the IDs of recent requests, never logs or results. The Main MCP also saves the list of jobs in a small file. After a restart by the watchdog, it reports the single jobs that were running as `interrupted` and does not start them again by itself, because the state of the board is unknown.
-<!-- --8<-- [end:main-mcp-queues] -->
+- The Main MCP sends a sign of life to `systemd` at a short interval (`WatchdogSec`). It sends it from the loop of the scheduler, so a scheduler that hangs is found too, not only a process that has ended.
+- When the sign of life is missing, `systemd` ends the Main MCP and starts it again. After several restarts in a short time it stops trying, and the STDIO connector tells the agents that the Main MCP is down.
+- **A running pipeline goes on without the Main MCP.** The runner is its own process. It finishes the current run, keeps the result until the Main MCP has confirmed it, and observes the time limit itself.
+- **The Sub MCPs go on too.** Each one finishes only its current step, because a flash that is cut off can damage the firmware on the board. It keeps the result until the Main MCP has confirmed it, and takes no new work.
+- **After its restart the Main MCP starts in this order:**
+    1. It reads the job list from the small file and gives no work yet.
+    2. Every Sub MCP and every running pipeline registers again, gets a new start number, and reports its status, its current job, and the results that were not confirmed.
+    3. The Main MCP saves these results and reports the single jobs that were running as `interrupted`. It starts none of their next steps. A pipeline run is not interrupted, and a repeated test goes on with the next run.
+    4. A device becomes free only when no Sub MCP and no pipeline uses it any more. Devices of a Sub MCP that does not answer stay reserved until the Monitor MCP has restarted it.
+    5. Only then the scheduler goes on with the waiting jobs, so a board that is just being flashed is never given to another job. The STDIO connectors connect again by themselves.
+<!-- --8<-- [end:watchdog] -->
+
+<!-- --8<-- [start:job-queues] -->
+**A single job goes through a pair of queues**, and its time goes into the statistics:
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    A["AI Agent"]
+    S["SCHEDULER <br/> which job <br/> is next"]
+    subgraph Pair["A pair for each Sub MCP, in the MAIN MCP"]
+        Q@{ shape: das, label: "Request <br/> FIFO" }
+        P@{ shape: das, label: "Response <br/> FIFO" }
+    end
+    M["SUB MCP <br/> one job <br/> at a time"]
+    D["MAIN MCP <br/> job status"]
+    O["AI Agent <br/> status, result, estimate"]
+    T[("STATISTICS <br/> time of each step")]
+    A -->|request| S --> Q --> M --> P --> D
+    D --> O & T
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class A,O entry
+    class S focus
+    class Q,P,M,D mcp
+    class T result
+    style Pair fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+**The job queues are in the Main MCP, always as a pair for each Sub MCP:**
+
+| Queue | Direction | Order | Content |
+| :--- | :--- | :--- | :--- |
+| **Request** | Main MCP to Sub MCP | FIFO; for the local LLM FIFO or priority | Jobs that wait for the Sub MCP |
+| **Response** | Sub MCP to Main MCP | **Always FIFO** | Accepted or refused, finished steps, and results, each with the job ID; not the status of the Sub MCP |
+
+- The scheduler puts each job into the request queue of its area. The job leaves the queue when the Sub MCP accepts it.
+- A response is never sorted by priority, also not for the local LLM: the result of a job must not arrive before the steps that led to it.
+- A Sub MCP puts its response into the queue and goes on, without waiting for the Main MCP. The Main MCP never waits for one queue: it takes the next response from whichever queue has one. So neither side can block the other.
+- An entry is removed only after the Main MCP has processed it. No entry is ever dropped; the queue stays short, because a Sub MCP has only one job at a time and progress is part of the status.
+- The Main MCP updates the job and the statistics from each response, starts the next job, and passes what concerns an agent on to the shared response queue at the entry.
+- Every Target Board MCP and every Equipment MCP has its own pair, so that a busy board or instrument does not delay another one.
+- Pipelines do not use these queues. They are only for single jobs.
+<!-- --8<-- [end:job-queues] -->
+
+<!-- --8<-- [start:queues-restart] -->
+The queues are in the **memory** of the Main MCP. They hold only requests, jobs, status entries, and the IDs of recent requests, never logs or results. The Main MCP also saves the list of jobs in a small file. After a restart by the watchdog, it reports the single jobs that were running as `interrupted` and does not start them again by itself, because the state of the board is unknown.
+<!-- --8<-- [end:queues-restart] -->
+
+<!-- --8<-- [start:time-estimates] -->
+**A time estimate** comes only from earlier runs that passed:
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    R[("Reports of earlier runs")]
+    F{"Same work, <br/> same device, <br/> passed?"}
+    N{"Enough <br/> runs?"}
+    E["ESTIMATE <br/> usual time to slow time"]
+    U["unknown"]
+    S["Success rate only"]
+    W["START OF A WAITING JOB <br/> rest of the running job <br/> + jobs before it"]
+    L["Longer than the slow time: <br/> reported as slow"]
+    R --> F -->|yes, the latest| N -->|yes| E
+    F -->|failed| S
+    N -->|no| U
+    E --> W & L
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class R,S result
+    class F,N mcp
+    class E focus
+    class W,L entry
+    class U native
+```
+
+**The time estimates come from statistics of earlier runs**, not from the local LLM:
+
+- The Main MCP measures the time of every step and saves it in the report. It calculates the statistics from the reports, so they survive a restart of the server.
+- Only passed runs of the same work on the same device count, for example the same pipeline step on the same board, and only the latest ones, because the build time changes with the code. Failed runs count only for the success rate.
+- An estimate is a range from the usual time to the slow time, with the number of runs behind it. With too few runs, the status says `unknown` instead of a guess.
+- The start of a waiting job is estimated from the rest of the running job and the usual times of the jobs before it, also those in other queues that need the same device.
+- A step that takes longer than the slow time is reported as `slow`. It ends only at its time limit.
+<!-- --8<-- [end:time-estimates] -->
 
 <!-- --8<-- [start:sub-mcp-tools] -->
 - A Sub MCP does its work with the **Linux native tools** of its area. It starts them with an argument list, never with a shell command string.
@@ -531,35 +764,44 @@ flowchart TD
     3. **Sort and report:** when the pipeline or the job ends, the Main MCP puts a new job into the request queue of the local LLM. The local LLM reads the logs of the failed runs, sorts them into groups of the same failure, summarizes the results, and reports to the AI agent that gave the command. The report has the job ID, so that the agent can check the logs. The agent reads it with `get_local_llm_report`, analyzes it, and decides what to do next.
 <!-- --8<-- [end:local-llm] -->
 
-<!-- --8<-- [start:main-mcp-order] -->
-- Jobs in one request queue run one after another, and different queues run in parallel. From the waiting jobs and the statistics of earlier runs, the scheduler predicts what can run in parallel and when it ends: about as long as the longest queue, not the sum of all queues.
-- **No deadlock:** a job names all devices that it needs, such as a board and an oscilloscope, when it is registered. The scheduler starts it only when all of them are free and assigns them all at once, so no job holds one device while it waits for another.
-    - A run keeps its devices until its last step ends, so no other job can flash the board between its flash and its test. The only exception is the pause between two runs of a repeated test. The steps use the devices of the run and do not ask for them again.
-    - Jobs for the same device never overlap, even from different queues, and the scheduler counts them as one after another.
-    - A job that has waited too long goes next, but never into a pipeline run that has started. So no job waits forever.
-    - Every job has a time limit. A pipeline goes on when the agent disconnects, so that a repeated test can run overnight; it ends by itself, at its time limit, or with `stop_pipeline`. A device that an agent reserved for its own work becomes free when the agent does not connect again within a short time.
-<!-- --8<-- [end:main-mcp-order] -->
+<!-- --8<-- [start:job-order] -->
+Jobs in one request queue run one after another, and different queues run in parallel. From the waiting jobs and the statistics of earlier runs, the scheduler predicts what can run in parallel and when it ends: about as long as the longest queue, not the sum of all queues.
+<!-- --8<-- [end:job-order] -->
 
-<!-- --8<-- [start:results] -->
-- Every job has its own folder `result/<job_id>/`, outside Git. The Pipeline Runner saves its runs there itself, and the Main MCP saves the reports of single jobs. Each folder has three separate parts:
+<!-- --8<-- [start:no-deadlock] -->
+**No deadlock:** a job names all devices that it needs, such as a board and an oscilloscope, when it is registered. The scheduler starts it only when all of them are free and assigns them all at once, so no job holds one device while it waits for another.
 
-    | Part | Folder | Content |
-    | :--- | :--- | :--- |
-    | Report | `report.json`, `run-001/reports/` | `MOCK` or `HIL`, who asked, when, the request, and each result with its time |
-    | Log | `run-001/logs/`, `run-001/profiling/` | UART, dmesg, `/proc`, `/sys`, and profiles, unchanged |
-    | Analysis summary | `summary.md` | What the local LLM found, with the logs that it read |
+- A run keeps its devices until its last step ends, so no other job can flash the board between its flash and its test. The only exception is the pause between two runs of a repeated test. The steps use the devices of the run and do not ask for them again.
+- Jobs for the same device never overlap, even from different queues, and the scheduler counts them as one after another.
+- A job that has waited too long goes next, but never into a pipeline run that has started. So no job waits forever.
+- Every job has a time limit. A pipeline goes on when the agent disconnects, so that a repeated test can run overnight; it ends by itself, at its time limit, or with `stop_pipeline`. A device that an agent reserved for its own work becomes free when the agent does not connect again within a short time.
+<!-- --8<-- [end:no-deadlock] -->
 
-- People do not read `result/` directly. The Main MCP publishes it in three forms:
+<!-- --8<-- [start:result-folder] -->
+Every job has its own folder `result/<job_id>/`, outside Git. The Pipeline Runner saves its runs there itself, and the Main MCP saves the reports of single jobs. Each folder has three separate parts:
 
-    | Form | For | Content |
-    | :--- | :--- | :--- |
-    | MkDocs | Browsing all results | A page for each job, with charts and the history of earlier runs, Mock and HIL apart |
-    | GitHub Issue | Acting on a failure | `MOCK` or `HIL` in the title, what failed, how often, the summary, and the job ID; written with `gh` by the Git MCP |
-    | Report | Sharing one job | One Markdown or HTML file with the request, the results, and the summary |
+| Part | Folder | Content |
+| :--- | :--- | :--- |
+| Report | `report.json`, `run-001/reports/` | `MOCK` or `HIL`, who asked, when, the request, and each result with its time |
+| Log | `run-001/logs/`, `run-001/profiling/` | UART, dmesg, `/proc`, `/sys`, and profiles, unchanged |
+| Analysis summary | `summary.md` | What the local LLM found, with the logs that it read |
+<!-- --8<-- [end:result-folder] -->
 
-- MkDocs pages with results stay on the development server. Before anything goes to GitHub, internal addresses, account names, serial numbers, and secrets are removed. Full logs are never published there.
-- A summary never replaces its log: it can be wrong, so AI agents check important facts in the log.
-<!-- --8<-- [end:results] -->
+<!-- --8<-- [start:result-forms] -->
+People do not read `result/` directly. The Main MCP publishes it in three forms:
+
+| Form | For | Content |
+| :--- | :--- | :--- |
+| MkDocs | Browsing all results | A page for each job, with charts and the history of earlier runs, Mock and HIL apart |
+| GitHub Issue | Acting on a failure | `MOCK` or `HIL` in the title, what failed, how often, the summary, and the job ID; written with `gh` by the Git MCP |
+| Report | Sharing one job | One Markdown or HTML file with the request, the results, and the summary |
+<!-- --8<-- [end:result-forms] -->
+
+<!-- --8<-- [start:result-safety] -->
+MkDocs pages with results stay on the development server. Before anything goes to GitHub, internal addresses, account names, serial numbers, and secrets are removed. Full logs are never published there.
+
+A summary never replaces its log: it can be wrong, so AI agents check important facts in the log.
+<!-- --8<-- [end:result-safety] -->
 
 <!-- --8<-- [start:sub-mcp-limits] -->
 - A Sub MCP takes jobs only from its request queue and returns its results only through its response queue. Only its status goes to the Main MCP directly. Sub MCPs never call each other directly, and only the Local LLM MCP can propose new jobs to the Main MCP. The Monitor MCP only checks and restarts Sub MCPs and never gives them work. The watchdog only restarts the Main MCP and the Monitor MCP.

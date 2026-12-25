@@ -250,4 +250,4 @@ Write what you want in plain words, in any language. The agent chooses the tools
 | Claude Code finds the server only in one project | `claude mcp add` registers it for the current project. Add `--scope user` for all projects |
 
 !!! success "Next"
-    Install the server in [Install and Connect](mcp-server.md), then learn who does what in [Agents and Queue](agents.md). Set up the Sub Agent in [Local LLM](tools/local-llm.md#configure).
+    Install the server in [Install and Connect](mcp-server.md), then learn who does what in [Agents and Queue](agents.md). Set up the Sub Agent in [Local LLM](tools/local-llm.md#set-up).

@@ -1,0 +1,43 @@
+Supported boards, chips, and instruments
+
+Written by: linux-dev-config --supported
+
+BOARDS
+
+  Virtual board   target = "qemu-mps2-an385"   UART, GDB, flash, reset, profile
+
+  Any real board  serial, gdb, ssh, power        UART, GDB, SSH, power supply
+
+PRODUCTS WITH AN FTDI CHIP   linux-dev-config --write --product ft2232=ESP-Prog
+
+  ESP-Prog  FT2232H  A: jtag, B: uart
+                     never an output: ADBUS2 (The TDO buffer of the ESP-Prog drives this pin)
+
+FTDI CHIPS
+
+  FT232R    0403:6001   A: uart
+                        UART up to 3 Mbaud
+                        only the UART of a board: no entry as equipment
+  FT2232H   0403:6010   A: uart spi i2c jtag, B: uart spi i2c jtag
+                        UART up to 12 Mbaud, clock of SPI and JTAG up to 30 MHz
+  FT2232D   0403:6010   A: uart spi i2c jtag, B: uart
+                        UART up to 3 Mbaud, clock of SPI and JTAG up to 6 MHz
+  FT4232H   0403:6011   A: uart spi i2c jtag, B: uart spi i2c jtag, C: uart, D: uart
+                        UART up to 12 Mbaud, clock of SPI and JTAG up to 30 MHz
+  FT232H    0403:6014   A: uart spi i2c jtag
+                        UART up to 12 Mbaud, clock of SPI and JTAG up to 30 MHz
+  FT-X      0403:6015   A: uart
+                        UART up to 3 Mbaud
+                        only the UART of a board: no entry as equipment
+
+  Today the server uses only their UART. SPI, I2C, and JTAG are what the chip can do.
+
+INSTRUMENTS
+
+  Digilent       digilent = "auto"               voltage and waveforms, for example Analog Discovery 2
+  Power supply   scpi = "psu.example:5025"      voltage, current, on and off, with SCPI
+  Saleae         only a name and a lock          tests in mcp/pytest run only as mock
+
+TESTED WITH REAL HARDWARE
+
+  None yet. All of this was tested with the virtual board and with simulated devices.

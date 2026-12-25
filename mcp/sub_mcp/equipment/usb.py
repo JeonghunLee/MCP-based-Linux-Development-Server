@@ -13,14 +13,43 @@ SYSFS = Path("/sys/bus/usb/devices")
 BY_ID = Path("/dev/serial/by-id")
 FTDI = "0403"
 # Name, and whether the chip can also do SPI, I2C, and JTAG. FTDI sells the chips with these numbers, but the maker of
-# an adapter can change them, and the FT2232D has the number of the FT2232H.
+# an adapter can change them. The FT2232D has the number of the FT2232H, but another version of the device.
 CHIPS = {
     "6001": ("FT232R", False),
-    "6010": ("FT2232", True),
+    "6010": ("FT2232H", True),
     "6011": ("FT4232H", True),
     "6014": ("FT232H", True),
     "6015": ("FT-X", False),
 }
+OLD_FT2232 = "0500"  # bcdDevice of the FT2232D; that of the FT2232H is 0700
+_MPSSE = ["uart", "spi", "i2c", "jtag"]  # one of them at a time
+
+
+@dataclass(frozen=True)
+class FtdiChip:
+    """What a chip can do, from the data sheets of FTDI."""
+
+    name: str  # in the settings
+    channels: dict[str, list[str]]
+    limits: str
+
+    @property
+    def is_instrument(self) -> bool:
+        """A chip that can only do UART is just the serial port of a board."""
+        return any(len(functions) > 1 for functions in self.channels.values())
+
+
+FTDI_CHIPS = {
+    "FT232R": FtdiChip("ft232r", {"A": ["uart"]}, "UART up to 3 Mbaud"),
+    "FT-X": FtdiChip("ft-x", {"A": ["uart"]}, "UART up to 3 Mbaud"),
+    "FT2232D": FtdiChip("ft2232d", {"A": _MPSSE, "B": ["uart"]}, "UART up to 3 Mbaud, clock of SPI and JTAG up to 6 MHz"),
+    "FT2232H": FtdiChip("ft2232", {"A": _MPSSE, "B": _MPSSE}, "UART up to 12 Mbaud, clock of SPI and JTAG up to 30 MHz"),
+    "FT4232H": FtdiChip(
+        "ft4232", {"A": _MPSSE, "B": _MPSSE, "C": ["uart"], "D": ["uart"]},
+        "UART up to 12 Mbaud, clock of SPI and JTAG up to 30 MHz",
+    ),
+    "FT232H": FtdiChip("ft232h", {"A": _MPSSE}, "UART up to 12 Mbaud, clock of SPI and JTAG up to 30 MHz"),
+}  # fmt: skip
 
 
 @dataclass
@@ -69,6 +98,8 @@ def read_adapters() -> list[UsbAdapter]:
         if not digilent and vendor != FTDI and not ports:
             continue  # a keyboard, a hub, ...
         chip, spi_i2c = CHIPS.get(product_id, ("", False)) if vendor == FTDI else ("", False)
+        if chip == "FT2232H" and _read(device / "bcdDevice") == OLD_FT2232:
+            chip = "FT2232D"
         adapters.append(
             UsbAdapter(
                 kind="digilent" if digilent else "ftdi" if vendor == FTDI else "serial",

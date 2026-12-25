@@ -16,10 +16,35 @@ All settings of the server are in **two places**:
 | `pytest.test_equipments.digilent.toml` | Digilent instruments, such as the Analog Discovery 2: `[equipment.digilent]` | connect one |
 | `pytest.test_equipments.ftdi.toml` | FTDI adapters that are used as an instrument: `[equipment.ft2232]` | connect one |
 | `pytest.test_equipments.power_supply.toml` | Power supplies: `[equipment.psu-1]` | connect one |
+| `supported_list.txt` | Supported boards, chips, and instruments; every update replaces it | never |
 | `server.toml` | Folders, the local LLM, GitHub, and repeated tests | change the server |
 
 The files in the repository work as they are, with the virtual board `sim-1`. The installation copies them to
 `~/workspace/mcp/configs/` on the server, only if they do not exist there, so an update never changes your settings.
+
+## Let the server write them
+
+`linux-dev-config` finds the connected USB devices and writes their entries. It reads only what Linux knows, opens no
+device, and never changes an entry that exists.
+
+```bash
+linux-dev-config                                                          # only show
+linux-dev-config --write --product ft2232=ESP-Prog                        # write
+linux-dev-config --write --board board-a=/dev/ttyUSB1                     # a board and its UART
+```
+
+The entry of an FTDI chip fits its type:
+
+| Chip | Channels for UART, SPI, I2C, or JTAG | Channels only for UART |
+| :--- | :--- | :--- |
+| FT232R, FT-X | - | A; it is not an instrument, only the `serial` of a board |
+| FT2232D | A | B |
+| FT2232H | A, B | - |
+| FT4232H | A, B | C, D |
+| FT232H | A | - |
+
+`--product` names what the chip is built into, because USB does not tell it. For the ESP-Prog, channel A is JTAG,
+channel B is UART, and `ADBUS2` must not be an output.
 
 ## The same hardware as interface and equipment
 

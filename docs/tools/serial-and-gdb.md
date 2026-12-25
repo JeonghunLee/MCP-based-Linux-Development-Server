@@ -109,6 +109,9 @@ OpenOCD connects a debug probe, such as an ESP-Prog, J-Link, or ST-Link, with th
 !!! warning "Name the USB ID of the probe"
     Some files of OpenOCD open several USB IDs. `interface/ftdi/esp32_devkitj_v1.cfg` also takes `0403:6014`, so without the ESP-Prog it would send JTAG signals to an **Analog Discovery 2**. Add `ftdi vid_pid 0x0403 0x6010` after it, as `esp32.cfg` does.
 
+!!! tip "The JTAG scan chain fails"
+    Check the power of the board first. The ESP-Prog opens without it, but every bit that it reads is 0.
+
 !!! warning "Flash of an ESP32"
     OpenOCD 0.12 of Ubuntu can debug an ESP32, but it has no driver for its flash. Flash it with `esptool` over UART in a `deploy` step, or use the OpenOCD of Espressif.
 
@@ -116,7 +119,7 @@ OpenOCD connects a debug probe, such as an ESP-Prog, J-Link, or ST-Link, with th
     OpenOCD normally opens network ports that every account of the server can use. Here it opens none: commands go through a pipe.
 
 !!! note "What was tested"
-    With a program that plays OpenOCD, and with the real OpenOCD 0.12 and an ESP-Prog **without a board**: the probe opens, and the missing board is reported. Flashing a real board has not been tried yet. `profile_firmware` still needs the virtual board.
+    With a **real ESP32** at an ESP-Prog and OpenOCD 0.12: connect, reset, stop, read registers, and start again; UART at 115200 also works. A board without power is reported as an error of the JTAG scan chain. Flash, crash dumps, and `run_gdb` were only tried with a program that plays OpenOCD, or a virtual board in its place. `profile_firmware` still needs the virtual board.
 
 !!! tip "A GDB server of your own"
     With `gdb = "localhost:3333"` instead of `openocd`, `run_gdb` uses a server that you have started. Flash and reset then need a command in a pipeline.

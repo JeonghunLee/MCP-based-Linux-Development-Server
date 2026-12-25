@@ -144,7 +144,7 @@ def test_jobs_of_a_killed_server_do_not_block_others(connect, ollama, tmp_path):
                     async with asyncio.timeout(10):
                         while ollama != ["lost"]:
                             await asyncio.sleep(0.02)
-                    [path] = (tmp_path / "sub" / "local-llm").glob("*.json")
+                    [path] = (tmp_path / "sub_mcp" / "local-llm").glob("*.json")
                     os.kill(json.loads(path.read_text())["pid"], signal.SIGKILL)
             except Exception:
                 pass  # the connection is gone

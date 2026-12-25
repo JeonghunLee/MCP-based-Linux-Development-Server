@@ -134,8 +134,8 @@ There are two projects: `project-main` for the target board, and the source of t
 │   ├── fixtures/              # what connects and measures the boards
 │   │   ├── test_interfaces/   # for example OpenOCD configurations
 │   │   └── test_equipment/    # for example instrument drivers and scripts
-│   ├── main/                  # Main MCP: its socket and what is in use
-│   └── sub/                   # Sub MCPs
+│   ├── main_mcp/              # Main MCP: its socket and what is in use
+│   └── sub_mcp/               # Sub MCPs
 │       ├── build/             # Build MCP: log
 │       ├── boards/            # Target Board MCP: one folder with a log for each board
 │       ├── debug/             # Debug MCP (planned; its jobs run in the Target Board MCP)

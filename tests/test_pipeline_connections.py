@@ -375,7 +375,7 @@ def test_supply_errors_and_instruments_in_use(powered, run, tmp_path):
     assert "Undefined header" in steps(run("run", "power", "--approved", "--json"))["test.on"]["failure"]
 
     powered.commands.clear()
-    with subprocess.Popen([sys.executable, "-m", "linux_dev_mcp.main.main_mcp", "use", "psu-1", "sh", "-c", "echo; read x"],
+    with subprocess.Popen([sys.executable, "-m", "linux_dev_mcp.main_mcp.main_mcp", "use", "psu-1", "sh", "-c", "echo; read x"],
         stdin=-1,
         stdout=-1,
         env={**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")},

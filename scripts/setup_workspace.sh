@@ -26,7 +26,7 @@ python3 -c 'import sys, ensurepip; sys.exit(sys.version_info < (3, 11))' 2>/dev/
     || fail "Python 3.11 or later with venv is required. On Ubuntu: sudo apt install python3 python3-venv"
 
 echo "1. Folders in $workspace"
-mkdir -p "$workspace"/mcp/{configs,pipelines,tools,main,sub/{build,profiling,boards,equipment}} \
+mkdir -p "$workspace"/mcp/{configs,pipelines,tools,main_mcp,sub_mcp/{build,profiling,boards,equipment}} \
     "$workspace"/mcp/fixtures/{test_interfaces,test_equipment} \
     "$workspace"/result/{reports,reviews,captures,drafts}
 

@@ -3,7 +3,7 @@
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.sub.debug.gdb import check_commands
+from linux_dev_mcp.sub_mcp.debug.gdb import check_commands
 
 
 def test_allows_debugging_commands():

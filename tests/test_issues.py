@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from linux_dev_mcp.main.locks import LockManager
+from linux_dev_mcp.main_mcp.locks import LockManager
 
 FAKE_GH = """#!{python}
 import json, sys

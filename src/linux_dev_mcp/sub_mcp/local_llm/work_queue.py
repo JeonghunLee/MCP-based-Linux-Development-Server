@@ -21,8 +21,8 @@ from typing import Literal
 from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp.config import LocalLlmConfig, load_config, load_result_dir
-from linux_dev_mcp.main.locks import main_client
-from linux_dev_mcp.main.main_mcp import MESSAGE_LIMIT, process_start
+from linux_dev_mcp.main_mcp.locks import main_client
+from linux_dev_mcp.main_mcp.main_mcp import MESSAGE_LIMIT, process_start
 
 Priority = Literal["high", "normal", "low"]
 HISTORY_LIMIT = 200
@@ -80,7 +80,7 @@ def format_report(record: JobRecord) -> str:
 
 class Queue:
     def __init__(self) -> None:
-        parent = load_config().lock_dir / "sub"
+        parent = load_config().lock_dir / "sub_mcp"
         try:
             parent.mkdir(parents=True, exist_ok=True)
             # The account of the Main MCP has the plain name; others that share lock_dir have their own folder.

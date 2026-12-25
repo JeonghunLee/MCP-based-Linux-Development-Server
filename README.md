@@ -776,8 +776,8 @@ project/
 │   ├── fixtures/              # what connects and measures the boards
 │   │   ├── test_interfaces/   # for example OpenOCD configurations
 │   │   └── test_equipment/    # for example instrument drivers and scripts
-│   ├── main/                  # Main MCP: its socket and what is in use
-│   └── sub/                   # Sub MCPs
+│   ├── main_mcp/              # Main MCP: its socket and what is in use
+│   └── sub_mcp/               # Sub MCPs
 │       ├── build/             # Build MCP: log
 │       ├── boards/            # Target Board MCP: one folder with a log for each board
 │       ├── debug/             # Debug MCP (planned; its jobs run in the Target Board MCP)
@@ -819,7 +819,7 @@ Each folder has **one kind of author**:
 | **`mcp/pipelines/`** | The user and AI agents | The steps that build, flash, and test each board |
 | `mcp/tools/` | The user | Programs that pipelines and MCPs use; they are installed, not written |
 | `mcp/fixtures/` | The user and AI agents | Configurations and scripts for debug probes and instruments, for all projects |
-| `mcp/main/`, `mcp/sub/` | The running MCPs | Nobody edits them by hand |
+| `mcp/main_mcp/`, `mcp/sub_mcp/` | The running MCPs | Nobody edits them by hand |
 | `result/<job_id>/` | Pipelines and jobs | Everything about one job is in one place, also when it repeats 100 times |
 
 The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `result/drafts`. The agents analyze its reports.

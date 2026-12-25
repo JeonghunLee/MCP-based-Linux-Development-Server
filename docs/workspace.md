@@ -53,7 +53,7 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 | **6** | **Build, flash, and test** | `mcp/pipelines/board-a.toml`, see [Pipeline](tools/pipeline.md#configure) |
 | 7 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
 
-The log of its Target Board MCP is in `mcp/sub/boards/board-a/`.
+The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
 !!! note "Not automatic yet"
     Programs in `mcp/tools/` are not found by themselves: write their full path in the pipeline. Start OpenOCD yourself, or in a step with a `command`.
@@ -149,7 +149,7 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 | **`mcp/pipelines/`, `mcp/fixtures/`** | **A local repository** in `mcp/`, without a remote | Lost without a backup |
 | `mcp/configs/` | No, internal details | Lost without a backup |
 | `mcp/tools/` | No, too large | Install the programs again |
-| `mcp/main/`, `mcp/sub/` | No | Created again; only the history of the local LLM is lost |
+| `mcp/main_mcp/`, `mcp/sub_mcp/` | No | Created again; only the history of the local LLM is lost |
 | `result/` | No | Old results are lost |
 
 Pipelines, interfaces, and equipment scripts are your work, so keep their history. Create the repository once. It leaves out the other folders:
@@ -157,7 +157,7 @@ Pipelines, interfaces, and equipment scripts are your work, so keep their histor
 ```bash
 cd ~/workspace/mcp
 git init
-printf '%s\n' /configs/ /tools/ /main/ /sub/ > .gitignore
+printf '%s\n' /configs/ /tools/ /main_mcp/ /sub_mcp/ > .gitignore
 git add . && git commit -m "chore: start the history of the pipelines and fixtures"
 ```
 
@@ -171,19 +171,19 @@ git add . && git commit -m "chore: start the history of the pipelines and fixtur
 
 <br/>
 
-`main/` is the Main MCP, and `sub/` has one folder for each Sub MCP. An MCP that is not a process of its own has no files yet, so its folder is only planned:
+`main_mcp/` is the Main MCP, and `sub_mcp/` has one folder for each Sub MCP. An MCP that is not a process of its own has no files yet, so its folder is only planned:
 
 | Folder | MCP | Files | Today |
 |---|---|---|---|
-| **`main/`** | Main MCP | Its socket, and `state.json` with what is in use | Yes |
-| `sub/build/` | Build MCP | `log.txt` | Yes |
-| `sub/boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board | Yes |
-| `sub/debug/` | Debug MCP | - | Planned; its jobs run in the Target Board MCP, because only one process can hold the connection to a board |
-| `sub/profiling/` | Profiling MCP | `log.txt` | Yes |
-| `sub/equipment/<name>/` | Equipment MCP | `log.txt`, one folder for each instrument | Yes |
-| `sub/git/` | Git MCP | - | Planned; its jobs run through the local LLM |
-| `sub/monitor/` | Monitor MCP | The checks of the other Sub MCPs | Planned |
-| `sub/local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` | Yes |
+| **`main_mcp/`** | Main MCP | Its socket, and `state.json` with what is in use | Yes |
+| `sub_mcp/build/` | Build MCP | `log.txt` | Yes |
+| `sub_mcp/boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board | Yes |
+| `sub_mcp/debug/` | Debug MCP | - | Planned; its jobs run in the Target Board MCP, because only one process can hold the connection to a board |
+| `sub_mcp/profiling/` | Profiling MCP | `log.txt` | Yes |
+| `sub_mcp/equipment/<name>/` | Equipment MCP | `log.txt`, one folder for each instrument | Yes |
+| `sub_mcp/git/` | Git MCP | - | Planned; its jobs run through the local LLM |
+| `sub_mcp/monitor/` | Monitor MCP | The checks of the other Sub MCPs | Planned |
+| `sub_mcp/local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` | Yes |
 
 `log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.
 

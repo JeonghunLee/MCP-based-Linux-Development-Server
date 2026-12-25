@@ -13,13 +13,13 @@ from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.sub.boards.devices import JOB_LOCK_SECONDS, PipelineActions, locks, run_name
 from linux_dev_mcp.config import PipelineConfig, load_pipeline, load_result_dir, select_worktree
-from linux_dev_mcp.main.locks import main_client
-from linux_dev_mcp.main.mcp_status import BUILD, SINGLE_BUILD
-from linux_dev_mcp.main.sub_mcp import ask, serve
+from linux_dev_mcp.main_mcp.locks import main_client
+from linux_dev_mcp.main_mcp.mcp_status import BUILD, SINGLE_BUILD
+from linux_dev_mcp.main_mcp.sub_mcp import ask, serve
 from linux_dev_mcp.pipeline.pipeline import Issue, PipelineReport, PipelineRuns, StepReport
-from linux_dev_mcp.sub.profiling.profiler import largest_processes, profile_process
+from linux_dev_mcp.sub_mcp.boards.devices import JOB_LOCK_SECONDS, PipelineActions, locks, run_name
+from linux_dev_mcp.sub_mcp.profiling.profiler import largest_processes, profile_process
 
 
 class _BuildActions(PipelineActions):

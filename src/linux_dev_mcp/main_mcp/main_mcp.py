@@ -24,11 +24,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from linux_dev_mcp.config import DEVICE_NAME
-from linux_dev_mcp.main.request_queue import RequestQueue, SubMcpProcess
+from linux_dev_mcp.main_mcp.request_queue import RequestQueue, SubMcpProcess
 
 # Each MCP has a folder of its own in lock_dir
-SOCKET = "main/main.sock"
-STATE = "main/state.json"
+SOCKET = "main_mcp/main.sock"
+STATE = "main_mcp/state.json"
 AREAS = ("build", "profiling")  # Sub MCPs that need no board
 MESSAGE_LIMIT = 16 * 1024 * 1024  # a request to the local LLM contains its input
 
@@ -165,7 +165,7 @@ class SubMcps:
         self._socket = str(directory / SOCKET)
         self._registry = registry
         self._mutex = threading.Lock()
-        self.local_llm = SubMcp("linux_dev_mcp.sub.local_llm.llm_mcp", [self._socket], directory / "sub" / "local-llm")
+        self.local_llm = SubMcp("linux_dev_mcp.sub_mcp.local_llm.llm_mcp", [self._socket], directory / "sub_mcp" / "local-llm")
         self.boards: dict[str, SubMcp] = {}
         self.areas: dict[tuple[str, str], SubMcp] = {}  # by area and configuration file
 
@@ -207,7 +207,7 @@ class SubMcps:
                 key = area, message["config"]
                 if key not in self.areas:
                     arguments = [self._socket, area]
-                    self.areas[key] = SubMcp("linux_dev_mcp.sub.build.area_mcp", arguments, self._directory / "sub" / area, attempts=1)
+                    self.areas[key] = SubMcp("linux_dev_mcp.sub_mcp.build.area_mcp", arguments, self._directory / "sub_mcp" / area, attempts=1)
                 sub_mcp = self.areas[key]
         elif board is not None:
             if not isinstance(board, str) or not DEVICE_NAME.fullmatch(board):  # it becomes the name of a folder
@@ -219,8 +219,8 @@ class SubMcps:
                     # A job that was cut off is never repeated: it may have changed the board.
                     arguments = [self._socket, board]
                     kind = "equipment" if message.get("equipment") else "boards"
-                    folder = self._directory / "sub" / kind / board
-                    self.boards[board] = SubMcp("linux_dev_mcp.sub.boards.board_mcp", arguments, folder, client, attempts=1)
+                    folder = self._directory / "sub_mcp" / kind / board
+                    self.boards[board] = SubMcp("linux_dev_mcp.sub_mcp.boards.board_mcp", arguments, folder, client, attempts=1)
                 sub_mcp = self.boards[board]
         answer = sub_mcp.queue.submit(client, message["request"])
         sub_mcp.process.start(environment)
@@ -321,7 +321,7 @@ class MainMcp(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     def __init__(self, directory: Path) -> None:
         (directory / SOCKET).parent.mkdir(parents=True, exist_ok=True)
         # Kept open, so that a second Main MCP cannot start. It is not a device lock.
-        self._single = (directory / "main" / "main.pid").open("a")
+        self._single = (directory / "main_mcp" / "main.pid").open("a")
         try:
             fcntl.flock(self._single, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -371,8 +371,8 @@ def _serve(directory: Path) -> int:
 
 
 def _print_status() -> int:
-    from linux_dev_mcp.main.locks import main_client
-    from linux_dev_mcp.main.mcp_status import read_mcp_status, run_estimate
+    from linux_dev_mcp.main_mcp.locks import main_client
+    from linux_dev_mcp.main_mcp.mcp_status import read_mcp_status, run_estimate
 
     claims = main_client().status()
     print("The Main MCP is running." + ("" if claims else " Nothing is in use."))
@@ -391,7 +391,7 @@ def _print_status() -> int:
 
 def _use(arguments: argparse.Namespace) -> int:
     from linux_dev_mcp.config import load_config
-    from linux_dev_mcp.main.locks import DeviceBusy, LockManager
+    from linux_dev_mcp.main_mcp.locks import DeviceBusy, LockManager
 
     if arguments.device not in load_config().devices:
         raise SystemExit(f"Unknown device {arguments.device!r}.")

@@ -11,8 +11,8 @@ import time
 import pytest
 
 from linux_dev_mcp.config import ToolError
-from linux_dev_mcp.main.locks import DeviceBusy, LockManager, main_client
-from linux_dev_mcp.main.main_mcp import STATE
+from linux_dev_mcp.main_mcp.locks import DeviceBusy, LockManager, main_client
+from linux_dev_mcp.main_mcp.main_mcp import STATE
 
 
 @pytest.fixture
@@ -26,7 +26,7 @@ def service(tmp_path, monkeypatch):
     started = []
 
     def start(**environment):
-        command = [sys.executable, "-m", "linux_dev_mcp.main.main_mcp", "serve"]
+        command = [sys.executable, "-m", "linux_dev_mcp.main_mcp.main_mcp", "serve"]
         process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True, env={**os.environ, **environment})
         started.append(process)
         assert "is running" in process.stdout.readline()
@@ -39,7 +39,7 @@ def service(tmp_path, monkeypatch):
 
 
 def other_process(*arguments, **options):
-    return subprocess.Popen([sys.executable, "-m", "linux_dev_mcp.main.main_mcp", *arguments], text=True, stdin=-1, stdout=-1, **options)
+    return subprocess.Popen([sys.executable, "-m", "linux_dev_mcp.main_mcp.main_mcp", *arguments], text=True, stdin=-1, stdout=-1, **options)
 
 
 def claims():
@@ -99,8 +99,8 @@ def test_only_one_main_mcp(service, tmp_path):
 
 
 def test_without_the_main_mcp_nothing_starts(service, monkeypatch):
-    monkeypatch.setattr("linux_dev_mcp.main.locks.CONNECT_SECONDS", 0.2)
-    monkeypatch.setattr("linux_dev_mcp.main.locks.MainClient._ask.__defaults__", (0.2,))
+    monkeypatch.setattr("linux_dev_mcp.main_mcp.locks.CONNECT_SECONDS", 0.2)
+    monkeypatch.setattr("linux_dev_mcp.main_mcp.locks.MainClient._ask.__defaults__", (0.2,))
     with pytest.raises(ToolError, match="systemctl --user start linux-dev-main"):
         LockManager(lambda _: None).acquire("board-a", "claude", "test", 60)
 
@@ -109,7 +109,7 @@ def test_bad_messages_do_not_stop_it(service, tmp_path):
     service()
     for message in (b"x\n", b"[]\n", b'{"action": "claim"}\n', b'{"action": "hello", "client": "x", "claims": [{}]}\n'):
         with socket.socket(socket.AF_UNIX) as connection:
-            connection.connect(str(tmp_path / "run" / "main" / "main.sock"))
+            connection.connect(str(tmp_path / "run" / "main_mcp" / "main.sock"))
             connection.sendall(message)
             assert not json.loads(connection.makefile().readline())["ok"]
     assert claims() == {}

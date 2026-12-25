@@ -18,18 +18,18 @@ from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.sub.boards.qemu import QemuTarget
-from linux_dev_mcp.sub.boards.ssh import run_ssh_command
-from linux_dev_mcp.sub.boards.uart import Uart, open_serial
 from linux_dev_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, load_config, load_result_dir
-from linux_dev_mcp.sub.debug.cortex_m import to_hex
-from linux_dev_mcp.sub.debug.gdb import run_gdb
-from linux_dev_mcp.sub.equipment.digilent import Digilent, Trigger, describe, write_csv
-from linux_dev_mcp.sub.equipment.scpi import PowerSupply, Scpi
-from linux_dev_mcp.main.locks import Holder, LockManager, main_client
-from linux_dev_mcp.main.mcp_status import BUILD, DEBUG, NO_BOARD, PROFILING, device_mcp, is_board
-from linux_dev_mcp.main.sub_mcp import ask
+from linux_dev_mcp.main_mcp.locks import Holder, LockManager, main_client
+from linux_dev_mcp.main_mcp.mcp_status import BUILD, DEBUG, NO_BOARD, PROFILING, device_mcp, is_board
+from linux_dev_mcp.main_mcp.sub_mcp import ask
 from linux_dev_mcp.pipeline.pipeline import NotAvailable, PipelineRuns
+from linux_dev_mcp.sub_mcp.boards.qemu import QemuTarget
+from linux_dev_mcp.sub_mcp.boards.ssh import run_ssh_command
+from linux_dev_mcp.sub_mcp.boards.uart import Uart, open_serial
+from linux_dev_mcp.sub_mcp.debug.cortex_m import to_hex
+from linux_dev_mcp.sub_mcp.debug.gdb import run_gdb
+from linux_dev_mcp.sub_mcp.equipment.digilent import Digilent, Trigger, describe, write_csv
+from linux_dev_mcp.sub_mcp.equipment.scpi import PowerSupply, Scpi
 
 JOB_LOCK_SECONDS = 86400  # a job releases the device when it ends
 

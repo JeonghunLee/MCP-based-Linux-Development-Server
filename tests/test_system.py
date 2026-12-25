@@ -1,4 +1,4 @@
-from linux_dev_mcp.sub.profiling.system import parse_meminfo
+from linux_dev_mcp.sub_mcp.profiling.system import parse_meminfo
 
 
 def test_parse_meminfo_converts_kb_and_skips_unitless_fields():

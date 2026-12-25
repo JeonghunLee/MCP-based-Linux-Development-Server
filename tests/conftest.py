@@ -5,7 +5,7 @@ import pytest
 from mcp import Client, StdioServerParameters
 from mcp.types import Implementation
 
-from linux_dev_mcp.main.main_mcp import MainMcp
+from linux_dev_mcp.main_mcp.main_mcp import MainMcp
 
 DEVICES = """
 [devices.board-a]

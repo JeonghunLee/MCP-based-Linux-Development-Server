@@ -3,11 +3,28 @@
 <br/>
 
 !!! abstract "System Architecture"
-    AI agents reach the **MCP server** through SSH or HTTP. The server uses native Linux tools to control targets and test equipment through test interfaces.
-    The agents give commands and analyze. The [Local LLM](tools/local-llm.md) does the easy work: CI/CD/CT, Git, and logs.
+    The local LLM and all MCP servers run on the **Linux development server**. Remote AI agents connect through SSH or HTTP to the **Main MCP** (Master), which always runs, is reached through STDIO, and keeps all queues in memory. SSH and HTTP share one request queue and one response queue. Requests first enter the FIFO request queue. The scheduler knows the status, all queues, all jobs, and the devices in use, so that nothing runs twice and no device is used twice at the same time. Every Sub MCP keeps its own status and reports it to the Main MCP at every change and at an interval. The Main MCP keeps one job status for each Sub MCP and each pipeline run in real time and gives work only to one that is idle. **Most of the work is a pipeline**, a macro that repeats fast: the **Pipeline Runner** is a command without MCP that runs it directly with the Linux native tools. All Sub MCPs that belong to it change their status to `pipeline`, and it has priority over single jobs. A **Monitor MCP** checks them and restarts one that is dead, and a **watchdog** (`systemd`) does the same for the Main MCP. Every board has its own **Target Board MCP**, a virtual one in QEMU (**Mock**) as well as a real one (**HIL**), and their results are reported apart. The status of every job and every Sub MCP, with time estimates from earlier runs, goes back to the agents through the response queue. The Main MCP passes each single job to the **Sub MCP** (Slave) of that area, which controls targets and test equipment through test interfaces.
+    The agents give commands and analyze. The [Local LLM](tools/local-llm.md) is their Sub Agent: it takes jobs such as CI/CD/CT, Git, and logs from its queue, registers a pipeline for them, sorts the failures, and reports the results to the agents. Its main work is repeated tests.
     This page describes the planned system. For what works today, see [Tool Overview](tools/overview.md).
 
 --8<-- "README.md:architecture"
+
+## Main MCP and Sub MCP
+
+<br/>
+
+--8<-- "README.md:mcp-servers"
+
+!!! info "Pipelines"
+    What the system runs, from the build to the UART and SSH analysis, is described in [Pipeline Plan](pipeline-plan.md).
+
+!!! info "Available now"
+    One MCP server, `linux-dev-mcp`, provides all implemented tools. The split into Main, Monitor, and Sub MCP is planned.
+    Only the queue of the local LLM exists, as files in `lock_dir`. The request queue with its check for duplicates, the limit of one AI agent for each project, the response queue, the watchdog, `get_job_status`, `get_mcp_status`, the Pipeline Runner as a command without MCP, the job status of each Sub MCP and pipeline run, the statistics with time estimates, the request and response queues of the Sub MCPs, the Main MCP as a service with its STDIO connector, the scheduler, and assigning several devices at once are planned. Until then, agents must lock devices as described in [Device Locks](tools/device-locks.md).
+    Today every connection starts its own server process, and a pipeline stops when the agent disconnects. The Main MCP as a service will change this.
+    `collect_logs` reads UART logs of a board, and `/proc` and `/sys` of the development server. Reading them on the board, through the UART console or SSH, is planned. Collecting `dmesg` and profiles through the local LLM is planned.
+    Reports and logs are saved in `artifacts/`. The separate `summaries/` folder, the shared job ID, and the split into Mock and HIL are planned. The Cortex-M3 [Virtual Board](tools/virtual-board.md) in QEMU works today; the ARM64 board with Linux is planned.
+    `linux-dev-mcp-issues` already writes results to GitHub issues and saves a Markdown report for each. MkDocs pages, HTML reports, and Markdown reports of other jobs are planned.
 
 ## Component Roles
 
@@ -22,7 +39,7 @@
 --8<-- "README.md:transport"
 
 !!! info "Available now"
-    The server supports **STDIO**, either as a local process or through SSH. Streamable HTTP is planned.
+    The server supports **STDIO**, either as a local process or through SSH, as described in [Install and Connect](mcp-server.md). The HTTP gateway is planned.
 
 ## Native Tools and MCP Tools
 

@@ -83,12 +83,12 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 
 | Part | Implemented | Tried with real hardware |
 |---|---|---|
-| **FT2232H**, `CT-FTDI-*` | **Yes**: 11 of 16 tests use only the loopback inside the chip | See the [results](tests/pytest-results.md) |
+| **FT2232H**, `CT-FTDI-*` | **Yes**: 11 of 16 tests use only the loopback inside the chip | **Passed** on 2026-12-26: these 11, with a board connected |
 | **Digilent**, `CT-DIGILENT-*` | **Yes**: 6 of 28 tests use only inputs | Needs the WaveForms SDK for Linux on the server, in WSL too; the one of Windows is not enough |
 | Bench, `CT-BENCH-*` | **Yes** | Not yet |
-| **JTAG of the target board**, `CT-JTAG-001` | **Yes**: only the chip number | See the [results](tests/pytest-results.md) |
+| **JTAG of the target board**, `CT-JTAG-001` | **Yes**: only the chip number | **Passed** on 2026-12-26 with an ESP32 |
 | UART, USB, and network of the target board | Not yet: only `mock` | - |
-| Start from a [GitHub issue](tools/repeat-tests.md) | **Yes**, with `hil = true` in `[issues]` | Not yet |
+| Start from a [GitHub issue](tools/repeat-tests.md) | **Yes**, with `hil = true` in `[issues]` | Running now |
 
 ### JTAG of the Target Board
 

@@ -20,11 +20,18 @@ flowchart LR
     class SERVER focus
 ```
 
-## Setup with VS Code Tasks
+## Setup Tasks
 
 <br/>
 
-Open this repository in VS Code, and run the tasks **in this order** with **Terminal > Run Task**. Each one asks for what it needs, and can run again without harm. The sections below explain each step and the same commands for a terminal.
+A **VS Code Task** is a command of this repository that you start from a menu instead of typing it. There are two groups:
+
+| Group | What for | When |
+|---|---|---|
+| **Setup Tasks**, this section | Install the server and check that it works | Once, and again for an update |
+| [Other Tasks](#other-tasks) | Use the server: status, tests, pipelines, this site | Every day |
+
+To start one: open this repository in VS Code, select **Terminal > Run Task**, and select its name. It asks for what it needs, and can run again without harm.
 
 ```mermaid
 flowchart LR
@@ -48,28 +55,52 @@ flowchart LR
     style SRV fill:#2f9e4411,stroke:#2f9e44,stroke-dasharray:5 5
 ```
 
-| Order | Task | Run it in | You are ready when |
+### Install with Setup Tasks
+
+Run them in the VS Code window **on your PC**, in this order:
+
+| Order | Task | What it does | It asks for |
 |---|---|---|---|
-| **1** | `Setup: Copy SSH Key` (not for WSL) | Window on your PC | The login works without a password |
-| **2** | `Setup: Install on Server`, or `Setup: Install on WSL` | Window on your PC | It prints `Ready.` |
-| **3** | No task: [connect an agent](#connect-an-agent) in a terminal | Your PC | `claude mcp list` shows `lnxdev` |
-| **4** | `Main MCP: Status` | Window on the server | The Main MCP is running |
-| **5** | `Board Test: Run` with `CT-UART-001` | Window on the server | 0 runs failed |
-| **6** | `Pipeline: Run` with `hello` | Window on the server | All steps passed; needs the tools of the [Virtual Board](tools/virtual-board.md) |
+| **1** | `Setup: Copy SSH Key`<br/>not for WSL | Lets your PC log in to the server without a password | The server, and its password once |
+| **2** | **`Setup: Install on Server`**, or<br/>**`Setup: Install on WSL`** | Installs the server and the [workspace](workspace.md), and starts the Main MCP | The server; nothing for WSL, which must be named `Ubuntu` |
+| **3** | No task: [connect an agent](#connect-an-agent) in a terminal | Registers `lnxdev` with Claude Code or Codex | - |
 
-For steps 4 to 6, open a second window with **Remote-SSH: Connect to Host** or **WSL: Connect to WSL**, and open a copy of this repository there.
+Two more Setup Tasks are only for special cases:
 
-| Only if you need it | Task |
-|---|---|
-| The local LLM commits and pushes | `Setup: GitHub SSH Key`, in the window on the server |
-| Tests start from GitHub issues | No task: see [Setup GitHub](github-setup.md) |
-| You change the source of this server | `Setup: Install`, then `Test: Pytest`, on Linux or WSL |
+| Task | Only if | Run it in |
+|---|---|---|
+| `Setup: GitHub SSH Key` | The local LLM commits and pushes, see [SSH Keys](#ssh-keys) | Window on the server |
+| `Setup: Install` | You change the source of this server. It creates `.venv` and runs the tests; it does **not** install the server | Linux or WSL |
+
+### Check the Installation
+
+First look at the end of the output of step 2. It must be `Ready.`, and above it `The Main MCP is running`.
+
+Then open a second VS Code window **on the server**, with **Remote-SSH: Connect to Host** or **WSL: Connect to WSL**, and open a copy of this repository there. Run these tasks:
+
+| Order | Check | Task | You should see |
+|---|---|---|---|
+| **4** | **The Main MCP runs** | `Main MCP: Status` | `The Main MCP is running`, and `idle` for your boards |
+| **5** | A test works, without hardware | `Board Test: Run` with `CT-UART-001` | `0 of 1 runs failed` |
+| **6** | A whole pipeline works | `Pipeline: Run` with `hello` | `passed` for every step; needs the tools of the [Virtual Board](tools/virtual-board.md) |
+| **7** | The agent is connected | No task: `claude mcp list` on your PC | `lnxdev` with `Connected` |
+
+| You see | Cause | What to do |
+|---|---|---|
+| `Permission denied` in step 2 | The key is not on the server | Run `Setup: Copy SSH Key` again |
+| `Python 3.11 or later with venv is required` | It is missing on the server | `sudo apt install python3 python3-venv` on the server |
+| The Main MCP does not run | The service has stopped | `Main MCP: Log` shows why, then `Main MCP: Restart` |
+| `error` for a board or an instrument | The cable or a program is missing; the reason is in the same line | Connect or install it, then `Main MCP: Status` again |
+| `lnxdev` is missing or not connected | The agent is not registered, or uses an old path | [Connect an Agent](#connect-an-agent) again, and start a new conversation |
+
+!!! tip "More checks"
+    The folders, the settings, and what to ask the agent are in [Check Workspace](workspace.md#check-after-the-installation).
 
 ## Install
 
 <br/>
 
-You install from this repository on your PC. The server gets the programs and the [workspace](workspace.md), but no source.
+The same installation in a terminal, without VS Code, and what it does. You install from this repository on your PC. The server gets the programs and the [workspace](workspace.md), but no source.
 
 !!! warning "Requirements"
     | Computer | Needs |
@@ -204,26 +235,43 @@ The same steps in a terminal:
 !!! note "Pull requests need more"
     An SSH key can push, but not open pull requests or read issues. Issues need the [GitHub MCP](tools/github-mcp.md), and pull requests the GitHub CLI with `gh auth login`.
 
-## All VS Code Tasks
+## Other Tasks
 
 <br/>
 
-| Task | Run it in | Action |
+These tasks do not install anything. They use a server that is already installed.
+
+### Use the Server
+
+Run them in the window **on the server**:
+
+| Task | What it does | Terminal |
 |---|---|---|
-| `Setup: Copy SSH Key` | Window on your PC | Let this PC log in to the server |
-| **`Setup: Install on Server`** | Window on your PC | Ask for the server, and install or update it through SSH |
-| `Setup: Install on WSL` | Window on your PC | The same for WSL on this PC |
-| `Setup: GitHub SSH Key` | Window on the server | Let the server push to GitHub |
-| `Main MCP: Status` | Window on the server | Show what is in use, and by whom |
-| `Main MCP: Restart`, `Main MCP: Log` | Window on the server | Restart the service, or show its last 50 lines |
-| `Board Test: List` | Window on the server | Show all tests and your own groups |
-| **`Board Test: Run`** | Window on the server | Ask for a Test ID and the number of runs, and run it without hardware (`mock`) |
-| `Pipeline: List` | Window on the server | Show the pipelines and their steps |
-| **`Pipeline: Run`** | Window on the server | Ask for a pipeline and the number of runs, and run it |
-| `Setup: Install` | Linux or WSL | Only to develop this server: create `.venv` and run its tests |
-| `Test: Pytest` | Linux or WSL | Only to develop this server: test its source |
-| `Firmware: Build Examples` | Linux or WSL | Build `hello.elf` and `crash.elf` in `examples/firmware` |
-| `Mkdocs: Serve 8000`, `Mkdocs: Build Strict` | Any, also Windows | Show this site with the [test results](tests/index.md) on port 8000, or build it and fail on warnings |
+| **`Main MCP: Status`** | Shows what is in use, by whom, and what has an error | `lnxdev-main_mcp status` |
+| `Main MCP: Restart` | Restarts the service, for example after a change of `lock_dir` | `systemctl --user restart lnxdev-main_mcp` |
+| `Main MCP: Log` | Shows the last 50 lines of the service | `journalctl --user -u lnxdev-main_mcp -n 50` |
+| `Board Test: List` | Shows all [tests](pytest_framework.md) and your own groups | `lnxdev-board-test list` |
+| **`Board Test: Run`** | Asks for a Test ID and the number of runs, and runs it without hardware (`mock`) | `lnxdev-board-test run CT-UART-001` |
+| `Pipeline: List` | Shows the [pipelines](tools/pipeline.md) and their steps | `lnxdev-pipeline list` |
+| **`Pipeline: Run`** | Asks for a pipeline and the number of runs, and runs it | `lnxdev-pipeline run hello` |
+
+### Read the Documentation
+
+Run them in any window, also on Windows. They need the packages of `requirements.txt` in `.venv`:
+
+| Task | What it does |
+|---|---|
+| **`Mkdocs: Serve 8000`** | Shows this site with the [test results](tests/index.md) on <http://127.0.0.1:8000>, and shows every change at once |
+| `Mkdocs: Build Strict` | Builds the site and fails on warnings, before a commit |
+
+### Develop This Server
+
+Run them on Linux or WSL, after `Setup: Install`:
+
+| Task | What it does |
+|---|---|
+| `Test: Pytest` | Tests the source of this server |
+| `Firmware: Build Examples` | Builds `hello.elf` and `crash.elf` in `examples/firmware` |
 
 !!! success "Next"
     Check the [workspace](workspace.md#check-after-the-installation). Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).

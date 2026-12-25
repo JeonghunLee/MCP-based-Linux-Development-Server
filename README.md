@@ -808,12 +808,15 @@ project/
 
 There are **two projects**, and **each one has one AI agent at a time**. So Claude Code can work on the target while Codex works on the MCP server. In the same project the agents take turns: the next one starts when the one before has committed its work.
 
-| Folder | Why it is separate |
-| :--- | :--- |
-| `test_envs/linux-dev-mcp/` | Only the source. The server that runs is installed in `~/.local`, so work on the source does not change it |
-| `project-main/` | It keeps its own structure. Its tests belong to the commit of the firmware, so an old version is tested with its own tests |
-| `test_envs/` | Tools and equipment that all projects use |
-| `result/<job_id>/` | Everything about one job is in one place, also when it repeats 100 times |
+Each folder has **one kind of author**:
+
+| Folder | Filled by | Why it is separate |
+| :--- | :--- | :--- |
+| `project-main/` | Developers and AI agents | It keeps its own structure. Its tests belong to the commit of the firmware, so an old version is tested with its own tests. With several boards, each project has its own folder next to it |
+| **`test_envs/`** | The user and AI agents | What the automation of the boards needs, for all projects |
+| `test_envs/linux-dev-mcp/` | AI agents | Only the source. The server that runs is installed in `~/.local`, so work on the source does not change it |
+| `mcp/` | The running MCPs | Nobody edits it by hand |
+| `result/<job_id>/` | Pipelines and jobs | Everything about one job is in one place, also when it repeats 100 times |
 
 The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `result/drafts`. The agents analyze its reports.
 <!-- --8<-- [end:workspace] -->

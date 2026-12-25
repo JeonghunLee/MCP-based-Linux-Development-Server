@@ -8,19 +8,27 @@
 
 ```mermaid
 flowchart LR
-    A1["AI Agent"] --> MAIN["PROJECT-MAIN <br/> target board"]
-    A2["AI Agent"] --> SRC["LINUX-DEV-MCP <br/> source of this server"]
-    MAIN -->|pipeline, MCP| INST["~/.local <br/> MCP server, pipeline"]
-    SRC -->|update| INST
-    ENV["test_envs <br/> tools, settings"] --> INST
-    INST --> RES["result <br/> one folder per job"]
+    subgraph IN["WHAT YOU FILL"]
+        PROJ["PROJECT-MAIN <br/> source of the board"]
+        ENV["TEST_ENVS <br/> settings, pipelines <br/> tools, equipment"]
+    end
+    subgraph RUN["WHAT RUNS"]
+        PIPE["PIPELINE <br/> build, flash, test"]
+        MCP["MCP <br/> main, sub"]
+    end
+    PROJ -->|1. source| PIPE
+    ENV -->|2. steps, connections| PIPE
+    PIPE <-->|3. who uses the board| MCP
+    PIPE -->|4. logs, report| RES["RESULT <br/> one folder per job"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    class A1,A2,ENV entry
-    class INST,RES result
-    class MAIN,SRC focus
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class PROJ entry
+    class ENV,PIPE focus
+    class MCP mcp
+    class RES result
 ```
 
 ## Structure and Roles
@@ -28,6 +36,27 @@ flowchart LR
 <br/>
 
 --8<-- "README.md:workspace"
+
+## Automate a Board
+
+<br/>
+
+Everything that belongs to a board has **the same name**, here `board-a`. So you see at once what belongs together, and a new board is a copy with another name.
+
+| Step | What | Where |
+|---|---|---|
+| 1 | Project of the board | `project-main/`, or a folder with the name of the project |
+| 2 | Compiler and other programs | `test_envs/tools/` |
+| 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `test_envs/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
+| 4 | Debug probe, such as an OpenOCD configuration | `test_envs/test_interfaces/board-a.cfg` |
+| 5 | Scripts of the instruments | `test_envs/test_equipment/` |
+| **6** | **Build, flash, and test** | `test_envs/pipelines/board-a.toml`, see [Pipeline](tools/pipeline.md#configure) |
+| 7 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
+
+The log of its Target Board MCP is in `mcp/sub/boards/board-a/`.
+
+!!! note "Not automatic yet"
+    Programs in `test_envs/tools/` are not found by themselves: write their full path in the pipeline. Start OpenOCD yourself, or in a step with a `command`.
 
 ## Development Environment
 
@@ -110,8 +139,32 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 !!! tip "Why a separate server folder"
     An agent can change the source without breaking the server that it is using.
 
-!!! warning "Keep shared files out of Git"
-    `test_envs/configs/devices.toml` describes internal equipment, and logs can contain internal details.
+## Version Control
+
+<br/>
+
+| Folder | Git | If it is deleted |
+|---|---|---|
+| `project-main/` | Its own repository | Clone it again |
+| `test_envs/linux-dev-mcp/` | The repository of this server | Clone it again |
+| **`test_envs/`** | **A local repository**, without a remote | Lost without a backup |
+| `mcp/` | No | Created again; only the history of the local LLM is lost |
+| `result/` | No | Old results are lost |
+
+Pipelines, interfaces, and equipment scripts are your work, so keep their history. Create the repository once:
+
+```bash
+cd ~/workspace/test_envs
+git init
+printf '%s\n' /linux-dev-mcp/ /tools/ /configs/ > .gitignore
+git add . && git commit -m "chore: start the history of the test environment"
+```
+
+!!! warning "Keep internal details out of Git"
+    `test_envs/configs/devices.toml` describes internal equipment, and logs can contain internal details. Never push `test_envs/` to a public repository.
+
+!!! tip "Backup"
+    A local repository is on the same disk. Copy it, and `test_envs/configs/`, to another place from time to time.
 
 ## Files of Each MCP
 
@@ -129,8 +182,8 @@ Every MCP that is a process of its own has a folder in `mcp/`:
 
 `log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.
 
-!!! note "Debug"
-    It has no folder, because debug jobs run in the Target Board MCP of the board.
+!!! note "Debug and Git"
+    They have no folder, because they are not processes of their own. Debug jobs run in the Target Board MCP of the board, and Git jobs through the local LLM.
 
 !!! warning "Do not delete them while the Main MCP runs"
     The agents would lose the connection and the list of what is in use.

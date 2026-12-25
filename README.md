@@ -115,6 +115,9 @@ flowchart TD
             subgraph M6["Local LLM MCP"]
                 S6["STATUS <br/> jobs, reports"] --> N6["ollama"]
             end
+            subgraph M8["GitHub MCP: official, no queue"]
+                S9["Issues <br/> pull requests, if allowed"] --> N9["github-mcp-server"]
+            end
         end
 
         subgraph Virtual["MOCK: virtual board"]
@@ -163,6 +166,8 @@ flowchart TD
     C1 & C2 <-->|STDIO| C3
     Agent ==>|"1. PIPELINE <br/> through SSH"| PR
     C3 -->|"2. SUB MCP <br/> request"| Q0
+    Agent -->|"GitHub MCP <br/> directly, through SSH"| S9
+    N9 <-->|issues| V2
     Q0 -->|new request| MCP
     %% Responses go up: drawn from top to bottom for the layout, with only the upper arrowhead
     C3 up1@<-->|response| Q8
@@ -209,10 +214,10 @@ flowchart TD
     classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
     classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
     class A1,A2,L1 entry
-    class N1,N2,N3,N4,N5,N6,N7,N8 native
+    class N1,N2,N3,N4,N5,N6,N7,N8,N9 native
     class R1,R2,R3,V1,V2,V3 result
     class MCP,SCHED,JOBS,J1,J2,J3,J4,J5,J6,J7,J8,Q0,Q8,Q6,S8,WD,PR focus
-    class Q1,Q2,Q3,Q4,Q5,Q7,P1,P2,P3,P4,P5,P6,P7,STAT,REPORT,S1,S2,S3,S4,S5,S6,S7 mcp
+    class Q1,Q2,Q3,Q4,Q5,Q7,P1,P2,P3,P4,P5,P6,P7,STAT,REPORT,S1,S2,S3,S4,S5,S6,S7,S9 mcp
     classDef access fill:#868e9633,stroke:#868e96,stroke-width:2px
     class C1,C2,C3 access
     classDef up marker-end:none
@@ -264,6 +269,7 @@ flowchart TD
     style M5 fill:#f08c0022,stroke:#f08c00,stroke-width:2px
     style M6 fill:#f08c0022,stroke:#f08c00,stroke-width:2px
     style M7 fill:#f08c0022,stroke:#f08c00,stroke-width:2px
+    style M8 fill:#f08c0022,stroke:#f08c00,stroke-width:2px
     style Interface fill:#7048e811,stroke:#7048e8,stroke-dasharray:5 5
     style Virtual fill:#e6498011,stroke:#e64980,stroke-width:3px,stroke-dasharray:5 5
     style Target fill:#e6498011,stroke:#e64980,stroke-width:3px
@@ -286,6 +292,7 @@ flowchart TD
 | Debug MCP | Slave | GDB, registers, crash dump | `gdb-multiarch`, `openocd`, `addr2line` |
 | Equipment MCP, one for each instrument | Slave | **CT**: equipment test with oscilloscope, logic analyzer, power supply, multimeter | `sigrok-cli`; Python: PyVISA (SCPI), Digilent WaveForms SDK, Saleae Logic 2 Automation API |
 | Git MCP | Slave | Commit, push, pull request | `git`, `gh` |
+| GitHub MCP, the official one of GitHub | Slave; the agent uses it directly, without the Main MCP and its queues | Issues, and pull requests if allowed | `github-mcp-server` |
 | Local LLM MCP | Slave | Jobs of the local LLM, the pipelines that it registers, and its reports | `ollama` |
 <!-- --8<-- [end:mcp-servers] -->
 

@@ -304,6 +304,7 @@ flowchart LR
         M5["Equipment MCP <br/> one for each instrument"]
         M6["Git MCP"]
         M7["Local LLM MCP"]
+        M8["GitHub MCP <br/> official"]
     end
     subgraph Native["Linux native tools"]
         N1["make, gcc, pytest"]
@@ -313,7 +314,9 @@ flowchart LR
         N5["PyVISA, sigrok-cli, SDKs"]
         N6["git, gh"]
         N7["ollama"]
+        N8["github-mcp-server"]
     end
+    AGENT["AI Agent"]
     MAIN --> M1 & M2 & M3 & M4 & M5 & M6 & M7
     M1 --> N1
     M2 --> N2
@@ -322,18 +325,21 @@ flowchart LR
     M5 --> N5
     M6 --> N6
     M7 --> N7
+    AGENT -->|directly| M8 --> N8
 
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
     classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
     classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
     class MAIN focus
-    class M1,M2,M3,M4,M5,M6,M7 mcp
-    class N1,N2,N3,N4,N5,N6,N7 native
+    class M1,M2,M3,M4,M5,M6,M7,M8 mcp
+    class N1,N2,N3,N4,N5,N6,N7,N8 native
+    class AGENT entry
     style Sub fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
     style Native fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
 ```
 
-Each **Sub MCP** does the single jobs of one area with the Linux native tools and keeps its own status. While a pipeline uses its area, its status is `pipeline`. Details: [Sub MCP](tools/sub-mcp.md).
+Each **Sub MCP** does the single jobs of one area with the Linux native tools and keeps its own status. While a pipeline uses its area, its status is `pipeline`. The [GitHub MCP](tools/github-mcp.md) is the official one of GitHub, which the agent uses directly. Details: [Sub MCP](tools/sub-mcp.md).
 
 ### Monitoring
 

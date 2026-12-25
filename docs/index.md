@@ -87,7 +87,11 @@ The local LLM and all MCP servers run on the **Linux development server**; the A
 | Pink | [Boards](#target-and-test-equipment), virtual and real |
 | Green | [Results](#results) |
 
-## Remote Access
+## Architecture by Area
+
+The same system, one area at a time.
+
+### Remote Access
 
 <br/>
 
@@ -141,7 +145,7 @@ flowchart LR
 | Two queues | SSH and HTTP share them, so the same request runs only once |
 | One agent for each project | A second agent is refused, not queued |
 
-## Main MCP
+### Main MCP
 
 <br/>
 
@@ -185,7 +189,7 @@ flowchart LR
 
 The **Main MCP** is the only part that decides. It knows every job, every device in use, and the status of every Sub MCP. Details: [Main MCP](tools/main-mcp.md).
 
-## Pipeline Runner
+### Pipeline Runner
 
 <br/>
 
@@ -222,7 +226,7 @@ flowchart LR
 
 A pipeline is a macro that repeats fast. It needs **no MCP** and goes before single jobs. Details: [Pipeline](tools/pipeline.md) and [Pipeline Plan](pipeline-plan.md).
 
-## Sub MCP
+### Sub MCP
 
 <br/>
 
@@ -274,7 +278,7 @@ flowchart LR
 
 Each **Sub MCP** does the single jobs of one area with the Linux native tools and keeps its own status. While a pipeline uses its area, its status is `pipeline`. Details: [Sub MCP](tools/sub-mcp.md).
 
-## Monitoring
+### Monitoring
 
 <br/>
 
@@ -310,7 +314,7 @@ flowchart LR
 
 A part that is dead cannot report it itself, so another one checks it. The watchdog of the Main MCP works today; missing cables and tools are shown by `get_mcp_status`.
 
-## Local LLM
+### Local LLM
 
 <br/>
 
@@ -353,7 +357,7 @@ flowchart LR
 
 The local LLM works on command of the AI agents. Its main work is repeated tests. Details: [Agents and Queue](agents.md) and [Local LLM](tools/local-llm.md).
 
-## Target and Test Equipment
+### Target and Test Equipment
 
 <br/>
 
@@ -404,7 +408,7 @@ Results of **MOCK** and **HIL** are always reported apart.
 
 --8<-- "README.md:interfaces"
 
-## Results
+### Results
 
 <br/>
 

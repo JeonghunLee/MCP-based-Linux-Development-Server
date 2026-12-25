@@ -1,33 +1,74 @@
-"""The issue runner with a fake GitHub CLI."""
+"""The issue runner and linux-dev-github-mcp, with a fake GitHub MCP server."""
 
+import hashlib
+import io
 import json
 import os
 import subprocess
 import sys
+import tarfile
 
 import pytest
+from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.locks import LockManager
+from pipeline_runner import github
 
-FAKE_GH = """#!{python}
-import json, sys
-with open("{log}", "a") as log:
-    log.write(json.dumps({{"arguments": sys.argv[1:], "input": sys.stdin.read()}}) + "\\n")
-if sys.argv[1:3] == ["issue", "list"]:
-    print(open("{issues}").read())
+FAKE = """#!{python}
+import json, os, pathlib, sys
+from mcp.server import MCPServer
+
+folder = pathlib.Path("{folder}")
+mcp = MCPServer("github")
+
+
+def log(tool, **values):
+    values |= {{"arguments": sys.argv[1:], "token": os.environ.get("GITHUB_PERSONAL_ACCESS_TOKEN")}}
+    with (folder / "github.log").open("a") as file:
+        file.write(json.dumps({{"tool": tool, **values}}) + "\\n")
+
+
+def labels():
+    return json.loads((folder / "labels.json").read_text())
+
+
+@mcp.tool()
+def list_issues(owner: str, repo: str, state: str, labels: list[str], fields: list[str], perPage: int) -> str:
+    log("list_issues", repo=f"{{owner}}/{{repo}}", state=state, fields=fields)
+    return json.dumps({{"issues": [{{"number": 7, "labels": json.loads((folder / "labels.json").read_text())}}]}})
+
+
+@mcp.tool()
+def issue_read(owner: str, repo: str, method: str, issue_number: int) -> str:
+    return json.dumps({{"labels": [{{"name": name}} for name in labels()], "totalCount": len(labels())}})
+
+
+@mcp.tool()
+def issue_write(owner: str, repo: str, method: str, issue_number: int, labels: list[str]) -> str:
+    log("issue_write", labels=labels, number=issue_number)
+    (folder / "labels.json").write_text(json.dumps(labels))
+    return "{{}}"
+
+
+@mcp.tool()
+def add_issue_comment(owner: str, repo: str, issue_number: int, body: str) -> str:
+    log("add_issue_comment", body=body)
+    return "{{}}"
+
+
+mcp.run("stdio")
 """
 
 
 @pytest.fixture
 def run(tmp_path):
     def _run(labels, settings=""):
-        (tmp_path / "gh.log").write_text("")
-        issues = [{"number": 7, "labels": [{"name": label} for label in ("test:repeat", *labels)]}]
-        (tmp_path / "issues.json").write_text(json.dumps(issues))
-        gh = tmp_path / "bin" / "gh"
-        gh.parent.mkdir(exist_ok=True)
-        gh.write_text(FAKE_GH.format(python=sys.executable, log=tmp_path / "gh.log", issues=tmp_path / "issues.json"))
-        gh.chmod(0o755)
+        (tmp_path / "github.log").write_text("")
+        (tmp_path / "labels.json").write_text(json.dumps(["test:repeat", *labels]))
+        server = tmp_path / "tools" / "github-mcp-server"
+        server.parent.mkdir(exist_ok=True)
+        server.write_text(FAKE.format(python=sys.executable, folder=tmp_path))
+        server.chmod(0o755)
         # Every third run fails, naming the home directory and an address.
         flaky = "echo x >> runs; [ $(( $(wc -l < runs) % 3 )) -ne 0 ] || { echo ERROR 10.1.2.3 in $HOME/a; exit 1; }"
         config = tmp_path / "devices.toml"
@@ -45,6 +86,8 @@ test = {{ unit = {{ command = ["true"] }} }}
 [pipelines.secret]
 directory = "{tmp_path}"
 build = {{ unit = {{ command = ["touch", "secret-ran"] }} }}
+[folders]
+mcp = "{tmp_path}"
 [issues]
 repository = "owner/name"
 pipelines = ["flaky", "good"]
@@ -54,16 +97,17 @@ repeat = 6
         environment = {
             **os.environ,
             "LINUX_DEV_MCP_CONFIG": str(config),
-            "PATH": f"{gh.parent}:{os.environ['PATH']}",
+            "GITHUB_PERSONAL_ACCESS_TOKEN": "secret",
         }
         result = subprocess.run(
             [sys.executable, "-m", "pipeline_runner.issues"], env=environment, capture_output=True, text=True, timeout=60
         )
         assert result.returncode == 0, result.stderr
-        calls = [json.loads(line) for line in (tmp_path / "gh.log").read_text().splitlines()]
-        assert all(call["arguments"][-2:] == ["--repo", "owner/name"] for call in calls)
-        edits = [call["arguments"][3:-2] for call in calls if call["arguments"][1] == "edit"]
-        comments = [call["input"] for call in calls if call["arguments"][1] == "comment"]
+        calls = [json.loads(line) for line in (tmp_path / "github.log").read_text().splitlines()]
+        assert all(call["arguments"] == ["stdio", "--toolsets", "issues"] and call["token"] == "secret" for call in calls)
+        assert calls[0]["repo"] == "owner/name" and calls[0]["fields"] == ["number", "labels"]  # never the text
+        edits = [call["labels"] for call in calls if call["tool"] == "issue_write"]
+        comments = [call["body"] for call in calls if call["tool"] == "add_issue_comment"]
         return result.stdout, edits, comments
 
     return _run
@@ -72,10 +116,7 @@ repeat = 6
 def test_failures_are_counted(run, tmp_path):
     output, edits, [comment] = run(["pipeline:flaky", "local-llm"])
     assert output == "#7: needs-agent\n"
-    assert edits == [
-        ["--remove-label", "test:repeat", "--add-label", "test:running"],
-        ["--remove-label", "test:running", "--add-label", "needs-agent"],
-    ]
+    assert edits == [["local-llm", "pipeline:flaky", "test:running"], ["local-llm", "needs-agent", "pipeline:flaky"]]
     assert "2 of 6 runs failed: 33.3% (95% confidence: 9.7% to 70%)" in comment
     assert "| `test.unit` | 4 | 2 | 0 |" in comment
     assert "10.1.2.3" not in comment and "ERROR" not in comment  # details stay on the server
@@ -91,7 +132,7 @@ def test_published_details_are_redacted(run):
 
 def test_success_and_busy_device(run, tmp_path, monkeypatch):
     output, edits, [comment] = run(["pipeline:good"])
-    assert output == "#7: test:passed\n" and edits[-1][-1] == "test:passed"
+    assert output == "#7: test:passed\n" and edits[-1] == ["pipeline:good", "test:passed"]
     assert "0 of 6 runs failed: 0%" in comment
 
     monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(tmp_path / "devices.toml"))
@@ -106,5 +147,65 @@ def test_success_and_busy_device(run, tmp_path, monkeypatch):
 def test_only_enabled_pipelines_start(run, tmp_path, labels):
     output, edits, [comment] = run(labels)
     assert "not started" in output and comment.startswith("Not started.")
-    assert edits == [["--remove-label", "test:repeat"]]
+    assert edits == [sorted(labels)]
     assert not (tmp_path / "secret-ran").exists() and not (tmp_path / "runs").exists()
+
+
+@pytest.fixture
+def tools(tmp_path, monkeypatch):
+    """A server that prints how it was started."""
+    config = tmp_path / "devices.toml"
+    config.write_text(f'[folders]\nmcp = "{tmp_path}"\n')
+    monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(config))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("GITHUB_PERSONAL_ACCESS_TOKEN", raising=False)
+    (tmp_path / "home/.config/linux-dev-mcp").mkdir(parents=True)
+
+    def start(*arguments):
+        command = [sys.executable, "-m", "pipeline_runner.github", *arguments]
+        process = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        return process.returncode, process.stdout + process.stderr
+
+    return config, start
+
+
+def archive(name="github-mcp-server", program=b'#!/bin/sh\necho "$@ token=$GITHUB_PERSONAL_ACCESS_TOKEN"\n'):
+    file = io.BytesIO()
+    with tarfile.open(fileobj=file, mode="w:gz") as tar:
+        entry = tarfile.TarInfo(name)
+        entry.size = len(program)
+        tar.addfile(entry, io.BytesIO(program))
+    return file.getvalue()
+
+
+def test_start_for_an_agent(tools, tmp_path):
+    config, start = tools
+    code, output = start()
+    assert code == 1 and "linux-dev-github-mcp install" in output
+
+    data = archive()
+    with pytest.raises(ToolError, match="not installed"):
+        github.unpack(data, "0" * 64, tmp_path / "tools")
+    github.unpack(data, hashlib.sha256(data).hexdigest(), tmp_path / "tools")
+    assert start() == (0, "stdio --toolsets issues token=\n")  # without a token, it lets the user log in
+
+    text = config.read_text()
+    config.write_text(text + '[github]\ntoolsets = ["issues", "pull_requests"]\n')
+    token = tmp_path / "home/.config/linux-dev-mcp/github-token"
+    token.write_text("abc\n")
+    token.chmod(0o644)
+    code, output = start()
+    assert code == 1 and "chmod 600" in output and "abc" not in output
+    token.chmod(0o600)
+    assert start() == (0, "stdio --toolsets issues,pull_requests token=abc\n")
+
+    config.write_text(text + '[github]\ntoolsets = ["all"]\n')
+    code, output = start()
+    assert code == 1 and "issues, pull_requests, not all" in output
+
+
+def test_runner_without_a_token(tools, tmp_path):
+    data = archive()
+    github.unpack(data, hashlib.sha256(data).hexdigest(), tmp_path / "tools")
+    with pytest.raises(ToolError, match="needs a GitHub token"):
+        github.call("list_issues", "owner/name")

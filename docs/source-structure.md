@@ -64,6 +64,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `reports.py` | Reports after the last run, for example to the local LLM |
 | | `results.py` | Failure rates, and the result folder of each job |
 | | `issues.py` | Repeats pipelines for labeled GitHub issues |
+| | `github.py` | Installs and starts the official GitHub MCP |
 | `sub_mcp/boards/` | `board_mcp.py` | The Target Board MCP: single jobs of one reserved board |
 | | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
@@ -91,7 +92,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 
 <br/>
 
-`pyproject.toml` defines five commands. The setup script links them in `~/.local/bin`.
+`pyproject.toml` defines six commands. The setup script links them in `~/.local/bin`.
 
 | Command | Module | Started by |
 |---|---|---|
@@ -99,6 +100,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | **`linux-dev-pipeline`** | `pipeline_cli.py` | An agent, you, cron, or GitHub Actions, see [Pipeline](tools/pipeline.md) |
 | **`linux-dev-main`** | `main_mcp.py` | `systemd`, always running; you, for `status` and `use` |
 | `linux-dev-mcp-pr` | `pull_request.py` | An agent or you, see [Local LLM](tools/local-llm.md) |
+| `linux-dev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/repeat-tests.md#github-mcp) |
 | `linux-dev-mcp-issues` | `issues.py` | cron, see [Repeat Tests](tools/repeat-tests.md) |
 
 ## Example: Delegated Work

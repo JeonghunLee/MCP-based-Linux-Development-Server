@@ -41,19 +41,9 @@ To repeat the tests, add `test:repeat` again.
 
 <br/>
 
-1. Install the [GitHub CLI](https://cli.github.com) on the Linux development server and log in.
+1. Install the [GitHub MCP](#github-mcp) on the Linux development server, and save a token for it. The runner starts from `cron`, so nobody can log in for it.
 
-    ```bash
-    gh auth login
-    ```
-
-2. Create the labels.
-
-    ```bash
-    for label in test:repeat test:running test:passed needs-agent local-llm pipeline:hello; do
-        gh label create "$label" --repo owner/name
-    done
-    ```
+2. Create the labels of the table above on the **Labels** page of the repository, with one `pipeline:<name>` for each pipeline.
 
 3. Add the repository to `~/workspace/mcp/configs/server.toml`.
 
@@ -88,6 +78,48 @@ To repeat the tests, add `test:repeat` again.
 
 !!! warning "Details can be internal"
     By default, comments contain only counts. `publish_details = true` also posts error lines and the summary. It hides the home directory, account name, and IP addresses, but not other internal details.
+
+## GitHub MCP
+
+<br/>
+
+Issues are read and written with the [official GitHub MCP](https://github.com/github/github-mcp-server), by the runner and by the agents. It uses no board, so it is not a Sub MCP and does not go through the Main MCP.
+
+```mermaid
+flowchart LR
+    AG["AI Agent"] --> LD["linux-dev-mcp <br/> boards, pipelines"]
+    AG --> GH["GITHUB MCP <br/> official <br/> issues"]
+    RUN["linux-dev-mcp-issues <br/> repeats pipelines"] --> GH
+    GH --> WEB["GitHub issues"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class AG,RUN entry
+    class GH focus
+    class LD mcp
+    class WEB result
+```
+
+| Step | Command |
+|---|---|
+| **1. Install it** into `mcp/tools/` | `~/.local/bin/linux-dev-github-mcp install` |
+| 2. Create a token | On GitHub: **Settings**, **Developer settings**, **Fine-grained tokens**; only this repository, **Issues: Read and write** |
+| 3. Save it | `install -m 600 /dev/null ~/.config/linux-dev-mcp/github-token`, then paste it with an editor |
+| 4. Connect an agent | Like `linux-dev`, with the command `~/.local/bin/linux-dev-github-mcp` |
+
+Without a token, an agent can still use it: GitHub then asks you to log in with the browser, again after each start.
+
+**Pull requests are off.** Turn them on in `server.toml` only if you want them; the token then also needs **Pull requests: Read and write**:
+
+```toml
+[github]
+toolsets = ["issues", "pull_requests"]
+```
+
+!!! danger "Keep the token out of files that are shared"
+    Never write it into `mcp/configs/`, a repository, or the settings of an agent. The file must be readable only by you, or it is refused.
 
 !!! success "Next"
     Look into a failure with [Crash Analysis](crash-analysis.md) or [Serial and GDB](serial-and-gdb.md).

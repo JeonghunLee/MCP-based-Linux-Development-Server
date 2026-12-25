@@ -40,7 +40,7 @@ bin="$HOME/.local/bin"
 "$installed/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps --force-reinstall "$root"
 mkdir -p "$bin"
 ln -sfn "$installed/bin/pytest" "$bin/linux-dev-pytest"
-for command in linux-dev-mcp linux-dev-main linux-dev-pipeline linux-dev-mcp-pr linux-dev-mcp-issues; do
+for command in linux-dev-mcp linux-dev-main linux-dev-pipeline linux-dev-mcp-pr linux-dev-mcp-issues linux-dev-github-mcp; do
     ln -sfn "$installed/bin/$command" "$bin/$command"
 done
 echo "$commit" > "$installed/commit"

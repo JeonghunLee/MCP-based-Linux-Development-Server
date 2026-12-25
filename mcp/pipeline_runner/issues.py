@@ -1,14 +1,11 @@
 """Repeat pipelines for GitHub issues that carry the label test:repeat.
 
-Runs once and exits, so start it from cron or a systemd timer. Issue titles, bodies, and comments
+It reads and writes the issues with the official GitHub MCP. Runs once and exits, so start it from cron or a systemd timer. Issue titles, bodies, and comments
 are never read: anyone can write them. Labels, which need write access, select a configured pipeline.
 """
 
 import getpass
-import json
 import re
-import shutil
-import subprocess
 import sys
 from collections import Counter
 from datetime import datetime
@@ -25,6 +22,7 @@ from main_mcp.config import (
     load_result_dir,
     select_worktree,
 )
+from pipeline_runner import github
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.results import describe_statistics, measure
 from sub_mcp.boards.devices import lock_for, locks, pipeline_runs
@@ -38,18 +36,24 @@ LOCAL_LLM = "local-llm"
 LOCK_SECONDS = 3600
 
 
-def gh(config: IssuesConfig, *arguments: str, text: str | None = None) -> str:
-    if not shutil.which("gh"):
-        raise ToolError("The GitHub CLI (gh) is not installed. See https://cli.github.com")
-    try:
-        result = subprocess.run(
-            ["gh", *arguments, "--repo", config.repository], input=text or "", capture_output=True, text=True, timeout=60
-        )
-    except subprocess.TimeoutExpired:
-        raise ToolError("gh did not finish in time.") from None
-    if result.returncode:
-        raise ToolError(f"gh {' '.join(arguments[:2])} failed: {result.stderr.strip()[-500:]}")
-    return result.stdout
+def open_issues(config: IssuesConfig) -> list[tuple[int, set[str]]]:
+    """Return the issues to test and their labels. Their text is not even asked for."""
+    answer = github.call(
+        "list_issues", config.repository, state="OPEN", labels=[REPEAT], fields=["number", "labels"], perPage=100
+    )
+    issues = [(int(issue["number"]), set(issue.get("labels", []))) for issue in answer["issues"]]
+    return sorted((number, labels) for number, labels in issues if REPEAT in labels)
+
+
+def comment(config: IssuesConfig, number: int, text: str) -> None:
+    github.call("add_issue_comment", config.repository, issue_number=number, body=text)
+
+
+def change_labels(config: IssuesConfig, number: int, remove: str, add: str = "") -> None:
+    """The GitHub MCP sets all labels at once, so read them again: someone may have changed them during the runs."""
+    answer = github.call("issue_read", config.repository, method="get_labels", issue_number=number)
+    labels = {label["name"] for label in answer["labels"]} - {remove} | ({add} if add else set())
+    github.call("issue_write", config.repository, method="update", issue_number=number, labels=sorted(labels))
 
 
 def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
@@ -114,8 +118,8 @@ def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
     try:
         pipeline = select_pipeline(config, labels)
     except ToolError as exc:
-        gh(config, "issue", "comment", str(number), "--body-file", "-", text=f"Not started. {exc}\n")
-        gh(config, "issue", "edit", str(number), "--remove-label", REPEAT)
+        comment(config, number, f"Not started. {exc}\n")
+        change_labels(config, number, REPEAT)
         return f"not started: {exc}"
 
     purpose = f"issue #{number}"
@@ -126,10 +130,10 @@ def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
             return f"waiting: {exc}"  # keeps the label, so the next start tries again
     result = NEEDS_AGENT
     try:
-        gh(config, "issue", "edit", str(number), "--remove-label", REPEAT, "--add-label", RUNNING)
+        change_labels(config, number, REPEAT, RUNNING)
         try:
             reports = repeat_pipeline(pipeline, config.repeat, purpose)
-            comment = write_comment(pipeline.name, reports)
+            text = write_comment(pipeline.name, reports)
             details = ""
             if failures := describe_problems(reports):
                 details = f"\n## Failures\n\n```text\n{failures}\n```\n"
@@ -140,17 +144,17 @@ def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
                 folder = results / "reports"
                 folder.mkdir(parents=True, exist_ok=True)
                 name = f"{datetime.now():%Y%m%d-%H%M%S}-issue-{number}.md"
-                (folder / name).write_text(comment + details, encoding="utf-8")
-                comment += f"\nFull report: `result/reports/{name}` on the development server.\n"
+                (folder / name).write_text(text + details, encoding="utf-8")
+                text += f"\nFull report: `result/reports/{name}` on the development server.\n"
             if config.publish_details:
-                comment += redact(details)[:50_000]
+                text += redact(details)[:50_000]
             if all(report.passed for report in reports):
                 result = PASSED
         except (ToolError, OSError) as exc:
-            comment = "The runs were interrupted. See the output of the issue runner on the development server.\n"
+            text = "The runs were interrupted. See the output of the issue runner on the development server.\n"
             print(f"#{number}: {exc}", file=sys.stderr)
-        gh(config, "issue", "comment", str(number), "--body-file", "-", text=comment)
-        gh(config, "issue", "edit", str(number), "--remove-label", RUNNING, "--add-label", result)
+        comment(config, number, text)
+        change_labels(config, number, RUNNING, result)
     finally:
         if pipeline.device:
             try:
@@ -165,10 +169,8 @@ def main() -> int:
         config = load_issues_config()
         # Only one runner at a time, even if cron starts the next one early.
         locks.acquire(f"runner/{AGENT}", AGENT, "issues", 7 * 86400)
-        output = gh(config, "issue", "list", "--label", REPEAT, "--state", "open", "--json", "number,labels")
-        for issue in sorted(json.loads(output), key=lambda issue: issue["number"]):
-            labels = {label["name"] for label in issue["labels"]}
-            print(f"#{issue['number']}: {handle(config, issue['number'], labels)}", flush=True)
+        for number, labels in open_issues(config):
+            print(f"#{number}: {handle(config, number, labels)}", flush=True)
     except ToolError as exc:
         print(exc, file=sys.stderr)
         return 1

@@ -20,18 +20,22 @@ flowchart LR
     class SERVER focus
 ```
 
-## Setup Tasks
+## VS Code Tasks
 
 <br/>
 
-A **VS Code Task** is a command of this repository that you start from a menu instead of typing it. There are two groups:
+A **VS Code Task** is a command of this repository that you start from a menu instead of typing it: open this repository in VS Code, select **Terminal > Run Task**, and select its name. It asks for what it needs, and can run again without harm.
 
-| Group | What for | When |
-|---|---|---|
-| **Setup Tasks**, this section | Install the server and check that it works | Once, and again for an update |
-| [VS Code Tasks](#vs-code-tasks) | Use the server: status, tests, pipelines, this site | Every day |
+| Group | Tasks | What for | When |
+|---|---|---|---|
+| **[Setup Tasks](#setup-tasks)** | `Setup: ...` | Install the server, then [check it](#check-the-installation) | Once, and again for an update |
+| [Server Tasks](#server-tasks) | `Main MCP: ...`, `Board Test: ...`, `Pipeline: ...` | Use the installed server | Every day |
+| [Documentation Tasks](#documentation-tasks) | `Mkdocs: ...` | Read and check this site | When you read or write pages |
+| [Development Tasks](#development-tasks) | `Test: ...`, `Firmware: ...` | Change the source of this server | Only for developers |
 
-To start one: open this repository in VS Code, select **Terminal > Run Task**, and select its name. It asks for what it needs, and can run again without harm.
+### Setup Tasks
+
+They install the server. The whole way, from the installation to the check:
 
 ```mermaid
 flowchart LR
@@ -54,8 +58,6 @@ flowchart LR
     style PC fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
     style SRV fill:#2f9e4411,stroke:#2f9e44,stroke-dasharray:5 5
 ```
-
-### Install with Setup Tasks
 
 Run them in the VS Code window **on your PC**, in this order:
 
@@ -95,6 +97,38 @@ Then open a second VS Code window **on the server**, with **Remote-SSH: Connect 
 
 !!! tip "More checks"
     The folders, the settings, and what to ask the agent are in [Check Workspace](workspace.md#check-after-the-installation).
+
+### Server Tasks
+
+They use the installed server. Run them in the window **on the server**:
+
+| Task | What it does | Terminal |
+|---|---|---|
+| **`Main MCP: Status`** | Shows what is in use, by whom, and what has an error | `lnxdev-main_mcp status` |
+| `Main MCP: Restart` | Restarts the service, for example after a change of `lock_dir` | `systemctl --user restart lnxdev-main_mcp` |
+| `Main MCP: Log` | Shows the last 50 lines of the service | `journalctl --user -u lnxdev-main_mcp -n 50` |
+| `Board Test: List` | Shows all [tests](pytest_framework.md) and your own groups | `lnxdev-board-test list` |
+| **`Board Test: Run`** | Asks for a Test ID and the number of runs, and runs it without hardware (`mock`) | `lnxdev-board-test run CT-UART-001` |
+| `Pipeline: List` | Shows the [pipelines](tools/pipeline.md) and their steps | `lnxdev-pipeline list` |
+| **`Pipeline: Run`** | Asks for a pipeline and the number of runs, and runs it | `lnxdev-pipeline run hello` |
+
+### Documentation Tasks
+
+Run them in any window, also on Windows. They need the packages of `requirements.txt` in `.venv`:
+
+| Task | What it does |
+|---|---|
+| **`Mkdocs: Serve 8000`** | Shows this site with the [test results](tests/index.md) on <http://127.0.0.1:8000>, and shows every change at once |
+| `Mkdocs: Build Strict` | Builds the site and fails on warnings, before a commit |
+
+### Development Tasks
+
+Run them on Linux or WSL, after `Setup: Install`:
+
+| Task | What it does |
+|---|---|
+| `Test: Pytest` | Tests the source of this server |
+| `Firmware: Build Examples` | Builds `hello.elf` and `crash.elf` in `examples/firmware` |
 
 ## Install
 
@@ -234,44 +268,6 @@ The same steps in a terminal:
 
 !!! note "Pull requests need more"
     An SSH key can push, but not open pull requests or read issues. Issues need the [GitHub MCP](tools/github-mcp.md), and pull requests the GitHub CLI with `gh auth login`.
-
-## VS Code Tasks
-
-<br/>
-
-The tasks for every day. They do not install anything: they use a server that is already installed with the [Setup Tasks](#setup-tasks).
-
-### Use the Server
-
-Run them in the window **on the server**:
-
-| Task | What it does | Terminal |
-|---|---|---|
-| **`Main MCP: Status`** | Shows what is in use, by whom, and what has an error | `lnxdev-main_mcp status` |
-| `Main MCP: Restart` | Restarts the service, for example after a change of `lock_dir` | `systemctl --user restart lnxdev-main_mcp` |
-| `Main MCP: Log` | Shows the last 50 lines of the service | `journalctl --user -u lnxdev-main_mcp -n 50` |
-| `Board Test: List` | Shows all [tests](pytest_framework.md) and your own groups | `lnxdev-board-test list` |
-| **`Board Test: Run`** | Asks for a Test ID and the number of runs, and runs it without hardware (`mock`) | `lnxdev-board-test run CT-UART-001` |
-| `Pipeline: List` | Shows the [pipelines](tools/pipeline.md) and their steps | `lnxdev-pipeline list` |
-| **`Pipeline: Run`** | Asks for a pipeline and the number of runs, and runs it | `lnxdev-pipeline run hello` |
-
-### Read the Documentation
-
-Run them in any window, also on Windows. They need the packages of `requirements.txt` in `.venv`:
-
-| Task | What it does |
-|---|---|
-| **`Mkdocs: Serve 8000`** | Shows this site with the [test results](tests/index.md) on <http://127.0.0.1:8000>, and shows every change at once |
-| `Mkdocs: Build Strict` | Builds the site and fails on warnings, before a commit |
-
-### Develop This Server
-
-Run them on Linux or WSL, after `Setup: Install`:
-
-| Task | What it does |
-|---|---|
-| `Test: Pytest` | Tests the source of this server |
-| `Firmware: Build Examples` | Builds `hello.elf` and `crash.elf` in `examples/firmware` |
 
 !!! success "Next"
     Check the [workspace](workspace.md#check-after-the-installation). Register your boards in [Device Locks](tools/device-locks.md), or start without hardware on the [Virtual Board](tools/virtual-board.md).

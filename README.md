@@ -290,13 +290,13 @@ flowchart TD
 - **SSH and HTTP share the same two queues**, one for requests and one for responses. There is no separate queue for each transport, because two queues could accept the same work or give the same board to two jobs.
     - An agent has one agent ID, which belongs to its SSH key or HTTP token, not to the connection. It is the same agent through SSH and through HTTP, and can change between them without losing a job or a status.
     - Only the one Main MCP changes the queues, one request after another, so SSH and HTTP can use both queues at the same time without a conflict.
-- **Only one AI agent can use a project at a time.** A project is one worktree, for example `project-claude`. So two agents never change, build, or test the same files at once:
+- **Only one AI agent can use a project at a time.** There is one project folder, `project-main`. So two agents never change, build, or test the same files at once:
     - The first request of an agent for a project reserves it. The Main MCP keeps the owner in the job list and refuses requests of every other agent for this project, with the name of the owner. It does not queue them.
     - This counts for each connection, not only for each agent ID: a second session of the same agent is also refused while the first one is connected. After a lost connection, the same agent can connect again and goes on.
     - The project becomes free when the agent releases it, or when it has been disconnected for a short time. It stays reserved while one of its jobs is waiting or running.
-    - The local LLM works in a project only for the agent that owns it. Its own drafts are in `project-ollama`.
-    - Other agents can still read the reports and the status, and can work in their own project at the same time.
-    - The Main MCP can refuse only requests that go through it. It cannot stop an agent that edits the files directly through SSH, so each agent opens only its own project.
+    - The local LLM works in a project only for the agent that owns it. Its own drafts are in `artifacts/drafts`.
+    - Other agents can still read the reports and the status, and they take over the project when it is free.
+    - The Main MCP can refuse only requests that go through it. It cannot stop an agent that edits the files directly through SSH, so an agent changes files only while it owns the project.
 - **One request queue (FIFO) is at the entry**, shared by all SSH and HTTP connections, so that nothing runs twice. Requests are taken one at a time, and the scheduler checks each one against its job list before it becomes a job:
     - **Same request ID:** the agent sent it again, for example after a lost connection. It gets the ID of the existing job, or its result if the job has ended.
     - **Same work:** a job with the same project, command, commit, uncommitted changes, and device is still waiting or running. The request joins that job and gets the same job ID and report. Jobs of different projects are never joined, and code that was changed after the first request is new work.
@@ -380,6 +380,7 @@ flowchart TD
     - It decides again whenever something changes: a new job, a new status, a response, or a device that became free. It handles one change after another, so two decisions never use the same free Sub MCP or board.
     - It reads the information at one moment for each decision. If the status of a Sub MCP is too old, it counts as `unknown` and gets no job.
     - When a job cannot start, the scheduler records the reason, for example "waits for board A" or "Build MCP is offline". The agents see it with `get_job_status`.
+- **An AI agent works in two ways: 1. through a pipeline, 2. through the Sub MCPs.** It uses a pipeline for known steps that repeat, and a Sub MCP for a single new question. It chooses or defines the pipeline and analyzes the report, but takes no part in the steps.
 - **A pipeline is a macro**: a list of steps that is defined before and repeats fast. Most of the work of the AI agents is a pipeline, a ready one or one that they have defined themselves:
     - A whole run is **one job**. The **Pipeline Runner** runs it directly with the Linux native tools, and it does not go step by step through the Sub MCPs and their queues.
     - **Its steps run strictly one after another**, in the defined order. So the order is the same in every run, and no two steps use the board at the same time.
@@ -530,7 +531,7 @@ flowchart TD
 | Remote Access | SSH / VPN / Tailscale |
 | IDE | VS Code Remote SSH |
 | Session Management | tmux |
-| Version Control | Git / Git Worktree |
+| Version Control | Git |
 | Build | GCC / Clang / Make / CMake / Ninja |
 | Cross Compilation | Cross Toolchain / Yocto / Buildroot |
 | Debug | GDB / OpenOCD / JTAG |
@@ -726,10 +727,7 @@ project/
 <!-- --8<-- [start:workspace] -->
 ```text
 ~/workspace/
-├── project-main/          # integration and release, kept clean
-├── project-codex/         # Codex worktree
-├── project-claude/        # Claude Code worktree
-├── project-ollama/        # worktree for work done by the local LLM
+├── project-main/          # the one project, used by one AI agent at a time
 ├── common/
 │   ├── mcp_server/        # the installed MCP server that all agents use
 │   ├── toolchains/
@@ -743,17 +741,18 @@ project/
     ├── debug/             # GDB output and crash dumps
     ├── profiling/
     ├── logs/              # UART output
-    └── reports/           # result of each run as JSON
+    ├── reports/           # result of each run as JSON
+    └── drafts/            # files written by the local LLM
 ```
 
-| Workspace | AI Agent | Role |
+| Who | Works in | Role |
 | :--- | :--- | :--- |
-| `project-main` | - | Integration / Release |
-| `project-codex` | Codex | Development / CI/CD/CT |
-| `project-claude` | Claude Code | Development / CI/CD/CT |
-| `project-ollama` | Sub Agent (Local LLM, Ollama) | Development / CI/CD/CT / Analysis |
+| AI Agent: Claude Code **or** Codex, one at a time | `project-main`, on a work branch | Development / Analysis |
+| Sub Agent (Local LLM, Ollama) | `project-main`, only for this AI agent; drafts in `artifacts/drafts` | CI/CD/CT / Logs / Git |
 
-The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `project-ollama`. The agents analyze its reports.
+There is only **one project folder**. The agents take turns: the next one starts when the one before has committed its work.
+
+The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `artifacts/drafts`. The agents analyze its reports.
 <!-- --8<-- [end:workspace] -->
 
 ## 9. Security & Resource Management

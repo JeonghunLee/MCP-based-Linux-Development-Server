@@ -62,7 +62,6 @@ To repeat the tests, add `test:repeat` again.
     repository = "owner/name"
     pipelines = ["hello"]
     repeat = 10
-    worktree = "project-ollama"
     ```
 
 4. Run it once, then start it every 10 minutes with `crontab -e`.

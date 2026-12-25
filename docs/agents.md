@@ -40,18 +40,18 @@ flowchart LR
 
 You give each AI Agent a role in the prompt. An agent can change its role, and both can have the same one.
 
-| Role | Work | Worktree |
+| Role | Work | Project |
 |---|---|---|
-| Developer | Designs and writes the change | Its own, such as `project-claude` |
+| Developer | Designs and writes the change | `project-main`, on a work branch |
 | Reviewer | Looks for mistakes and other solutions, and changes nothing | Reads the branch of the developer |
 | Analyst | Finds the root cause from the reports of the Sub Agent | None |
 
 | Way of working | When | How |
 |---|---|---|
-| Split | The tasks are independent | Each agent gets its own task and branch |
+| Split | The tasks are independent | Each agent gets its own task and branch, one agent after the other |
 | Develop and review | A normal change | One agent is the developer, the other the reviewer |
 | **Two reviewers** | An important or unclear change | Both review the same branch independently |
-| Same task twice | The best solution is unknown | Both develop it in their own worktree, and you choose |
+| Same task twice | The best solution is unknown | Both develop it one after the other, each on its own branch, and you choose |
 
 !!! tip "Why two reviewers"
     Claude Code and Codex are different models, so they notice different problems. What both report is probably real, and where they disagree, look yourself.
@@ -97,4 +97,4 @@ D. Result (finished)
 ```
 
 !!! success "Next"
-    Give every agent its own worktree in [Workspace](workspace.md), and hand over work with the [Local LLM](tools/local-llm.md) tools.
+    Set up the project folder in [Workspace](workspace.md), and hand over work with the [Local LLM](tools/local-llm.md) tools.

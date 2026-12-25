@@ -45,7 +45,7 @@ flowchart LR
     queue = "fifo"
     queue_limit = 3
     think = false
-    output_dir = "~/workspace/project-ollama"
+    output_dir = "~/workspace/artifacts/drafts"
     ```
 
 | Setting | Default | Meaning |
@@ -58,7 +58,7 @@ flowchart LR
 | `queue` | `"fifo"` | `"fifo"`: in the order of the requests. `"priority"`: high, then normal, then low |
 | `queue_limit` | `3` | With this many waiting jobs, new ones are refused and the agent does the work itself |
 | `think` | `false` | Let the model reason first: slower, sometimes better |
-| `output_dir` | none | The only directory that it may write files to, such as the `project-ollama` worktree |
+| `output_dir` | none | The only directory that it may write files to, such as `artifacts/drafts` in the [Workspace](../workspace.md) |
 
 !!! tip "Change the model at any time"
     Edit the file. The next call uses the new settings, without a restart.
@@ -136,7 +136,7 @@ With `artifacts_dir`, reports are also saved in `artifacts/reports`. A result ke
 | `ask_local_llm` | Any other easy task on text or files |
 
 !!! example "Prompt"
-    Let the local LLM test project-claude with the hello pipeline, and commit it if everything passes.
+    Let the local LLM test project-main with the hello pipeline, and commit it if everything passes.
 
 !!! example "Prompt"
     Let the local LLM list every warning and error in /home/me/logs/build.log, then check the important ones yourself.

@@ -14,6 +14,7 @@ from linux_dev_mcp.local_llm import list_models
 from linux_dev_mcp.locks import main_client
 from linux_dev_mcp.main_mcp import Claim
 from linux_dev_mcp.results import TimeEstimate, estimate_end
+from linux_dev_mcp.usb import digilent_error
 from linux_dev_mcp.work_queue import Queue
 
 BUILD = "Build MCP"
@@ -58,9 +59,9 @@ def _missing(entry: DeviceEntry) -> str:
     for port in (entry.serial, entry.scpi):
         if port and port.startswith("/") and not Path(port).exists():
             return f"{port} does not exist. Is the cable connected?"
-    if entry.digilent:  # looks only for the SDK: the device itself must not be disturbed
+    if entry.digilent:  # does not open the device, because that could disturb a program that uses it
         found = any(any(Path(folder).glob("libdwf.so*")) for folder in ("/usr/lib", "/usr/local/lib"))
-        return "" if found else "The Digilent WaveForms SDK is not installed."
+        return digilent_error(entry.digilent) if found else "The Digilent WaveForms SDK is not installed."
     return _missing_tool("ssh") if entry.ssh else ""
 
 

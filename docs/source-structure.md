@@ -61,6 +61,7 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
 | | `locks.py` | Connects a process with the Main MCP and keeps its device locks |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
+| | `usb.py` | Tells apart FTDI chips and other USB adapters without opening them |
 | | `scpi.py` | Controls power supplies |
 | | `digilent.py` | Measures with a Digilent device; it has no functions for outputs |
 | | `gdb.py` | Runs a limited set of GDB commands |

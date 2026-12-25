@@ -44,6 +44,7 @@ from linux_dev_mcp.pipeline import PipelineReport
 from linux_dev_mcp.profiler import ProcessMemory, ProfileEntry
 from linux_dev_mcp.results import TimeEstimate
 from linux_dev_mcp.system import SystemInfo, read_system_info
+from linux_dev_mcp.usb import UsbAdapter, read_adapters
 from linux_dev_mcp.work import GitWork, WorkResult, finish_work
 from linux_dev_mcp.work_queue import JobRecord, Priority, Queue, Ticket, format_report, waiting_requests
 
@@ -142,6 +143,15 @@ def get_devices() -> list[Device]:
             )
         )
     return devices
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_usb_adapters() -> list[UsbAdapter]:
+    """List the FTDI chips, Digilent devices, and UART adapters on the USB of the server, with id and serial number.
+
+    Use it to fill in devices.toml. It opens nothing, so it needs no lock and disturbs nobody.
+    """
+    return read_adapters()
 
 
 @dataclass

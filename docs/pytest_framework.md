@@ -86,27 +86,28 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 | **FT2232H**, `CT-FTDI-*` | **Yes**: 11 of 16 tests use only the loopback inside the chip | See the [results](tests/pytest-results.md) |
 | **Digilent**, `CT-DIGILENT-*` | **Yes**: 6 of 28 tests use only inputs | Needs the WaveForms SDK for Linux on the server, in WSL too; the one of Windows is not enough |
 | Bench, `CT-BENCH-*` | **Yes** | Not yet |
-| UART, USB, network, and JTAG of the target board | Not yet: only `mock` | - |
+| **JTAG of the target board**, `CT-JTAG-001` | **Yes**: only the chip number | See the [results](tests/pytest-results.md) |
+| UART, USB, and network of the target board | Not yet: only `mock` | - |
 | Start from a [GitHub issue](tools/repeat-tests.md) | **Yes**, with `hil = true` in `[issues]` | Not yet |
 
-### Next: JTAG of the Target Board
+### JTAG of the Target Board
 
-!!! note "Planned"
-    This section defines how it will work.
-
-The first interface with a real target board is JTAG, because it needs no firmware of its own and changes nothing in the flash.
+`CT-JTAG-001` is the first test that talks to the chip of a real target board. It needs no firmware of its own and changes nothing in the flash.
 
 | Part | Name | Job |
 |---|---|---|
-| Interface | `test_interfaces/jtag/hil/` | Reads the chip number (IDCODE) through channel A of the FT2232H |
-| Fixture | `FIXTURE-015`: JTAG + FT2232H | Locks the adapter and the board, connects, and releases them |
+| Interface | `test_interfaces/jtag/hil/hil_chip_number.py` | Reads the chip number (IDCODE) through the FT2232H |
+| Fixture | `FIXTURE-015`: JTAG + FT2232H | Connects and releases it. The run locks the adapter, and with it the board |
 | Test | `CT-JTAG-001` | The chip number is valid, and the same in each of 10 reads |
 
 | Rule | Reason |
 |---|---|
 | **Only the chip number is read** | The flash and the memory of the board belong to its owner |
-| No reset, no halt, no serial output | The firmware goes on and is not recorded |
+| No reset, no halt, and the serial port stays closed | The firmware goes on, and its output is not recorded |
 | Drives only TCK, TDI, and TMS | They are the three inputs of JTAG; every other pin stays an input |
+
+!!! warning "Permission for JTAG"
+    The channel must be for JTAG alone: `A = ["jtag"]` in `[equipment.ft2232.channels]` of `pytest.test_equipments.ftdi.toml`. It does not need `allow_outputs = true`, which would also allow the other tests to drive pins.
 
 ## All Tests
 

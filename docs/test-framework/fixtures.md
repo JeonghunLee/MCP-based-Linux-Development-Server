@@ -47,6 +47,7 @@ flowchart LR
 | `FIXTURE-011` | Digilent | **Yes** | `CT-DIGILENT-001` to `028` |
 | `FIXTURE-012` | FT2232H | **Yes** | `CT-FTDI-001` to `016` |
 | `FIXTURE-013` | Thermal Camera | Not yet | `CT-THERMAL-001` to `005` |
+| `FIXTURE-015` | JTAG + FT2232H | **Yes** | `CT-JTAG-001` |
 
 <!-- /fixtures -->
 

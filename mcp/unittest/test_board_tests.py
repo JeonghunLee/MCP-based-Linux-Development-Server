@@ -82,3 +82,20 @@ def test_outputs_and_input_only_pins_are_protected(tmp_path, monkeypatch):
     gpio.write(0, outputs=0xFFFB)
     with pytest.raises(PermissionError, match="input_only_pins"):
         gpio.write(0, outputs=0xFFFF)
+
+
+def test_jtag_needs_a_channel_of_its_own(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(SOURCE)
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(tmp_path / "devices.toml"))
+    pytest.importorskip("usb")
+    from test_interfaces.jtag.hil.hil_chip_number import jtag_channel
+
+    for channels in ("", '[equipment.ft2232.channels]\nA = ["jtag", "spi"]\nB = ["uart"]'):
+        start(tmp_path, "--collect-only", ftdi="allow_outputs = true", devices="")
+        (tmp_path / "pytest.test_equipments.ftdi.toml").write_text('[equipment.ft2232]\nusb_id = "0403:6010"\n' + channels)
+        with pytest.raises(PermissionError, match="one channel for JTAG alone"):
+            jtag_channel()
+    (tmp_path / "pytest.test_equipments.ftdi.toml").write_text(
+        '[equipment.ft2232]\nusb_id = "0403:6010"\n[equipment.ft2232.channels]\nA = ["jtag"]\nB = ["uart"]\n'
+    )
+    assert jtag_channel() == "A"  # without allow_outputs, which would also allow the other tests

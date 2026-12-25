@@ -44,7 +44,7 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | UART | Answers with the same data, and has a bit timing | Not yet as a fixture |
 | USB | Bulk transfers with packet sizes | Not yet as a fixture |
 | Network | Packets with address, port, and delay | Not yet as a fixture |
-| JTAG | Connection and transferred data | Not yet as a fixture |
+| **JTAG** | Connection, transferred data, and chip number | **Chip number**, with an [FT2232H](../pytest_framework.md#jtag-of-the-target-board) |
 
 !!! info "A real target board today"
     Use the steps of a [pipeline](../tools/pipeline.md) for it: `--expect` and `--send` for the UART, `--ssh` for the network, and `--gdb` for JTAG. Look at a board yourself with [Serial and GDB](../tools/serial-and-gdb.md).
@@ -60,6 +60,7 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | `CT-BRIDGE-001` | Forward USB data to UART and measure both links | `FIXTURE-007` | **Yes** | Not yet |
 | `CT-FPGA-001` | Program the FPGA and check the JTAG data path | `FIXTURE-004` | **Yes** | Not yet |
 | `CT-GATEWAY-001` | Forward USB data to the network and check every packet | `FIXTURE-008` | **Yes** | Not yet |
+| `CT-JTAG-001` | Read the chip number of the target board 10 times through JTAG | `FIXTURE-015` | **Yes** | Drives TCK, TDI, and TMS of the JTAG channel |
 | `CT-NETWORK-001` | Send a network packet and read it back | `FIXTURE-003` | **Yes** | Not yet |
 | `CT-SOFTCORE-001` | Program the FPGA soft core and measure its UART console | `FIXTURE-009` | **Yes** | Not yet |
 | `CT-SYSTEM-001` | Check every interface and instrument in one system test | `FIXTURE-010` | **Yes** | Not yet |

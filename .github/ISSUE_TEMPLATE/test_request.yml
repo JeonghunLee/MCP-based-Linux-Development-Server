@@ -90,6 +90,7 @@ body:
         - CT-FTDI-015
         - CT-FTDI-016
         - CT-GATEWAY-001
+        - CT-JTAG-001
         - CT-NETWORK-001
         - CT-SOFTCORE-001
         - CT-SYSTEM-001
@@ -144,6 +145,7 @@ body:
         | CT-BRIDGE-001 | Forward USB data to UART and measure both links | **Yes** | Not yet |
         | CT-FPGA-001 | Program the FPGA and check the JTAG data path | **Yes** | Not yet |
         | CT-GATEWAY-001 | Forward USB data to the network and check every packet | **Yes** | Not yet |
+        | CT-JTAG-001 | Read the chip number of the target board 10 times through JTAG | **Yes** | Drives TCK, TDI, and TMS of the JTAG channel |
         | CT-NETWORK-001 | Send a network packet and read it back | **Yes** | Not yet |
         | CT-SOFTCORE-001 | Program the FPGA soft core and measure its UART console | **Yes** | Not yet |
         | CT-SYSTEM-001 | Check every interface and instrument in one system test | **Yes** | Not yet |

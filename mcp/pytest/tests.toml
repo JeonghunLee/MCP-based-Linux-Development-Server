@@ -7,6 +7,7 @@ timeout_seconds = 600
 # The names are those in mcp/configs/pytest.test_equipments.<name>.toml.
 [uses_hil]
 "CT-FTDI-*" = ["ft2232"]
+"CT-JTAG-*" = ["ft2232"]     # the chip number of the board behind it
 "CT-DIGILENT-*" = ["digilent"]
 "CT-BENCH-*" = ["board-a"]   # your board with limits; its power supply and equipments are locked with it
 

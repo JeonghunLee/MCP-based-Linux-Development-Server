@@ -52,7 +52,7 @@ def test_profile_without_cycle_counter(tmp_path, monkeypatch):
     perf.write_text("""#!/bin/sh
 case "$*" in
     report*) echo "    99.00%  app  [.] main" ;;
-    *cpu-clock*) ;;
+    *cpu-clock* | --version) ;;
     *) printf 'Error:\\nThe cycles event is not supported.\\n' >&2; exit 1 ;;
 esac
 """)

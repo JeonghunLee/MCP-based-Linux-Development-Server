@@ -36,13 +36,38 @@ flowchart LR
 !!! note "Limits of firmware profiling"
     It needs the symbols in the ELF file. QEMU does not model cycle timing, so compare shares, not durations.
 
-## Set Up perf
+## Profilers in a Pipeline
+
+<br/>
+
+A [step of a pipeline](pipeline.md#steps) can run a program of the server with a Linux profiler, for example a host build of the firmware logic. So a run does not only tell that something is slow or wrong, but also where.
+
+```bash
+step speed --with perf ./build/host/app          # in which functions it spends its time
+step memory --with memcheck ./build/host/app     # memory errors and leaks
+step calls --with strace ./build/host/app        # which system calls take the time
+```
+
+| Profiler | Report shows | The step fails |
+|---|---|---|
+| `perf` | The functions with the most CPU time | Only if the program fails |
+| **`memcheck`** (Valgrind) | Invalid accesses, uninitialized values, and leaks | **Also for each memory error or lost memory** |
+| `strace` | Number of the system calls and the time in them, also while waiting | Only if the program fails |
+
+The most important lines are in the report. The whole output is in `run-001/profiling/`, next to the log of the step, for example `speed.perf` for `perf report -i`.
+
+!!! note "Programs of the server, not of the board"
+    For firmware, use `step hot-spots --profile 3` on a virtual board. `memcheck` makes a program many times slower, so set `--timeout`, and do not use it for tests of time.
+
+## Set Up the Profilers
 
 <br/>
 
 ```bash
-sudo apt install "linux-tools-$(uname -r)"
+sudo apt install linux-tools-generic valgrind strace
 ```
+
+On WSL, the command `perf` complains about the kernel. This server finds the program behind it by itself.
 
 !!! warning "Permission"
     `perf` can usually profile only your own processes. If it is refused, check `/proc/sys/kernel/perf_event_paranoid`.

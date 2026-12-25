@@ -355,7 +355,7 @@ flowchart LR
 | **Today** | `measure_voltage`, `measure_current`, `capture_waveform`. Pipelines also switch an SCPI power supply, and use other instruments with your scripts, see [Test Equipment](pipeline.md#test-equipment). |
 | Planned | Logic signals, Saleae, multimeters |
 
-| Instrument | Setting in `devices.toml` | Voltage | Current | Waveform |
+| Instrument | Setting in `pytest.test_equipments.toml` | Voltage | Current | Waveform |
 |---|---|---|---|---|
 | **Digilent**, for example Analog Discovery 2 | `digilent = "auto"`, or the serial number if there are several | Yes | No | Yes |
 | Power supply with SCPI | `scpi = "psu.example:5025"` | Yes | Yes | No |

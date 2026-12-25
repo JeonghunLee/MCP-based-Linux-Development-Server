@@ -22,7 +22,7 @@ step uart linux-dev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mod
 2. Each test has a `ct` marker with a `test_id` of its own. `--test-id "CT-UART-*"` selects a group.
 3. `mock` runs without hardware, `hil` with a real board. Select it with `--fixture-mode`; without it, the marker
    decides. A fixture that has no `hil` mode refuses it and never uses `mock` instead.
-4. Ports and serial numbers of real devices are only in `mcp/configs/devices.toml`, never here.
+4. Ports and serial numbers of real devices are only in `mcp/configs/`, in `devices.toml` and `pytest.test_equipments.toml`, never here.
 5. A real board or instrument needs the approval of the user and its lock. The pipeline does both: name it in `device`
    or `uses`.
 6. Tests that need no board, such as `test_firmware.py`, need neither a fixture nor a marker.

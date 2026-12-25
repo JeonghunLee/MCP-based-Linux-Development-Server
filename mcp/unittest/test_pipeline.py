@@ -476,6 +476,23 @@ def test_settings_in_two_files(tmp_path, monkeypatch):
     assert config.load_result_dir() == Path("/mcp/result")
     with pytest.raises(ToolError, match="server.toml"):
         config.load_local_llm_config()
+
+    equipment = folder / "pytest.test_equipments.toml"
+    equipment.write_text('[equipment.psu-1]\nscpi = "psu.example:5025"\n')
+    (folder / "devices.toml").write_text('[devices.board-a]\npower = { supply = "psu-1", max_current = 1 }\n')
+    loaded = config.load_config()
+    assert loaded.devices.keys() == {"board-a", "psu-1"} and loaded.devices["psu-1"].scpi == "psu.example:5025"
+    for text, message in [
+        ("[equipment.board-a]\n", "board-a is both in"),
+        ('[equipment.board-b]\nserial = "/dev/ttyUSB0"\n', "pytest.test_equipments.toml has serial, which is for a board"),
+        ('[equipment.psu-1]\nscpi = "x"\n', "scpi of psu-1 in .*pytest.test_equipments.toml"),
+        ("[devices.scope-1]\n", "can only have"),
+    ]:
+        equipment.write_text(text)
+        with pytest.raises(ToolError, match=message):
+            config.load_config()
+    equipment.unlink()
+
     (folder / "devices.toml").write_text('lock_dir = "/other"\n')
     with pytest.raises(ToolError, match="lock_dir is both in"):
         config.load_config()

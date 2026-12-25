@@ -16,6 +16,7 @@ from pipeline_runner.results import TimeEstimate, estimate_end
 from sub_mcp.equipment.usb import digilent_error
 from sub_mcp.local_llm.local_llm import list_models
 from sub_mcp.local_llm.work_queue import Queue
+from sub_mcp.profiling.profiler import find_perf
 
 BUILD = "Build MCP"
 PROFILING = "Profiling MCP"
@@ -52,6 +53,14 @@ def run_estimate(claim: Claim) -> TimeEstimate | None:
     return estimate_end(load_result_dir(), name, directory, device, claim.since)
 
 
+def _missing_perf() -> str:
+    try:
+        find_perf()
+    except ToolError as exc:
+        return str(exc)
+    return ""
+
+
 def _missing_tool(*names: str) -> str:
     """Any one of the tools is enough."""
     return "" if any(which(name) for name in names) else f"{names[0]} is not installed."
@@ -83,7 +92,7 @@ def read_mcp_status() -> list[McpStatus]:
     claims = main_client().status()
     entries = load_config().devices
     devices = {device_mcp(name, entry): name for name, entry in entries.items()}
-    errors = {PROFILING: _missing_tool("perf"), DEBUG: _missing_tool("gdb-multiarch", "arm-none-eabi-gdb")}
+    errors = {PROFILING: _missing_perf(), DEBUG: _missing_tool("gdb-multiarch", "arm-none-eabi-gdb")}
     errors |= {mcp: _missing(entries[name]) for mcp, name in devices.items()}
     result = []
     for mcp in [BUILD, PROFILING, DEBUG, *devices]:

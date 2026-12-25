@@ -17,6 +17,7 @@ REPORTS = ("local-llm",)  # where a pipeline can also report; the result folder 
 COMMON = "pipeline_runner.toml"  # in pipelines_dir: settings for all pipelines
 COMMON_SETTINGS = {"directory", "tools", "report", "timeout_seconds"}
 GITHUB_TOOLSETS = ("issues", "pull_requests")
+PROFILERS = ("perf", "memcheck", "strace")
 POWER = ("cycle", "on", "off", "measure")
 GDB_ADDRESS = re.compile(r"[A-Za-z0-9.-]+:[0-9]{1,5}")  # GDB would run "| command" as a program
 SSH_HOST = re.compile(r"(?:[A-Za-z0-9_][\w.-]*@)?[A-Za-z0-9][\w.-]*")  # ssh would read "-o..." as an option
@@ -80,6 +81,7 @@ class PipelineStep:
     off_seconds: float  # how long the power stays off in a cycle
     values: dict[str, dict[str, float]]  # limits "min" and "max" of numbers in the output
     uses: list[str]  # instruments that a command uses; the run locks them
+    profiler: str = ""  # one of PROFILERS, which runs the command
 
 
 @dataclass
@@ -126,7 +128,7 @@ def _read_config(server: bool = False) -> tuple[Path, dict]:
     """
     path = config_path()
     if not path.exists():
-        raise ToolError(f"No configuration at {path}. See mcp/configs/devices.example.toml.")
+        raise ToolError(f"No configuration at {path}. See mcp/configs/devices.toml.")
     data = _read_file(path)
     settings = path.resolve().with_name("server.toml")
     if not settings.exists():
@@ -135,6 +137,16 @@ def _read_config(server: bool = False) -> tuple[Path, dict]:
     if twice := data.keys() & other.keys():
         raise ToolError(f"{', '.join(sorted(twice))} is both in {path} and in {settings}.")
     return settings if server else path, data | other
+
+
+def _read_equipment(devices: Path) -> tuple[Path, dict]:
+    """Return the instruments in pytest.test_equipments.toml, in the directory of devices.toml. The file may be missing."""
+    path = devices.resolve().with_name("pytest.test_equipments.toml")
+    data = _read_file(path) if path.exists() else {}
+    entries = data.get("equipment", {})
+    if data.keys() - {"equipment"} or not isinstance(entries, dict) or not all(isinstance(e, dict) for e in entries.values()):
+        raise ToolError(f"{path} can only have a table [equipment.<name>] for each instrument.")
+    return path, entries
 
 
 def _load_folders(path: Path, data: dict) -> dict[str, str]:
@@ -183,7 +195,7 @@ def load_local_llm_config() -> LocalLlmConfig:
     path, data = _read_config(server=True)
     entry = data.get("local_llm")
     if not isinstance(entry, dict):
-        raise ToolError(f"No [local_llm] table in {path}. See mcp/configs/server.example.toml.")
+        raise ToolError(f"No [local_llm] table in {path}. See mcp/configs/server.toml.")
     defaults = {
         "url": "http://127.0.0.1:11434",
         "model": "",
@@ -272,7 +284,7 @@ def load_issues_config() -> IssuesConfig:
     path, data = _read_config(server=True)
     entry = data.get("issues")
     if not isinstance(entry, dict):
-        raise ToolError(f"No [issues] table in {path}. See mcp/configs/server.example.toml.")
+        raise ToolError(f"No [issues] table in {path}. See mcp/configs/server.toml.")
     defaults = {"repository": "", "pipelines": [], "repeat": 10, "worktree": "", "publish_details": False}
     if unknown := entry.keys() - defaults.keys():
         raise ToolError(f"Unknown [issues] setting in {path}: {', '.join(sorted(unknown))}.")
@@ -438,7 +450,7 @@ def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
         value = entry.get(key, [])
         if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
             raise ToolError(f'{key} of {where} must be a list of texts such as ["make", "all"].')
-    for key in ("send", "expect", "power"):
+    for key in ("send", "expect", "power", "profiler"):
         if not isinstance(entry.get(key, ""), str):
             raise ToolError(f"{key} of {where} must be text.")
     for key in ("profile_seconds", "timeout_seconds", "off_seconds"):
@@ -463,6 +475,8 @@ def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
         raise ToolError(f'off_seconds of {where} needs power = "cycle".')
     if entry.get("uses") and kind != "command":
         raise ToolError(f"uses of {where} needs a command.")
+    if entry.get("profiler") and (kind != "command" or entry["profiler"] not in PROFILERS):
+        raise ToolError(f"profiler of {where} needs a command and must be one of {', '.join(PROFILERS)}.")
     values = entry.get("values", {})
     if values and (kind not in ("command", "uart_command", "ssh_command", "power") or entry.get("power") == "off"):
         raise ToolError(f"values of {where} needs a command, uart_command, ssh_command, or power that is measured.")
@@ -482,6 +496,7 @@ def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
         off_seconds=entry.get("off_seconds", 2),
         values=values,
         uses=entry.get("uses", []),
+        profiler=entry.get("profiler", ""),
     )
 
 
@@ -508,7 +523,14 @@ def load_config() -> DeviceConfig:
     devices = data.get("devices", {})
     if not isinstance(devices, dict) or not all(isinstance(entry, dict) for entry in devices.values()):
         raise ToolError(f"Each device in {path} must be a [devices.<name>] table.")
+    main_path, (equipment_path, equipment) = path, _read_equipment(path)
+    if twice := devices.keys() & equipment.keys():
+        raise ToolError(f"{', '.join(sorted(twice))} is both in {path} and in {equipment_path}.")
+    devices = devices | equipment
     for name, entry in devices.items():
+        path = equipment_path if name in equipment else main_path
+        if name in equipment and (board := entry.keys() & {"target", "serial", "gdb", "power", "ssh"}):
+            raise ToolError(f"{name} in {path} has {', '.join(sorted(board))}, which is for a board. Boards are in {main_path}.")
         # The name becomes a file name in lock_dir.
         if not DEVICE_NAME.fullmatch(name):
             raise ToolError(f"Invalid device name {name!r} in {path}.")
@@ -534,6 +556,7 @@ def load_config() -> DeviceConfig:
                 raise ToolError(f"{name} in {path} is a Digilent device, so it cannot have another connection.")
             if not isinstance(entry["digilent"], str) or not re.fullmatch(r"[A-Za-z0-9]+", entry["digilent"]):
                 raise ToolError(f'digilent of {name} in {path} must be "auto" or a serial number in quotes.')
+    path = main_path
     power = {name: _parse_power(f"power of {name} in {path}", entry, devices) for name, entry in devices.items()}
 
     return DeviceConfig(

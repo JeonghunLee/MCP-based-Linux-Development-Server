@@ -1,6 +1,7 @@
 """Pipelines whose steps are in a script, with the command linux-dev-pipeline."""
 
 import json
+import shutil
 import signal
 import subprocess
 import sys
@@ -156,3 +157,47 @@ def test_arguments_of_a_step():
     for wrong in ([], ["--expect", "x"], ["a", "--expect"], ["a", "--timeout", "soon"]):
         with pytest.raises(ValueError):
             parse(wrong)
+
+
+def test_perf(pipeline, tmp_path, monkeypatch):
+    perf = tmp_path / "bin" / "perf"
+    perf.parent.mkdir()
+    perf.write_text("""#!/bin/bash
+case "$1" in
+    report) echo "    90.00%  app  [.] slow_error"; echo "     9.00%  app  [.] main" ;;
+    record) while [ "$1" != -o ]; do shift; done; touch "$2"; shift 3; exec "$@" ;;
+esac
+""")
+    perf.chmod(0o755)
+    monkeypatch.setenv("PATH", str(perf.parent), prepend=":")
+    [report] = run(pipeline("step speed --with perf --max ms=9 echo ms: 5"), 0)["runs"]
+    [step] = report["steps"]
+    assert step["profile"] == ["90.00% slow_error (app)", "9.00% main (app)"]
+    assert step["values"] == {"ms": 5} and not step["issues"]  # names of functions are not errors
+    assert step["log"].endswith("/profiling/speed.log")
+    assert list((tmp_path / "result").glob("*/run-001/profiling/speed.perf"))
+
+    [report] = run(pipeline("step speed --with perf sh -c 'exit 3'"), 1)["runs"]
+    assert report["steps"][0]["failure"] == "Exit code 3."
+    [report] = run(pipeline("step speed --with magic true"), 1)["runs"]
+    assert "perf, memcheck, strace" in report["steps"][0]["log_end"]
+
+
+@pytest.mark.skipif(not shutil.which("valgrind") or not shutil.which("gcc"), reason="valgrind and gcc are needed")
+def test_memcheck(pipeline, tmp_path):
+    (tmp_path / "project/bad.c").write_text(
+        "#include <stdlib.h>\nint main(int n, char **v) { char *p = malloc(4); p[3 + n] = 1; if (n < 2) free(p); return 0; }\n"
+    )
+    script = "step build gcc -g bad.c -o bad\nstep memory --with memcheck ./bad"
+    [report] = run(pipeline(script), 1)["runs"]
+    step = report["steps"][-1]
+    assert step["failure"] == "memcheck found memory errors: Invalid write of size 1"
+    assert step["profile"][-1].startswith("ERROR SUMMARY: 1 errors")
+    [report] = run(pipeline("step memory --with memcheck true"), 0)["runs"]
+    assert report["steps"][0]["profile"][-1].startswith("ERROR SUMMARY: 0 errors")
+
+
+@pytest.mark.skipif(not shutil.which("strace"), reason="strace is needed")
+def test_strace(pipeline):
+    [report] = run(pipeline("step calls --with strace cat /dev/null"), 0)["runs"]
+    assert any("openat" in line for line in report["steps"][0]["profile"])

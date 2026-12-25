@@ -178,6 +178,7 @@ A step has a name and does one thing. A name can tell its stage, such as `build.
 | `--expect`, `--send`, `--power`, `--gdb` | The same name |
 | `--uart "..."`, `--ssh "..."` | `uart_command`, `ssh_command` |
 | `--profile`, `--timeout`, `--off-seconds` | `profile_seconds`, `timeout_seconds`, `off_seconds` |
+| `--with perf`, `memcheck`, or `strace`, before a command | `profiler`, see [Profilers in a Pipeline](profiling.md#profilers-in-a-pipeline) |
 | `--min NAME=NUMBER`, `--max NAME=NUMBER` | `values` |
 
 Scripts know the folders of `server.toml` as variables, such as `$PROJECT_DIR` and `$MCP_DIR`, and also `$DEVICE`, `$FIRMWARE`, and `$RUN_DIR`.
@@ -263,17 +264,19 @@ link = { ssh_command = ["ethtool", "eth0"], expect = "Link detected: yes" }
 | Connection | Setting | Steps |
 |---|---|---|
 | **Power supply with SCPI** | `scpi = "psu.example:5025"` or a serial port such as `"/dev/ttyUSB1"`; the board gets `power` | `power` |
-| Digilent, Saleae, multimeter, oscilloscope | An own entry in `devices.toml`, for its lock | `command` with your script, `uses`, and `values` |
+| Digilent, Saleae, multimeter, oscilloscope | An own entry in `pytest.test_equipments.toml`, for its lock | `command` with your script, `uses`, and `values` |
 
 ```toml
-[devices.psu-1]
+[equipment.psu-1]   # in pytest.test_equipments.toml
 description = "Power supply"
 scpi = "psu.example:5025"
 
-[devices.digilent-1]
+[equipment.digilent-1]
 description = "Digilent oscilloscope and logic analyzer"
+```
 
-[devices.board-a]
+```toml
+[devices.board-a]   # in devices.toml
 serial = "/dev/ttyUSB0"
 power = { supply = "psu-1", channel = 1, max_current = 0.5 }
 

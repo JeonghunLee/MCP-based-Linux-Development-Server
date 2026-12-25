@@ -128,7 +128,7 @@ There are two projects: `project-main` for the target board, and the source of t
 ~/workspace/
 ├── project-main/              # the project for the target board (Git)
 ├── mcp/                       # everything that automates the boards
-│   ├── configs/               # devices.toml: boards and instruments; server.toml: all other settings
+│   ├── configs/               # devices.toml: boards; pytest.test_equipments.toml: instruments; server.toml: the server
 │   ├── pipeline_runner/       # settings for all pipelines, and one folder for each pipeline
 │   │   └── <name>/            # <name>.toml: settings; <name>.sh: steps; README.md
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD

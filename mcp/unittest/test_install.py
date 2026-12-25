@@ -50,7 +50,9 @@ def test_install_and_update(install):
         "configs", "pipeline_runner", "tools", "pytest", "main_mcp", "sub_mcp"
     }
     assert not [path for path in (workspace / "mcp").rglob("*.py") if "pytest" not in path.parts] and (workspace / "project-main" / "hello.s").exists()
-    assert {path.name for path in (workspace / "mcp" / "configs").iterdir()} == {"devices.toml", "server.toml"}
+    assert {path.name for path in (workspace / "mcp" / "configs").iterdir()} == {
+        "README.md", "devices.toml", "pytest.test_equipments.toml", "server.toml"
+    }
 
     def pipelines():
         command = [home / ".local/bin/linux-dev-pipeline", "list"]

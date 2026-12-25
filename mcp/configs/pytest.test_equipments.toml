@@ -1,0 +1,18 @@
+# Test equipment. Remove the "#" in front of the lines that you need.
+# scripts/install_server.py copies this file to ~/workspace/mcp/configs/, if there is none. Add your instruments only
+# there: the file in the repository is public.
+
+# A power supply that understands SCPI, over the network or a serial port such as /dev/ttyUSB1
+# [equipment.psu-1]
+# description = "Power supply of board-a"
+# scpi = "psu.example:5025"
+
+# A Digilent device such as the Analog Discovery 2. It needs the Digilent Adept Runtime and WaveForms for Linux.
+# "auto" is enough for one device; otherwise use its serial number.
+# [equipment.scope-1]
+# description = "Analog Discovery 2"
+# digilent = "auto"
+
+# Any other instrument, for example one that your own script or test uses. The entry gives it a lock.
+# [equipment.logic-1]
+# description = "Logic analyzer"

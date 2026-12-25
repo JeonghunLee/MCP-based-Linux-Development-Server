@@ -24,6 +24,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from main_mcp.config import PipelineConfig, PipelineStep, parse_script_step
 from pipeline_runner.results import ResultFolder
 from pipeline_runner.script import StepServer, script_command, script_environment
+from sub_mcp.profiling.profiler import MEMORY_ERROR, profiler_command, profiler_result
 
 MAX_ISSUES = 50
 LOG_READ_LIMIT = 8 * 1024 * 1024
@@ -66,6 +67,7 @@ class StepReport:
     log: str = ""  # path on the development server
     log_end: str = ""  # only for failed steps
     values: dict[str, float] = field(default_factory=dict)  # numbers in the output that have limits
+    profile: list[str] = field(default_factory=list)  # the top lines of a profiler; its whole output is next to the log
 
 
 class NotAvailable(Exception):
@@ -329,7 +331,7 @@ class Run:
             self._folders[name] = _test_folder(step)
             if step.command:
                 directory, environment = Path(message["directory"]), message["environment"]
-                self._step(report, lambda log: self._command(stage, step, log, directory, environment), step.values)
+                self._step(report, lambda log: self._command(report, step, log, directory, environment), step.values)
             else:
                 self._device_step(report, lambda: self._test(step), step)
         text = f"{report.status} {stage}.{name} {report.seconds:g} s {report.failure}".rstrip()
@@ -379,16 +381,26 @@ class Run:
     def _run_step(self, stage: str, step: PipelineStep) -> bool:
         report = self._find(stage, step.name)
         if step.command:
-            return self._step(report, lambda log: self._command(stage, step, log), step.values)
+            return self._step(report, lambda log: self._command(report, step, log), step.values)
         return self._device_step(report, lambda: self._test(step), step)
 
     def _command(
-        self, stage: str, step: PipelineStep, log: Path, directory: Path | None = None, environment: dict | None = None
+        self, report: StepReport, step: PipelineStep, log: Path, directory: Path | None = None, environment: dict | None = None
     ) -> str:
-        if self.config.device and stage != "build":
+        if self.config.device and report.stage != "build":
             self._actions.require_lock(self.config.device)
-        stop = None if stage == "deploy" else self._stop  # a deployment that is cut off can leave a broken board
-        return run_command(step.command, directory or self.config.directory, step.timeout_seconds, log, stop, environment)
+        stop = None if report.stage == "deploy" else self._stop  # a deployment that is cut off can leave a broken board
+        command, output = step.command, log.with_name(f"{report.name}.{step.profiler}")
+        if step.profiler:
+            command = profiler_command(step.profiler, command, output)
+        failure = run_command(command, directory or self.config.directory, step.timeout_seconds, log, stop, environment)
+        if step.profiler:
+            profile = profiler_result(step.profiler, output)
+            with self._mutex:
+                report.profile = profile
+            if step.profiler == "memcheck" and failure == f"Exit code {MEMORY_ERROR}.":
+                failure = f"memcheck found memory errors: {profile[0] if profile else output}"
+        return failure
 
     def _flash(self) -> tuple[str, str]:
         return self._actions.flash(self.config.device, self._firmware)
@@ -460,7 +472,7 @@ class Run:
 def _test_folder(step: PipelineStep) -> str:
     if step.gdb:
         return "debug"
-    if step.profile_seconds:
+    if step.profile_seconds or step.profiler:
         return "profiling"
     return "test" if step.command or step.power else "logs"
 

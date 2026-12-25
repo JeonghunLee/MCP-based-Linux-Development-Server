@@ -113,7 +113,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | `lnxdev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/github-mcp.md) |
 | `lnxdev-mcp-issues` | `issues.py` | cron, see [Repeat with GitHub Issues](tools/repeat-tests.md) |
 
-All names, also those that `htop` shows, are in [Names](workspace.md#names).
+All names, also those that `htop` shows, are in [Process Names](workspace.md#process-names).
 
 ## Example: Delegated Work
 

@@ -5,7 +5,7 @@
 !!! abstract "Check Workspace"
     There are **two projects**: one for the target board and one for this MCP server. **One AI agent at a time** works in each. The workspace has the project of the board, everything that automates it, and the results. The source of this server and the installed server are outside.
     [Install and Connect](mcp-server.md) creates it. Check it afterwards.
-    [Check](#check-after-the-installation) · [Folders](#folders) · [Work in the Workspace](#work-in-the-workspace) · [Names](#names)
+    [Check](#check-after-the-installation) · [Folders](#folders) · [Work in the Workspace](#work-in-the-workspace) · [Process Names](#process-names)
 
 ```mermaid
 flowchart LR
@@ -226,15 +226,15 @@ The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
 --8<-- "README.md:environment"
 
-## Names
+## Process Names
 
 <br/>
 
-A **name** is what a program of this server is called. You need it for two things: to **start** the program in a terminal, and to **find** it in the list of running programs.
+A **process** is a program that is running. Its **process name** is what `ps` and `htop` show for it. In this server, it is also the command that starts the program, so there is only one name to remember.
 
 ```mermaid
 flowchart LR
-    NAME["NAME <br/> lnxdev-pipeline"] --> CMD["Command <br/> you type it <br/> to start the program"]
+    NAME["PROCESS NAME <br/> lnxdev-pipeline"] --> CMD["Command <br/> you type it <br/> to start the program"]
     NAME --> PROC["Process <br/> ps and htop show it <br/> while the program runs"]
     NAME --> PAGE["Page <br/> explains <br/> what it does"]
 
@@ -244,9 +244,9 @@ flowchart LR
     class CMD,PROC,PAGE result
 ```
 
-### What a Name Tells You
+### What a Process Name Tells You
 
-A name has up to three parts, for example `lnxdev-sub_mcp_boards board-a`:
+A process name has up to three parts, for example `lnxdev-sub_mcp_boards board-a`:
 
 | Part | Example | Meaning |
 |---|---|---|
@@ -262,13 +262,13 @@ There are two groups:
 | [Sub MCPs](#sub-mcps) | The Main MCP | No, you only see it in `ps` and `htop` |
 
 !!! tip "One name for one program"
-    The command and the process have the same name. **Select a name in the tables to open its page.**
+    The command and the process have the same name. **Select a process name in the tables to open its page.**
 
 ### Commands
 
 They are in `~/.local/bin`.
 
-| Name | What it does | Used by |
+| Process name and command | What it does | Used by |
 |---|---|---|
 | **[`lnxdev-main_mcp`](tools/main-mcp.md)** | Main MCP; `status` and `use` for you | `systemd`, you |
 | **[`lnxdev-agent_mcp`](mcp-server.md#connect-an-agent)** | Connection of one AI agent | The AI agent |
@@ -286,7 +286,7 @@ They are in `~/.local/bin`.
 
 The Main MCP starts them, so you never type their names. The part after `sub_mcp_` is the folder of the source.
 
-| Name | Sub MCP | Source in `mcp/sub_mcp/` | Runs |
+| Process name | Sub MCP | Source in `mcp/sub_mcp/` | Runs |
 |---|---|---|---|
 | **[`lnxdev-sub_mcp_boards board-a`](tools/sub-mcp.md#target-board-mcp)** | Target Board MCP, one for each board | `boards/` | While the board is reserved |
 | **[`lnxdev-sub_mcp_equipment digilent`](tools/sub-mcp.md#equipment-mcp)** | Equipment MCP, one for each instrument | `equipment/` | While the instrument is reserved |

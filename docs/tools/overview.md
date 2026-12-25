@@ -27,36 +27,38 @@ flowchart LR
 
 <br/>
 
-| Group | Tool | Purpose | Needs lock |
+Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), or to the [Pipeline Runner](pipeline.md). Today all of them are in one server, `linux-dev-mcp`.
+
+| MCP | Tool | Purpose | Needs lock |
 |---|---|---|---|
-| System | `get_system_info` | OS, kernel, CPU, memory, root disk, and uptime | No |
-| System | `get_job_status` | What runs now for all agents: pipelines with their current step and the expected end, and devices in use | No |
-| System | `get_mcp_status` | Which areas are free: build, profiling, debug, the local LLM, and each board and instrument | No |
-| Device | `get_devices` | Shared devices and who has locked them | No |
-| Device | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
-| Device | `unlock_device` | Release a device; a virtual board stops | Yes |
-| Target | `flash_firmware` | Load an ELF file onto a device and start it | Yes |
-| Target | `reset_target` | Reset a device and restart its firmware | Yes |
-| Target | `read_uart_log` | UART output since the last flash or reset, or since a serial port was locked | Yes |
-| Target | `write_uart` | Send text over the UART | Yes |
-| Debug | `read_register` | A core register, peripheral register, or memory word | Yes |
-| Debug | `get_crash_dump` | Fault type, cause, failing instruction, registers, and stack | Yes |
-| Debug | `run_gdb` | Run GDB commands such as breakpoints and backtraces | Yes |
-| Profiling | `profile_firmware` | Functions in which firmware spends its time | Yes |
-| Profiling | `get_cpu_profile` | Functions in which a Linux process spends its CPU time | No |
-| Profiling | `get_memory_usage` | Linux processes that use the most memory | No |
-| Pipeline | `get_pipelines` | Configured pipelines and their steps | No |
-| Pipeline | `run_pipeline` | Build, deploy, flash, and test in the background, one step after another | If it uses a device |
-| Pipeline | `get_pipeline_result` | State of a run, with the errors and warnings of each step | No |
-| Pipeline | `stop_pipeline` | Stop a run of this connection; deploying and flashing are finished first | No |
-| Local LLM | `get_local_llm` | Configured model and installed models | No |
-| Local LLM | `ask_local_llm` | Start an easy task; the answer is returned or written to a file | No |
-| Local LLM | `get_local_llm_result` | Collect the answers of a started job | No |
-| Local LLM | `delegate_work` | Run a pipeline, summarize its logs, commit, and push | No, it locks the device itself |
-| Local LLM | `get_delegated_work` | Result of the delegated work | No |
-| Local LLM | `collect_logs` | Collect and check UART logs and files from `/proc` and `/sys` | No, except for the log so far |
-| Local LLM | `get_local_llm_jobs` | The shared queue and the finished jobs of all agents | No |
-| Local LLM | `get_local_llm_report` | Report of one job: who, when, request, and results | No |
+| **Main MCP** | `get_system_info` | OS, kernel, CPU, memory, root disk, and uptime | No |
+| **Main MCP** | `get_job_status` | What runs now for all agents: pipelines with their current step and the expected end, and devices in use | No |
+| **Main MCP** | `get_mcp_status` | Which areas are free: build, profiling, debug, the local LLM, and each board and instrument | No |
+| **Main MCP** | `get_devices` | Shared devices and who has locked them | No |
+| **Main MCP** | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
+| **Main MCP** | `unlock_device` | Release a device; a virtual board stops | Yes |
+| Target Board MCP | `flash_firmware` | Load an ELF file onto a device and start it | Yes |
+| Target Board MCP | `reset_target` | Reset a device and restart its firmware | Yes |
+| Target Board MCP | `read_uart_log` | UART output since the last flash or reset, or since a serial port was locked | Yes |
+| Target Board MCP | `write_uart` | Send text over the UART | Yes |
+| Debug MCP | `read_register` | A core register, peripheral register, or memory word | Yes |
+| Debug MCP | `get_crash_dump` | Fault type, cause, failing instruction, registers, and stack | Yes |
+| Debug MCP | `run_gdb` | Run GDB commands such as breakpoints and backtraces | Yes |
+| Profiling MCP | `profile_firmware` | Functions in which firmware spends its time | Yes |
+| Profiling MCP | `get_cpu_profile` | Functions in which a Linux process spends its CPU time | No |
+| Profiling MCP | `get_memory_usage` | Linux processes that use the most memory | No |
+| Pipeline Runner | `get_pipelines` | Configured pipelines and their steps | No |
+| Pipeline Runner | `run_pipeline` | Build, deploy, flash, and test in the background, one step after another | If it uses a device |
+| Pipeline Runner | `get_pipeline_result` | State of a run, with the errors and warnings of each step | No |
+| Pipeline Runner | `stop_pipeline` | Stop a run of this connection; deploying and flashing are finished first | No |
+| Local LLM MCP | `get_local_llm` | Configured model and installed models | No |
+| Local LLM MCP | `ask_local_llm` | Start an easy task; the answer is returned or written to a file | No |
+| Local LLM MCP | `get_local_llm_result` | Collect the answers of a started job | No |
+| Local LLM MCP | `delegate_work` | Run a pipeline, summarize its logs, commit, and push | No, it locks the device itself |
+| Local LLM MCP | `get_delegated_work` | Result of the delegated work | No |
+| Local LLM MCP | `collect_logs` | Collect and check UART logs and files from `/proc` and `/sys` | No, except for the log so far |
+| Local LLM MCP | `get_local_llm_jobs` | The shared queue and the finished jobs of all agents | No |
+| Local LLM MCP | `get_local_llm_report` | Report of one job: who, when, request, and results | No |
 
 !!! info "Status of the Sub MCPs"
     | Status | Meaning in `get_mcp_status` |
@@ -69,7 +71,7 @@ flowchart LR
     Single calls such as `run_gdb` show only as a busy board. Git is not included yet. A device without any connection in `devices.toml` counts as an instrument.
 
 !!! info "Real and virtual boards"
-    `read_uart_log`, `write_uart`, and `run_gdb` work on both. The other Target and Debug tools and `profile_firmware` need a [Virtual Board](virtual-board.md).
+    `read_uart_log`, `write_uart`, and `run_gdb` work on both. The other tools of the Target Board MCP and the Debug MCP and `profile_firmware` need a [Virtual Board](virtual-board.md).
 
 !!! danger "Tools that change device state"
     `flash_firmware` and `reset_target` replace or restart the running firmware.

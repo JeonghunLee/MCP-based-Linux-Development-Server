@@ -6,14 +6,13 @@ docs_dir: docs
 repo_url: https://github.com/JeonghunLee/MCP-based-Linux-Development-Server
 repo_name: JeonghunLee/MCP-based-Linux-Development-Server
 
-# docs/architecture.md includes sections of README.md, so reload when it changes
+# Pages include sections of README.md, so reload when it changes
 watch:
   - README.md
 
 nav:
   - Overview:
-      - Introduction: index.md
-      - System Architecture: architecture.md
+      - System Architecture: index.md
       - Pipeline Plan: pipeline-plan.md
       - Source Structure: source-structure.md
   - Getting Started:
@@ -21,16 +20,21 @@ nav:
       - Install and Connect: mcp-server.md
       - Agents and Queue: agents.md
       - Workspace: workspace.md
-  - MCP Tools:
+  - MCP:
       - Tool Overview: tools/overview.md
-      - Device Locks: tools/device-locks.md
-      - Virtual Board: tools/virtual-board.md
-      - Serial and GDB: tools/serial-and-gdb.md
-      - Crash Analysis: tools/crash-analysis.md
-      - Profiling: tools/profiling.md
-      - Pipeline: tools/pipeline.md
-      - Repeat Tests: tools/repeat-tests.md
-      - Local LLM: tools/local-llm.md
+      - Main MCP:
+          - Role and Status: tools/main-mcp.md
+          - Device Locks: tools/device-locks.md
+      - Sub MCP:
+          - All Sub MCPs: tools/sub-mcp.md
+          - Virtual Board: tools/virtual-board.md
+          - Serial and GDB: tools/serial-and-gdb.md
+          - Crash Analysis: tools/crash-analysis.md
+          - Profiling: tools/profiling.md
+      - Pipeline Runner:
+          - Pipeline: tools/pipeline.md
+          - Repeat Tests: tools/repeat-tests.md
+  - Local LLM: tools/local-llm.md
   - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
 
 plugins:

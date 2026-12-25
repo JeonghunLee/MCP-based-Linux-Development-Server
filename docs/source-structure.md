@@ -4,7 +4,7 @@
 
 !!! abstract "Source Structure"
     Where to find what in the repository, and how a tool call passes through the code.
-    [Tool Overview](tools/overview.md) · [System Architecture](architecture.md)
+    [Tool Overview](tools/overview.md) · [System Architecture](index.md)
 
 ```mermaid
 flowchart LR

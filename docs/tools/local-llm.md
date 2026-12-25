@@ -7,20 +7,40 @@
     All agents share its queue, and it reports who asked, when, what, and every result.
 
 ```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
 flowchart LR
-    CL["Claude Code"] --> QUEUE["Queue <br/> FIFO or priority"]
-    CX["Codex"] --> QUEUE
-    QUEUE --> LLM["Local LLM <br/> Ollama"]
-    LLM --> REPORT["Report <br/> request, results, times"]
-    REPORT -.->|analysis| CL
-    REPORT -.->|analysis| CX
+    AGENT["AI Agent"]
+    subgraph Work["SUB AGENT: Local LLM"]
+        QUEUE["QUEUE <br/> FIFO or Priority"]
+        LLM["Ollama"]
+    end
+    subgraph Easy["Easy work"]
+        E1["CI / CD / CT <br/> repeated tests"]
+        E2["Logs <br/> UART, /proc, /sys"]
+        E3["Git <br/> commit, pull request"]
+        E4["Summaries, drafts"]
+    end
+    REP["Report"]
+    AGENT -->|command| QUEUE --> LLM
+    LLM --> E1 & E2 & E3 & E4
+    E1 & E2 & E3 & E4 --> REP
+    REP -->|analysis| BACK["AI Agent <br/> finds the cause"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
-    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    class CL,CX entry
-    class QUEUE,REPORT result
-    class LLM focus
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class AGENT,BACK entry
+    class QUEUE,LLM focus
+    class E1,E2,E3,E4 native
+    class REP result
+    style Work fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style Easy fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
 ```
 
 ## Configure
@@ -164,6 +184,14 @@ With `result_dir`, reports are also saved in `result/reports`. A result keeps it
 
 !!! danger "Files are sent to the configured address"
     Use an Ollama server that you trust. Hidden files and directories, such as `.env` and `.ssh`, are refused.
+
+## Place in the System
+
+<br/>
+
+The local LLM is not an MCP server. It is the Sub Agent of the AI agents, and the Local LLM MCP, a [Sub MCP](sub-mcp.md), only connects it. In the finished system it also registers pipelines:
+
+--8<-- "README.md:local-llm"
 
 ## Write Pull Requests
 

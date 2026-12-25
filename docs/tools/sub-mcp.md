@@ -1,0 +1,403 @@
+# Sub MCP
+
+<br/>
+
+!!! abstract "Sub MCP"
+    The **Slaves**: each one does the single jobs of one area for the [Main MCP](main-mcp.md) and keeps its own status.
+    For known steps that repeat, use a [Pipeline](pipeline.md) instead.
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    MAIN["MAIN MCP"]
+    subgraph Sub["SUB MCP: Slaves"]
+        M1["Build MCP"]
+        M2["Profiling MCP"]
+        M3["Target Board MCP <br/> one for each board"]
+        M4["Debug MCP"]
+        M5["Equipment MCP <br/> one for each instrument"]
+        M6["Git MCP"]
+        M7["Local LLM MCP"]
+    end
+    subgraph Native["Linux native tools"]
+        N1["make, gcc, pytest"]
+        N2["perf, trace-cmd, tshark"]
+        N3["ssh, openocd, pyserial, QEMU"]
+        N4["gdb-multiarch, openocd"]
+        N5["PyVISA, sigrok-cli, SDKs"]
+        N6["git, gh"]
+        N7["ollama"]
+    end
+    MAIN --> M1 & M2 & M3 & M4 & M5 & M6 & M7
+    M1 --> N1
+    M2 --> N2
+    M3 --> N3
+    M4 --> N4
+    M5 --> N5
+    M6 --> N6
+    M7 --> N7
+
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class MAIN focus
+    class M1,M2,M3,M4,M5,M6,M7 mcp
+    class N1,N2,N3,N4,N5,N6,N7 native
+    style Sub fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style Native fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+```
+
+## Available Now
+
+<br/>
+
+| Sub MCP | Area | Tools today | Shown in `get_mcp_status` |
+|---|---|---|---|
+| [Build MCP](#build-mcp) | CI | In pipelines | Yes |
+| **[Target Board MCP](#target-board-mcp)** | CD, CT, logs | Yes | Yes, one for each board |
+| [Debug MCP](#debug-mcp) | GDB, registers, crash dump | Yes | Yes |
+| [Profiling MCP](#profiling-mcp) | CPU, memory, packets | Yes | Yes |
+| [Equipment MCP](#equipment-mcp) | Instruments | In pipelines | Yes, one for each instrument |
+| [Git MCP](#git-mcp) | Commit, push, pull request | Through the local LLM | No |
+| Local LLM MCP, see [Local LLM](local-llm.md) | Connects the local LLM | Yes | Yes |
+
+!!! info "Areas today, processes later"
+    Today one server, `linux-dev-mcp`, has the tools of all areas, and the status comes from what is registered with the Main MCP. Later each Sub MCP is a process of its own, with its own queues.
+
+## Build MCP
+
+<br/>
+
+CI: build, unit test, and RTL simulation.
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    Q["MAIN MCP"] --> M["BUILD MCP"]
+    subgraph Do["Does"]
+        D0["Build"]
+        D1["Unit test"]
+        D2["RTL simulation"]
+    end
+    subgraph With["Linux native tools"]
+        N0["make, cmake, ninja <br/> gcc, clang"]
+        N1["pytest"]
+        N2["verilator, iverilog"]
+    end
+    O["Firmware, <br/> test result"]
+    M --> D0 & D1 & D2
+    D0 --> N0
+    D1 --> N1
+    D2 --> N2
+    N0 & N1 & N2 --> O
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class Q entry
+    class M focus
+    class D0,D1,D2 mcp
+    class N0,N1,N2 native
+    class O result
+    style Do fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style With fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+```
+
+| | Tools |
+|---|---|
+| **Today** | No single tools yet. Builds run as `build` steps of a [Pipeline](pipeline.md). |
+| Planned | `build_project`, `get_build_status`, `run_rtl_simulation`, `get_waveform` |
+
+## Target Board MCP
+
+<br/>
+
+CD and CT of one board, and its logs. **Every board has its own**, also a virtual one.
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    Q["MAIN MCP"] --> M["TARGET BOARD MCP <br/> one for each board"]
+    subgraph Do["Does"]
+        D0["CD <br/> deploy, flash, reset"]
+        D1["CT <br/> target test"]
+        D2["Collect logs <br/> UART, dmesg, /proc, /sys"]
+    end
+    subgraph With["Linux native tools"]
+        N0["openocd, scp <br/> qemu-system"]
+        N1["ssh"]
+        N2["pyserial"]
+    end
+    O["Board <br/> MOCK or HIL"]
+    M --> D0 & D1 & D2
+    D0 --> N0
+    D1 & D2 --> N1
+    D1 & D2 --> N2
+    N0 & N1 & N2 --> O
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class Q entry
+    class M focus
+    class D0,D1,D2 mcp
+    class N0,N1,N2 native
+    class O target
+    style Do fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style With fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+```
+
+| | Tools |
+|---|---|
+| **Today** | `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, see [Virtual Board](virtual-board.md) and [Serial and GDB](serial-and-gdb.md) |
+| Planned | `get_test_list`, `run_test`, `get_test_result`; flashing and resetting a real board without a pipeline |
+
+### Mock and HIL
+
+--8<-- "README.md:mock-hil"
+
+## Debug MCP
+
+<br/>
+
+GDB, registers, and crash dumps.
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    Q["MAIN MCP"] --> M["DEBUG MCP"]
+    subgraph Do["Does"]
+        D0["GDB session"]
+        D1["Registers, memory"]
+        D2["Crash dump"]
+    end
+    subgraph With["Linux native tools"]
+        N0["gdb-multiarch"]
+        N1["openocd, QEMU"]
+        N2["addr2line"]
+    end
+    O["Board"]
+    M --> D0 & D1 & D2
+    D0 --> N0
+    D1 & D2 --> N1
+    D2 --> N2
+    N0 & N1 & N2 --> O
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class Q entry
+    class M focus
+    class D0,D1,D2 mcp
+    class N0,N1,N2 native
+    class O target
+    style Do fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style With fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+```
+
+| | Tools |
+|---|---|
+| **Today** | `run_gdb`, `read_register`, `get_crash_dump`, see [Crash Analysis](crash-analysis.md) and [Serial and GDB](serial-and-gdb.md) |
+| Planned | Registers and crash dumps of real boards |
+
+## Profiling MCP
+
+<br/>
+
+Where firmware and Linux processes spend their time.
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    Q["MAIN MCP"] --> M["PROFILING MCP"]
+    subgraph Do["Does"]
+        D0["CPU, functions"]
+        D1["Memory"]
+        D2["Packets"]
+    end
+    subgraph With["Linux native tools"]
+        N0["perf, trace-cmd <br/> QEMU"]
+        N1["/proc"]
+        N2["tshark"]
+    end
+    O["Profile"]
+    M --> D0 & D1 & D2
+    D0 --> N0
+    D1 --> N1
+    D2 --> N2
+    N0 & N1 & N2 --> O
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class Q entry
+    class M focus
+    class D0,D1,D2 mcp
+    class N0,N1,N2 native
+    class O result
+    style Do fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style With fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+```
+
+| | Tools |
+|---|---|
+| **Today** | `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, see [Profiling](profiling.md) |
+| Planned | `trace-cmd`, `tshark`, and profiles of a real board |
+
+## Equipment MCP
+
+<br/>
+
+Measurements with one instrument. **Every instrument has its own.**
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    Q["MAIN MCP"] --> M["EQUIPMENT MCP <br/> one for each instrument"]
+    subgraph Do["Does"]
+        D0["Power <br/> voltage, current"]
+        D1["Waveform"]
+        D2["Logic signals"]
+    end
+    subgraph With["Linux native tools"]
+        N0["PyVISA, SCPI"]
+        N1["WaveForms SDK"]
+        N2["sigrok-cli <br/> Logic 2 API"]
+    end
+    O["Test equipment"]
+    M --> D0 & D1 & D2
+    D0 & D1 --> N0
+    D1 & D2 --> N1
+    D2 --> N2
+    N0 & N1 & N2 --> O
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    classDef testing fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class Q entry
+    class M focus
+    class D0,D1,D2 mcp
+    class N0,N1,N2 native
+    class O testing
+    style Do fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style With fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+```
+
+| | Tools |
+|---|---|
+| **Today** | No single tools yet. Pipelines switch and measure an SCPI power supply with `power`, and use other instruments with your scripts, see [Test Equipment](pipeline.md#test-equipment). |
+| Planned | `measure_voltage`, `measure_current`, `capture_waveform` |
+
+## Git MCP
+
+<br/>
+
+Commit, push, and pull requests.
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    Q["MAIN MCP"] --> M["GIT MCP"]
+    subgraph Do["Does"]
+        D0["Commit"]
+        D1["Push"]
+        D2["Pull request, issue"]
+    end
+    subgraph With["Linux native tools"]
+        N0["git"]
+        N1["gh"]
+    end
+    O["GitHub"]
+    M --> D0 & D1 & D2
+    D0 & D1 --> N0
+    D2 --> N1
+    N0 & N1 --> O
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class Q entry
+    class M focus
+    class D0,D1,D2 mcp
+    class N0,N1 native
+    class O result
+    style Do fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style With fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+```
+
+| | Tools |
+|---|---|
+| **Today** | No single tools yet. `delegate_work` commits and pushes, and the command `linux-dev-mcp-pr` writes pull requests, see [Local LLM](local-llm.md). |
+| Planned | A Sub MCP with its own status |
+
+## Status
+
+<br/>
+
+What `get_mcp_status` shows today is explained in [Tool Overview](overview.md#tools). In the finished system, more is known:
+
+--8<-- "README.md:sub-mcp-status"
+
+## Rules
+
+<br/>
+
+--8<-- "README.md:sub-mcp-tools"
+
+--8<-- "README.md:sub-mcp-limits"
+
+## All MCP Servers
+
+<br/>
+
+--8<-- "README.md:mcp-servers"
+
+!!! success "Next"
+    See every tool in [Tool Overview](overview.md), or the Master in [Main MCP](main-mcp.md).

@@ -3,7 +3,7 @@
 Writing rules for the MkDocs site under `docs/`.
 Follow them when adding or editing any page, so every page looks and reads the same.
 
-`docs/architecture.md` includes sections of `README.md`; edit those in `README.md` (see [Links and structure](#7-links-and-structure)).
+`docs/index.md`, `docs/tools/main-mcp.md`, and `docs/tools/sub-mcp.md` include sections of `README.md`; edit those in `README.md` (see [Links and structure](#7-links-and-structure)).
 
 ---
 
@@ -134,7 +134,7 @@ Indent the body by 4 spaces.
 
 ## 6. Mermaid diagrams
 
-Draw flows with Mermaid, not with `↓` text arrows. There are two types; choose one before drawing.
+Draw flows with Mermaid, not with `↓` text arrows. There are three types; choose one before drawing.
 
 | | General diagram | Functional diagram |
 |---|---|---|
@@ -145,6 +145,8 @@ Draw flows with Mermaid, not with `↓` text arrows. There are two types; choose
 | `subgraph` | No | One for each functional group |
 | Classes | `entry`, `result`, `focus` | The same three, `mcp`, `native`, `testing`, and `target` |
 | Example | `docs/tools/device-locks.md` | `architecture` section of `README.md` |
+
+The third type is the **area diagram**: one area of the functional diagram, drawn alone. It has the ELK header, the classes, and the colored groups of the functional diagram, but `flowchart LR` and at most about 15 nodes. Examples are in `docs/index.md` and `docs/tools/sub-mcp.md`.
 
 Use the general diagram by default. Use the functional diagram only when the groups matter to the reader.
 
@@ -244,11 +246,12 @@ flowchart TD
 | Rule | Example |
 |---|---|
 | Use relative links to `.md` files | `[Install and Connect](../mcp-server.md)` |
-| Getting Started explains setup; MCP Tools explains use. Link each to the other | `[Tool Overview](tools/overview.md)` |
+| Getting Started explains setup; MCP explains use. Link each to the other | `[Tool Overview](tools/overview.md)` |
 | Reuse README content by section instead of copying it | `--8<-- "README.md:transport"` |
 | Keep the `<!-- --8<-- [start:…] -->` and `[end:…]` markers in `README.md` | `architecture`, `transport`, `roles` |
 | List every implemented tool in the overview | `docs/tools/overview.md` |
 | Add every new page to `nav` in `mkdocs.yml` | `- Device Locks: tools/device-locks.md` |
+| Say for every tool and page whether it belongs to the Main MCP, a Sub MCP, or the Pipeline Runner | `nav` group `MCP`, first column of the tool overview |
 | Keep the last `nav` item as the link to the profile page | `Go To My Profile Page` |
 | Keep names identical to `.vscode/tasks.json` and workflows | `Mkdocs: Build Strict` |
 
@@ -264,7 +267,7 @@ These `mkdocs.yml` `markdown_extensions` entries support the rules above. Do not
 | `pymdownx.details` | `???` collapsible boxes |
 | `pymdownx.superfences` (mermaid fence) | Mermaid diagrams and code inside boxes and tabs |
 | `pymdownx.tabbed` (`alternate_style: true`) | `===` content tabs |
-| `pymdownx.snippets` (`check_paths: true`) | README sections in `docs/architecture.md` |
+| `pymdownx.snippets` (`check_paths: true`) | README sections in `docs/index.md`, `docs/tools/main-mcp.md`, and `docs/tools/sub-mcp.md` |
 | `pymdownx.emoji` | Icons such as `:fontawesome-brands-github:` |
 | `md_in_html` | HTML blocks with Markdown inside |
 

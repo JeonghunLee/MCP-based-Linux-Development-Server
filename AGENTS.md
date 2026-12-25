@@ -68,7 +68,7 @@ The user gives each AI Agent a role. Both can have the same role or work on the 
 
 ## Documentation
 
-The MkDocs site is configured in `mkdocs.yml`, with pages in `docs/`. `docs/architecture.md` includes the README sections between `--8<--` markers, so edit those in `README.md` and keep the markers.
+The MkDocs site is configured in `mkdocs.yml`, with pages in `docs/`. `docs/index.md`, `docs/tools/main-mcp.md`, and `docs/tools/sub-mcp.md` include the README sections between `--8<--` markers, so edit those in `README.md` and keep the markers.
 
 ```bash
 python -m mkdocs serve -a 127.0.0.1:8000

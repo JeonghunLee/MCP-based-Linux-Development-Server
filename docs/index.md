@@ -1,12 +1,16 @@
-# Introduction
+# System Architecture
 
 <br/>
 
-!!! abstract "MCP-based Linux Development Server"
-    Give AI agents such as **Claude Code** and **Codex** controlled access to a Linux development server over **MCP**.
-    Agents share boards through **device locks**, flash and reset firmware, use UART and GDB, profile code, and explain crashes.
-    The agents give commands and analyze; a **Sub Agent**, the local LLM Ollama, does the easy work.
-    A **virtual QEMU board** makes all of this work without hardware.
+!!! abstract "System Architecture"
+    An introduction, the whole system in one picture, and then each area in a picture of its own.
+    [Main MCP](tools/main-mcp.md) · [Sub MCP](tools/sub-mcp.md) · [Pipeline Plan](pipeline-plan.md)
+
+## Introduction
+
+<br/>
+
+Give AI agents such as **Claude Code** and **Codex** controlled access to a Linux development server over **MCP**. The agents give commands and analyze; a **Sub Agent**, the local LLM Ollama, does the easy work. A **virtual QEMU board** makes all of this work without hardware.
 
 ```mermaid
 flowchart LR
@@ -26,8 +30,6 @@ flowchart LR
     class MCP,REPORT focus
 ```
 
-<br/>
-
 | Area | Role |
 |---|---|
 | MCP server | Runs on Linux and serves agents over STDIO, locally or through SSH |
@@ -42,7 +44,7 @@ flowchart LR
 !!! note "Current state"
     Real boards support locks, UART, and GDB. Flash, reset, crash dumps, and firmware profiling need the virtual board.
 
-## Where to Start
+### Where to Start
 
 <br/>
 
@@ -62,7 +64,403 @@ flowchart LR
 | Build, flash, and test in one go | [Pipeline](tools/pipeline.md) |
 | Repeat tests from a GitHub issue | [Repeat Tests](tools/repeat-tests.md) |
 | Hand work to a local LLM | [Local LLM](tools/local-llm.md) |
-| Understand the system | [System Architecture](architecture.md), [Pipeline Plan](pipeline-plan.md) |
+| Understand the parts | [Main MCP](tools/main-mcp.md), [Sub MCP](tools/sub-mcp.md), [Pipeline Plan](pipeline-plan.md) |
+
+
+## Overall Architecture
+
+<br/>
+
+The local LLM and all MCP servers run on the **Linux development server**; the AI agents are remote. The **Main MCP** (Master) decides what runs. Most of the work is a **pipeline**, which runs without MCP. Single jobs go to the **Sub MCPs** (Slaves).
+
+!!! info "Planned system"
+    The picture shows the whole plan. What works today is listed in [Main MCP](tools/main-mcp.md#available-now) and [Sub MCP](tools/sub-mcp.md#available-now).
+
+--8<-- "README.md:architecture"
+
+| Color | Area |
+|---|---|
+| Blue | [AI agents](#remote-access) and the [local LLM](#local-llm) |
+| **Orange** | [Main MCP](#main-mcp), [Pipeline Runner](#pipeline-runner), [Sub MCPs](#sub-mcp), and [monitoring](#monitoring) |
+| Teal | Linux native tools |
+| Purple | [Test interface and test equipment](#target-and-test-equipment) |
+| Pink | [Boards](#target-and-test-equipment), virtual and real |
+| Green | [Results](#results) |
+
+## Remote Access
+
+<br/>
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    subgraph Agent["Remote AI Agent"]
+        A1["Claude Code"]
+        A2["Codex"]
+    end
+    subgraph Way["Way to the server"]
+        W1["SSH"]
+        W2["HTTP gateway <br/> planned"]
+    end
+    CON["STDIO connector"]
+    subgraph Queue["Shared by SSH and HTTP"]
+        Q1["REQUEST QUEUE <br/> FIFO"]
+        Q2["RESPONSE QUEUE <br/> FIFO"]
+    end
+    MAIN["MAIN MCP"]
+    A1 & A2 --> W1 & W2
+    W1 & W2 -->|STDIO| CON
+    CON --> Q1 --> MAIN
+    %% Responses go back: drawn from left to right for the layout, with only the left arrowhead
+    CON b1@<-->|status, result| Q2
+    Q2 b2@<--> MAIN
+    classDef back marker-end:none
+    class b1,b2 back
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class A1,A2 entry
+    class W1,W2,CON native
+    class Q1,Q2 mcp
+    class MAIN focus
+    style Agent fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
+    style Way fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+    style Queue fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+| Rule | Detail |
+|---|---|
+| One way in | Agents talk only to the Main MCP, never to a Sub MCP |
+| Two queues | SSH and HTTP share them, so the same request runs only once |
+| One agent for each project | A second agent is refused, not queued |
+
+## Main MCP
+
+<br/>
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    IN["Request"]
+    subgraph Main["MAIN MCP: Master"]
+        JOBS["JOB LIST <br/> duplicates <br/> devices in use"]
+        STATUS["JOB STATUS <br/> runs, Sub MCPs"]
+        STAT["STATISTICS <br/> time estimate"]
+        SCHED["SCHEDULER <br/> what runs next"]
+    end
+    PR["PIPELINE RUNNER"]
+    subgraph Pair["For each Sub MCP"]
+        Q["Request queue"]
+        P["Response queue"]
+    end
+    SUB["SUB MCP"]
+    IN --> JOBS --> SCHED
+    STATUS -->|who is idle| SCHED
+    STAT -->|time| SCHED
+    SCHED -->|1. go or wait| PR
+    SCHED -->|2. single job| Q
+    Q --> SUB --> P
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    class IN entry
+    class SCHED,STATUS,PR focus
+    class JOBS,STAT,Q,P,SUB mcp
+    style Main fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style Pair fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+The **Main MCP** is the only part that decides. It knows every job, every device in use, and the status of every Sub MCP. Details: [Main MCP](tools/main-mcp.md).
+
+## Pipeline Runner
+
+<br/>
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    START["linux-dev-pipeline <br/> run hello"]
+    REG["Register at <br/> the Main MCP"]
+    subgraph Steps["Pipeline: strictly one after another"]
+        S1["CI <br/> build"] --> S2["CD <br/> deploy, flash"] --> S3["CT <br/> UART, SSH, GDB <br/> equipment"]
+    end
+    REP["Report <br/> failure rate"]
+    CHECK["Checks <br/> find the cause"]
+    START --> REG --> S1
+    S3 -->|passed| REP
+    S3 -->|failed| CHECK --> REP
+    S3 -->|"--continuous: only CT again"| S3
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    class START entry
+    class REG,CHECK mcp
+    class S1,S2,S3 focus
+    class REP result
+    style Steps fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+A pipeline is a macro that repeats fast. It needs **no MCP** and goes before single jobs. Details: [Pipeline](tools/pipeline.md) and [Pipeline Plan](pipeline-plan.md).
+
+## Sub MCP
+
+<br/>
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    MAIN["MAIN MCP"]
+    subgraph Sub["SUB MCP: Slaves"]
+        M1["Build MCP"]
+        M2["Profiling MCP"]
+        M3["Target Board MCP <br/> one for each board"]
+        M4["Debug MCP"]
+        M5["Equipment MCP <br/> one for each instrument"]
+        M6["Git MCP"]
+        M7["Local LLM MCP"]
+    end
+    subgraph Native["Linux native tools"]
+        N1["make, gcc, pytest"]
+        N2["perf, trace-cmd, tshark"]
+        N3["ssh, openocd, pyserial, QEMU"]
+        N4["gdb-multiarch, openocd"]
+        N5["PyVISA, sigrok-cli, SDKs"]
+        N6["git, gh"]
+        N7["ollama"]
+    end
+    MAIN --> M1 & M2 & M3 & M4 & M5 & M6 & M7
+    M1 --> N1
+    M2 --> N2
+    M3 --> N3
+    M4 --> N4
+    M5 --> N5
+    M6 --> N6
+    M7 --> N7
+
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class MAIN focus
+    class M1,M2,M3,M4,M5,M6,M7 mcp
+    class N1,N2,N3,N4,N5,N6,N7 native
+    style Sub fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style Native fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+```
+
+Each **Sub MCP** does the single jobs of one area with the Linux native tools and keeps its own status. While a pipeline uses its area, its status is `pipeline`. Details: [Sub MCP](tools/sub-mcp.md).
+
+## Monitoring
+
+<br/>
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    WD["WATCHDOG <br/> systemd"]
+    MAIN["MAIN MCP"]
+    MON["MONITOR MCP <br/> planned"]
+    subgraph Checked["Checked"]
+        SUB["Sub MCPs"]
+        RUN["Pipeline runs"]
+        DEV["Devices, cables"]
+    end
+    WD -->|restart when dead| MAIN & MON
+    MON -->|check| RUN & DEV
+    MON -->|check, restart| SUB
+    MON -->|status| MAIN
+
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class WD,MON focus
+    class MAIN,SUB,RUN mcp
+    class DEV target
+    style Checked fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+```
+
+A part that is dead cannot report it itself, so another one checks it. The watchdog of the Main MCP works today; missing cables and tools are shown by `get_mcp_status`.
+
+## Local LLM
+
+<br/>
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    AGENT["AI Agent"]
+    subgraph Work["SUB AGENT: Local LLM"]
+        QUEUE["QUEUE <br/> FIFO or Priority"]
+        LLM["Ollama"]
+    end
+    subgraph Easy["Easy work"]
+        E1["CI / CD / CT <br/> repeated tests"]
+        E2["Logs <br/> UART, /proc, /sys"]
+        E3["Git <br/> commit, pull request"]
+        E4["Summaries, drafts"]
+    end
+    REP["Report"]
+    AGENT -->|command| QUEUE --> LLM
+    LLM --> E1 & E2 & E3 & E4
+    E1 & E2 & E3 & E4 --> REP
+    REP -->|analysis| BACK["AI Agent <br/> finds the cause"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
+    class AGENT,BACK entry
+    class QUEUE,LLM focus
+    class E1,E2,E3,E4 native
+    class REP result
+    style Work fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
+    style Easy fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
+```
+
+The local LLM works on command of the AI agents. Its main work is repeated tests. Details: [Agents and Queue](agents.md) and [Local LLM](tools/local-llm.md).
+
+## Target and Test Equipment
+
+<br/>
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    WHO["Pipeline Runner <br/> or Sub MCP"]
+    subgraph Interface["Test Interface"]
+        I1["UART / Ethernet"]
+        I2["JTAG / SWD"]
+        I3["SPI / I2C / GPIO <br/> FTDI"]
+        I4["SCPI / VISA <br/> Digilent, Saleae SDK"]
+    end
+    subgraph Mock["MOCK: virtual board"]
+        T0["QEMU"]
+    end
+    subgraph Hil["HIL: real board"]
+        T1["SoC / MCU / FPGA"]
+    end
+    subgraph Equipment["Test Equipment"]
+        E1["Power Supply <br/> Multimeter"]
+        E2["Oscilloscope <br/> Logic Analyzer"]
+    end
+    WHO --> T0
+    WHO --> I1 & I2 & I3 & I4
+    I1 & I2 & I3 --> T1
+    I4 --> E1 & E2
+    E1 & E2 -.->|power, measure| T1
+
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef testing fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class WHO focus
+    class I1,I2,I3,I4,E1,E2 testing
+    class T0,T1 target
+    style Interface fill:#7048e811,stroke:#7048e8,stroke-dasharray:5 5
+    style Equipment fill:#7048e811,stroke:#7048e8,stroke-dasharray:5 5
+    style Mock fill:#e6498011,stroke:#e64980,stroke-dasharray:5 5
+    style Hil fill:#e6498011,stroke:#e64980,stroke-dasharray:5 5
+```
+
+Results of **MOCK** and **HIL** are always reported apart.
+
+--8<-- "README.md:interfaces"
+
+## Results
+
+<br/>
+
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    curve: step
+---
+flowchart LR
+    RUN["Pipeline run"]
+    subgraph Store["result / job ID"]
+        R1["report.json <br/> statistics"]
+        R2["report.md <br/> MOCK or HIL"]
+        R3["Logs, unchanged"]
+    end
+    subgraph People["For people"]
+        P1["Markdown report"]
+        P2["GitHub Issue"]
+        P3["MkDocs pages <br/> planned"]
+    end
+    AI["AI Agent <br/> analysis"]
+    RUN --> R1 & R2 & R3
+    R2 --> P1 & P2 & P3
+    R1 & R3 --> AI
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class RUN focus
+    class R1,R2,R3 result
+    class P1,P2,P3,AI entry
+    style Store fill:#2f9e4411,stroke:#2f9e44,stroke-dasharray:5 5
+    style People fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
+```
+
+Everything about one job is in one folder. A summary never replaces its log. Details: [Workspace](workspace.md).
+
+## Component Roles
+
+<br/>
+
+--8<-- "README.md:roles"
+
+## Native Tools and MCP Tools
+
+<br/>
+
+--8<-- "README.md:native-tools"
+
+## Development Environment
+
+<br/>
+
+--8<-- "README.md:environment"
 
 ## Links
 
@@ -72,3 +470,6 @@ flowchart LR
 |---|---|
 | :fontawesome-brands-github: **GitHub** | <https://github.com/JeonghunLee/MCP-based-Linux-Development-Server> |
 | :fontawesome-solid-user: **My Profile** | <https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server> |
+
+!!! success "Next"
+    [Set Up AI Agents](agent-setup.md), then [Install and Connect](mcp-server.md)

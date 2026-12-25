@@ -1,0 +1,226 @@
+"""linux-dev-config: write the settings of connected USB devices into the TOML files in mcp/configs.
+
+It only reads what Linux knows about the devices and does not open them. Entries that exist are never changed.
+"""
+
+import argparse
+import json
+import os
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+from mcp.server.mcpserver.exceptions import ToolError
+
+from main_mcp.config import DEVICE_NAME, DeviceEntry, config_path, load_config
+from sub_mcp.equipment.usb import CHIPS, FTDI_CHIPS, UsbAdapter, adapter_of, read_adapters
+
+
+@dataclass
+class Product:
+    """A product with an FTDI chip. USB does not tell which one it is, so the user has to name it."""
+
+    chip: str
+    channels: dict[str, list[str]]
+    input_only_pins: dict[str, str]
+
+
+PRODUCTS = {
+    "ESP-Prog": Product(
+        "FT2232H",
+        {"A": ["jtag"], "B": ["uart"]},
+        {"ADBUS2": "The TDO buffer of the ESP-Prog drives this pin"},
+    ),
+}
+
+
+def supported_list() -> str:
+    """Return the text of mcp/configs/supported_list.txt."""
+    lines = ["Supported boards, chips, and instruments", "", "Written by: linux-dev-config --supported", ""]
+    lines += ["BOARDS", ""]
+    lines += ["  Virtual board   target = \"qemu-mps2-an385\"   UART, GDB, flash, reset, profile", ""]
+    lines += ["  Any real board  serial, gdb, ssh, power        UART, GDB, SSH, power supply", ""]
+    lines += ["PRODUCTS WITH AN FTDI CHIP   linux-dev-config --write --product ft2232=ESP-Prog", ""]
+    for name, product in PRODUCTS.items():
+        channels = ", ".join(f"{channel}: {' '.join(functions)}" for channel, functions in product.channels.items())
+        lines.append(f"  {name:<9} {product.chip:<8} {channels}")
+        lines += [f"  {'':<9} {'':<8} never an output: {pin} ({why})" for pin, why in product.input_only_pins.items()]
+    lines += ["", "FTDI CHIPS", ""]
+    for chip_id, (family, _) in CHIPS.items():
+        for name in [family, *(["FT2232D"] if family == "FT2232H" else [])]:
+            chip = FTDI_CHIPS[name]
+            channels = ", ".join(f"{channel}: {' '.join(functions)}" for channel, functions in chip.channels.items())
+            lines += [f"  {name:<9} 0403:{chip_id}   {channels}", f"  {'':<9} {'':<9}   {chip.limits}"]
+            if not chip.is_instrument:
+                lines.append(f"  {'':<9} {'':<9}   only the UART of a board: no entry as equipment")
+    lines += ["", "  Today the server uses only their UART. SPI, I2C, and JTAG are what the chip can do.", ""]
+    lines += ["INSTRUMENTS", ""]
+    lines += ["  Digilent       digilent = \"auto\"               voltage and waveforms, for example Analog Discovery 2"]
+    lines += ["  Power supply   scpi = \"psu.example:5025\"      voltage, current, on and off, with SCPI"]
+    lines += ["  Saleae         only a name and a lock          tests in mcp/pytest run only as mock", ""]
+    lines += ["TESTED WITH REAL HARDWARE", "", "  None yet. All of this was tested with the virtual board and with simulated devices."]
+    return "\n".join(lines) + "\n"
+
+
+def table(name: str, values: dict[str, object], notes: str = "") -> str:
+    """Return a TOML table. Texts and lists of texts look the same in JSON."""
+    lines = [f"[{name}]"] + ([f"# {notes}"] if notes else [])
+    return "\n".join(lines + [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in values.items()]) + "\n"
+
+
+def is_known(adapter: UsbAdapter, devices: dict[str, DeviceEntry]) -> str:
+    """Return the name of the entry for this adapter, or ""."""
+    for name, entry in devices.items():
+        same_kind = bool(entry.digilent) == (adapter.kind == "digilent")
+        number = entry.digilent if entry.digilent not in (None, "auto") else entry.serial_number
+        if same_kind and entry.usb_id == adapter.id and number in (None, adapter.serial_number):
+            return name
+        if entry.digilent and adapter.kind == "digilent" and entry.digilent in ("auto", adapter.serial_number):
+            return name
+    return ""
+
+
+def free_name(first: str, used: set[str]) -> str:
+    name, number = first, 2
+    while name in used:
+        name, number = f"{first}-{number}", number + 1
+    used.add(name)
+    return name
+
+
+def equipment_entry(adapter: UsbAdapter, name: str, several: bool, product: str) -> tuple[str, str]:
+    """Return the file and the text of the entry for an instrument."""
+    values: dict[str, object] = {"description": adapter.product or adapter.chip or name}
+    if adapter.kind == "digilent":
+        values |= {"digilent": adapter.serial_number if several and adapter.serial_number else "auto", "usb_id": adapter.id}
+        return "digilent", table(f"equipment.{name}", values)
+    values = {"description": adapter.chip, "usb_id": adapter.id}
+    if several and adapter.serial_number:
+        values["serial_number"] = adapter.serial_number
+    chip = FTDI_CHIPS[adapter.chip]
+    channels, pins = chip.channels, {}
+    if product:
+        values["board"], channels, pins = product, PRODUCTS[product].channels, PRODUCTS[product].input_only_pins
+    text = table(f"equipment.{name}", values, chip.limits) + "\n" + table(f"equipment.{name}.channels", dict(channels))
+    if pins:
+        text += "\n" + table(f"equipment.{name}.input_only_pins", dict(pins))
+    return "ftdi", text
+
+
+def board_entry(name: str, port: str, devices: dict[str, DeviceEntry], new: list[tuple[UsbAdapter, str]]) -> str:
+    adapter = adapter_of(port)
+    values: dict[str, object] = {"serial": port}
+    if adapter:
+        values["serial"] = next((known for known in adapter.ports if Path(known).resolve() == Path(port).resolve()), port)
+        used = is_known(adapter, devices) or next((other for found, other in new if found == adapter), "")
+        if used:
+            values["equipments"] = [used]
+    return table(f"devices.{name}", values)
+
+
+def append(files: dict[Path, str]) -> None:
+    """Add the texts to the files. If the result is not valid, everything stays as it was."""
+    before = {path: path.read_text(encoding="utf-8") if path.exists() else None for path in files}
+    try:
+        for path, text in files.items():
+            old = before[path]
+            _replace(path, f"{old.rstrip()}\n\n{text}" if old and old.strip() else text)
+        load_config()
+    except BaseException:
+        for path, old in before.items():
+            path.unlink(missing_ok=True) if old is None else _replace(path, old)
+        raise
+
+
+def _replace(path: Path, text: str) -> None:
+    """Write a file that only this account can read, without a moment in which it is incomplete."""
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as file:
+        file.write(text)
+    os.replace(file.name, path)
+
+
+def _pairs(values: list[str], form: str) -> dict[str, str]:
+    if wrong := [value for value in values if not all(value.partition("="))]:
+        raise ToolError(f"{wrong[0]!r} must look like {form}.")
+    return dict(value.split("=", 1) for value in values)
+
+
+def make(products: dict[str, str], boards: dict[str, str], write: bool) -> None:
+    devices = load_config().devices
+    folder = config_path().resolve().parent
+    adapters, used, files = read_adapters(), set(devices), {}
+    found_new: list[tuple[UsbAdapter, str]] = []
+
+    print("Connected:" if adapters else "No USB adapter or instrument is connected to this computer.")
+    for adapter in adapters:
+        text = f"  {adapter.id}  {adapter.chip or adapter.product or adapter.kind}, {adapter.maker or 'unknown maker'}"
+        if adapter.kind == "digilent":
+            text = f"  {adapter.id}  {adapter.product or 'Digilent device'}"
+        chip = FTDI_CHIPS.get(adapter.chip)
+        if name := is_known(adapter, devices):
+            print(f"{text}: already in the settings as {name}")
+        elif adapter.kind == "digilent" or chip and chip.is_instrument:
+            name = free_name("digilent" if adapter.kind == "digilent" else chip.name, used)
+            found_new.append((adapter, name))
+            print(f"{text}: new, {name}")
+        else:
+            print(f"{text}: only a UART. Use it for a board with --board board-a={adapter.ports[0] if adapter.ports else '/dev/ttyUSB0'}")
+
+    new_names = {name for _, name in found_new}
+    for name, product in products.items():
+        if name not in new_names:
+            raise ToolError(f"--product: {name} is not a new device. New: {', '.join(sorted(new_names)) or 'none'}.")
+        chip = next(adapter.chip for adapter, other in found_new if other == name)
+        if product not in PRODUCTS or PRODUCTS[product].chip != chip:
+            fitting = [known for known, entry in PRODUCTS.items() if entry.chip == chip]
+            raise ToolError(f"--product: {product} is not known for the chip {chip}. Known: {', '.join(fitting) or 'none'}.")
+    for adapter, name in found_new:
+        several = sum(other.id == adapter.id and other.kind == adapter.kind for other in adapters) > 1
+        if several and not adapter.unique:
+            raise ToolError(f"Several {adapter.id} are connected and {name} has no serial number of its own. Connect only one.")
+        kind, text = equipment_entry(adapter, name, several, products.get(name, ""))
+        path = folder / f"pytest.test_equipments.{kind}.toml"
+        files[path] = files[path] + "\n" + text if path in files else text
+    for name, port in boards.items():
+        if not DEVICE_NAME.fullmatch(name) or name in used:
+            raise ToolError(f"--board: {name} is already in the settings or not a valid name.")
+        if not port.startswith("/") or not Path(port).exists():
+            raise ToolError(f"--board: {port} does not exist.")
+        text = board_entry(name, port, devices, found_new)
+        path = folder / "devices.toml"
+        files[path] = files[path] + "\n" + text if path in files else text
+
+    if not files:
+        print("\nNothing to add.")
+        return
+    if write:
+        append(files)
+    for path, text in files.items():
+        print(f"\n{'Added to' if write else 'Would be added to'} {path}:\n\n{text}", end="")
+    if not write:
+        print("\nNothing was written. Run it again with --write.")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="linux-dev-config", description=__doc__)
+    parser.add_argument("--write", action="store_true", help="write the entries; without it, they are only shown")
+    parser.add_argument("--product", action="append", default=[], metavar="NAME=PRODUCT",
+                        help=f"what a new FTDI chip is built into, for example ft2232=ESP-Prog; known: {', '.join(PRODUCTS)}")  # fmt: skip
+    parser.add_argument("--board", action="append", default=[], metavar="NAME=PORT",
+                        help="add a board with its UART, for example board-a=/dev/ttyUSB0")  # fmt: skip
+    parser.add_argument("--supported", action="store_true", help="show the supported boards, chips, and instruments")
+    arguments = parser.parse_args()
+    if arguments.supported:
+        print(supported_list(), end="")
+        return 0
+    try:
+        make(_pairs(arguments.product, "ft2232=ESP-Prog"), _pairs(arguments.board, "board-a=/dev/ttyUSB0"), arguments.write)
+    except (ToolError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

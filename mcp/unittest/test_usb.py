@@ -74,6 +74,8 @@ def test_usb_id_of_an_instrument(plug):
     plug("1-1", "0403:6010", ["ttyUSB0", "ttyUSB1"], serial="TESTA")
     assert usb.usb_error("0403:6010") == usb.usb_error("0403:6010", "TESTA") == ""
     assert "not connected" in usb.usb_error("0403:6010", "TESTB")
+    plug("1-3", "0403:6014", manufacturer="Digilent", serial="TESTC")
+    assert "0403:6014 is connected" in usb.usb_error("0403:6014")  # an Analog Discovery 2 is no FT232H adapter
     plug("1-2", "0403:6010", serial="TESTB")
     assert "Set serial_number" in usb.usb_error("0403:6010") and usb.usb_error("0403:6010", "TESTB") == ""
 

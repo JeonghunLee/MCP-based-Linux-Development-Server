@@ -48,6 +48,10 @@ class Claim:
     expires_at: str
     progress: str = ""
     mcps: list[str] = field(default_factory=list)  # the Sub MCPs that a pipeline run uses
+    equipments: list[str] = field(default_factory=list)  # instruments that are the same hardware as this board
+
+    def hardware(self) -> set[str]:
+        return {self.resource, *self.equipments}
 
 
 def process_start(pid: int) -> str | None:
@@ -95,12 +99,11 @@ class Registry:
             self._claims = {name: claim for name, claim in self._claims.items() if claim.client != client}
             lost = []
             for entry in claims:
-                if entry["resource"] in self._claims:
-                    lost.append(entry["resource"])
+                claim = Claim(**entry | {"client": client, "pid": pid, "process_start": process_start(pid)})
+                if self._other_user(claim):
+                    lost.append(claim.resource)
                 else:
-                    self._claims[entry["resource"]] = Claim(
-                        **entry | {"client": client, "pid": pid, "process_start": process_start(pid)}
-                    )
+                    self._claims[claim.resource] = claim
             self._save()
         return {"ok": True, "lost": lost}
 
@@ -115,14 +118,17 @@ class Registry:
     def claim(self, client: str, pid: int, entry: dict) -> dict:
         with self._mutex:
             self._forget_dead()
-            current = self._claims.get(entry["resource"])
-            if current and current.client != client:
-                return {"ok": False, "holder": asdict(current)}
-            self._claims[entry["resource"]] = Claim(
-                **entry | {"client": client, "pid": pid, "process_start": process_start(pid)}
-            )
+            claim = Claim(**entry | {"client": client, "pid": pid, "process_start": process_start(pid)})
+            if other := self._other_user(claim):
+                return {"ok": False, "holder": asdict(other)}
+            self._claims[claim.resource] = claim
             self._save()
         return {"ok": True}
+
+    def _other_user(self, claim: Claim) -> Claim | None:
+        """Return the claim of another client on the same hardware, which can have another name."""
+        others = (other for other in self._claims.values() if other.client != claim.client)
+        return next((other for other in others if other.hardware() & claim.hardware()), None)
 
     def release(self, client: str, resource: str) -> dict:
         with self._mutex:
@@ -432,7 +438,8 @@ def _print_status() -> int:
         print(f"  {describe_result(job)}")
     print("\nSub MCPs:")
     for entry in read_mcp_status():
-        print(f"  {entry.status:<9} {entry.name}" + (f": {entry.error}" if entry.error else ""))
+        same = f" (same hardware as {', '.join(entry.same_hardware)})" if entry.same_hardware else ""
+        print(f"  {entry.status:<9} {entry.name}{same}" + (f": {entry.error}" if entry.error else ""))
     return 0
 
 

@@ -23,10 +23,12 @@ step uart linux-dev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mod
 3. `mock` runs without hardware, `hil` with a real board. Select it with `--fixture-mode`; without it, the marker
    decides. A fixture that has no `hil` mode refuses it and never uses `mock` instead.
 4. Ports and serial numbers of real devices are only in `mcp/configs/`, in `devices.toml` and `pytest.test_equipments.<name>.toml`, never here.
-5. A real board or instrument needs the approval of the user and its lock. The pipeline does both: name it in `device`
+5. Hardware that is both an interface and an instrument, such as an FTDI adapter, is described once, in
+   `pytest.test_equipments.ftdi.toml`. A fixture opens it once and gives it to both parts.
+6. A real board or instrument needs the approval of the user and its lock. The pipeline does both: name it in `device`
    or `uses`.
-6. Tests that need no board, such as `test_firmware.py`, need neither a fixture nor a marker.
-7. Do not add an `__init__.py` to this folder: Python would load it instead of the program pytest.
+7. Tests that need no board, such as `test_firmware.py`, need neither a fixture nor a marker.
+8. Do not add an `__init__.py` to this folder: Python would load it instead of the program pytest.
 
 A test adds its numbers to `ct_result.metrics` (interface) and `ct_result.statistics` (equipment). They are printed at the
 end, so a step can check them, for example with `--max jitter=0.02`. In a pipeline, each result is also saved as

@@ -11,6 +11,11 @@
 # usb_id = "0403:6010"
 # board = "ESP-Prog"
 
+# What each channel is used for. linux-dev-config writes what the chip can do.
+# [equipment.ft2232.channels]
+# A = ["jtag"]
+# B = ["uart"]
+
 # Pins that the board drives. Never use them as outputs: two outputs on one pin can be damaged. get_devices shows them.
 # [equipment.ft2232.input_only_pins]
 # ADBUS2 = "The TDO buffer of the ESP-Prog drives this pin"

@@ -40,7 +40,7 @@ bin="$HOME/.local/bin"
 "$installed/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps --force-reinstall "$root"
 mkdir -p "$bin"
 ln -sfn "$installed/bin/pytest" "$bin/linux-dev-pytest"
-for command in linux-dev-mcp linux-dev-main linux-dev-pipeline linux-dev-mcp-pr linux-dev-mcp-issues linux-dev-github-mcp; do
+for command in linux-dev-mcp linux-dev-main linux-dev-config linux-dev-pipeline linux-dev-mcp-pr linux-dev-mcp-issues linux-dev-github-mcp; do
     ln -sfn "$installed/bin/$command" "$bin/$command"
 done
 echo "$commit" > "$installed/commit"
@@ -71,7 +71,7 @@ done
 while IFS= read -r -d '' file; do
     name="${file#"$root"/mcp/}"
     [[ "$name" != configs/*.toml ]] || continue  # copied above
-    if [[ ! -e "$workspace/mcp/$name" ]]; then
+    if [[ ! -e "$workspace/mcp/$name" || "$name" == configs/supported_list.txt ]]; then  # the list belongs to the version
         mkdir -p "$(dirname "$workspace/mcp/$name")"
         cp "$file" "$workspace/mcp/$name"
         echo "   mcp/$name is new."

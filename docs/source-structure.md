@@ -92,7 +92,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 
 <br/>
 
-`pyproject.toml` defines six commands. The setup script links them in `~/.local/bin`.
+`pyproject.toml` defines seven commands. The setup script links them in `~/.local/bin`.
 
 | Command | Module | Started by |
 |---|---|---|
@@ -100,6 +100,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | **`linux-dev-pipeline`** | `pipeline_cli.py` | An agent, you, cron, or GitHub Actions, see [Pipeline](tools/pipeline.md) |
 | **`linux-dev-main`** | `main_mcp.py` | `systemd`, always running; you, for `status` and `use` |
 | `linux-dev-mcp-pr` | `pull_request.py` | An agent or you, see [Local LLM](tools/local-llm.md) |
+| `linux-dev-config` | `make_config.py` | A person, to write the settings of connected devices |
 | `linux-dev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/repeat-tests.md#github-mcp) |
 | `linux-dev-mcp-issues` | `issues.py` | cron, see [Repeat Tests](tools/repeat-tests.md) |
 

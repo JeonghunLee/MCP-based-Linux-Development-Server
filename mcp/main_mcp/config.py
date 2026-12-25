@@ -39,7 +39,9 @@ class DeviceEntry:
     usb_id: str | None = None  # "vendor:product" of an instrument, to see if it is connected
     serial_number: str | None = None  # needed only if several instruments have the same usb_id
     board: str = ""  # the product that an instrument is built into or connected to
+    channels: dict[str, list[str]] = field(default_factory=dict)  # of an FTDI chip, and what each one can do
     input_only_pins: dict[str, str] = field(default_factory=dict)  # never use these pins as outputs, and why
+    equipments: list[str] = field(default_factory=list)  # instruments that a board is connected through; locked with it
     power: "PowerConfig | None" = None  # what switches the power of a board
 
 
@@ -561,6 +563,16 @@ def load_config() -> DeviceConfig:
             raise ToolError(f'usb_id of {name} in {path} must look like "0403:6010", in small letters as lsusb shows it.')
         if "serial_number" in entry and (not isinstance(entry["serial_number"], str) or "usb_id" not in entry):
             raise ToolError(f"serial_number of {name} in {path} must be text in quotes and needs a usb_id.")
+        used = entry.get("equipments", [])
+        if not isinstance(used, list) or not all(isinstance(other, str) for other in used):
+            raise ToolError(f'equipments of {name} in {path} must be a list of names such as ["ft2232"].')
+        if used and name in equipment:
+            raise ToolError(f"equipments of {name} in {path} is only for boards.")
+        if unknown := [other for other in used if other not in equipment]:
+            raise ToolError(f"equipments of {name} in {path} has {unknown[0]}, which is in no {EQUIPMENT_FILES}.")
+        channels = entry.get("channels", {})
+        if not isinstance(channels, dict) or not all(isinstance(value, list) for value in channels.values()):
+            raise ToolError(f'channels of {name} in {path} must look like {{ A = ["jtag"], B = ["uart"] }}.')
         pins = entry.get("input_only_pins", {})
         if not isinstance(pins, dict) or not all(isinstance(reason, str) for reason in pins.values()):
             raise ToolError(f'input_only_pins of {name} in {path} must look like {{ ADBUS2 = "why" }}.')
@@ -592,6 +604,8 @@ def load_config() -> DeviceConfig:
                 usb_id=entry.get("usb_id"),
                 serial_number=entry.get("serial_number"),
                 board=str(entry.get("board", "")),
+                equipments=entry.get("equipments", []),
+                channels=entry.get("channels", {}),
                 input_only_pins=entry.get("input_only_pins", {}),
                 power=power[name],
             )

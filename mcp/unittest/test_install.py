@@ -51,7 +51,7 @@ def test_install_and_update(install):
     }
     assert not [path for path in (workspace / "mcp").rglob("*.py") if "pytest" not in path.parts] and (workspace / "project-main" / "hello.s").exists()
     assert {path.name for path in (workspace / "mcp" / "configs").iterdir()} == {
-        "README.md", "devices.toml", "server.toml", "pytest.test_equipments.digilent.toml",
+        "README.md", "supported_list.txt", "devices.toml", "server.toml", "pytest.test_equipments.digilent.toml",
         "pytest.test_equipments.ftdi.toml", "pytest.test_equipments.power_supply.toml", "pytest.test_equipments.saleae.toml",
     }
 

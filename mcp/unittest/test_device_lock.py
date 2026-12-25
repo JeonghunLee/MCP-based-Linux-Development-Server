@@ -124,6 +124,31 @@ def test_pins_that_a_board_drives(connect, tmp_path):
     asyncio.run(scenario())
 
 
+def test_board_and_its_equipment_are_one_hardware(connect, tmp_path):
+    (tmp_path / "pytest.test_equipments.ftdi.toml").write_text(
+        '[equipment.ft2232]\nusb_id = "0403:6010"\n[equipment.ft2232.input_only_pins]\nADBUS2 = "TDO"\n'
+    )
+    config = tmp_path / "devices.toml"
+    for board in ("board-a", "board-b"):
+        config.write_text(config.read_text().replace(f"[devices.{board}]\n", f'[devices.{board}]\nequipments = ["ft2232"]\n'))
+
+    async def scenario():
+        async with connect("codex") as codex, connect("claude") as claude:
+            assert (await devices(codex))["board-a"]["input_only_pins"] == {"ft2232 ADBUS2": "TDO"}
+            assert not (await lock(codex)).is_error
+            for name in ("ft2232", "board-b"):
+                denied = await lock(claude, name)
+                assert denied.is_error and "same hardware as board-a, which is locked by codex" in denied.content[0].text
+            assert (await devices(claude))["ft2232"]["holder"]["agent"] == "codex"
+            assert not (await lock(codex, "ft2232")).is_error  # the same process may use both
+            await unlock(codex)
+            assert (await lock(claude)).is_error  # ft2232 is still in use
+            await unlock(codex, "ft2232")
+            assert not (await lock(claude)).is_error
+
+    asyncio.run(scenario())
+
+
 def test_rejects_unknown_devices_and_bad_timeouts(connect, tmp_path):
     async def scenario():
         async with connect("codex") as codex:

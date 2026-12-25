@@ -91,6 +91,8 @@ class Device:
     holder: Holder | None
     board: str  # the product that an instrument is built into or connected to
     input_only_pins: dict[str, str]  # never use these pins as outputs, and why
+    channels: dict[str, list[str]]  # of an FTDI chip, and what each one can do
+    equipments: list[str]  # instruments that this board is connected through; they are locked with it
 
 
 @dataclass
@@ -140,7 +142,7 @@ def get_system_info() -> SystemInfo:
 def get_devices() -> list[Device]:
     """List the shared devices and who has locked them."""
     config = load_config()
-    claims = {claim.resource: claim for claim in main_client().status()}
+    claims = {name: claim for claim in main_client().status() for name in claim.hardware()}
     devices = []
     for name, entry in config.devices.items():
         claim = claims.get(name)
@@ -154,7 +156,10 @@ def get_devices() -> list[Device]:
                 locked=claim is not None,
                 holder=claim and Holder(claim.agent, claim.purpose, claim.since, claim.expires_at),
                 board=entry.board,
-                input_only_pins=entry.input_only_pins,
+                input_only_pins=entry.input_only_pins
+                | {f"{other} {pin}": why for other in entry.equipments for pin, why in config.devices[other].input_only_pins.items()},
+                channels=entry.channels,
+                equipments=entry.equipments,
             )
         )
     return devices

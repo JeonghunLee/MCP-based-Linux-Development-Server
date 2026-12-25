@@ -503,6 +503,9 @@ def test_settings_in_two_files(tmp_path, monkeypatch):
         config.load_config()
     equipment.unlink()
     other.unlink()
+    (folder / "devices.toml").write_text('[devices.board-a]\nequipments = ["ft2232"]\n')
+    with pytest.raises(ToolError, match="has ft2232, which is in no"):
+        config.load_config()
 
     (folder / "devices.toml").write_text('lock_dir = "/other"\n')
     with pytest.raises(ToolError, match="lock_dir is both in"):

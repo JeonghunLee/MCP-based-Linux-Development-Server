@@ -60,7 +60,8 @@ def test_install_and_update(install):
         return subprocess.run(command, env={**os.environ, "HOME": str(home)}, capture_output=True, text=True, check=True).stdout
 
     assert f"hello: MOCK sim-1, in {workspace}/project-main" in pipelines()
-    assert f"ct: no board, in {workspace}/project-main" in pipelines()
+    tests = subprocess.run([home / ".local/bin/linux-dev-board-test", "list"], env={**os.environ, "HOME": str(home)}, capture_output=True, text=True)
+    assert "CT-UART-001" in tests.stdout and "smoke" in tests.stdout, tests.stderr
     assert "step boot" in pipelines()
     pytest_command = [home / ".local/bin/linux-dev-pytest", "-q", workspace / "mcp/pytest"]
     (workspace / "project-main/hello.elf").write_bytes(b"\x7fELF\x01" + bytes(13) + b"\x28\x00")

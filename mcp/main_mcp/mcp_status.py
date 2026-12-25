@@ -47,9 +47,10 @@ def device_mcp(name: str, entry: DeviceEntry) -> str:
 
 
 def run_estimate(claim: Claim) -> TimeEstimate | None:
-    """Estimate when a pipeline run ends. Its claim has the name "pipeline/<name> in <directory>"."""
-    name, found, directory = claim.resource.removeprefix("pipeline/").partition(" in ")
-    if not found or not claim.resource.startswith("pipeline/"):
+    """Estimate when a run ends. Its claim has the name "pipeline/<name> in <directory>", or "test/..." for a test job."""
+    kind, _, rest = claim.resource.partition("/")
+    name, found, directory = rest.partition(" in ")
+    if not found or kind not in ("pipeline", "test"):
         return None
     device = None if claim.purpose == NO_BOARD else claim.purpose
     return estimate_end(load_result_dir(), name, directory, device, claim.since)
@@ -121,7 +122,7 @@ def read_mcp_status() -> list[McpStatus]:
         runs = [claim for claim in claims if mcp in claim.mcps]
         if runs:
             used_by = [f"{run.resource}" + (f", {run.progress}" if run.progress else "") for run in runs]
-            in_pipeline = any(run.purpose != SINGLE_BUILD for run in runs)
+            in_pipeline = any(run.resource.startswith("pipeline/") and run.purpose != SINGLE_BUILD for run in runs)
             result.append(McpStatus(mcp, "pipeline" if in_pipeline else "busy", used_by, errors.get(mcp, ""), shared.get(devices.get(mcp), [])))
             continue
         holders = [f"{claim.agent}: {claim.purpose}" for claim in claims if devices.get(mcp) in claim.hardware()]

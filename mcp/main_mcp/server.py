@@ -19,6 +19,9 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from main_mcp.config import (
+    load_test_groups,
+    load_tests,
+    tests_folder,
     load_config,
     load_local_llm_config,
     load_pipeline,
@@ -41,6 +44,8 @@ from sub_mcp.boards.devices import (
     locks,
     pipeline_runs,
 )
+from sub_mcp.boards.board_test import TestJobs, TestResult
+from sub_mcp.boards.known_tests import read_tests
 from sub_mcp.build.build_mcp import build, build_config
 from sub_mcp.build.build_state import SameBuild
 from sub_mcp.debug.cortex_m import CrashDump
@@ -652,6 +657,64 @@ def stop_pipeline(run_id: int) -> PipelineReport:
     The run does not count in the statistics. Its device stays locked by you.
     """
     return pipeline_runs.stop(run_id)
+
+
+test_jobs = TestJobs()
+
+
+@dataclass
+class TestInfo:
+    test_id: str
+    description: str
+    modes: list[str]  # mock without hardware, hil with it
+    needs: str = ""  # wires, or pins that the test drives
+
+
+@dataclass
+class TestList:
+    tests: list[TestInfo]
+    groups: dict[str, list[str]]  # names of your own for several tests, from tests.toml
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_test_list() -> TestList:
+    """List the tests in mcp/pytest by Test ID, and the groups of tests.toml. run_test runs them."""
+    tests = [
+        TestInfo(test["test_id"], test["description"], ["mock", "hil"] if test["hil"] else ["mock"],
+                 "wires: " + test["wiring"] if "wiring" in test else "drives " + test["outputs"] if "outputs" in test else "")
+        for test in read_tests(tests_folder())
+    ]  # fmt: skip
+    return TestList(tests, load_test_groups())
+
+
+@mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
+def run_test(
+    test_id: Annotated[str, Field(description="A Test ID such as CT-UART-001, a group such as CT-UART-*, or a group of tests.toml")],
+    fixture_mode: Annotated[Literal["mock", "hil"], Field(description="hil uses real hardware: ask the user first")] = "mock",
+    repeat: Annotated[int, Field(ge=1, le=1000, description="Number of runs, to find rare failures")] = 1,
+    wait_seconds: Annotated[float, Field(ge=0, le=50, description="Wait this long for the result")] = 0,
+) -> TestResult:
+    """Run one test or a group in the background, once or repeatedly. It builds and flashes nothing.
+
+    It locks the instruments that it uses itself. Continue with other work, and call get_test_result later.
+    For several steps one after another, such as build, flash, and test, use run_pipeline.
+    """
+    return test_jobs.result(test_jobs.start(load_tests(test_id, fixture_mode), repeat), wait_seconds)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_test_result(
+    job_id: int,
+    wait_seconds: Annotated[float, Field(ge=0, le=50, description="Wait this long for the end")] = 0,
+) -> TestResult:
+    """Get the result of run_test: how many runs failed, how likely a failure is, and the first errors."""
+    return test_jobs.result(job_id, wait_seconds)
+
+
+@mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
+def stop_test(job_id: int) -> TestResult:
+    """Stop the tests that run_test has started. The current run is not counted."""
+    return test_jobs.stop(job_id)
 
 
 def _add_answers(ticket: Ticket, result: LocalLlmResult) -> None:

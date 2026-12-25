@@ -20,7 +20,7 @@ COMMON_SETTINGS = {"directory", "tools", "report", "timeout_seconds"}
 GITHUB_TOOLSETS = ("issues", "pull_requests")
 EQUIPMENT_FILES = "pytest.test_equipments.*.toml"  # like the folders mcp/pytest/test_equipments/*
 FIXTURE_MODES = ("mock", "hil")
-TEST_ID = re.compile(r"CT-[A-Z0-9]+-(\d{3}|\*)")
+TEST_ID = re.compile(r"CT-(\*|[A-Z0-9]+-(\d{3}|\*))")
 TEST_GROUP = re.compile(r"[a-z][a-z0-9-]*")
 PROFILERS = ("perf", "memcheck", "helgrind", "massif", "strace", "ltrace", "gdb", "time", "vmstat", "tcpdump", "usbmon")
 POWER = ("cycle", "on", "off", "measure")
@@ -128,6 +128,7 @@ class PipelineConfig:
     uses_hil: dict[str, list[str]] = field(default_factory=dict)  # instruments of a Test ID or group, used only in hil mode
     test_groups: dict[str, list[str]] = field(default_factory=dict)  # own names for several Test IDs
     variables: dict[str, str] = field(default_factory=dict)  # the folders and the search path of the tools, for the script
+    kind: str = "pipeline"  # or "test": only tests of mcp/pytest, a single job that also uses the runner
 
 
 @dataclass
@@ -382,6 +383,45 @@ def select_test(config: PipelineConfig, test_id: str | None, mode: str | None) -
     return replace(config, uses=uses, variables={**config.variables, **chosen})
 
 
+# A test job. In hil mode, the tests first run once in mock, so a test that is broken itself never reaches the hardware.
+TEST_JOB = "board-test"
+TEST_SCRIPT = """
+pytest="$(dirname "$LDM_PYTHON")/pytest"
+if [ "$FIXTURE_MODE" = hil ]; then
+    step mock env -u RUN_DIR "$pytest" -q "$MCP_DIR/pytest/test_cases" --test-id "$TEST_ID" --fixture-mode mock
+fi
+step tests "$pytest" -q "$MCP_DIR/pytest/test_cases" --test-id "$TEST_ID" --fixture-mode "$FIXTURE_MODE"
+"""
+
+
+def tests_folder() -> Path:
+    folders = _load_folders(*_read_config())
+    if "mcp" not in folders:
+        raise ToolError(f"mcp is missing in [folders] of the configuration {config_path()}.")
+    return Path(folders["mcp"]).expanduser() / "pytest"
+
+
+def _test_job() -> PipelineConfig:
+    folder, folders = tests_folder(), _load_folders(*_read_config())
+    file = folder / "tests.toml"
+    entry = _read_file(file) if file.exists() else {}
+    if unknown := entry.keys() - {"timeout_seconds", "uses_hil", "test_groups"}:
+        raise ToolError(f"Unknown setting in {file}: {', '.join(sorted(unknown))}.")
+    tools = [path for name in ("mcp", "programs") if name in folders
+             and (path := Path(folders[name]).expanduser() / ("tools" if name == "mcp" else "")).is_dir()]  # fmt: skip
+    entry = entry | {"directory": str(folder), "tools": [str(tool) for tool in tools]}
+    return replace(_parse_pipeline(str(file), TEST_JOB, entry, folders, TEST_SCRIPT), kind="test")
+
+
+def load_tests(test_id: str = "CT-*", mode: str = "mock") -> PipelineConfig:
+    """Return the job for a test, a group such as CT-UART-*, or a group of tests.toml."""
+    return select_test(_test_job(), test_id, mode)
+
+
+def load_test_groups() -> dict[str, list[str]]:
+    return _test_job().test_groups
+
+
 def load_pipelines() -> tuple[dict[str, PipelineConfig], dict[str, str]]:
     """Return the pipelines, and why files in pipelines_dir cannot be used. A bad file does not stop the others."""
     path, data = _read_config()
@@ -423,12 +463,26 @@ def load_pipelines() -> tuple[dict[str, PipelineConfig], dict[str, str]]:
     return good, bad
 
 
-def load_pipeline(name: str) -> PipelineConfig:
+def has_one_step(config: PipelineConfig) -> bool:
+    if config.script:
+        lines = "\n".join(line for line in config.script.splitlines() if not line.lstrip().startswith("#"))
+        calls = re.findall(r"(?:^|[;&|{(!]|\b(?:do|then|else|if))[ \t]*step[ \t]", lines, re.MULTILINE)
+        return len(calls) == 1 and not re.search(r"\b(?:for|while|until)\b|\(\)", lines)  # these can repeat the step
+    return sum(map(len, (config.build, config.deploy, config.test, config.check))) + bool(config.firmware) == 1
+
+
+def load_pipeline(name: str, one_step: bool = False) -> PipelineConfig:
+    """Return a pipeline. It connects at least two steps; only the Build MCP also takes one with a single build step."""
     good, bad = load_pipelines()
     if name in bad:
         raise ToolError(bad[name])
     if name not in good:
         raise ToolError(f"Unknown pipeline {name!r}. Known: {', '.join(good) or 'none'}.")
+    if not one_step and has_one_step(good[name]):
+        raise ToolError(
+            f"{name} has only one step. A pipeline connects at least two, such as build and test. "
+            "For one test, also repeated, use run_test or linux-dev-board-test; for one build, build_project."
+        )
     return good[name]
 
 

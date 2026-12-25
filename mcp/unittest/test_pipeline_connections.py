@@ -178,12 +178,12 @@ test = { code = { uart_command = ["sh", "-c", "echo broken; exit 3"] }, later = 
 [pipelines.limit]
 directory = "DIR"
 device = "board-l"
-test = { memory = { uart_command = ["cat", "/proc/meminfo"], values = { MemTotal = { max = 1 } } } }
+test = { memory = { uart_command = ["cat", "/proc/meminfo"], values = { MemTotal = { max = 1 } } }, end = { command = ["true"] } }
 
 [pipelines.hang]
 directory = "DIR"
 device = "board-l"
-test = { hang = { uart_command = ["sleep", "60"], timeout_seconds = 1 } }
+test = { hang = { uart_command = ["sleep", "60"], timeout_seconds = 1 }, end = { command = ["true"] } }
 """)
     refused = run("run", "info")
     assert refused.returncode == 2 and "approval" in refused.stderr
@@ -249,12 +249,12 @@ hang = { ssh_command = ["sleep", "60"], timeout_seconds = 1 }
 [pipelines.locked]
 directory = "DIR"
 device = "board-k"
-test = { login = { ssh_command = ["true"] } }
+test = { login = { ssh_command = ["true"] }, end = { command = ["true"] } }
 
 [pipelines.wrong]
 directory = "DIR"
 device = "board-n"
-test = { login = { ssh_command = ["true"] } }
+test = { login = { ssh_command = ["true"] }, end = { command = ["true"] } }
 """)
     done = steps(run("run", "net", "--approved", "--json"))
     assert done["test.link"]["failure"] == "" and done["test.link"]["values"] == {"Speed": 1000}
@@ -393,12 +393,12 @@ def test_interrupt_releases_the_board_and_ends_the_commands(config, run, tmp_pat
 [pipelines.long]
 directory = "DIR"
 device = "sim-1"
-test = { long = { command = ["sh", "-c", "echo $$ > pid; exec sleep 60"] } }
+test = { long = { command = ["sh", "-c", "echo $$ > pid; exec sleep 60"] }, end = { command = ["true"] } }
 
 [pipelines.short]
 directory = "DIR"
 device = "sim-1"
-test = { short = { command = ["true"] } }
+test = { short = { command = ["true"] }, end = { command = ["true"] } }
 """)
     with run("run", "long", start=True) as process:
         deadline = time.monotonic() + 15

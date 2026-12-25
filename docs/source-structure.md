@@ -70,6 +70,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `issues.py` | Repeats pipelines for labeled GitHub issues |
 | | `github.py` | Installs and starts the official GitHub MCP |
 | `sub_mcp/boards/` | `board_mcp.py` | The Target Board MCP: single jobs of one reserved board |
+| | `board_test.py`, `known_tests.py` | Single tests of `mcp/pytest`: `linux-dev-board-test`, and the list of all tests |
 | | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
 | | `ssh.py` | Commands on the Linux of a board |
@@ -97,7 +98,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 
 <br/>
 
-`pyproject.toml` defines nine commands. The setup script links them in `~/.local/bin`.
+`pyproject.toml` defines the commands. The setup script links them in `~/.local/bin`.
 
 | Command | Module | Started by |
 |---|---|---|
@@ -106,6 +107,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | **`linux-dev-main`** | `main_mcp.py` | `systemd`, always running; you, for `status` and `use` |
 | `linux-dev-mcp-pr` | `pull_request.py` | An agent or you, see [Local LLM](tools/local-llm.md) |
 | `linux-dev-config` | `make_config.py` | A person, to write the settings of connected devices |
+| `linux-dev-board-test` | `sub_mcp/boards/board_test.py` | A person or an AI agent, for one test or a group, also repeated |
 | `linux-dev-thermal` | `sub_mcp/equipment/thermal.py` | A step of a pipeline or a person, to analyze thermal images |
 | `linux-dev-report` | `documents.py` | You, to get the report of a job as HTML or Word, see [Reports](tools/pipeline.md#reports) |
 | `linux-dev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/github-mcp.md) |

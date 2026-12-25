@@ -32,7 +32,8 @@ def pipeline(tmp_path, connect, monkeypatch):
         folder.mkdir(parents=True, exist_ok=True)
         (folder.parent / "pipeline_runner.toml").write_text('directory = "{project}"\n')
         (folder / "job.toml").write_text(settings)
-        (folder / "job.sh").write_text(script)
+        # A pipeline has at least two steps. This one is never called, so that a test can look at a single step.
+        (folder / "job.sh").write_text(f"unused() {{ step unused true; }}\n{script}")
         return [sys.executable, "-m", "pipeline_runner.pipeline_cli", "run", "job", "--json", *arguments]
 
     return _pipeline
@@ -65,7 +66,7 @@ if [ "$COLOR" = red ]; then step speed --min rate=3 echo "rate: 5"; fi
     ]  # fmt: skip
     assert open(report["steps"][2]["log"]).read() == "red sub built\n"
     assert report["steps"][3]["values"] == {"rate": 5}
-    assert open(f"{report['folder']}/job.sh").read() == script
+    assert open(f"{report['folder']}/job.sh").read().endswith(script)
 
     [job] = main_client().request("results")["jobs"]
     assert (job["pipeline"], job["runs"], job["failed_runs"], job["folder"]) == ("job", 1, 0, result["folder"])
@@ -141,6 +142,17 @@ def test_selected_test_and_mode(pipeline, tmp_path):
         process = subprocess.run(pipeline(script, "", *arguments), capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
         assert process.returncode == 2 and text in process.stderr
     assert len(chosen.read_text().splitlines()) == 3
+
+
+@pytest.mark.parametrize("script, refused", [
+    ("# step build make\nstep one true", True), ("[ -e x ] || step one true", True), ("step one true\nstep two true", False),
+    ("step one true; step two true", False), ("for name in a b; do\n    step $name true\ndone", False),
+])  # fmt: skip
+def test_one_step_is_not_a_pipeline(pipeline, tmp_path, script, refused):
+    command = pipeline("")
+    (tmp_path / "pipelines" / "job" / "job.sh").write_text(script)
+    process = subprocess.run(command, capture_output=True, text=True, timeout=30)
+    assert process.returncode == (2 if refused else 0) and ("job has only one step" in process.stderr) == refused
 
 
 def test_report_never_changes_the_result(pipeline):

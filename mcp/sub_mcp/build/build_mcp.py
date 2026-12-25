@@ -38,7 +38,7 @@ _all_runs: list[PipelineRuns] = []  # they keep temporary results until this pro
 
 def build_config(pipeline: str, worktree: str | None) -> PipelineConfig:
     """Return only the build steps of a pipeline."""
-    config = select_worktree(load_pipeline(pipeline), worktree)
+    config = select_worktree(load_pipeline(pipeline, one_step=True), worktree)
     if config.script:
         raise ToolError(f"{pipeline} is a script, so its build cannot run alone. Use a pipeline that only builds.")
     if not config.build:

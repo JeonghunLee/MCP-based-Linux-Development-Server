@@ -1,8 +1,8 @@
-"""Repeat pipelines for GitHub issues that carry the label test:repeat.
+"""Repeat tests or pipelines for GitHub issues that carry the label test:repeat.
 
 It reads and writes the issues with the official GitHub MCP. Runs once and exits, so start it from cron or a systemd
 timer. Issue titles, bodies, and comments are never read: anyone can write them. Labels, which need write access,
-select a configured pipeline.
+select a test, or a configured pipeline.
 """
 
 import re
@@ -21,8 +21,10 @@ from main_mcp.config import (
     load_db_branch_config,
     load_issues_config,
     load_local_llm_config,
+    load_pipeline,
     load_pipelines,
     load_result_dir,
+    load_tests,
     select_test,
     select_worktree,
 )
@@ -101,6 +103,7 @@ def change_labels(config: IssuesConfig, number: int, remove: str, add: str = "")
 
 
 def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
+    """Return what the labels ask for: a pipeline, or only a test. Tests without hardware need no entry in the settings."""
     names, tests, modes = (
         [label.removeprefix(prefix) for label in labels if label.startswith(prefix)]
         for prefix in (PIPELINE_PREFIX, TEST_PREFIX, MODE_PREFIX)
@@ -111,12 +114,14 @@ def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
         raise ToolError(f"The label {MODE_PREFIX}<mode> must be {' or '.join(MODE_PREFIX + mode for mode in FIXTURE_MODES)}.")
     if modes == ["hil"] and not config.hil:
         raise ToolError("Tests with real hardware are not enabled for issues on this server.")
+    if not names and tests:  # only tests: a single job, which needs no pipeline
+        return load_tests(tests[0], modes[0] if modes else "mock")
     if len(names) != 1:
-        raise ToolError(f"The issue needs exactly one label {PIPELINE_PREFIX}<name>.")
+        raise ToolError(f"The issue needs one label {TEST_PREFIX}<Test ID> for a test, or {PIPELINE_PREFIX}<name> for a pipeline.")
     pipelines, _ = load_pipelines()
     if names[0] not in config.pipelines or names[0] not in pipelines:
         raise ToolError("The pipeline of this issue is not enabled for issues.")
-    pipeline = select_test(pipelines[names[0]], *(value[0] if value else None for value in (tests, modes)))
+    pipeline = select_test(load_pipeline(names[0]), *(value[0] if value else None for value in (tests, modes)))
     return select_worktree(pipeline, config.worktree or None if "{worktree}" in str(pipeline.directory) else None)
 
 
@@ -172,7 +177,7 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
             counts.setdefault(f"{step.stage}.{step.name}", Counter())[step.status] += 1
     lines = [f"# Test Result: {sum(report.passed for report in reports)} of {len(reports)} runs passed", ""]
     if links.page:
-        lines += [f"**[Open this result on the documentation site]({links.page})**", "", f"Go to all [Test Results]({links.index})", ""]
+        lines += [f"**[Result page]({links.page})** · [All Test Results]({links.index})", ""]
     lines += [
         "## Test Summary",
         "",
@@ -181,7 +186,7 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
         *([f"| **MkDocs Result** | {links.result} |"] if links.result else []),
         *([f"| DB Branch | [report on GitHub]({links.address}) |"] if links.address else []),
         *([f"| Server | {links.server} |"] if links.server else []),
-        f"| Pipeline | `{pipeline.name}` |",
+        *([f"| Pipeline | `{pipeline.name}` |"] if pipeline.kind == "pipeline" else []),
         f"| Test ID | {pipeline.variables.get('TEST_ID', 'all tests')} |",
         f"| Fixture Mode | {pipeline.variables.get('FIXTURE_MODE', 'as in the pipeline')} |",
         f"| Board | {job.board} |",

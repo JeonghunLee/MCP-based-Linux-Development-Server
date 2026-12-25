@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import tarfile
+from pathlib import Path
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
@@ -14,6 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from main_mcp.locks import LockManager
 from pipeline_runner import github
 
+TESTS = Path(__file__).parents[1] / "pytest"
 FAKE = """#!{python}
 import json, os, pathlib, sys
 from mcp.server import MCPServer
@@ -78,19 +80,22 @@ result_dir = "{tmp_path}/result"
 [devices.board-a]
 [pipelines.flaky]
 directory = "{tmp_path}"
-test = {{ unit = {{ command = ["sh", "-c", {json.dumps(flaky)}] }} }}
+test = {{ unit = {{ command = ["sh", "-c", {json.dumps(flaky)}] }}, end = {{ command = ["true"] }} }}
 [pipelines.good]
 directory = "{tmp_path}"
 device = "board-a"
-test = {{ unit = {{ command = ["true"] }} }}
+test = {{ unit = {{ command = ["true"] }}, end = {{ command = ["true"] }} }}
 [pipelines.secret]
 directory = "{tmp_path}"
 build = {{ unit = {{ command = ["touch", "secret-ran"] }} }}
+[pipelines.single]
+directory = "{tmp_path}"
+test = {{ unit = {{ command = ["touch", "secret-ran"] }} }}
 [folders]
 mcp = "{tmp_path}"
 [issues]
 repository = "owner/name"
-pipelines = ["flaky", "good"]
+pipelines = ["flaky", "good", "single"]
 repeat = 6
 {settings}
 """)
@@ -130,6 +135,14 @@ def test_number_of_runs_in_a_label(run):
     assert "Test Result: 3 of 3 runs passed" in comment
 
 
+def test_only_a_test_needs_no_pipeline(run, tmp_path):
+    (tmp_path / "pytest").symlink_to(TESTS)
+    output, edits, [comment] = run(["id:CT-UART-001", "mode:mock", "repeat:2"])
+    assert output == "#7: test:passed\n", comment
+    assert "2 of 2 runs passed" in comment and "| Test ID | CT-UART-001 |" in comment and "| Board | MOCK |" in comment
+    assert "Pipeline" not in comment
+
+
 def test_published_details_are_redacted(run):
     _, _, [comment] = run(["pipeline:flaky"], "publish_details = true")
     assert "ERROR <address> in ~/a" in comment and "10.1.2.3" not in comment
@@ -148,7 +161,7 @@ def test_success_and_busy_device(run, tmp_path, monkeypatch):
     assert "waiting" in output and not edits and not comments
 
 
-@pytest.mark.parametrize("labels", [["pipeline:secret"], ["pipeline:../x"], [], ["pipeline:good", "pipeline:flaky"],
+@pytest.mark.parametrize("labels", [["pipeline:secret"], ["pipeline:../x"], ["pipeline:single"], ["id:CT-A-001; x"], ["id:CT-UART-001", "mode:hil"], [], ["pipeline:good", "pipeline:flaky"],
     ["pipeline:good", "mode:hil"], ["pipeline:good", "mode:x"], ["pipeline:good", "repeat:101"], ["pipeline:good", "id:CT-A-001", "id:CT-A-002"],
     ["pipeline:good", "id:CT-A-001"]])  # its steps are not in a script, so it cannot select a test
 def test_only_enabled_pipelines_start(run, tmp_path, labels):

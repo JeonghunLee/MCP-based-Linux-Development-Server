@@ -871,7 +871,7 @@ Embedded Target / Test Equipment
 
 ## 4. MCP Tool Interface (Proposed)
 
-`get_system_info`, `get_job_status`, `get_job_results`, `get_mcp_status`, `get_devices`, `get_usb_adapters`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `delegate_work`, `get_delegated_work`, `collect_logs`, `get_local_llm_jobs`, `get_local_llm_report`, `get_pipelines`, `build_project`, `get_build_status`, `measure_voltage`, `measure_current`, `capture_waveform`, `run_pipeline`, `get_pipeline_result`, and `stop_pipeline` are implemented. The other tools are proposed. The UART tools (pyserial) and `run_gdb` also support real boards. The other target and debug tools support a virtual QEMU board, or a real board with OpenOCD. With a real ESP32, reset, stop, and registers were tried, but not yet flash. `profile_firmware` supports a virtual board only.
+`get_system_info`, `get_job_status`, `get_job_results`, `get_mcp_status`, `get_devices`, `get_usb_adapters`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `delegate_work`, `get_delegated_work`, `collect_logs`, `get_local_llm_jobs`, `get_local_llm_report`, `get_pipelines`, `build_project`, `get_build_status`, `measure_voltage`, `measure_current`, `capture_waveform`, `get_test_list`, `run_test`, `get_test_result`, `stop_test`, `run_pipeline`, `get_pipeline_result`, and `stop_pipeline` are implemented. The other tools are proposed. The UART tools (pyserial) and `run_gdb` also support real boards. The other target and debug tools support a virtual QEMU board, or a real board with OpenOCD. With a real ESP32, reset, stop, and registers were tried, but not yet flash. `profile_firmware` supports a virtual board only.
 
 | MCP | Tool |
 | :--- | :--- |
@@ -893,6 +893,7 @@ Embedded Target / Test Equipment
 | Target Board MCP | `get_test_list` |
 | Target Board MCP | `run_test` |
 | Target Board MCP | `get_test_result` |
+| Target Board MCP | `stop_test` |
 | Equipment MCP | `measure_voltage` |
 | Equipment MCP | `measure_current` |
 | Equipment MCP | `capture_waveform` |

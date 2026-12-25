@@ -1,4 +1,6 @@
-# Settings of the pipeline "ct". Its steps are in ct.sh.
+# Settings of the tests in this folder, for linux-dev-board-test and for GitHub issues.
+
+# Time limit of one run
 timeout_seconds = 600
 
 # Instruments that tests with real hardware (hil) use. A run locks them, so no other agent can use them meanwhile.
@@ -8,6 +10,6 @@ timeout_seconds = 600
 "CT-DIGILENT-*" = ["digilent"]
 "CT-BENCH-*" = ["board-a"]   # your board with limits; its power supply and equipments are locked with it
 
-# Your own names for several tests, for example: linux-dev-pipeline run ct --test-id smoke
+# Your own names for several tests, for example: linux-dev-board-test run smoke
 [test_groups]
 smoke = ["CT-UART-001", "CT-USB-001", "CT-NETWORK-001", "CT-FTDI-001", "CT-DIGILENT-001"]

@@ -106,7 +106,7 @@ def public_data(config: PipelineConfig, results: ResultFolder, reports: list[Pip
     return {
         "job_id": results.path.name,
         "server": server,
-        "pipeline": config.name,
+        "pipeline": config.name if config.kind == "pipeline" else config.variables["TEST_ID"],
         "test_id": config.variables.get("TEST_ID", ""),
         "fixture_mode": config.variables.get("FIXTURE_MODE", ""),
         "board": results.board,
@@ -243,7 +243,7 @@ def _overview(folder: Path) -> str:
             continue  # a file that somebody has changed
     reports.sort(reverse=True)
     lines = ["# Test Results", "", "Written by the development servers. Do not merge, edit, or delete this branch.", ""]
-    lines += ["| Job | Server | Pipeline | Board | Result | Failed runs |", "|---|---|---|---|---|---|"]
+    lines += ["| Job | Server | Test or pipeline | Board | Result | Failed runs |", "|---|---|---|---|---|---|"]
     lines += [row for _, row in reports[:MOST_ROWS]]
     if len(reports) > MOST_ROWS:
         lines += ["", f"The latest {MOST_ROWS} of {len(reports)} reports. All are in `{FOLDER}`."]

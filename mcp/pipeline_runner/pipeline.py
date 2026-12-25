@@ -508,9 +508,9 @@ class PipelineRuns:
                 if run.done:
                     continue
                 if (run.config.name, run.config.directory) == (config.name, config.directory):
-                    raise ToolError(f"Pipeline {config.name} is still running in {config.directory}.")
+                    raise ToolError(f"{config.kind.capitalize()} {config.name} is still running in {config.directory}.")
                 if config.device and run.config.device == config.device:
-                    raise ToolError(f"Pipeline {run.config.name} is still using {config.device}.")
+                    raise ToolError(f"{run.config.kind.capitalize()} {run.config.name} is still using {config.device}.")
             run_id = len(self._runs) + 1
             self._runs[run_id] = Run(run_id, config, self._actions, results, same_build)
             return run_id

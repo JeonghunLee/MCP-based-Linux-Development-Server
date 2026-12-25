@@ -203,7 +203,8 @@ flowchart LR
 | | Tools |
 |---|---|
 | **Today** | `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, see [Virtual Board](virtual-board.md) and [Serial and GDB](serial-and-gdb.md) |
-| Planned | `get_test_list`, `run_test`, `get_test_result`; flashing and resetting a real board without a pipeline |
+| **Tests** | `get_test_list`, `run_test`, `get_test_result`, `stop_test`, see [Test or Pipeline](../tests/supported-tests.md#test-or-pipeline) |
+| Planned | Flashing and resetting a real board without a pipeline |
 
 ### Mock and HIL
 
@@ -445,7 +446,7 @@ D0_first_edge = { max = 0.3 }
 | Saleae | `logic2 = "127.0.0.1:10430"`: the program Logic 2 must run with its automation server on, and the package `logic2-automation` is needed |
 | Multimeter | `scpi = "dmm.example:5025"` and `query = "MEAS:VOLT:DC?"` |
 
-Set the board in `[uses_hil]` of `ct.toml`, then run `linux-dev-pipeline run ct --test-id "CT-BENCH-*" --fixture-mode hil`.
+Set the board in `[uses_hil]` of `~/workspace/mcp/pytest/tests.toml`, then run `linux-dev-board-test run "CT-BENCH-*" --fixture-mode hil`.
 
 !!! warning "The board is off afterwards"
     Each test switches the board off and on, and leaves it **off**. Above `max_current`, it is switched off at once.

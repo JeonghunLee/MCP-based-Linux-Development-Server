@@ -77,7 +77,7 @@ Most of the work of an AI agent is a pipeline: a ready one, or one that the agen
 | Runs | All steps in one go, directly with the Linux native tools | One tool, through the queues of the Sub MCP |
 | Between two steps | Nothing: no queue, no Sub MCP, no language model | The agent reads the result and decides |
 | Result | One report at the end; progress in between | The answer of the tool |
-| Example | `ct` 100 times during the night | Read one register after a crash |
+| Example | `hello` 100 times during the night | Read one register after a crash |
 
 | Rule | Detail |
 |---|---|

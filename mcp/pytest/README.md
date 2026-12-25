@@ -5,6 +5,7 @@ the interfaces and instruments, gives them to the test, and disconnects them, al
 
 ```text
 pytest/
+├── tests.toml           # settings: instruments for hil, your own groups, time limit
 ├── conftest.py          # loads the fixtures, selects mock or hil, records the results
 ├── fixtures/            # combinations: fixture_001_uart_saleae.py, fixture_012_ftdi.py
 ├── test_interfaces/     # communication with the board: uart/, usb/, jtag/, and network/, each with {mock,hil}/
@@ -12,7 +13,8 @@ pytest/
 └── test_cases/          # tests: test_fixture_001_uart_timing.py
 ```
 
-The pipeline `ct` runs them, for example `linux-dev-pipeline run ct --test-id "CT-FTDI-*" --repeat 10`. In another pipeline:
+Run them with `linux-dev-board-test run "CT-FTDI-*" --repeat 10`, and see all of them with `linux-dev-board-test list`.
+Instruments for `hil` and your own groups are in `tests.toml`. As one step of a pipeline:
 
 ```bash
 step uart linux-dev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mode mock

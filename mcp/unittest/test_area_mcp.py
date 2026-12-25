@@ -25,7 +25,7 @@ build = { compile = { command = ["sh", "-c", "echo 'main.c:3: error: no such thi
 
 [pipelines.slow]
 directory = "DIR"
-build = { compile = { command = ["sh", "-c", "echo $$ > pid; exec sleep 60"] } }
+build = { compile = { command = ["sh", "-c", "echo $$ > pid; exec sleep 60"] }, link = { command = ["true"] } }
 
 [pipelines.tests-only]
 directory = "DIR"

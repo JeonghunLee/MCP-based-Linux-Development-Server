@@ -21,8 +21,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from main_mcp.config import DeviceEntry, PipelineConfig, PipelineStep, load_config, load_result_dir
 from main_mcp.locks import Holder, LockManager, main_client
 from main_mcp.mcp_status import BUILD, DEBUG, NO_BOARD, PROFILING, device_mcp, is_board
-from main_mcp.pipeline.pipeline import NotAvailable, PipelineRuns
 from main_mcp.sub_mcp import ask
+from pipeline_runner.pipeline import NotAvailable, PipelineRuns
 from sub_mcp.boards.qemu import QemuTarget
 from sub_mcp.boards.ssh import run_ssh_command
 from sub_mcp.boards.uart import Uart, open_serial

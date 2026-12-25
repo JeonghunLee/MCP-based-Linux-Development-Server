@@ -1,7 +1,7 @@
-"""The Target Board MCP and the Equipment MCP: the single jobs of one device, for the agent that has reserved it.
+"""The Target Board MCP: the single jobs of one device, for the agent that has reserved it.
 
-The Main MCP starts one process for each reserved board or instrument and ends it with the reservation. The process
-keeps the connection, so GDB and firmware profiling of a board run here as well.
+The Main MCP starts one process for each reserved board and ends it with the reservation. The process
+keeps the connection, so GDB and firmware profiling run here as well. The Equipment MCP uses the same loop.
 """
 
 import sys
@@ -10,8 +10,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from main_mcp.pipeline.pipeline import NotAvailable
 from main_mcp.sub_mcp import serve
+from pipeline_runner.pipeline import NotAvailable
 from sub_mcp.boards import devices
 
 

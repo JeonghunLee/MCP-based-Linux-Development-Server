@@ -71,7 +71,7 @@ def config(tmp_path):
 @pytest.fixture
 def run(tmp_path):
     def command(*arguments):
-        return [sys.executable, "-m", "main_mcp.pipeline.pipeline_cli", *arguments]
+        return [sys.executable, "-m", "pipeline_runner.pipeline_cli", *arguments]
 
     def _run(*arguments, start=False):
         environment = {**os.environ, "LINUX_DEV_MCP_CONFIG": str(tmp_path / "devices.toml")}

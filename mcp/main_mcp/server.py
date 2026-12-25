@@ -26,8 +26,8 @@ from main_mcp.config import (
 )
 from main_mcp.locks import DeviceBusy, Holder, main_client
 from main_mcp.mcp_status import McpStatus, read_mcp_status, run_estimate
-from main_mcp.pipeline.pipeline import PipelineReport
-from main_mcp.pipeline.results import TimeEstimate
+from pipeline_runner.pipeline import PipelineReport
+from pipeline_runner.results import TimeEstimate
 from sub_mcp.boards.devices import (
     JOB_LOCK_SECONDS,
     board_job,
@@ -37,7 +37,7 @@ from sub_mcp.boards.devices import (
     locks,
     pipeline_runs,
 )
-from sub_mcp.build.area_mcp import area_job, build, build_config
+from sub_mcp.build.build_mcp import build, build_config
 from sub_mcp.build.build_state import SameBuild
 from sub_mcp.debug.cortex_m import CrashDump
 from sub_mcp.equipment.digilent import ChannelResult
@@ -54,6 +54,7 @@ from sub_mcp.local_llm.local_llm import (
 from sub_mcp.local_llm.work import GitWork, WorkResult, finish_work
 from sub_mcp.local_llm.work_queue import JobRecord, Priority, Queue, Ticket, format_report, waiting_requests
 from sub_mcp.profiling.profiler import ProcessMemory, ProfileEntry
+from sub_mcp.profiling.profiling_mcp import profiling_job
 from sub_mcp.profiling.system import SystemInfo, read_system_info
 
 INSTRUCTIONS = """\
@@ -397,13 +398,13 @@ def get_cpu_profile(
     pid: Annotated[int, Field(ge=1)], seconds: Annotated[int, Field(ge=1, le=30)] = 5
 ) -> list[ProfileEntry]:
     """Show in which functions a Linux process on the development server spends its CPU time, using perf."""
-    return [ProfileEntry(**entry) for entry in area_job("profiling", "cpu", pid=pid, seconds=seconds)]
+    return [ProfileEntry(**entry) for entry in profiling_job("cpu", pid=pid, seconds=seconds)]
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def get_memory_usage(limit: Annotated[int, Field(ge=1, le=100)] = 10) -> list[ProcessMemory]:
     """List the processes on the development server that use the most memory, with their PIDs."""
-    return [ProcessMemory(**entry) for entry in area_job("profiling", "memory", limit=limit)]
+    return [ProcessMemory(**entry) for entry in profiling_job("memory", limit=limit)]
 
 
 @dataclass

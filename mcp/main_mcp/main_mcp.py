@@ -206,8 +206,8 @@ class SubMcps:
             with self._mutex:
                 key = area, message["config"]
                 if key not in self.areas:
-                    arguments = [self._socket, area]
-                    self.areas[key] = SubMcp("sub_mcp.build.area_mcp", arguments, self._directory / "sub_mcp" / area, attempts=1)
+                    module = f"sub_mcp.{area}.{area}_mcp"
+                    self.areas[key] = SubMcp(module, [self._socket], self._directory / "sub_mcp" / area, attempts=1)
                 sub_mcp = self.areas[key]
         elif board is not None:
             if not isinstance(board, str) or not DEVICE_NAME.fullmatch(board):  # it becomes the name of a folder
@@ -218,9 +218,9 @@ class SubMcps:
                 if board not in self.boards:
                     # A job that was cut off is never repeated: it may have changed the board.
                     arguments = [self._socket, board]
-                    kind = "equipment" if message.get("equipment") else "boards"
+                    kind, name = ("equipment", "equipment") if message.get("equipment") else ("boards", "board")
                     folder = self._directory / "sub_mcp" / kind / board
-                    self.boards[board] = SubMcp("sub_mcp.boards.board_mcp", arguments, folder, client, attempts=1)
+                    self.boards[board] = SubMcp(f"sub_mcp.{kind}.{name}_mcp", arguments, folder, client, attempts=1)
                 sub_mcp = self.boards[board]
         answer = sub_mcp.queue.submit(client, message["request"])
         sub_mcp.process.start(environment)
@@ -420,7 +420,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="linux-dev-main", description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     serve = commands.add_parser("serve", help="run the Main MCP; systemd does this")
-    serve.add_argument("--dir", type=Path, help="instead of lock_dir in devices.toml")
+    serve.add_argument("--dir", type=Path, help="instead of lock_dir in server.toml")
     commands.add_parser("status", help="show what is in use")
     use = commands.add_parser("use", help="run a command in the terminal while a device is reserved for it")
     use.add_argument("--wait", type=float, default=0, metavar="SECONDS", help="wait for a device that is in use")

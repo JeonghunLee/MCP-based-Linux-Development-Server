@@ -1,6 +1,6 @@
-"""The Build MCP and the Profiling MCP: single jobs that need no board, each area in a process of its own.
+"""The Build MCP: runs only the build steps of a pipeline.
 
-The Main MCP starts such a process with the first request and keeps its queues. area_job() is the side of the client.
+The Main MCP starts this process with the first request and keeps its queues. build() is the side of the client.
 """
 
 import os
@@ -9,17 +9,15 @@ import threading
 from collections.abc import Callable
 from dataclasses import asdict, replace
 from pathlib import Path
-from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import PipelineConfig, load_pipeline, load_result_dir, select_worktree
 from main_mcp.locks import main_client
 from main_mcp.mcp_status import BUILD, SINGLE_BUILD
-from main_mcp.pipeline.pipeline import Issue, PipelineReport, PipelineRuns, StepReport
-from main_mcp.sub_mcp import ask, serve
+from main_mcp.sub_mcp import area_job, serve_area
+from pipeline_runner.pipeline import Issue, PipelineReport, PipelineRuns, StepReport
 from sub_mcp.boards.devices import JOB_LOCK_SECONDS, PipelineActions, locks, run_name
-from sub_mcp.profiling.profiler import largest_processes, profile_process
 
 
 class _BuildActions(PipelineActions):
@@ -77,47 +75,15 @@ def _end() -> None:
         runs.close()
 
 
-def _cpu(pid: int, seconds: int) -> list[dict]:
-    return [asdict(entry) for entry in profile_process(pid, seconds)]
-
-
-def _memory(limit: int) -> list[dict]:
-    return [asdict(entry) for entry in largest_processes(limit)]
-
-
-ACTIONS: dict[str, dict[str, Callable]] = {
-    "build": {"build": _build},
-    "profiling": {"cpu": _cpu, "memory": _memory},
-}
-
-
-def area_job(area: str, action: str, **arguments: object) -> Any:
-    """Let the Sub MCP of an area do a job. Other accounts than that of the Main MCP work in their own process."""
-    if not main_client().same_account():
-        return ACTIONS[area][action](**arguments)
-    response = ask({"area": area}, {"action": action, "arguments": arguments})
-    if response is None:
-        raise ToolError(f"The {area.capitalize()} MCP ended during this job. Start it again.")
-    if "error" in response:
-        raise ToolError(response["error"])
-    return response["result"]
+ACTIONS = {"build": _build}
 
 
 def build(pipeline: str, worktree: str | None, agent: str) -> PipelineReport:
     search_path = os.environ.get("PATH", os.defpath)
-    report = area_job("build", "build", pipeline=pipeline, worktree=worktree, agent=agent, search_path=search_path)
+    report = area_job("build", ACTIONS, "build", pipeline=pipeline, worktree=worktree, agent=agent, search_path=search_path)
     steps = [StepReport(**step | {"issues": [Issue(**issue) for issue in step["issues"]]}) for step in report["steps"]]
     return PipelineReport(**report | {"steps": steps})
 
 
-def main() -> int:
-    path, area = Path(sys.argv[1]), sys.argv[2]
-
-    def work(body: dict) -> dict:
-        return {"result": ACTIONS[area][body["action"]](**body["arguments"])}
-
-    return serve(path, work, _stop, _end)
-
-
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(serve_area(Path(sys.argv[1]), ACTIONS, _stop, _end))

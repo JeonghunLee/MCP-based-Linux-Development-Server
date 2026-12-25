@@ -15,13 +15,13 @@ pytest = ["pytest>=9.2,<10"]  # for the tests of the boards in mcp/pytest
 [project.scripts]
 linux-dev-mcp = "main_mcp.server:main"
 linux-dev-main = "main_mcp.main_mcp:main"
-linux-dev-pipeline = "main_mcp.pipeline.pipeline_cli:main"
+linux-dev-pipeline = "pipeline_runner.pipeline_cli:main"
 linux-dev-mcp-pr = "sub_mcp.local_llm.pull_request:main"
-linux-dev-mcp-issues = "main_mcp.pipeline.issues:main"
+linux-dev-mcp-issues = "pipeline_runner.issues:main"
 
 [tool.setuptools.packages.find]
 where = ["mcp"]
-include = ["main_mcp*", "sub_mcp*"]
+include = ["main_mcp*", "pipeline_runner*", "sub_mcp*"]
 
 [tool.pytest.ini_options]
 testpaths = ["mcp/unittest"]

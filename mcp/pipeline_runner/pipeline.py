@@ -21,7 +21,7 @@ from typing import Literal, Protocol
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import PipelineConfig, PipelineStep
-from main_mcp.pipeline.results import ResultFolder
+from pipeline_runner.results import ResultFolder
 
 MAX_ISSUES = 50
 LOG_READ_LIMIT = 8 * 1024 * 1024

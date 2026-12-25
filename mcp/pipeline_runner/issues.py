@@ -25,8 +25,8 @@ from main_mcp.config import (
     load_result_dir,
     select_worktree,
 )
-from main_mcp.pipeline.pipeline import PipelineReport
-from main_mcp.pipeline.results import describe_statistics, measure
+from pipeline_runner.pipeline import PipelineReport
+from pipeline_runner.results import describe_statistics, measure
 from sub_mcp.boards.devices import lock_for, locks, pipeline_runs
 from sub_mcp.local_llm.work import describe_problems, summarize
 from sub_mcp.local_llm.work_queue import ticket

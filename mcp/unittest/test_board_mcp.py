@@ -114,7 +114,7 @@ def test_only_the_one_who_has_reserved_the_board(connect, board, main_mcp):
 
 def test_a_command_uses_the_board_directly(connect, board, main_mcp):
     environment = {**os.environ, "PYTHONUNBUFFERED": "1"}
-    command = ["python3", "-m", "main_mcp.pipeline.pipeline_cli", "run", "boot", "--approved"]
+    command = ["python3", "-m", "pipeline_runner.pipeline_cli", "run", "boot", "--approved"]
     command[0] = str(Path(os.sys.executable))
     process = subprocess.Popen(command, env=environment, stdout=subprocess.PIPE, text=True)
     while not main_mcp.registry.owner("board-s"):

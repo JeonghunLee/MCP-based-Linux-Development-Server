@@ -12,8 +12,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
 from main_mcp.locks import DeviceBusy
-from main_mcp.pipeline.pipeline import PipelineReport, StepReport
-from main_mcp.pipeline.results import ResultFolder, describe_statistics, measure
+from pipeline_runner.pipeline import PipelineReport, StepReport
+from pipeline_runner.results import ResultFolder, describe_statistics, measure
 from sub_mcp.boards.devices import JOB_LOCK_SECONDS, board_label, lock_for, locks, pipeline_runs, uses_hardware
 from sub_mcp.build.build_state import SameBuild
 

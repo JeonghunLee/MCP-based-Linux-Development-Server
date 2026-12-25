@@ -8,7 +8,7 @@ Claude Code loads this file through `@AGENTS.md` in `CLAUDE.md`. Keep shared rul
 This project exposes the build, debug, test, and hardware control features of a Linux development server to AI agents over MCP.
 See `README.md` for the architecture and the MCP tool list.
 
-- The MCP server is in `mcp/main_mcp/` and `mcp/sub_mcp/`, and its own tests are in `mcp/unittest/`. Tests of boards are in `mcp/pytest/`. The implemented tools are listed in `docs/tools/overview.md`; the others in the README are proposed.
+- The MCP server is in `mcp/main_mcp/` and `mcp/sub_mcp/`, the source that runs pipelines is in `mcp/pipeline_runner/`, and its own tests are in `mcp/unittest/`. Tests of boards are in `mcp/pytest/`. The implemented tools are listed in `docs/tools/overview.md`; the others in the README are proposed.
 - The server uses the STDIO transport. Never write to stdout in server code, because it carries protocol messages.
 - Assume Ubuntu / Linux for development, execution, and testing, even if the current host is Windows. Write commands, scripts, and paths for Linux (bash), and verify them on Linux.
 - The project uses Python 3.11 or later. Build commands are undecided; add them here once they are chosen.

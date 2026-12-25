@@ -30,7 +30,8 @@ flowchart LR
 MCP-based-Linux-Development-Server/
 ├── mcp/                   # the same folders as on a server
 │   ├── configs/  pipelines/  tools/  fixtures/  pytest/   # default files
-│   ├── main_mcp/          # source of the Main MCP, with the tools and the pipelines
+│   ├── main_mcp/          # source of the Main MCP, with the tools
+│   ├── pipeline_runner/   # source that runs the pipelines, without MCP
 │   ├── sub_mcp/           # source of the Sub MCPs, one folder each
 │   └── unittest/          # tests of the MCPs themselves, one file for each part
 ├── examples/firmware/     # small firmware for the virtual board
@@ -46,7 +47,7 @@ MCP-based-Linux-Development-Server/
 
 <br/>
 
-The source is in `mcp/`, with `main_mcp/` for the Main MCP and **one folder in `sub_mcp/` for each Sub MCP**, like the folders of the running MCPs in the [Workspace](workspace.md#files-of-each-mcp). **Start reading at `server.py`**: it defines every MCP tool in one short function and leaves the work to the other modules.
+The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` for the pipelines, which are no MCP, and **one folder in `sub_mcp/` for each Sub MCP**, like the folders of the running MCPs in the [Workspace](workspace.md#files-of-each-mcp). **Start reading at `server.py`**: it defines every MCP tool in one short function and leaves the work to the other modules.
 
 | Folder | Module | Task |
 |---|---|---|
@@ -57,23 +58,25 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP and **one folder in `
 | | `request_queue.py` | Request and response queue of a Sub MCP; starts its process again |
 | | `sub_mcp.py` | Both ends of the queues: the loop of a Sub MCP, and how a client asks it |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
-| `main_mcp/pipeline/` | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
+| **`pipeline_runner/`** | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
 | | `pipeline_cli.py` | Runs pipelines without MCP |
 | | `results.py` | Failure rates, and the result folder of each job |
 | | `issues.py` | Repeats pipelines for labeled GitHub issues |
-| `sub_mcp/boards/` | `board_mcp.py` | The Target Board MCP and the Equipment MCP: single jobs of one reserved device |
+| `sub_mcp/boards/` | `board_mcp.py` | The Target Board MCP: single jobs of one reserved board |
 | | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
 | | `ssh.py` | Commands on the Linux of a board |
 | | `qemu.py` | Virtual Cortex-M3 board |
-| `sub_mcp/build/` | `area_mcp.py` | The Build MCP and the Profiling MCP: single jobs without a board |
+| `sub_mcp/build/` | `build_mcp.py` | The Build MCP: only the build steps of a pipeline |
 | | `build_state.py` | Tells whether the source has changed since the last run |
-| `sub_mcp/profiling/` | `profiler.py` | CPU and memory use of processes |
+| `sub_mcp/profiling/` | `profiling_mcp.py` | The Profiling MCP: single jobs without a board |
+| | `profiler.py` | CPU and memory use of processes |
 | | `system.py` | CPU, memory, and system information |
 | `sub_mcp/debug/` | `gdb.py` | Runs a limited set of GDB commands |
 | | `elf.py` | Checks firmware files and finds function names |
 | | `cortex_m.py` | Explains the fault registers after a crash |
-| `sub_mcp/equipment/` | `scpi.py` | Controls power supplies |
+| `sub_mcp/equipment/` | `equipment_mcp.py` | The Equipment MCP: measurements of one reserved instrument |
+| | `scpi.py` | Controls power supplies |
 | | `digilent.py` | Measures with a Digilent device; it has no functions for outputs |
 | | `usb.py` | Tells apart FTDI chips and other USB adapters without opening them |
 | `sub_mcp/local_llm/` | `llm_mcp.py` | The Local LLM MCP: takes requests from the Main MCP and returns the responses |

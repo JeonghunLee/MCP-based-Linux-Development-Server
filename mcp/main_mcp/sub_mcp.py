@@ -12,6 +12,7 @@ import uuid
 from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
+from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -41,6 +42,18 @@ def ask(sub_mcp: dict[str, str], body: dict) -> dict | None:
         with suppress(ToolError):
             client.request("forget", **address, id=request_id)
     return answer["response"]
+
+
+def area_job(area: str, actions: dict[str, Callable], action: str, **arguments: object) -> Any:
+    """Let the Sub MCP of an area do a job. Other accounts than that of the Main MCP work in their own process."""
+    if not main_client().same_account():
+        return actions[action](**arguments)
+    response = ask({"area": area}, {"action": action, "arguments": arguments})
+    if response is None:
+        raise ToolError(f"The {area.capitalize()} MCP ended during this job. Start it again.")
+    if "error" in response:
+        raise ToolError(response["error"])
+    return response["result"]
 
 
 def serve(
@@ -88,3 +101,13 @@ def serve(
         print(exc, file=sys.stderr)
         end()
         return 1
+
+
+def serve_area(
+    path: Path,
+    actions: dict[str, Callable],
+    stop: Callable[[int], None] = lambda thread: None,
+    end: Callable[[], None] = lambda: None,
+) -> int:
+    """The loop of a Sub MCP whose jobs need no board."""
+    return serve(path, lambda body: {"result": actions[body["action"]](**body["arguments"])}, stop, end)

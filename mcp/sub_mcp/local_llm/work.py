@@ -14,8 +14,8 @@ from pathlib import Path, PurePosixPath
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import LocalLlmConfig
-from main_mcp.pipeline.pipeline import PipelineReport
-from main_mcp.pipeline.results import ResultFolder, Statistics, describe_statistics, measure
+from pipeline_runner.pipeline import PipelineReport
+from pipeline_runner.results import ResultFolder, Statistics, describe_statistics, measure
 from sub_mcp.build.build_state import SameBuild
 from sub_mcp.local_llm.local_llm import run_task
 from sub_mcp.local_llm.pull_request import TITLE, git

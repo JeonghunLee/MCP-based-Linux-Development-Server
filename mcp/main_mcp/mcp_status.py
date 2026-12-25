@@ -12,7 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from main_mcp.config import DeviceEntry, has_local_llm, load_config, load_local_llm_config, load_result_dir
 from main_mcp.locks import main_client
 from main_mcp.main_mcp import Claim
-from main_mcp.pipeline.results import TimeEstimate, estimate_end
+from pipeline_runner.results import TimeEstimate, estimate_end
 from sub_mcp.equipment.usb import digilent_error
 from sub_mcp.local_llm.local_llm import list_models
 from sub_mcp.local_llm.work_queue import Queue

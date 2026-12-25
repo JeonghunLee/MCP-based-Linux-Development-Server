@@ -87,10 +87,10 @@ The repository has the same `mcp/` folder as the server:
 | `mcp/pipelines/`, `mcp/fixtures/`, `mcp/pytest/` | What all servers can use | A copy, and your own files |
 | `mcp/tools/` | A list | The programs |
 | `mcp/main_mcp/`, `mcp/sub_mcp/` | The source | Files of the running MCPs |
-| `mcp/unittest/` with the tests of the MCPs themselves, `scripts/`, `docs/`, `examples/` | **Only here** | - |
+| `mcp/pipeline_runner/` with the source that runs pipelines, `mcp/unittest/` with the tests of the MCPs themselves, `scripts/`, `docs/`, `examples/` | **Only here** | - |
 
 !!! note "Same names, other files"
-    The source in `mcp/main_mcp/` and `mcp/sub_mcp/` is not copied into the workspace. The installation puts it into `~/.local`.
+    The source in `mcp/main_mcp/`, `mcp/sub_mcp/`, and `mcp/pipeline_runner/` is not copied into the workspace. The installation puts it into `~/.local`.
 
 !!! note "Two kinds of tests"
     `mcp/pytest/` tests your **boards** and runs in pipelines on the server. `mcp/unittest/` tests the **MCPs** and runs only here, before an installation.

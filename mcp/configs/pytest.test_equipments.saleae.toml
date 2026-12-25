@@ -6,3 +6,7 @@
 # [equipment.saleae]
 # description = "Saleae logic analyzer"
 # usb_id = "21a9:1006"
+# logic2 = "127.0.0.1:10430"      # for CT-BENCH-*: the program Logic 2 with its automation server on
+# sample_rate = 10000000          # samples in a second, digital
+# analog_sample_rate = 625000
+# capture_seconds = 1.0

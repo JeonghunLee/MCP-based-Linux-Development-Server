@@ -356,6 +356,7 @@ def _other_devices(config: PipelineConfig) -> list[str]:
         entry = find_device(config.device)
         if entry.power:
             names.append(entry.power.supply)
+    names += [power.supply for name in config.uses if (power := find_device(name).power)]
     return [name for name in dict.fromkeys(names) if name != config.device]
 
 

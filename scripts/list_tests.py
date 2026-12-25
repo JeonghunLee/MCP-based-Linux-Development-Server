@@ -7,6 +7,7 @@
 import ast
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +16,7 @@ PAGE = ROOT / "docs" / "tests" / "supported-tests.md"
 GROUPS = {
     "FTDI": "FT2232H adapter, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART",
     "DIGILENT": "Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies",
+    "BENCH": "Bench of a board: power supply, start time, digital and analog signals with a Saleae, and multimeters",
     "THERMAL": "Thermal camera on the target board: parts, hot spots, rise, and final temperature",
 }
 
@@ -85,8 +87,9 @@ def updated(root: Path = ROOT) -> dict[Path, str]:
     pipelines = sorted({path.parent.name for path in (root / "mcp" / "pipeline_runner").glob("*/*.toml")})
     form = FORM.read_text(encoding="utf-8")
     form = replace_options(form, "pipeline", pipelines)
+    settings = tomllib.loads((root / "mcp" / "pipeline_runner" / "ct" / "ct.toml").read_text(encoding="utf-8"))
     names = [f"CT-{name}-*" for name in GROUPS] + [test["test_id"] for test in tests]
-    form = replace_options(form, "test_id", ["All tests of the pipeline", *names])
+    form = replace_options(form, "test_id", ["All tests of the pipeline", *settings["test_groups"], *names])
     table = "".join(f"        {line}\n" for line in form_table(tests))
     form = re.sub(r"^        \| Test ID \|.*?(?=^\s*$)", lambda _: table, form, count=1, flags=re.MULTILINE | re.DOTALL)
     page = PAGE.read_text(encoding="utf-8")

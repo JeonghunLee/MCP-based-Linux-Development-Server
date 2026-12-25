@@ -1,5 +1,10 @@
 # MCP-based Linux Development Server
 
+This project continues [AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/), a test framework for embedded
+software: each test has a Test ID, such as `CT-UART-001`, and runs without hardware (`mock`) or with it (`hil`).
+This server runs the same tests for AI agents on one Linux computer, and adds shared boards, pipelines, repeated runs,
+and the search for the cause of a failure.
+
 ## 1. System Architecture
 
 <!-- --8<-- [start:architecture] -->

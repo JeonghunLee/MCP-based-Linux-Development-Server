@@ -27,18 +27,20 @@ nav:
           - Device Locks: tools/device-locks.md
       - Sub MCP:
           - All Sub MCPs: tools/sub-mcp.md
-          - Virtual Board: tools/virtual-board.md
           - Serial and GDB: tools/serial-and-gdb.md
           - Crash Analysis: tools/crash-analysis.md
           - Profiling: tools/profiling.md
+          - GitHub: tools/github-mcp.md
       - Pipeline Runner:
           - Pipeline: tools/pipeline.md
           - Repeat Tests: tools/repeat-tests.md
+  - Local LLM: tools/local-llm.md
+  - Target Board:
+      - Boards: target-board.md
+      - Virtual Board: tools/virtual-board.md
   - Tests:
       - Test Results: tests/index.md
       - Supported Tests: tests/supported-tests.md
-  - Local LLM: tools/local-llm.md
-  - Target Board: target-board.md
   - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
 
 plugins:

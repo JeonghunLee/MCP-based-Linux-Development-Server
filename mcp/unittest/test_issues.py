@@ -105,7 +105,7 @@ repeat = 6
         assert result.returncode == 0, result.stderr
         calls = [json.loads(line) for line in (tmp_path / "github.log").read_text().splitlines()]
         assert all(call["arguments"] == ["stdio", "--toolsets", "issues"] and call["token"] == "secret" for call in calls)
-        assert calls[0]["repo"] == "owner/name" and calls[0]["fields"] == ["number", "labels"]  # never the text
+        assert calls[0]["repo"] == "owner/name" and calls[0]["fields"] == ["number", "labels", "updated_at"]  # never the text
         edits = [call["labels"] for call in calls if call["tool"] == "issue_write"]
         comments = [call["body"] for call in calls if call["tool"] == "add_issue_comment"]
         return result.stdout, edits, comments

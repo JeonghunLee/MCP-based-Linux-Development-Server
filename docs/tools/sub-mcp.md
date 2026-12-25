@@ -29,6 +29,7 @@ flowchart LR
         M5["Equipment MCP <br/> one for each instrument"]
         M6["Git MCP"]
         M7["Local LLM MCP"]
+        M8["GitHub MCP <br/> official"]
     end
     subgraph Native["Linux native tools"]
         N1["make, gcc, pytest"]
@@ -38,7 +39,9 @@ flowchart LR
         N5["PyVISA, sigrok-cli, SDKs"]
         N6["git, gh"]
         N7["ollama"]
+        N8["github-mcp-server"]
     end
+    AGENT["AI Agent"]
     MAIN --> M1 & M2 & M3 & M4 & M5 & M6 & M7
     M1 --> N1
     M2 --> N2
@@ -47,13 +50,16 @@ flowchart LR
     M5 --> N5
     M6 --> N6
     M7 --> N7
+    AGENT -->|directly| M8 --> N8
 
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
     classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
     classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
     class MAIN focus
-    class M1,M2,M3,M4,M5,M6,M7 mcp
-    class N1,N2,N3,N4,N5,N6,N7 native
+    class M1,M2,M3,M4,M5,M6,M7,M8 mcp
+    class N1,N2,N3,N4,N5,N6,N7,N8 native
+    class AGENT entry
     style Sub fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
     style Native fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
 ```
@@ -82,6 +88,7 @@ flowchart LR
 | [Profiling MCP](#profiling-mcp) | CPU, memory, packets | Yes | Yes |
 | [Equipment MCP](#equipment-mcp) | Instruments | Yes | Yes, one for each instrument |
 | [Git MCP](#git-mcp) | Commit, push, pull request | Through the local LLM | No |
+| **GitHub MCP**, see [GitHub MCP](github-mcp.md) | Issues, and pull requests if allowed | Yes, those of GitHub | No: the agent uses it directly, not through the Main MCP |
 | Local LLM MCP, see [Local LLM](local-llm.md) | Connects the local LLM | Yes | Yes |
 | Monitor MCP | Checks the other Sub MCPs, and restarts one that is dead | Planned; the Main MCP does it today | No |
 
@@ -409,6 +416,42 @@ In a pipeline, an analysis is a step like any other, and its numbers can have li
 step spectrum --max hz=1010 python3 analysis/spectrum.py
 step spectrum --max hz=1010 matlab -batch "run('analysis/spectrum.m')"
 ```
+
+### Bench: Limits of a Board
+
+The tests `CT-BENCH-*` switch a board on and measure it with its power supply, a Saleae logic analyzer, and other instruments with SCPI. What they measure is decided by the **limits of the board** in `devices.toml`: a test without a limit is left out of the group and named in the output.
+
+```toml
+[devices.board-a]
+power = { supply = "psu-1", channel = 1, max_current = 0.5 }
+equipments = ["saleae", "dmm-1"]          # locked together with the board
+
+[devices.board-a.limits]
+voltage = { min = 3.2, max = 3.4 }
+D0_hertz = { min = 990, max = 1010 }
+D0_first_edge = { max = 0.3 }
+```
+
+| Name of the limit | Measured with | Meaning |
+|---|---|---|
+| **`voltage`**, **`current`** | Power supply | At its output, after power on |
+| `D0_edges`, `D0_hertz` | Saleae, digital channel 0 | Number of edges, and frequency |
+| `D0_first_edge` | Saleae, digital channel 0 | Seconds from power on to the first edge, in five starts |
+| `A0_min`, `A0_max` | Saleae, analog channel 0 | Lowest and highest voltage |
+| `dmm-1` | The instrument with this name | Its answer to `query`, such as `MEAS:VOLT:DC?` |
+
+| Instrument | Setting |
+|---|---|
+| Saleae | `logic2 = "127.0.0.1:10430"`: the program Logic 2 must run with its automation server on, and the package `logic2-automation` is needed |
+| Multimeter | `scpi = "dmm.example:5025"` and `query = "MEAS:VOLT:DC?"` |
+
+Set the board in `[uses_hil]` of `ct.toml`, then run `linux-dev-pipeline run ct --test-id "CT-BENCH-*" --fixture-mode hil`.
+
+!!! warning "The board is off afterwards"
+    Each test switches the board off and on, and leaves it **off**. Above `max_current`, it is switched off at once.
+
+!!! note "Tested with simulated instruments"
+    The power supply and Logic 2 were simulated. No real bench has been connected yet.
 
 ### Thermal Images of the Target Board
 

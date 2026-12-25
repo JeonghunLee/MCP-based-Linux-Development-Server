@@ -19,9 +19,9 @@ ADBUS2 = "TDO"
 """
 
 
-def start(tmp_path, *arguments, ftdi=""):
+def start(tmp_path, *arguments, ftdi="", devices=""):
     config = tmp_path / "devices.toml"
-    config.write_text("")
+    config.write_text(devices)
     (tmp_path / "pytest.test_equipments.ftdi.toml").write_text(FTDI.format(ftdi))
     clean = {key: value for key, value in os.environ.items() if not key.startswith("PYTEST")}
     command = [sys.executable, "-m", "pytest", "-q", str(SOURCE / "test_cases"), *arguments]
@@ -52,6 +52,11 @@ def test_a_group_leaves_out_what_the_settings_do_not_allow(tmp_path):
     assert output.count("::") == 11
     output = start(tmp_path, *arguments, ftdi="allow_outputs = true")[1]
     assert "CT-FTDI-012" not in output and output.count("::") == 15
+
+
+def test_several_test_ids(tmp_path):
+    output = start(tmp_path, "--test-id", "CT-UART-001,CT-THERMAL-*", "--collect-only")[1]
+    assert output.count("::") == 6 and "uart_timing" in output
 
 
 def test_outputs_and_input_only_pins_are_protected(tmp_path, monkeypatch):

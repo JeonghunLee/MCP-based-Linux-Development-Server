@@ -12,6 +12,13 @@
 # equipments = ["ft2232"]      # serial or gdb goes through this adapter of pytest.test_equipments.ftdi.toml; both are locked together
 # ssh = "root@board.example"   # a board with Linux; the login must work without a password
 # power = { supply = "psu-1", channel = 1, max_current = 0.5 }   # psu-1 is in pytest.test_equipments.power_supply.toml; above this current in ampere, the output is switched off
+# What the tests CT-BENCH-* measure on this board; a test without a limit is left out. See docs/tools/sub-mcp.md
+# [devices.board-a.limits]
+# voltage = { min = 3.2, max = 3.4 }
+# current = { max = 0.3 }
+# D0_hertz = { min = 990, max = 1010 }     # digital channel 0 of the Saleae
+# D0_first_edge = { max = 0.3 }            # seconds after power on
+# A0_max = { min = 3.2, max = 3.4 }        # analog channel 0
 
 # A virtual board that needs no hardware. Requires qemu-system-arm.
 [devices.sim-1]

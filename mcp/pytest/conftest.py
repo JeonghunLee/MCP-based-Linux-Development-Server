@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from sub_mcp.equipment.capture_vcd import Waves
+from test_equipments.bench import missing_limit
 from test_equipments.settings import instrument
 
 MODES = ("mock", "hil")
@@ -45,7 +46,7 @@ class CTResultRecorder:
 
 def pytest_addoption(parser):
     parser.addoption("--fixture-mode", choices=MODES, help="instead of the mode in the ct marker")
-    parser.addoption("--test-id", help="run only this TEST ID, or a group such as CT-UART-*")
+    parser.addoption("--test-id", help="run only this TEST ID, or a group such as CT-UART-*; several with commas")
 
 
 def pytest_configure(config):
@@ -94,9 +95,10 @@ def pytest_collection_modifyitems(config, items):
     if wanted := config.getoption("--test-id"):
         items[:] = [
             item for item in items
-            if (marker := item.get_closest_marker("ct")) and fnmatchcase(marker.kwargs["test_id"], wanted)
+            if (marker := item.get_closest_marker("ct"))
+            and any(fnmatchcase(marker.kwargs["test_id"], name) for name in wanted.split(","))
         ]  # fmt: skip
-        if "*" in wanted and config.getoption("--fixture-mode") == "hil":
+        if ("*" in wanted or "," in wanted) and config.getoption("--fixture-mode") == "hil":
             _leave_out(config, items)
         if not items:
             why = "; ".join(config.stash[LEFT_OUT])
@@ -116,6 +118,8 @@ def _leave_out(config, items):
         kind = registry[marker["fixture_id"]].get("instrument")
         if wiring := marker.get("wiring"):
             config.stash[LEFT_OUT].append(f"{marker['test_id']} needs wires: {wiring}")
+        elif marker.get("needs") and (missing := missing_limit(marker["needs"])):
+            config.stash[LEFT_OUT].append(f"{marker['test_id']} needs {missing}")
         elif marker.get("outputs") and kind and not instrument(kind)[1].allow_outputs:
             config.stash[LEFT_OUT].append(f"{marker['test_id']} needs allow_outputs = true: it drives {marker['outputs']}")
         else:

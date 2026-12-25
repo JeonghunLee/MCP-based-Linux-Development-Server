@@ -8,6 +8,7 @@ tools = ["{mcp}/tools", "{programs}"]
 
 # Where to report after the last run. The result folder and the Main MCP always get the result.
 # "local-llm": the local LLM adds a summary of the errors and warnings to report.md
+# "html", "docx": also report.html or report.docx, for people without this server; needs "linux-dev-report install" once
 # "db-branch": the report goes to GitHub, on the branch in [db_branch] of server.toml
 report = []
 

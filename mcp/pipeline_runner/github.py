@@ -42,7 +42,7 @@ def install() -> Path:
     return unpack(data, CHECKSUMS[machine], load_tools_dir())
 
 
-def unpack(data: bytes, checksum: str, folder: Path) -> Path:
+def unpack(data: bytes, checksum: str, folder: Path, name: str = NAME, member: str = NAME) -> Path:
     """Check the archive and take only the program out of it."""
     if hashlib.sha256(data).hexdigest() != checksum:
         raise ToolError("The download is damaged or not the expected version, so it was not installed.")
@@ -51,12 +51,12 @@ def unpack(data: bytes, checksum: str, folder: Path) -> Path:
         file.write(data)
         file.seek(0)
         with tarfile.open(fileobj=file) as archive:
-            program = archive.extractfile(NAME).read()
-    temporary = folder / f".{NAME}.new"
+            program = archive.extractfile(member).read()
+    temporary = folder / f".{name}.new"
     temporary.write_bytes(program)
     temporary.chmod(0o755)
-    os.replace(temporary, folder / NAME)  # an agent can still be using the old one
-    return folder / NAME
+    os.replace(temporary, folder / name)  # an agent can still be using the old one
+    return folder / name
 
 
 def read_token() -> str:

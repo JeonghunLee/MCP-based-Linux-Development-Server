@@ -161,6 +161,7 @@ linux-dev-pipeline run ct --test-id "CT-FTDI-*" --repeat 10
 | `device` | No | The board under test. `linux-dev-pipeline` and `delegate_work` lock it; before `run_pipeline`, the agent locks it |
 | `firmware` | No | ELF file for `step flash` and for the symbols of GDB |
 | `uses` | No | Instruments that the script uses besides the power supply of the board; the run locks them |
+| `test_groups` | No | Your own names for several Test IDs, for example `smoke = ["CT-UART-001", "CT-USB-*"]` for `--test-id smoke` |
 | `uses_hil` | No | Instruments that a Test ID or a group uses, locked only with `--fixture-mode hil`, for example `"CT-FTDI-*" = ["ft2232"]` |
 
 ### Reports
@@ -172,9 +173,24 @@ The report goes to these places after a run. A report that fails never changes t
 | **`result/<job_id>/`** | Always | `report.md` for people, `report.json` for agents, and all logs |
 | Who started it | Always | Each step, and the result folder |
 | **Main MCP** | Always | The latest 50 jobs, in `get_job_results` and `linux-dev-main status` |
+| One file for people | `report = ["html"]`, `["docx"]` | `report.html` or `report.docx` for Word, with the pictures in it, see below |
 | Local LLM | `report = ["local-llm"]` | A summary of the errors and warnings in `report.md`, once after the last run |
 | **DB Branch on GitHub** | `report = ["db-branch"]` | The report and SVG captures, on this site as well, see [Test Results](../tests/index.md) |
 | GitHub issue | Label `test:repeat` | See [Repeat Tests](repeat-tests.md); not in `report` yet |
+
+`report.md` has one row for **each test** of all runs: how often it passed and failed, and between which limits its values were. The tests of `mcp/pytest/` do this by themselves. For other test programs, let them write a **JUnit** file into `$RUN_DIR/test/`:
+
+```bash
+step unit pytest --junitxml "$RUN_DIR/test/unit.xml"       # also: ctest --output-junit, gtest --gtest_output=xml:
+```
+
+One file for somebody without access to the server:
+
+| Command | What it does |
+|---|---|
+| `linux-dev-report install` | Once: downloads Pandoc into `mcp/tools`, without administrator rights |
+| **`linux-dev-report html`** | Writes `report.html` of the latest job |
+| `linux-dev-report docx <job_id>` | Writes `report.docx` of this job |
 
 ### Steps
 

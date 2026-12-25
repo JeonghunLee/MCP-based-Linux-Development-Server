@@ -15,8 +15,11 @@ The pipeline `ct` only tests. It builds and flashes nothing, so it can repeat a 
 ```bash
 linux-dev-pipeline run ct                                                    # all tests, mock
 linux-dev-pipeline run ct --test-id "CT-FTDI-*" --repeat 10                   # one group, 10 times
+linux-dev-pipeline run ct --test-id smoke                                     # your own group in ct.toml
 linux-dev-pipeline run ct --test-id CT-FTDI-001 --fixture-mode hil --approved --repeat 100
 ```
+
+With `hil`, the tests first run once in `mock`, so a test that is broken itself never reaches the hardware.
 
 | Mode | Hardware | Approval |
 |---|---|---|
@@ -138,6 +141,18 @@ Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies.
 | `CT-DIGILENT-026` | Trigger the logic analyzer on a rising edge of DIO 0 | `FIXTURE-011` | **Yes** | Drives DIO 0 |
 | `CT-DIGILENT-027` | Capture both open oscilloscope channels at four sample rates | `FIXTURE-011` | **Yes** | **Yes** |
 | `CT-DIGILENT-028` | Compare the resolution of the 5 V and 50 V oscilloscope ranges | `FIXTURE-011` | **Yes** | **Yes** |
+
+### CT-BENCH-*
+
+Bench of a board: power supply, start time, digital and analog signals with a Saleae, and multimeters.
+
+| Test ID | What it checks | Fixture | mock | hil |
+|---|---|---|---|---|
+| `CT-BENCH-001` | Voltage and current of the board after power on, and none after power off | `FIXTURE-005` | **Yes** | Drives the power supply of the board |
+| `CT-BENCH-002` | Edges and frequency of the digital signals of the board | `FIXTURE-005` | **Yes** | Drives the power supply of the board |
+| `CT-BENCH-003` | Time from power on to the first edge, in five starts | `FIXTURE-005` | **Yes** | Drives the power supply of the board |
+| `CT-BENCH-004` | Lowest and highest voltage of the analog signals | `FIXTURE-005` | **Yes** | Drives the power supply of the board |
+| `CT-BENCH-005` | Values of other instruments, such as a multimeter | `FIXTURE-005` | **Yes** | Drives the power supply of the board |
 
 ### CT-THERMAL-*
 

@@ -41,7 +41,7 @@ bin="$HOME/.local/bin"
 mkdir -p "$bin"
 ln -sfn "$installed/bin/pytest" "$bin/linux-dev-pytest"
 for command in linux-dev-mcp linux-dev-main linux-dev-config linux-dev-pipeline linux-dev-mcp-pr linux-dev-mcp-issues linux-dev-github-mcp \
-    linux-dev-thermal; do
+    linux-dev-thermal linux-dev-report; do
     ln -sfn "$installed/bin/$command" "$bin/$command"
 done
 echo "$commit" > "$installed/commit"

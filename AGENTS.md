@@ -8,7 +8,7 @@ Claude Code loads this file through `@AGENTS.md` in `CLAUDE.md`. Keep shared rul
 This project exposes the build, debug, test, and hardware control features of a Linux development server to AI agents over MCP.
 See `README.md` for the architecture and the MCP tool list.
 
-- The MCP server is in `mcp/main_mcp/` and `mcp/sub_mcp/`, and its tests are in `tests/`. The implemented tools are listed in `docs/tools/overview.md`; the others in the README are proposed.
+- The MCP server is in `mcp/main_mcp/` and `mcp/sub_mcp/`, and its own tests are in `mcp/unittest/`. Tests of boards are in `mcp/pytest/`. The implemented tools are listed in `docs/tools/overview.md`; the others in the README are proposed.
 - The server uses the STDIO transport. Never write to stdout in server code, because it carries protocol messages.
 - Assume Ubuntu / Linux for development, execution, and testing, even if the current host is Windows. Write commands, scripts, and paths for Linux (bash), and verify them on Linux.
 - The project uses Python 3.11 or later. Build commands are undecided; add them here once they are chosen.
@@ -134,6 +134,7 @@ There are two projects: `project-main` for the target board, and the source of t
 │   ├── fixtures/              # what connects and measures the boards
 │   │   ├── test_interfaces/   # for example OpenOCD configurations
 │   │   └── test_equipment/    # for example instrument drivers and scripts
+│   ├── pytest/                # tests of the boards, one folder for each board
 │   ├── main_mcp/              # Main MCP: its socket and what is in use
 │   └── sub_mcp/               # Sub MCPs
 │       ├── build/             # Build MCP: log
@@ -169,7 +170,7 @@ git switch -c feat/build-tool origin/main                # one branch for each t
 - The local LLM writes its drafts in `result/drafts`. Claude Code or Codex reviews them, copies what is good into the project, then has it tested and committed with `delegate_work`.
 - Read the results of other agents in `result/`. Each pipeline job has its own folder with `report.json`.
 - `mcp/` and `result/` are shared and not in the repository of a project. Never put secrets there, and never copy the files of `mcp/configs/` from the server into a repository. `mcp/` in this repository has only defaults for all servers.
-- Give everything that belongs to a board the same name: `[devices.board-a]`, `mcp/fixtures/test_interfaces/board-a.cfg`, `mcp/pipelines/board-a.toml`.
+- Give everything that belongs to a board the same name: `[devices.board-a]`, `mcp/fixtures/test_interfaces/board-a.cfg`, `mcp/pipelines/board-a.toml`, `mcp/pytest/board-a/`.
 - Do not change the installed server in `~/.local/share/linux-dev-mcp` by hand. Change it in this repository, and install it with `scripts/install_server.py`.
 - Before you start, run `git status`. If there are uncommitted changes that are not yours, another agent is still working: change nothing and ask the user.
 - When you hand over the project, tell the user what is not committed. Never discard changes of another agent.

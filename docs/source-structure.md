@@ -28,11 +28,11 @@ flowchart LR
 
 ```text
 MCP-based-Linux-Development-Server/
-├── tests/                 # one test file for each part of the server
 ├── mcp/                   # the same folders as on a server
-│   ├── configs/  pipelines/  tools/  fixtures/   # default files
+│   ├── configs/  pipelines/  tools/  fixtures/  pytest/   # default files
 │   ├── main_mcp/          # source of the Main MCP, with the tools and the pipelines
-│   └── sub_mcp/           # source of the Sub MCPs, one folder each
+│   ├── sub_mcp/           # source of the Sub MCPs, one folder each
+│   └── unittest/          # tests of the MCPs themselves, one file for each part
 ├── examples/firmware/     # small firmware for the virtual board
 ├── scripts/               # install a server through SSH, and set up keys; not on the server
 ├── docs/                  # this site, with mkdocs.yml
@@ -118,7 +118,7 @@ What happens when an agent calls `delegate_work`:
 
 1. Write the work in the folder of its MCP. Raise `ToolError` for problems that the agent should read.
 2. Add a short function with `@mcp.tool` in `server.py`. Its docstring tells the agents when to use it.
-3. Test it in `tests/`.
+3. Test it in `mcp/unittest/`.
 4. Add it to `README.md` and the [Tool Overview](tools/overview.md).
 
 !!! warning "Never print to stdout"

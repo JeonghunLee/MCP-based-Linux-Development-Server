@@ -159,7 +159,7 @@ boot = { expect = "tick" }
 
 | Step | Stage | Passes when |
 |---|---|---|
-| `command` | Any | The command exits with 0 |
+| `command` | Any | The command exits with 0. It can use the [names of folders](../workspace.md#folder-names), such as `{mcp}/pytest/board-a` |
 | `expect` | Test | The text appears on the UART |
 | `send` with `expect` | Test | The text appears after sending |
 | **`uart_command`**, optionally with `expect` | Test, check | The command on the console of the board exits with 0 and its output contains the text |

@@ -13,7 +13,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from main_mcp import config
 from main_mcp.pipeline.pipeline import check_values, find_issues
 
-FIRMWARE = Path(__file__).parent.parent / "examples" / "firmware"
+FIRMWARE = Path(__file__).parents[2] / "examples" / "firmware"
 TOOLS = ("qemu-system-arm", "arm-none-eabi-as", "arm-none-eabi-ld", "make", "gdb-multiarch")
 MISSING = [tool for tool in TOOLS if not shutil.which(tool)]
 needs_board = pytest.mark.skipif(bool(MISSING) and "CI" not in os.environ, reason=f"not installed: {MISSING}")
@@ -432,6 +432,9 @@ def test_folder_names(tmp_path, monkeypatch):
     assert config.select_worktree(good["file"], "a").directory == tmp_path / "my-board" / "a"
     assert bad.keys() == {"typo"} and "{projekt}" in bad["typo"]
     assert config.load_result_dir() == tmp_path / "result"
+    path.write_text(text + 'build = { b = { command = ["{project}/run", "{print $1}", "{other}"] } }\n')
+    assert config.load_pipeline("table").build[0].command == [f"{tmp_path}/my-board/run", "{print $1}", "{other}"]
+    path.write_text(text)
     assert config.load_config().lock_dir == tmp_path / "run"
     assert config.load_local_llm_config().output_dir == f"{tmp_path}/result/drafts"
 

@@ -10,7 +10,7 @@
 flowchart LR
     subgraph IN["WHAT YOU FILL"]
         PROJ["PROJECT-MAIN <br/> source of the board"]
-        DEF["MCP <br/> configs, pipelines <br/> tools, fixtures"]
+        DEF["MCP <br/> configs, pipelines, tools <br/> fixtures, pytest"]
     end
     subgraph RUN["WHAT RUNS"]
         PIPE["PIPELINE <br/> build, flash, test"]
@@ -51,7 +51,8 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 | 4 | Debug probe, such as an OpenOCD configuration | `mcp/fixtures/test_interfaces/board-a.cfg` |
 | 5 | Scripts of the instruments | `mcp/fixtures/test_equipment/` |
 | **6** | **Build, flash, and test** | `mcp/pipelines/board-a.toml`, see [Pipeline](tools/pipeline.md#configure) |
-| 7 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
+| 7 | Tests in Python, if texts and limits are not enough | `mcp/pytest/board-a/` |
+| 8 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
 
 The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
@@ -83,13 +84,16 @@ The repository has the same `mcp/` folder as the server:
 | Folder | In the repository | On the server |
 |---|---|---|
 | `mcp/configs/` | Examples | `devices.toml` with your boards and instruments, `server.toml` with all other settings |
-| `mcp/pipelines/`, `mcp/fixtures/` | What all servers can use | A copy, and your own files |
+| `mcp/pipelines/`, `mcp/fixtures/`, `mcp/pytest/` | What all servers can use | A copy, and your own files |
 | `mcp/tools/` | A list | The programs |
 | `mcp/main_mcp/`, `mcp/sub_mcp/` | The source | Files of the running MCPs |
-| `scripts/`, `tests/`, `docs/`, `examples/` | **Only here** | - |
+| `mcp/unittest/` with the tests of the MCPs themselves, `scripts/`, `docs/`, `examples/` | **Only here** | - |
 
 !!! note "Same names, other files"
     The source in `mcp/main_mcp/` and `mcp/sub_mcp/` is not copied into the workspace. The installation puts it into `~/.local`.
+
+!!! note "Two kinds of tests"
+    `mcp/pytest/` tests your **boards** and runs in pipelines on the server. `mcp/unittest/` tests the **MCPs** and runs only here, before an installation.
 
 ## Folder Names
 
@@ -107,6 +111,7 @@ workspace = "~/workspace"
 project = "{workspace}/project-main"
 result = "{workspace}/result"
 mcp = "{workspace}/mcp"
+programs = "~/.local/bin"
 
 ```
 
@@ -116,9 +121,10 @@ A pipeline then has `directory = "{project}"`.
 |---|---|
 | **`project`** | Your project for the target board |
 | `result` | Reports, logs, captures, and drafts of all jobs |
-| `mcp` | Settings, pipelines, tools, fixtures, and the [files of the running MCPs](#files-of-each-mcp) |
+| `mcp` | Settings, pipelines, tools, fixtures, tests, and the [files of the running MCPs](#files-of-each-mcp) |
+| `programs` | The installed commands, such as `linux-dev-pytest` |
 
-You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` of a pipeline, also in `mcp/pipelines/`. A name can use the names above it.
+You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` and each `command` of a pipeline, also in `mcp/pipelines/`. A name can use the names above it.
 
 !!! tip "Rename a folder"
     Wait until no job runs, rename the folder, and change its line in `[folders]`. The next run uses it. Only after a change of `lock_dir`, restart the Main MCP.
@@ -149,13 +155,13 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 | Folder | Git | If it is deleted |
 |---|---|---|
 | `project-main/` | Its own repository | Clone it again |
-| **`mcp/pipelines/`, `mcp/fixtures/`** | **A local repository** in `mcp/`, without a remote | Lost without a backup |
+| **`mcp/pipelines/`, `mcp/fixtures/`, `mcp/pytest/`** | **A local repository** in `mcp/`, without a remote | Lost without a backup |
 | `mcp/configs/` | No, internal details | Lost without a backup |
 | `mcp/tools/` | No, too large | Install the programs again |
 | `mcp/main_mcp/`, `mcp/sub_mcp/` | No | Created again; only the history of the local LLM is lost |
 | `result/` | No | Old results are lost |
 
-Pipelines, interfaces, and equipment scripts are your work, so keep their history. Create the repository once. It leaves out the other folders:
+Pipelines, interfaces, equipment scripts, and tests are your work, so keep their history. Create the repository once. It leaves out the other folders:
 
 ```bash
 cd ~/workspace/mcp

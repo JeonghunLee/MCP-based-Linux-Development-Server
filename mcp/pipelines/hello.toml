@@ -7,6 +7,7 @@ firmware = "hello.elf"
 firmware = { command = ["make"] }
 
 [test]
+file = { command = ["{programs}/linux-dev-pytest", "-q", "-p", "no:cacheprovider", "{mcp}/pytest/hello"] }
 boot = { expect = "tick" }
 echo = { send = "#", expect = "#" }
 print = { gdb = ["break print", "continue", "bt"], expect = "print" }

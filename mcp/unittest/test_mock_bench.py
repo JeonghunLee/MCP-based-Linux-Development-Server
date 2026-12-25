@@ -18,7 +18,7 @@ pytestmark = pytest.mark.skipif(bool(MISSING) and "CI" not in os.environ, reason
 def project(bench):  # noqa: F811
     folder, _ = bench
     source = folder / "firmware"
-    shutil.copytree(Path(__file__).parent.parent / "examples" / "firmware", source)
+    shutil.copytree(Path(__file__).parents[2] / "examples" / "firmware", source)
     with (folder / "devices.toml").open("a") as config:
         config.write(
             f'[pipelines.dut]\ndirectory = "{source}"\ndevice = "sim-1"\nfirmware = "hello.elf"\n'

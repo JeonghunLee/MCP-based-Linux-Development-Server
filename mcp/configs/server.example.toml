@@ -20,6 +20,8 @@ project = "{workspace}/project-main"
 result = "{workspace}/result"
 # Settings, pipelines, tools, and files of the MCPs that are running
 mcp = "{workspace}/mcp"
+# Installed commands
+programs = "~/.local/bin"
 
 # The local LLM (Ollama) that agents give all easy work to. Changes apply to the next call.
 [local_llm]

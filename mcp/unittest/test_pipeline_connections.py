@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-FIRMWARE = Path(__file__).parent.parent / "examples" / "firmware"
+FIRMWARE = Path(__file__).parents[2] / "examples" / "firmware"
 TOOLS = ("qemu-system-arm", "arm-none-eabi-as", "arm-none-eabi-ld", "make")
 MISSING = [tool for tool in TOOLS if not shutil.which(tool)]
 needs_board = pytest.mark.skipif(bool(MISSING) and "CI" not in os.environ, reason=f"not installed: {MISSING}")

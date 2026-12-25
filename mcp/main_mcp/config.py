@@ -157,6 +157,15 @@ def _expand(value: object, folders: dict[str, str], where: str) -> object:
     return FOLDER.sub(folder, value) if isinstance(value, str) else value
 
 
+def _expand_command(command: list[str], folders: dict[str, str]) -> list[str]:
+    """Replace the names of folders in a command. Other text in braces stays, because it can be part of a script."""
+
+    def folder(match: re.Match) -> str:
+        return str(Path(folders[match[1]]).expanduser()) if match[1] in folders else match[0]
+
+    return [FOLDER.sub(folder, item) for item in command]
+
+
 def has_local_llm() -> bool:
     return "local_llm" in _read_config()[1]
 
@@ -307,6 +316,8 @@ def _parse_pipeline(where: str, name: str, entry: object, folders: dict[str, str
         if not isinstance(steps, dict):
             raise ToolError(f"{stage} of {where} must be a table of steps.")
         stages[stage] = [_parse_step(f"{stage}.{key} of {where}", key, step) for key, step in steps.items()]
+        for step in stages[stage]:
+            step.command = _expand_command(step.command, folders)
         for step in stages[stage]:
             if step.command:
                 continue

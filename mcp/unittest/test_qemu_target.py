@@ -18,7 +18,7 @@ pytestmark = pytest.mark.skipif(bool(MISSING) and "CI" not in os.environ, reason
 
 @pytest.fixture(scope="module")
 def firmware(tmp_path_factory):
-    source = Path(__file__).parent.parent / "examples" / "firmware"
+    source = Path(__file__).parents[2] / "examples" / "firmware"
     build = tmp_path_factory.mktemp("firmware")
     subprocess.run(["make", "-B", "-C", build, "-f", source / "Makefile", f"VPATH={source}"], check=True)
     return str(build / "hello.elf")

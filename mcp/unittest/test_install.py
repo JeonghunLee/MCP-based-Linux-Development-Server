@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).parent.parent
+ROOT = Path(__file__).parents[2]
 CONTENT = ("pyproject.toml", "mcp", "examples", "scripts")
 
 
@@ -47,9 +47,9 @@ def test_install_and_update(install):
     workspace = home / "workspace"
     assert {path.name for path in workspace.iterdir()} == {"project-main", "mcp", "result"}
     assert {path.name for path in (workspace / "mcp").iterdir()} == {
-        "configs", "pipelines", "tools", "fixtures", "main_mcp", "sub_mcp"
+        "configs", "pipelines", "tools", "fixtures", "pytest", "main_mcp", "sub_mcp"
     }
-    assert not list((workspace / "mcp").rglob("*.py")) and (workspace / "project-main" / "hello.s").exists()
+    assert [path.name for path in (workspace / "mcp").rglob("*.py")] == ["test_firmware.py"] and (workspace / "project-main" / "hello.s").exists()
     assert {path.name for path in (workspace / "mcp" / "configs").iterdir()} == {"devices.toml", "server.toml"}
 
     def pipelines():
@@ -57,6 +57,10 @@ def test_install_and_update(install):
         return subprocess.run(command, env={**os.environ, "HOME": str(home)}, capture_output=True, text=True, check=True).stdout
 
     assert f"hello: MOCK sim-1, in {workspace}/project-main" in pipelines()
+    assert f"{home}/.local/bin/linux-dev-pytest -q" in pipelines() and f"{workspace}/mcp/pytest/hello" in pipelines()
+    pytest_command = [home / ".local/bin/linux-dev-pytest", "-q", workspace / "mcp/pytest/hello"]
+    (workspace / "project-main/hello.elf").write_bytes(b"\x7fELF\x01" + bytes(13) + b"\x28\x00")
+    subprocess.run(pytest_command, cwd=workspace / "project-main", check=True, env={**os.environ, "HOME": str(home)})
 
     # An update keeps what belongs to the server, and a project with another name gets no second folder.
     settings, hello = workspace / "mcp/configs/server.toml", workspace / "mcp/pipelines/hello.toml"

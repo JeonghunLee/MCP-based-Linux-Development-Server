@@ -776,6 +776,7 @@ project/
 │   ├── fixtures/              # what connects and measures the boards
 │   │   ├── test_interfaces/   # for example OpenOCD configurations
 │   │   └── test_equipment/    # for example instrument drivers and scripts
+│   ├── pytest/                # tests of the boards, one folder for each board
 │   ├── main_mcp/              # Main MCP: its socket and what is in use
 │   └── sub_mcp/               # Sub MCPs
 │       ├── build/             # Build MCP: log
@@ -818,6 +819,7 @@ Each folder has **one kind of author**:
 | `mcp/configs/` | The user | Internal details of the boards and instruments, so it is never in Git |
 | **`mcp/pipelines/`** | The user and AI agents | The steps that build, flash, and test each board |
 | `mcp/tools/` | The user | Programs that pipelines and MCPs use; they are installed, not written |
+| `mcp/pytest/` | The user and AI agents | Tests of the boards that the pipelines run |
 | `mcp/fixtures/` | The user and AI agents | Configurations and scripts for debug probes and instruments, for all projects |
 | `mcp/main_mcp/`, `mcp/sub_mcp/` | The running MCPs | Nobody edits them by hand |
 | `result/<job_id>/` | Pipelines and jobs | Everything about one job is in one place, also when it repeats 100 times |

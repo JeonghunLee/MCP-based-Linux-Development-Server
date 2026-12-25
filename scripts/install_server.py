@@ -47,7 +47,7 @@ def main() -> int:
     else:
         command, name = ["ssh", arguments.host, f"bash -c {shlex.quote(script)}"], arguments.host
     print(f"Installing {commit} on {name}", flush=True)
-    return subprocess.run(command, input=git("archive", "--format=tar.gz", "HEAD", "--", *CONTENT)).returncode
+    return subprocess.run(command, input=git("archive", "--format=tar.gz", "HEAD", "--", *CONTENT, ":!mcp/unittest")).returncode
 
 
 if __name__ == "__main__":

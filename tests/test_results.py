@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from linux_dev_mcp.pipeline import PipelineReport, StepReport
+from linux_dev_mcp.pipeline import Issue, PipelineReport, StepReport
 from linux_dev_mcp.results import ResultFolder, estimate_end
 
 SINCE = "2026-01-15T10:00:00+00:00"
@@ -54,6 +54,22 @@ def test_changed_pipeline_and_latest_runs(add, tmp_path):
     assert (estimate := estimate_end(tmp_path, "ct", "/p", "sim-1", SINCE)).runs == 30 and estimate.usual_seconds == 10
     add(*[20] * 4, step="login")  # its steps are different, so the old runs do not count any more
     assert estimate_end(tmp_path, "ct", "/p", "sim-1", SINCE) is None
+
+
+def test_page_for_people(tmp_path):
+    results = ResultFolder("ct", tmp_path, "board-a", "HIL board-a")
+    for number in range(52):
+        folder = results.add_run()
+        step = StepReport("test", "boot", "failed", 2, "a | b\n`c`", [Issue("error", 1, 1, "Kernel panic")], f"{folder}/logs/boot.log")
+        passed = number == 51
+        steps = [StepReport("test", "boot", "passed", 1, values={"voltage": 5.01})] if passed else [step]
+        results.finish_run(folder, PipelineReport(1, "ct", "/p", str(folder), True, passed, steps))
+    page = (results.path / "report.md").read_text()
+    assert page.startswith("# ct: HIL board-a\n") and "51 of 52 runs failed" in page
+    assert "| run-001 | test.boot | `a \\| b 'c'` | `Kernel panic` | [log](run-001/logs/boot.log) |" in page
+    assert page.count("[log]") == 50 and "Only the first 50 of 51" in page
+    assert "| test.boot | passed | 1 | voltage = 5.01 |" in page
+    assert json.loads((results.path / "report.json").read_text())["board"] == "HIL board-a"
 
 
 def test_stopped_run_is_not_counted(add):

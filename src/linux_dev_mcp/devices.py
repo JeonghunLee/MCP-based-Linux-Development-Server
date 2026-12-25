@@ -21,6 +21,7 @@ from linux_dev_mcp.mcp_status import BUILD, DEBUG, NO_BOARD, PROFILING, device_m
 from linux_dev_mcp.pipeline import NotAvailable, PipelineRuns
 from linux_dev_mcp.qemu import QemuTarget
 from linux_dev_mcp.scpi import PowerSupply, Scpi
+from linux_dev_mcp.ssh import run_ssh_command
 from linux_dev_mcp.uart import Uart, open_serial
 
 JOB_LOCK_SECONDS = 86400  # a job releases the device when it ends
@@ -246,11 +247,21 @@ def uses_hardware(config: PipelineConfig) -> bool:
     return config.device is not None and find_device(config.device).target is None
 
 
+def board_label(config: PipelineConfig) -> str:
+    """Every report tells apart virtual (MOCK) and real (HIL) boards."""
+    if config.device is None:
+        return NO_BOARD
+    return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"
+
+
 class PipelineActions:
     """What pipelines do with devices."""
 
     def __init__(self) -> None:
         self._begin: dict[str, int] = {}  # where the UART output of the current run begins
+
+    def label(self, config: PipelineConfig) -> str:
+        return board_label(config)
 
     def begin(self, device: str) -> None:
         """Output of an earlier run must not let a test of this run pass."""
@@ -305,10 +316,16 @@ class PipelineActions:
     def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]:
         if step.power:
             return switch_power(device, step)
-        if step.uart_command:
-            code, output = run_uart_command(device, step.uart_command, step.timeout_seconds)
+        if command := step.uart_command or step.ssh_command:
+            if step.uart_command:
+                code, output = run_uart_command(device, command, step.timeout_seconds)
+            else:
+                if not (host := find_device(device).ssh):
+                    raise ToolError(f"{device} has no ssh in the configuration.")
+                self.require_lock(device)
+                code, output = run_ssh_command(host, command, step.timeout_seconds)
             if code == 127:
-                raise NotAvailable(f"{step.uart_command[0]} is not available on {device}.")
+                raise NotAvailable(f"{command[0]} is not available on {device}.")
             if code:
                 return f"Exit code {code}.", output
             found = step.expect in output

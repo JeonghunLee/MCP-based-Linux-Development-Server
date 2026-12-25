@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from statistics import median
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import quote
 
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
     from linux_dev_mcp.pipeline import PipelineReport
 
 MIN_RUNS = 5  # with fewer runs, an estimate would be a guess
+MAX_FAILURES = 50  # in the page for people; report.json names all failed runs
 MAX_RUNS = 30  # only the latest ones, because the build time changes with the code
 
 
@@ -117,11 +119,12 @@ def _read(path: Path) -> dict:
 class ResultFolder:
     """<results>/<job_id> with one folder for each run, and the statistics of all of them in report.json."""
 
-    def __init__(self, pipeline: str, results: Path, device: str | None = None) -> None:
-        self._pipeline, self._results, self._device = pipeline, results, device
+    def __init__(self, pipeline: str, results: Path, device: str | None = None, board: str = "") -> None:
+        self._pipeline, self._results, self._device, self._board = pipeline, results, device, board
         self._started = 0
         self._finished = 0
         self._failed: list[str] = []
+        self._failures: list[tuple[str, PipelineReport]] = []  # the first ones, for the page
         self._steps: Counter[str] = Counter()
         self.path: Path | None = None  # created by the first run
 
@@ -159,19 +162,65 @@ class ResultFolder:
         self._steps.update(failed_steps(report))
         if not report.passed:
             self._failed.append(folder.name)
+            if len(self._failures) < MAX_FAILURES:
+                self._failures.append((folder.name, report))
+        statistics = estimate(self._finished, len(self._failed), self._steps)
         summary = {
             "job_id": self.path.name,
             "pipeline": self._pipeline,
             "directory": report.directory,
             "device": self._device,
-            "statistics": asdict(estimate(self._finished, len(self._failed), self._steps)),
+            "board": self._board,
+            "statistics": asdict(statistics),
             "failed_runs": self._failed,
         }
         _write(self.path / "report.json", summary)
+        _replace(self.path / "report.md", self._page(statistics, folder.name, report))
+
+    def _page(self, statistics: Statistics, last: str, report: "PipelineReport") -> str:
+        """Return the report for people as Markdown."""
+        lines = [
+            f"# {self._pipeline}: {self._board}",
+            "",
+            "| | |",
+            "|---|---|",
+            f"| **Result** | {describe_statistics(statistics)} |",
+            f"| Job | {self.path.name} |",
+            f"| Directory | {_code(report.directory)} |",
+        ]
+        if self._failures:
+            lines += ["", "## Failures", "", "| Run | Step | Reason | First error or warning | Log |", "|---|---|---|---|---|"]
+            for name, failed in self._failures:
+                for step in failed.steps:
+                    if step.status == "failed":
+                        issue = _code(step.issues[0].text) if step.issues else ""
+                        log = f"[log]({_link(self.path, step.log)})" if step.log else ""
+                        lines.append(f"| {name} | {step.stage}.{step.name} | {_code(step.failure)} | {issue} | {log} |")
+            if len(self._failed) > len(self._failures):
+                lines += ["", f"Only the first {len(self._failures)} of {len(self._failed)} failed runs are listed."]
+        lines += ["", f"## Last Run: {last}", "", "| Step | Result | Seconds | Values |", "|---|---|---|---|"]
+        for step in report.steps:
+            values = ", ".join(f"{name} = {value:g}" for name, value in step.values.items())
+            lines.append(f"| {step.stage}.{step.name} | {step.status} | {step.seconds:g} | {values} |")
+        return "\n".join(lines) + "\n"
+
+
+def _code(text: str) -> str:
+    """Show text from a log as it is, inside a table."""
+    text = " ".join(text.split())[:200].replace("`", "'").replace("|", "\\|")
+    return f"`{text}`" if text else ""
+
+
+def _link(folder: Path, log: str) -> str:
+    return quote(os.path.relpath(log, folder))
 
 
 def _write(path: Path, data: dict) -> None:
+    _replace(path, json.dumps(data, indent=2) + "\n")
+
+
+def _replace(path: Path, text: str) -> None:
     """Replace a file at once, so that nobody reads half of it."""
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    temporary.write_text(text, encoding="utf-8")
     os.replace(temporary, path)

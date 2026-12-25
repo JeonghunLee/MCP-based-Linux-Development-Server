@@ -746,7 +746,7 @@ project/
 ├── run/                       # files of running programs, such as locks and the queue
 └── result/
     ├── <job_id>/              # for example 20260115-100000-hello
-    │   ├── report.json        # statistics of all runs
+    │   ├── report.json        # statistics of all runs; report.md is for people
     │   └── run-001/           # one folder for each run
     │       ├── build/
     │       ├── deploy/

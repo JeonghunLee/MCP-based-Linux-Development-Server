@@ -25,7 +25,7 @@ class McpStatus:
 
 def device_mcp(name: str, entry: DeviceEntry) -> str:
     """Every board and every instrument has its own Sub MCP."""
-    is_board = entry.target or entry.serial or entry.gdb or entry.power
+    is_board = entry.target or entry.serial or entry.gdb or entry.power or entry.ssh
     return f"{'Target Board' if is_board else 'Equipment'} MCP {name}"
 
 

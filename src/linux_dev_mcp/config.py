@@ -14,6 +14,7 @@ TARGETS = ("qemu-mps2-an385",)
 STAGES = ("build", "deploy", "test", "check")
 POWER = ("cycle", "on", "off", "measure")
 GDB_ADDRESS = re.compile(r"[A-Za-z0-9.-]+:[0-9]{1,5}")  # GDB would run "| command" as a program
+SSH_HOST = re.compile(r"(?:[A-Za-z0-9_][\w.-]*@)?[A-Za-z0-9][\w.-]*")  # ssh would read "-o..." as an option
 DEVICE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
@@ -25,6 +26,7 @@ class DeviceEntry:
     baudrate: int
     gdb: str | None  # host:port of a GDB server such as OpenOCD
     scpi: str | None = None  # host:port or serial port of an instrument
+    ssh: str | None = None  # user@host of the Linux on the board; keys and ports come from ~/.ssh/config
     power: "PowerConfig | None" = None  # what switches the power of a board
 
 
@@ -56,7 +58,7 @@ class LocalLlmConfig:
 
 @dataclass
 class PipelineStep:
-    """Runs a command, or else tests the device: power, a command on its console, GDB, profiling, or UART text."""
+    """Runs a command, or else tests the device: power, a command on its console or through SSH, GDB, profiling, or UART text."""
 
     name: str
     command: list[str]
@@ -66,6 +68,7 @@ class PipelineStep:
     expect: str
     timeout_seconds: float
     uart_command: list[str]  # runs in the shell on the serial console of the board
+    ssh_command: list[str]  # runs on the board through SSH, once the login works
     power: str  # "cycle", "on", "off", or "measure"
     off_seconds: float  # how long the power stays off in a cycle
     values: dict[str, dict[str, float]]  # limits "min" and "max" of numbers in the output
@@ -280,7 +283,7 @@ def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
         raise ToolError(f'{where} must be a table such as {{ command = ["make"] }}.')
     if unknown := entry.keys() - {field.name for field in fields(PipelineStep)} | entry.keys() & {"name"}:
         raise ToolError(f"Unknown setting in {where}: {', '.join(sorted(unknown))}.")
-    for key in ("command", "gdb", "uart_command", "uses"):
+    for key in ("command", "gdb", "uart_command", "ssh_command", "uses"):
         value = entry.get(key, [])
         if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
             raise ToolError(f'{key} of {where} must be a list of texts such as ["make", "all"].')
@@ -290,9 +293,9 @@ def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
     for key in ("profile_seconds", "timeout_seconds", "off_seconds"):
         if type(entry.get(key, 1)) not in (int, float) or not 0 < entry.get(key, 1) <= 86400:
             raise ToolError(f"{key} of {where} must be a positive number.")
-    kinds = [key for key in ("command", "uart_command", "power", "gdb", "profile_seconds") if entry.get(key)]
+    kinds = [key for key in ("command", "uart_command", "ssh_command", "power", "gdb", "profile_seconds") if entry.get(key)]
     if len(kinds) > 1 or not (kinds or entry.get("expect")):
-        raise ToolError(f"{where} needs one of command, uart_command, power, gdb, profile_seconds, or expect.")
+        raise ToolError(f"{where} needs one of command, uart_command, ssh_command, power, gdb, profile_seconds, or expect.")
     kind = kinds[0] if kinds else ""
     if entry.get("send") and kind or entry.get("expect") and kind in ("command", "profile_seconds"):
         raise ToolError(f"{where} cannot combine {kind} with send or expect.")
@@ -310,8 +313,8 @@ def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
     if entry.get("uses") and kind != "command":
         raise ToolError(f"uses of {where} needs a command.")
     values = entry.get("values", {})
-    if values and (kind not in ("command", "uart_command", "power") or entry.get("power") == "off"):
-        raise ToolError(f"values of {where} needs a command, uart_command, or power that is measured.")
+    if values and (kind not in ("command", "uart_command", "ssh_command", "power") or entry.get("power") == "off"):
+        raise ToolError(f"values of {where} needs a command, uart_command, ssh_command, or power that is measured.")
     if not isinstance(values, dict) or not all(_is_limit(limit) for limit in values.values()):
         raise ToolError(f"values of {where} must look like {{ MemAvailable = {{ min = 100000 }} }}, with min, max, or both.")
     return PipelineStep(
@@ -321,8 +324,9 @@ def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
         profile_seconds=entry.get("profile_seconds", 0),
         send=entry.get("send", ""),
         expect=entry.get("expect", ""),
-        timeout_seconds=entry.get("timeout_seconds", 600 if entry.get("command") else 10),
+        timeout_seconds=entry.get("timeout_seconds", {"command": 600, "ssh_command": 60}.get(kind, 10)),
         uart_command=entry.get("uart_command", []),
+        ssh_command=entry.get("ssh_command", []),
         power=entry.get("power", ""),
         off_seconds=entry.get("off_seconds", 2),
         values=values,
@@ -367,8 +371,10 @@ def load_config() -> DeviceConfig:
             raise ToolError(f"baudrate of {name} in {path} must be a number.")
         if "gdb" in entry and not GDB_ADDRESS.fullmatch(str(entry["gdb"])):
             raise ToolError(f"gdb of {name} in {path} must look like localhost:3333.")
+        if "ssh" in entry and not SSH_HOST.fullmatch(str(entry["ssh"])):
+            raise ToolError(f"ssh of {name} in {path} must look like root@board.example.")
         if "scpi" in entry:
-            if entry.keys() & {"target", "serial", "gdb", "power"}:
+            if entry.keys() & {"target", "serial", "gdb", "power", "ssh"}:
                 raise ToolError(f"{name} in {path} is an instrument with scpi, so it cannot also be a board.")
             if not re.fullmatch(r"/\S+|[A-Za-z0-9.-]+:[0-9]{1,5}", str(entry["scpi"])):
                 raise ToolError(f"scpi of {name} in {path} must look like psu.example:5025 or /dev/ttyUSB1.")
@@ -384,6 +390,7 @@ def load_config() -> DeviceConfig:
                 baudrate=entry.get("baudrate", 115200),
                 gdb=entry.get("gdb"),
                 scpi=entry.get("scpi"),
+                ssh=entry.get("ssh"),
                 power=power[name],
             )
             for name, entry in devices.items()

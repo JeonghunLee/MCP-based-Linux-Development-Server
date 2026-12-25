@@ -105,14 +105,15 @@ boot = { expect = "tick" }
 | `send` with `expect` | Test | The text appears after sending |
 | **`uart_command`**, optionally with `expect` | Test, check | The command on the console of the board exits with 0 and its output contains the text |
 | **`power`**: `"cycle"`, `"on"`, `"off"`, `"measure"` | Test; check only `"measure"` | The power supply did it, the current is within the limit, and with `expect` the text appears on the UART |
+| **`ssh_command`**, optionally with `expect` | Test, check | The login works in time, the command on the board exits with 0, and its output contains the text |
 | `gdb`, optionally with `expect` | Test | GDB finishes and its output contains the text |
 | `profile_seconds` | Test | The firmware could be sampled (virtual boards only) |
 
 Only output that arrives **during the run** counts for `expect`. What the board printed before, for example in an earlier run, does not let a test pass.
 
-Every step can set `timeout_seconds`. The default is 600 for commands and 10 for the others.
+Every step can set `timeout_seconds`. The default is 600 for a `command`, 60 for an `ssh_command`, and 10 for the others.
 
-A `command`, `uart_command`, or `power` step can also check numbers with `values`:
+A `command`, `uart_command`, `ssh_command`, or `power` step can also check numbers with `values`:
 
 | Example | Meaning |
 |---|---|
@@ -131,10 +132,26 @@ Pipelines differ in what is connected to the board. Describe it once in `devices
 | Connection | Setting of the board | Steps |
 |---|---|---|
 | **FTDI or other USB to UART adapter** | `serial = "/dev/serial/by-id/..."` | `expect`, `send`, `uart_command` |
+| **Ethernet**, for a board with Linux | `ssh = "root@board.example"` | `ssh_command` |
 | FTDI JTAG with OpenOCD | `gdb = "localhost:3333"` | `gdb`; flash with a `deploy` command |
 | Virtual board | `target = "qemu-mps2-an385"` | `expect`, `send`, `gdb`, `profile_seconds`, `power = "cycle"` |
 
 A `uart_command` needs an open shell on the console of the board. If the board asks for a login without a password, add a step before it: `login = { send = "root\n", expect = "# " }`. Never put a password into a pipeline.
+
+An `ssh_command` waits until the login works, for example after a boot, and then runs once. Put UART steps before it, because they still work when the network does not:
+
+```toml
+[pipelines.network]
+directory = "~/workspace/project-main"
+device = "board-a"
+
+[pipelines.network.test]
+boot = { power = "cycle", expect = "login:", timeout_seconds = 60 }
+link = { ssh_command = ["ethtool", "eth0"], expect = "Link detected: yes" }
+```
+
+!!! warning "SSH keys"
+    The login must work without a password and without a question. Log in once by hand as the account that runs the pipeline, so that the key of the board is known. Set the port and the key in `~/.ssh/config`.
 
 ### Test Equipment
 
@@ -196,6 +213,7 @@ A real board is flashed by a `deploy` command, so leave out `firmware`.
 | **Same build: only test again** | Add `--continuous` |
 | Wait up to 10 minutes for a board in use | Add `--wait 600` |
 | Get the result as JSON | Add `--json` |
+| **Read the result** | Open `report.md` in the result folder that is printed at the end |
 
 With `--continuous`, a run after the first one skips build, deploy, and flash:
 

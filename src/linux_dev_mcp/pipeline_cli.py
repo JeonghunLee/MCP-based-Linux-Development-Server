@@ -12,7 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from linux_dev_mcp.build_state import source_state
 from linux_dev_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
-from linux_dev_mcp.devices import JOB_LOCK_SECONDS, find_device, lock_for, locks, pipeline_runs, uses_hardware
+from linux_dev_mcp.devices import JOB_LOCK_SECONDS, board_label, lock_for, locks, pipeline_runs, uses_hardware
 from linux_dev_mcp.locks import DeviceBusy
 from linux_dev_mcp.pipeline import PipelineReport, StepReport
 from linux_dev_mcp.results import ResultFolder, describe_statistics, measure
@@ -27,6 +27,8 @@ def describe_step(step: PipelineStep) -> str:
         text = shlex.join(step.command)
     elif step.uart_command:
         text = f"on the UART: {shlex.join(step.uart_command)}"
+    elif step.ssh_command:
+        text = f"through SSH: {shlex.join(step.ssh_command)}"
     elif step.power:
         text = f"power {step.power}"
     elif step.gdb:
@@ -44,18 +46,12 @@ def describe_step(step: PipelineStep) -> str:
 
 def describe_pipeline(config: PipelineConfig) -> str:
     stages = {"build": config.build, "deploy": config.deploy, "test": config.test, "check": config.check}
-    lines = [f"{config.name}: {board(config)}, in {config.directory}"]
+    lines = [f"{config.name}: {board_label(config)}, in {config.directory}"]
     for stage, steps in stages.items():
         if stage == "test" and config.firmware:
             lines.append(f"  deploy.flash: {config.firmware}")
         lines += [f"  {stage}.{step.name}: {describe_step(step)}" for step in steps]
     return "\n".join(lines)
-
-
-def board(config: PipelineConfig) -> str:
-    if config.device is None:
-        return "no board"
-    return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"
 
 
 def approve(config: PipelineConfig, amount: str, approved: bool) -> None:
@@ -128,7 +124,7 @@ def run(arguments: argparse.Namespace) -> int:
         for number in range(1, arguments.repeat + 1):
             if text:
                 of = f" of {arguments.repeat}" if arguments.repeat < MOST_RUNS else ""
-                print(f"{config.name}, run {number}{of}, {board(config)}", flush=True)
+                print(f"{config.name}, run {number}{of}, {board_label(config)}", flush=True)
             if config.device:
                 lock_for(config.device, AGENT, f"pipeline {config.name}"[:200], JOB_LOCK_SECONDS)  # extends the lock
             # After a failure the board may be in a bad state, so it is built and flashed again.
@@ -160,7 +156,7 @@ def summarize(config: PipelineConfig, reports: list[PipelineReport], stopped: st
     if not text:
         result = {
             "pipeline": config.name,
-            "board": board(config),
+            "board": board_label(config),
             "statistics": asdict(measure(reports)) if reports else None,
             "stopped": stopped,
             "folder": folder,
@@ -171,7 +167,7 @@ def summarize(config: PipelineConfig, reports: list[PipelineReport], stopped: st
     if stopped:
         print(f"Stopped: {stopped}")
     if reports:
-        print(f"{board(config)}: {describe_statistics(measure(reports))}", flush=True)
+        print(f"{board_label(config)}: {describe_statistics(measure(reports))}", flush=True)
     if folder:
         print(f"Results: {folder}", flush=True)
 

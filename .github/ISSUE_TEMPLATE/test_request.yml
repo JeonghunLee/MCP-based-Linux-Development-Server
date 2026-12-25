@@ -7,9 +7,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        This form starts nothing. A maintainer reads it and adds the labels `test:repeat` and `pipeline:<name>`. Then the server runs the pipeline and answers here, with a link to the **MkDocs Result**.
+        This form starts nothing. A maintainer reads it and adds the label `test:repeat`. Then the server runs the pipeline and answers here, with a link to the **MkDocs Result**.
 
-        **Title:** add a few words after `[TEST-REQUEST]`, or leave it. Your choices are added by themselves, for example `[TEST-REQUEST] ct / CT-UART-001 / mock / 10 runs: fails sometimes`.
+        **Title:** leave it, or add a few words. It becomes short, for example `[TEST-REQUEST] CT-UART-001: fails sometimes`. Your other choices become labels.
 
   # scripts/list_tests.py writes the lists of pipelines and tests and the table below.
   # mcp/unittest/test_issue_forms.py checks that they have exactly what exists.

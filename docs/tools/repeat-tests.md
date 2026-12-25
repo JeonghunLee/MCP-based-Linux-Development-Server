@@ -29,7 +29,7 @@ flowchart LR
 | Label | Set by | Meaning |
 |---|---|---|
 | **`test:repeat`** | You | Run the tests at the next start of the runner |
-| `pipeline:ct` | You | Which pipeline to run; exactly one. `ct` only tests, `hello` also builds and flashes |
+| `pipeline:ct` | GitHub, from the form | Which pipeline to run; exactly one. `ct` only tests, `hello` also builds and flashes |
 | `id:CT-UART-001`, `id:CT-FTDI-*` | GitHub, from the form | Run only this [Test ID](../tests/supported-tests.md) or group; without it, all tests of the pipeline |
 | `mode:mock`, `mode:hil` | GitHub, from the form | Without or with real hardware. `mode:hil` also needs `hil = true` in `[issues]` |
 | `repeat:10` | GitHub, from the form | Number of runs, up to `most_repeats` in `[issues]`; without it, `repeat` |
@@ -44,15 +44,15 @@ To repeat the tests, add `test:repeat` again.
 
 <br/>
 
-The title of a request has the pipeline, the Test ID, and the mode, and the labels have the result. So the search of GitHub finds each request:
+The title of a request is short: only the Test ID, or the pipeline if all its tests are meant, such as `[TEST-REQUEST] CT-UART-001`. The labels have the pipeline, the mode, the number of runs, and the result. So the search of GitHub finds each request:
 
 | Find | Search |
 |---|---|
 | **All test requests** | [`is:issue label:test-request`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3Atest-request) |
 | One Test ID | [`is:issue in:title "CT-UART-001"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22CT-UART-001%22) |
-| One pipeline | [`is:issue in:title "hello" label:test-request`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22hello%22+label%3Atest-request) |
+| One pipeline | [`is:issue label:test-request label:"pipeline:hello"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3Atest-request+label%3A%22pipeline%3Ahello%22) |
 | One group of tests | [`is:issue in:title "CT-FTDI"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22CT-FTDI%22) |
-| Real boards only | [`is:issue in:title "hil" label:test-request`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22hil%22+label%3Atest-request) |
+| Real boards only | [`is:issue label:test-request label:"mode:hil"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3Atest-request+label%3A%22mode%3Ahil%22) |
 | **Failed, needs an analysis** | [`is:issue label:needs-agent`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3Aneeds-agent) |
 | One Test ID that failed | [`is:issue in:title "CT-UART-001" label:needs-agent`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22CT-UART-001%22+label%3Aneeds-agent) |
 | Passed | [`is:issue label:"test:passed"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3A%22test%3Apassed%22) |
@@ -94,7 +94,7 @@ The title of a request has the pipeline, the Test ID, and the mode, and the labe
     Never add `test:repeat` to an issue template: then anyone could start the tests.
 
 !!! tip "Ask for a test"
-    The form **Test Request** lists the supported pipelines and Test IDs. It starts nothing: a maintainer reads it and adds the labels. GitHub writes the choices into the title, for example `[TEST-REQUEST] ct / CT-UART-001 / mock / 10 runs`, and into the labels. These labels start nothing. After a new pipeline or test, run `python scripts/list_tests.py`, which updates the form.
+    The form **Test Request** lists the supported pipelines and Test IDs. It starts nothing: a maintainer reads it and adds the label `test:repeat`. GitHub writes the Test ID into the title and the other choices into the labels. These labels start nothing. After a new pipeline or test, run `python scripts/list_tests.py`, which updates the form.
 
 !!! info "Issue text is never read"
     Anyone can write an issue, but labels need triage access to the repository. The runner uses only the labels.

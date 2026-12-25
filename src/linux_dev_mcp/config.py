@@ -147,11 +147,15 @@ def load_result_dir() -> Path | None:
     path, data = _read_config()
     if "artifacts_dir" in data:
         raise ToolError(f"artifacts_dir in {path} is now called result_dir.")
-    value = data.get("result_dir")
+    return _directory("result_dir", path, data)
+
+
+def _directory(key: str, path: Path, data: dict) -> Path | None:
+    value = data.get(key)
     if value is None:
         return None
     if not isinstance(value, str) or not Path(value).expanduser().is_absolute():
-        raise ToolError(f"result_dir in {path} must be an absolute path.")
+        raise ToolError(f"{key} in {path} must be an absolute path.")
     return Path(value).expanduser()
 
 
@@ -186,12 +190,36 @@ def load_issues_config() -> IssuesConfig:
     return config
 
 
-def load_pipelines() -> dict[str, PipelineConfig]:
+def load_pipelines() -> tuple[dict[str, PipelineConfig], dict[str, str]]:
+    """Return the pipelines, and why files in pipelines_dir cannot be used. A bad file does not stop the others."""
     path, data = _read_config()
     pipelines = data.get("pipelines", {})
     if not isinstance(pipelines, dict):
         raise ToolError(f"Each pipeline in {path} must be a [pipelines.<name>] table.")
-    return {name: _parse_pipeline(f"[pipelines.{name}] in {path}", name, entry) for name, entry in pipelines.items()}
+    good = {name: _parse_pipeline(f"[pipelines.{name}] in {path}", name, entry) for name, entry in pipelines.items()}
+    bad: dict[str, str] = {}
+    if folder := _directory("pipelines_dir", path, data):
+        for file in sorted(folder.glob("*.toml")):
+            name = file.stem
+            try:
+                if name in pipelines:
+                    good.pop(name)
+                    raise ToolError(f"Pipeline {name} is defined twice: in {path} and in {file}.")
+                good[name] = _parse_pipeline(str(file), name, tomllib.loads(file.read_text(encoding="utf-8")))
+            except (OSError, ValueError) as exc:
+                bad[name] = f"Cannot read {file}: {exc}"
+            except ToolError as exc:
+                bad[name] = str(exc)
+    return good, bad
+
+
+def load_pipeline(name: str) -> PipelineConfig:
+    good, bad = load_pipelines()
+    if name in bad:
+        raise ToolError(bad[name])
+    if name not in good:
+        raise ToolError(f"Unknown pipeline {name!r}. Known: {', '.join(good) or 'none'}.")
+    return good[name]
 
 
 def _parse_pipeline(where: str, name: str, entry: object) -> PipelineConfig:

@@ -738,7 +738,7 @@ project/
 ├── envs/
 │   ├── tools/                 # toolchains
 │   ├── configs/               # devices.toml, paths of toolchains and other tools
-│   ├── pipelines/             # pipelines for all agents (planned)
+│   ├── pipelines/             # pipelines for all agents, one file each
 │   └── scripts/
 ├── test_envs/
 │   ├── test_interfaces/       # for example OpenOCD configurations

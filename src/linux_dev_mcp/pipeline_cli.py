@@ -10,7 +10,7 @@ from dataclasses import asdict
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from linux_dev_mcp.config import PipelineConfig, PipelineStep, load_pipelines, load_result_dir, select_worktree
+from linux_dev_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
 from linux_dev_mcp.devices import JOB_LOCK_SECONDS, find_device, lock_for, locks, pipeline_runs, uses_hardware
 from linux_dev_mcp.locks import DeviceBusy
 from linux_dev_mcp.pipeline import PipelineReport, StepReport
@@ -111,10 +111,7 @@ def print_step(step: StepReport) -> None:
 
 
 def run(arguments: argparse.Namespace) -> int:
-    pipelines = load_pipelines()
-    if arguments.pipeline not in pipelines:
-        raise ToolError(f"Unknown pipeline {arguments.pipeline!r}. Known: {', '.join(pipelines) or 'none'}.")
-    config = select_worktree(pipelines[arguments.pipeline], arguments.worktree)
+    config = select_worktree(load_pipeline(arguments.pipeline), arguments.worktree)
     approve(config, arguments.repeat, arguments.approved)
     saved = load_result_dir()
     results = pipeline_runs.result_folder(config, saved)
@@ -193,8 +190,11 @@ def main() -> int:
     signal.signal(signal.SIGTERM, interrupt)  # release the board and stop the commands, as with Ctrl+C
     try:
         if arguments.action == "list":
-            for config in load_pipelines().values():
+            good, bad = load_pipelines()
+            for config in good.values():
                 print(describe_pipeline(config))
+            for reason in bad.values():
+                print(f"Not usable: {reason}", file=sys.stderr)
             return PASSED
         return run(arguments)
     except ToolError as exc:

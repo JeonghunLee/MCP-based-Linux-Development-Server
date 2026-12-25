@@ -60,6 +60,36 @@ print = { gdb = ["break print", "continue", "bt"], expect = "print" }
 hot-spots = { profile_seconds = 3 }
 ```
 
+**One file for each pipeline** is easier to share and review. Set `pipelines_dir` in `devices.toml` once:
+
+```toml
+pipelines_dir = "~/workspace/envs/pipelines"
+```
+
+The name of the file is the name of the pipeline, and its content is the same without `pipelines.<name>`:
+
+```toml
+# ~/workspace/envs/pipelines/smoke.toml
+directory = "~/workspace/setup-automation/linux-dev-mcp/examples/firmware"
+device = "sim-1"
+firmware = "hello.elf"
+
+[build]
+firmware = { command = ["make"] }
+
+[test]
+boot = { expect = "tick" }
+```
+
+| Rule | Detail |
+|---|---|
+| Change | Used by the next run, without a restart; a running one keeps its version |
+| Mistake in a file | Only this pipeline cannot run; `get_pipelines` and `linux-dev-pipeline list` show the reason |
+| Same name twice | In `devices.toml` and in a file: neither of them runs |
+
+!!! danger "Who may write there"
+    A pipeline runs commands on the development server. Only files that the user has reviewed belong in `envs/pipelines/`.
+
 | Setting | Meaning |
 |---|---|
 | **`directory`** | Where the commands run |

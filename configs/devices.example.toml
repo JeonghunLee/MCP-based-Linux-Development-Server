@@ -8,6 +8,9 @@ lock_dir = "/tmp"
 # Where pipelines keep logs and reports. Without it, they are deleted when the agent disconnects.
 # result_dir = "~/workspace/result"
 
+# Pipelines in files of their own: <name>.toml has the settings of [pipelines.<name>] without this prefix.
+# pipelines_dir = "~/workspace/envs/pipelines"
+
 # A real board. serial and gdb are optional: gdb is the address of a GDB server such as OpenOCD.
 [devices.board-a]
 description = "Example target board"

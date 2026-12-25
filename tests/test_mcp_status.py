@@ -52,7 +52,7 @@ async def call(client, tool, **arguments):
 
 
 def test_which_sub_mcps_belong_to_a_pipeline(config):
-    pipelines = load_pipelines()
+    pipelines, _ = load_pipelines()
     assert used_mcps(pipelines["measure"]) == ["Build MCP", "Target Board MCP sim-1", "Equipment MCP meter"]
     assert used_mcps(pipelines["debug"]) == ["Profiling MCP", "Debug MCP", "Target Board MCP sim-1"]
     assert used_mcps(pipelines["unit"]) == ["Build MCP"]

@@ -19,6 +19,7 @@ from pydantic import Field
 from linux_dev_mcp.config import (
     load_config,
     load_local_llm_config,
+    load_pipeline,
     load_pipelines,
     load_result_dir,
     select_worktree,
@@ -430,11 +431,13 @@ class Pipeline:
     flash: str | None
     test: list[str]
     check: list[str]  # only after a failure on the device
+    error: str = ""  # why its file cannot be used
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def get_pipelines() -> list[Pipeline]:
     """List the configured pipelines and the steps of their build, deploy, and test stages."""
+    good, bad = load_pipelines()
     return [
         Pipeline(
             name=name,
@@ -446,8 +449,8 @@ def get_pipelines() -> list[Pipeline]:
             test=[step.name for step in config.test],
             check=[step.name for step in config.check],
         )
-        for name, config in load_pipelines().items()
-    ]
+        for name, config in good.items()
+    ] + [Pipeline(name, "", None, [], [], None, [], [], reason) for name, reason in bad.items()]
 
 
 @mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
@@ -464,10 +467,7 @@ def run_pipeline(
     A run locks the instruments that it uses itself. Continue with other work, or run pipelines for other devices,
     and call get_pipeline_result later. With a shell, the command linux-dev-pipeline does the same without MCP.
     """
-    pipelines = load_pipelines()
-    if pipeline not in pipelines:
-        raise ToolError(f"Unknown pipeline {pipeline!r}. Use get_pipelines to list the pipelines.")
-    config = select_worktree(pipelines[pipeline], worktree)
+    config = select_worktree(load_pipeline(pipeline), worktree)
     results = pipeline_runs.result_folder(config, load_result_dir())
     return pipeline_runs.report(pipeline_runs.start(config, results), wait_seconds)
 
@@ -637,10 +637,7 @@ def delegate_work(
     """
     if push and not commit:
         raise ToolError("push needs commit.")
-    pipelines = load_pipelines()
-    if pipeline not in pipelines:
-        raise ToolError(f"Unknown pipeline {pipeline!r}. Use get_pipelines to list the pipelines.")
-    config = select_worktree(pipelines[pipeline], worktree)
+    config = select_worktree(load_pipeline(pipeline), worktree)
     llm = load_local_llm_config()
     changes = GitWork(config.directory) if commit else None
     if config.device:

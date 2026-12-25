@@ -59,6 +59,7 @@ else
     if [[ ! -e "$target" ]]; then
         sed -e "s|^lock_dir = .*|lock_dir = \"$workspace/run\"|" \
             -e "s|^# result_dir = .*|result_dir = \"$workspace/result\"|" \
+            -e "s|^# pipelines_dir = .*|pipelines_dir = \"$workspace/envs/pipelines\"|" \
             -e "s|~/workspace/setup-automation/linux-dev-mcp|$root|" \
             "$installed/configs/devices.example.toml" > "$target"
         chmod 600 "$target"

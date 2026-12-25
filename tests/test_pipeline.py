@@ -301,6 +301,31 @@ def test_bad_configuration(connect, configure, settings, message):
     asyncio.run(scenario())
 
 
+def test_files_of_their_own(connect, configure, tmp_path):
+    step = '[test]\nstep = { command = ["true"] }\n'
+    folder = tmp_path / "pipelines"
+    folder.mkdir()
+    config = tmp_path / "devices.toml"
+    config.write_text(f'pipelines_dir = "{folder}"\n{config.read_text()}')
+    configure('[pipelines.twice]\ndirectory = "DIR"\ntest = { step = { command = ["true"] } }\n')
+    (folder / "good.toml").write_text(f'directory = "{tmp_path}"\n{step}')
+    (folder / "twice.toml").write_text(f'directory = "{tmp_path}"\n{step}')
+    (folder / "syntax.toml").write_text("directory =")
+    (folder / "setting.toml").write_text(f'directory = "{tmp_path}"\ncolor = 1\n{step}')
+    (folder / "notes.txt").write_text("not a pipeline")
+
+    async def scenario():
+        async with connect("claude") as claude:
+            listed = {entry["name"]: entry["error"] for entry in (await ok(claude, "get_pipelines"))["result"]}
+            assert listed.keys() == {"good", "twice", "syntax", "setting"} and not listed["good"]
+            for name, reason in (("twice", "defined twice"), ("syntax", "Cannot read"), ("setting", "color")):
+                assert reason in listed[name]
+                assert reason in await error(claude, "run_pipeline", pipeline=name)
+            assert (await ok(claude, "run_pipeline", pipeline="good", wait_seconds=20))["passed"]
+
+    asyncio.run(scenario())
+
+
 def test_stop(connect, configure, tmp_path):
     wait = "echo started; touch NAME; until [ -e go-NAME ]; do sleep 0.05; done"
     configure(f"""

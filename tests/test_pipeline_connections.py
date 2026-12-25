@@ -284,6 +284,7 @@ network = { command = ["sh", "-c", "sleep 1; exit 1"] }
     [issue] = found["issues"]  # not the echo of the command
     assert issue["text"].endswith("Kernel panic - not syncing") and "printf" not in issue["text"]
     assert "Kernel panic" in Path(found["log"]).read_text()
+    assert "Kernel panic" in run("run", "crash", "--approved", "--repeat", "100000", "--stop-on-failure").stdout
 
 
 @pytest.fixture

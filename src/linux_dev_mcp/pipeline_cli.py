@@ -100,7 +100,7 @@ def print_step(step: StepReport) -> None:
     for name, value in step.values.items():
         line += f"  {name}={value:g}"
     print(line + (f"  {step.failure}" if step.failure else ""), flush=True)
-    if step.status == "failed":
+    if step.status == "failed" or step.stage == "diagnose":
         for issue in step.issues[:5]:
             print(f"           {issue.level}, line {issue.line}: {issue.text}")
         if step.log_end and not step.issues:
@@ -110,9 +110,8 @@ def print_step(step: StepReport) -> None:
 
 def run(arguments: argparse.Namespace) -> int:
     config = select_worktree(load_pipeline(arguments.pipeline), arguments.worktree)
-    if arguments.repeat is None:
-        arguments.repeat = MOST_RUNS if arguments.minutes else 1
-    amount = f"{arguments.repeat} time(s)" if arguments.repeat < MOST_RUNS else f"for {arguments.minutes:g} minutes"
+    planned = arguments.repeat or (None if arguments.minutes else 1)  # None: only the time limits the runs
+    amount = f"{planned} time(s)" if planned else f"for {arguments.minutes:g} minutes"
     approve(config, amount, arguments.approved)
     saved = load_result_dir()
     results = pipeline_runs.result_folder(config, saved)
@@ -121,11 +120,11 @@ def run(arguments: argparse.Namespace) -> int:
     end = time.monotonic() + arguments.minutes * 60 if arguments.minutes else float("inf")
     reports, stopped, text = [], "", not arguments.json
     build = SameBuild(config.directory) if arguments.continuous else None
-    results.planned = arguments.repeat if arguments.repeat < MOST_RUNS else None
+    results.planned = planned
     try:
-        for number in range(1, arguments.repeat + 1):
+        for number in range(1, (planned or MOST_RUNS) + 1):
             if text:
-                of = f" of {arguments.repeat}" if arguments.repeat < MOST_RUNS else ""
+                of = f" of {planned}" if planned else ""
                 print(f"{config.name}, run {number}{of}, {board_label(config)}", flush=True)
             if config.device:
                 lock_for(config.device, AGENT, f"pipeline {config.name}"[:200], JOB_LOCK_SECONDS)  # extends the lock

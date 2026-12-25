@@ -232,7 +232,7 @@ With `--continuous`, a run after the first one skips build, deploy, and flash:
 | 130 | Interrupted with Ctrl+C or `SIGTERM`; the commands are ended and the board is released |
 
 !!! danger "Real hardware needs an approval"
-    For a real board or instrument, the command shows the steps and asks. Without a terminal it refuses, unless `--approved` is set. **An agent may set `--approved` only after the user has approved this pipeline and the number of runs.**
+    For a real board or instrument, the command shows the steps and asks. Without a terminal it refuses, unless `--approved` is set. **An agent may set `--approved` only after the user has approved this pipeline and the number of runs or the time.**
 
 ## Run With MCP
 

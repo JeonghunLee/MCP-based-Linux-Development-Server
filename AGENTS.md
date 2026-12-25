@@ -33,7 +33,7 @@ python -m pytest
 - Use the Linux CLI directly for file management, Git, builds, and unit tests. Use MCP tools for hardware, test equipment, shared resources, and external services.
 - Give every easy task to the local LLM first, as described in [Division of Work](#division-of-work).
 - Work in two ways: **1. pipelines** for known steps that repeat, **2. MCP tools** for a single new question. Prefer a pipeline.
-- Run configured pipelines with the command `linux-dev-pipeline run <name>`, or with `run_pipeline` if you have no shell (build, then deploy and flash, then test), and do other work meanwhile. Analyze from the errors and warnings in the report, and read code or logs only where they point.
+- Run configured pipelines with the command `linux-dev-pipeline run <name>`, or with `run_pipeline` if you have no shell (build, then deploy and flash, then test), and do other work meanwhile. Analyze from the errors and warnings in the report, and read code or logs only where they point. To find rare failures, repeat only the tests with `--continuous`, and see what is free with `get_mcp_status` or `linux-dev-main status`.
 - When adding or changing an MCP tool, update the tool lists in `README.md` and `docs/tools/overview.md` as well.
 - Never report a build or test as passing unless it was run. State clearly what was not verified.
 
@@ -88,7 +88,7 @@ git push origin v0.1.0
 
 - Get user approval before any operation that changes device state, such as `flash_firmware`, `reset_target`, `write_uart`, `run_gdb`, `run_pipeline`, `linux-dev-pipeline`, `delegate_work`, or power control. Virtual QEMU boards do not need approval.
 - Lock shared devices (boards, JTAG, UART, test equipment) before use. Only one agent may use a device at a time.
-- Set `--approved` of `linux-dev-pipeline` only after the user has approved this pipeline and the number of runs.
+- Set `--approved` of `linux-dev-pipeline` only after the user has approved this pipeline and the number of runs or the time.
 - `linux-dev-pipeline`, `delegate_work`, and `collect_logs` lock the device themselves and release it after the runs. Do not lock it for them. The last two wait while another agent uses it; `linux-dev-pipeline` waits only with `--wait <seconds>`.
 - To work on a device yourself, for example to debug it, lock it with `lock_device` and release it with `unlock_device`, even on failure. The lock also ends at its timeout or when the connection closes, so extend it before a long operation.
 - The Main MCP (`linux-dev-main`) always runs and gives each device to one process. Commands in a terminal that use a device must go through it. Do not use this for a device that you have locked yourself: it would wait for your own lock.

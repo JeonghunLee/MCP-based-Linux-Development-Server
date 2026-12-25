@@ -10,6 +10,7 @@ from pathlib import Path
 from mcp.server.mcpserver.exceptions import ToolError
 
 DEFAULT_PATH = Path("~/.config/linux-dev-mcp/devices.toml")
+DEFAULT_LOCK_DIR = Path("~/workspace/mcp")
 TARGETS = ("qemu-mps2-an385",)
 STAGES = ("build", "deploy", "test", "check")
 POWER = ("cycle", "on", "off", "measure")
@@ -429,7 +430,7 @@ def load_config() -> DeviceConfig:
     power = {name: _parse_power(f"power of {name} in {path}", entry, devices) for name, entry in devices.items()}
 
     return DeviceConfig(
-        lock_dir=_directory("lock_dir", path, data) or Path("/tmp"),
+        lock_dir=_directory("lock_dir", path, data) or DEFAULT_LOCK_DIR.expanduser(),
         devices={
             name: DeviceEntry(
                 description=str(entry.get("description", "")),

@@ -445,4 +445,5 @@ def test_example_configuration(monkeypatch):
     example = Path(__file__).parents[1] / "configs" / "devices.example.toml"
     monkeypatch.setenv("LINUX_DEV_MCP_CONFIG", str(example))
     good, bad = config.load_pipelines()
+    assert config.load_config().lock_dir.parts[-2:] == ("workspace", "mcp")
     assert good["hello"].directory.parts[-3:] == ("linux-dev-mcp", "examples", "firmware") and not bad

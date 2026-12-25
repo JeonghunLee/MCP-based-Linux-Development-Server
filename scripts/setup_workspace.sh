@@ -26,7 +26,7 @@ python3 -c 'import sys, ensurepip; sys.exit(sys.version_info < (3, 11))' 2>/dev/
     || fail "Python 3.11 or later with venv is required. On Ubuntu: sudo apt install python3 python3-venv"
 
 echo "1. Folders in $workspace"
-mkdir -p "$workspace"/run \
+mkdir -p "$workspace"/mcp/{main,build,profiling,boards} \
     "$workspace"/test_envs/{tools,configs,pipelines,test_interfaces,test_equipment} \
     "$workspace"/result/{reports,reviews,captures,drafts}
 
@@ -56,8 +56,7 @@ else
     [[ ! -L "$config" ]] || fail "$config is a link to a file that does not exist."
     target="$workspace/test_envs/configs/devices.toml"
     if [[ ! -e "$target" ]]; then
-        sed -e 's|^lock_dir = .*|lock_dir = "{workspace}/run"|' \
-            -e 's|^# result_dir = |result_dir = |' \
+        sed -e 's|^# result_dir = |result_dir = |' \
             -e 's|^# pipelines_dir = |pipelines_dir = |' \
             -e "s|^workspace = .*|workspace = \"$workspace\"|" \
             -e "s|^server = .*|server = \"$root\"|" \

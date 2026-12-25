@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from linux_dev_mcp.request_queue import LOG_BYTES
 from linux_dev_mcp.config import ToolError
 from linux_dev_mcp.locks import main_client
 
@@ -127,3 +128,19 @@ def test_a_command_uses_the_board_directly(connect, board, main_mcp):
             assert not main_mcp.sub_mcps.boards
     assert process.returncode == 0, process.stdout.read()
     process.stdout.close()
+
+
+def test_each_board_has_its_own_log(connect, board, main_mcp, tmp_path):
+    log = tmp_path / "boards" / "board-s" / "log.txt"
+    log.parent.mkdir(parents=True)
+    log.write_text("x" * (LOG_BYTES + 1))
+
+    async def scenario():
+        async with connect("claude") as claude:
+            await ok(claude, "lock_device", purpose="test")
+
+    asyncio.run(scenario())
+    assert log.read_text().endswith("linux_dev_mcp.board_mcp is started.\n") and len(log.read_text()) < 1000
+    assert (log.parent / "log.old.txt").stat().st_size > LOG_BYTES
+    message = {"board": "../x", "config": "", "request": {}}
+    assert "invalid name" in main_mcp.sub_mcps.submit("client", os.getuid(), message)["error"]

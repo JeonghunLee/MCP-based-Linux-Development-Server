@@ -79,7 +79,7 @@ def test_process_that_dies_while_the_main_mcp_is_down(service):
         other.stdout.readline()
         first.kill()
         first.wait()
-        [saved] = json.loads((main_client()._path.parent / STATE).read_text())
+        [saved] = json.loads((main_client()._path.parent.parent / STATE).read_text())
         assert saved["pid"] == other.pid
         os.kill(other.pid, signal.SIGSTOP)  # alive, but cannot connect again
         service()
@@ -109,7 +109,7 @@ def test_bad_messages_do_not_stop_it(service, tmp_path):
     service()
     for message in (b"x\n", b"[]\n", b'{"action": "claim"}\n', b'{"action": "hello", "client": "x", "claims": [{}]}\n'):
         with socket.socket(socket.AF_UNIX) as connection:
-            connection.connect(str(tmp_path / "run" / "main.sock"))
+            connection.connect(str(tmp_path / "run" / "main" / "main.sock"))
             connection.sendall(message)
             assert not json.loads(connection.makefile().readline())["ok"]
     assert claims() == {}
@@ -124,6 +124,7 @@ def test_signs_of_life_for_the_watchdog(service, tmp_path):
 
 
 def test_state_that_cannot_be_read(service, tmp_path):
+    (tmp_path / "run" / STATE).parent.mkdir()
     (tmp_path / "run" / STATE).write_text("{")
     service()
     assert claims() == {}

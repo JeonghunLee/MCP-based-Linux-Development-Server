@@ -80,12 +80,14 @@ def format_report(record: JobRecord) -> str:
 
 class Queue:
     def __init__(self) -> None:
-        directory = load_config().lock_dir / f"linux-dev-mcp-queue-{os.getuid()}"
+        parent = load_config().lock_dir
         try:
+            # The account of the Main MCP has the plain name; others that share lock_dir have their own folder.
+            directory = parent / ("local-llm" if parent.stat().st_uid == os.getuid() else f"local-llm-{os.getuid()}")
             directory.mkdir(mode=0o700, exist_ok=True)
             info = directory.lstat()
         except OSError as exc:
-            raise ToolError(f"Cannot use the queue directory {directory}: {exc.strerror}") from None
+            raise ToolError(f"Cannot use the queue directory in {parent}: {exc.strerror}") from None
         # lock_dir may be /tmp, where someone else could have created it.
         if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():
             raise ToolError(f"The queue directory {directory} belongs to another account.")

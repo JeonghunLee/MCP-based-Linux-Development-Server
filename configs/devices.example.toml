@@ -1,9 +1,9 @@
 # Copy to ~/.config/linux-dev-mcp/devices.toml on the Linux development server.
 # Do not commit the real file: it describes internal equipment.
 
-# Directory of the Main MCP: its socket, the list of what is in use, and the queue of the local LLM.
+# One folder for each running MCP: the socket of the Main MCP and what is in use, logs, and the queue of the local LLM.
 # After a change, restart the Main MCP.
-lock_dir = "/tmp"
+lock_dir = "{mcp}"
 
 # Where pipelines keep logs and reports. Without it, they are deleted when the agent disconnects.
 # result_dir = "{result}"
@@ -20,6 +20,8 @@ server = "{workspace}/test_envs/linux-dev-mcp"
 project = "{workspace}/project-main"
 # Reports, logs, captures, and drafts
 result = "{workspace}/result"
+# Files of the MCPs that are running
+mcp = "{workspace}/mcp"
 
 # A real board. serial and gdb are optional: gdb is the address of a GDB server such as OpenOCD.
 [devices.board-a]

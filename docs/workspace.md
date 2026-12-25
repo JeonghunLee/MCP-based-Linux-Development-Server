@@ -64,6 +64,7 @@ flowchart LR
 The names of the folders are in one place, `[folders]` in `devices.toml`. Other paths use them as `{name}`:
 
 ```toml
+lock_dir = "{mcp}"
 result_dir = "{result}"
 pipelines_dir = "{workspace}/test_envs/pipelines"
 
@@ -72,6 +73,7 @@ workspace = "~/workspace"
 server = "{workspace}/test_envs/linux-dev-mcp"
 project = "{workspace}/project-main"
 result = "{workspace}/result"
+mcp = "{workspace}/mcp"
 
 [pipelines.board]
 directory = "{project}"
@@ -82,6 +84,7 @@ directory = "{project}"
 | `server` | Source of this MCP server |
 | **`project`** | Your project for the target board |
 | `result` | Reports, logs, captures, and drafts of all jobs |
+| `mcp` | [Files of the running MCPs](#files-of-each-mcp) |
 
 You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` of a pipeline, also in `test_envs/pipelines/`. A name can use the names above it.
 
@@ -110,8 +113,26 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 !!! warning "Keep shared files out of Git"
     `test_envs/configs/devices.toml` describes internal equipment, and logs can contain internal details.
 
-!!! info "What is in run"
-    The socket of the Main MCP, the list of what is in use, and the queue of the local LLM. Do not delete them while the Main MCP runs.
+## Files of Each MCP
+
+<br/>
+
+Every MCP that is a process of its own has a folder in `mcp/`:
+
+| Folder | MCP | Files |
+|---|---|---|
+| **`main/`** | Main MCP | Its socket, and `state.json` with what is in use |
+| `build/`, `profiling/` | Build MCP, Profiling MCP | `log.txt` |
+| `boards/<name>/` | Target Board MCP | `log.txt`, one folder for each board |
+| `local-llm/` | Local LLM MCP | `log.txt`, the queue, and `history.jsonl` |
+
+`log.txt` shows when the MCP was started and its errors. Above 1 MB, it becomes `log.old.txt`.
+
+!!! note "Debug and equipment"
+    They have no folder yet: debug jobs run in the Target Board MCP, and measurements in the server of the agent.
+
+!!! warning "Do not delete them while the Main MCP runs"
+    The agents would lose the connection and the list of what is in use.
 
 !!! success "Next"
     Build and test the project with a [Pipeline](tools/pipeline.md).

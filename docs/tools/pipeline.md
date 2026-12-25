@@ -46,7 +46,7 @@ Add pipelines to `~/.config/linux-dev-mcp/devices.toml`. This one builds and tes
 
 ```toml
 [pipelines.hello]
-directory = "~/workspace/project-main/examples/firmware"
+directory = "~/workspace/setup-automation/linux-dev-mcp/examples/firmware"
 device = "sim-1"
 firmware = "hello.elf"
 
@@ -193,7 +193,7 @@ A real board is flashed by a `deploy` command, so leave out `firmware`.
 | End | Commands stop when the agent disconnects |
 
 !!! tip "Keep the results"
-    Set `artifacts_dir = "~/workspace/artifacts"` at the top of the file. Logs and reports are then kept in the shared [Workspace](../workspace.md) by kind, where other agents can read them.
+    Set `result_dir = "~/workspace/result"` at the top of the file. Every job then keeps its folder `<job_id>` in the shared [Workspace](../workspace.md), with `report.json` for all runs and `run-001`, `run-002`, ... for the logs of each run.
     Without it, they are deleted when the agent disconnects.
 
 !!! warning "Issues are found by keywords"

@@ -89,7 +89,8 @@ Most of the work of an AI agent is a pipeline: a ready one, or one that the agen
 | **Only what it needs** | A run touches only the board and tools of its own steps; all other Sub MCPs go on working |
 | Sub MCPs in between | They are not called; those that belong to the pipeline change their status to `pipeline`, see [Pipelines Go First](#pipelines-go-first) |
 | Same code | The runner and the Sub MCPs use the same functions for flash, UART, and measuring, so both behave in the same way |
-| Main MCP restarts | The runner finishes its current run and keeps the result; a repeated test then goes on with the next run |
+| Main MCP | Always runs; every run registers there before its first step and waits if another run uses the same board |
+| Main MCP restarts | The runner finishes its current run and keeps the result; it registers again first, and a repeated test then goes on with the next run |
 | Runner dies | The Monitor MCP reports it, the run ends as `failed`, and the Sub MCPs become `idle`; the next run flashes the board first if a flash was cut off |
 
 ## Steps
@@ -300,7 +301,7 @@ flowchart LR
 | Combine | A pipeline can use several connections, for example the power supply for power on and the UART for the result; the steps still run one after another |
 | Recording | An instrument that records during the next steps is started by one step and read by a later one |
 | Not connected | A measurement without its instrument is reported as `not connected`, not as passed; a pipeline that needs it to switch the power does not start |
-| In use | A run locks the board and all its instruments; the Equipment MCP of each one changes to `pipeline` |
+| In use | A run registers the board and all its instruments with the Main MCP; the Equipment MCP of each one changes to `pipeline` |
 | UART first | Also here: the UART decides whether the board works, and the instruments explain why not |
 | Limits | The current limit is in the settings of the board, and no pipeline can raise it |
 | Serial port names | Use `/dev/serial/by-id/`, because `/dev/ttyUSB0` can change after a restart; an FTDI chip with several channels has one port for each |
@@ -376,8 +377,8 @@ An AI agent writes a pipeline as soon as it needs the same steps more than once,
 | **HIL** | The user sees the definition and approves it together with the start; this covers all repetitions of this start, but not a changed file |
 | Own `command` on the server | Needs the approval of the user, also for Mock, because it runs on the development server |
 | Limits | Every step and the whole run have a time limit; the current limit of the power supply is in the board settings and cannot be raised |
-| Name | A pipeline of an agent cannot replace one in `common/pipelines/` with the same name |
-| Useful for all | It goes to `common/pipelines/` after the user has reviewed it |
+| Name | A pipeline of an agent cannot replace one in `envs/pipelines/` with the same name |
+| Useful for all | It goes to `envs/pipelines/` after the user has reviewed it |
 | Local LLM | Chooses from the pipelines and sets the number of runs, but defines none |
 
 ### Add a Pipeline
@@ -386,11 +387,11 @@ An AI agent writes a pipeline as soon as it needs the same steps more than once,
 
     | Who defines it | Folder |
     |---|---|
-    | User, for all agents | `common/pipelines/` |
+    | User, for all agents | `envs/pipelines/` |
     | **AI agent**, for its own work | `pipelines/` in `project-main` |
 
     ```toml
-    # common/pipelines/smoke.toml (planned format)
+    # envs/pipelines/smoke.toml (planned format)
     version = 1
     description = "Short check after every commit"
     stage = "ct"
@@ -472,7 +473,7 @@ This also holds for a pipeline that an agent starts, such as `full`. The report 
 
 | Behavior | Detail |
 |---|---|
-| Firmware | The build of one fixed commit of `project-main`, built in a folder of its own in `artifacts/build`, never the files that an agent is just changing; so the project does not stay reserved |
+| Firmware | The build of one fixed commit of `project-main`, built in a folder of its own in `result/<job_id>`, never the files that an agent is just changing; so the project does not stay reserved |
 | New commit | When its CI has passed, the current run ends, CD flashes the new firmware, and the count starts again; results of different builds are never mixed |
 | **Priority** | A run goes before single jobs, see [Pipelines Go First](#pipelines-go-first); the scheduler registers only one run at a time, so another pipeline can start after each run |
 | Flash | Once for each build, not for each run, because flash memory wears out; again only when the firmware on the board is different or unknown |
@@ -520,7 +521,7 @@ The same pipelines run on a virtual board in QEMU (**Mock**) and on a real board
 
 | Part | Rule |
 |---|---|
-| Definition | One file for each pipeline, in `common/pipelines/` or in the project, separate from the device settings, with a version, the steps, their time limits, and the devices |
+| Definition | One file for each pipeline, in `envs/pipelines/` or in the project, separate from the device settings, with a version, the steps, their time limits, and the devices |
 | Run | Every start has its own job ID, status, logs, and report, and records the version of the definition; a run that fails or is stopped does not change another |
 | Order | A step starts only when the steps that it needs have passed; after a failure the later steps are skipped, but logs are still collected |
 | Control | With the command, or through MCP: `get_pipelines` lists the definitions, `run_pipeline` starts a run, `get_pipeline_result` returns its result, and `stop_pipeline` ends it |
@@ -554,7 +555,7 @@ Repeated tests are the main work of the local LLM.
     After a failure on the board, `check` steps measure with the instruments. `run_pipeline` and `delegate_work` use the same code through MCP.
     Pipelines are defined in `devices.toml`.
 
-    **Planned:** steps of their own for SSH, Digilent, Saleae, SPI, and I2C; separate definition files and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; `stop_pipeline`; continuous test; skipping CI and CD for the same build; the ARM64 virtual board with Linux; the status `pipeline` and the priority, which need the Main MCP.
+    **Planned:** steps of their own for SSH, Digilent, Saleae, SPI, and I2C; separate definition files and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; `stop_pipeline`; continuous test; skipping CI and CD for the same build; the ARM64 virtual board with Linux; the status `pipeline` and the priority, which need the Main MCP. Until then, lock files keep two runs off the same board.
 
 !!! success "Next"
     See how the parts work together in [System Architecture](architecture.md), or run a [Pipeline](tools/pipeline.md) today.

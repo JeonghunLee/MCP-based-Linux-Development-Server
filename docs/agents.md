@@ -42,13 +42,13 @@ You give each AI Agent a role in the prompt. An agent can change its role, and b
 
 | Role | Work | Project |
 |---|---|---|
-| Developer | Designs and writes the change | `project-main`, on a work branch |
+| Developer | Designs and writes the change | `project-main` or `linux-dev-mcp`, on a work branch |
 | Reviewer | Looks for mistakes and other solutions, and changes nothing | Reads the branch of the developer |
 | Analyst | Finds the root cause from the reports of the Sub Agent | None |
 
 | Way of working | When | How |
 |---|---|---|
-| Split | The tasks are independent | Each agent gets its own task and branch, one agent after the other |
+| Split | The tasks are independent | Each agent gets its own project, or its own branch in the same project, one agent after the other |
 | Develop and review | A normal change | One agent is the developer, the other the reviewer |
 | **Two reviewers** | An important or unclear change | Both review the same branch independently |
 | Same task twice | The best solution is unknown | Both develop it one after the other, each on its own branch, and you choose |
@@ -57,7 +57,7 @@ You give each AI Agent a role in the prompt. An agent can change its role, and b
     Claude Code and Codex are different models, so they notice different problems. What both report is probably real, and where they disagree, look yourself.
 
 !!! example "Prompt for both agents"
-    You are a reviewer. Review the branch feat/uart-timeout against main, and write your findings to ~/workspace/artifacts/reports/review-uart-timeout-claude.md. Do not read the review of the other agent before yours is finished.
+    You are a reviewer. Review the branch feat/uart-timeout against main, and write your findings to ~/workspace/result/reviews/uart-timeout-claude.md. Do not read the review of the other agent before yours is finished.
 
 !!! warning "Keep the first reviews independent"
     An agent that has read the other review tends to agree with it. Compare the two only after both are finished.
@@ -97,4 +97,4 @@ D. Result (finished)
 ```
 
 !!! success "Next"
-    Set up the project folder in [Workspace](workspace.md), and hand over work with the [Local LLM](tools/local-llm.md) tools.
+    Set up the project folders in [Workspace](workspace.md), and hand over work with the [Local LLM](tools/local-llm.md) tools.

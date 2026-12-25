@@ -55,8 +55,11 @@ flowchart LR
 | Work | Who locks | If the device is in use | Release |
 |---|---|---|---|
 | **`delegate_work`** | The Sub Agent | It waits for up to one hour; the report says for whom | After the last run |
+| **`linux-dev-pipeline`** | The command itself, also the instruments | It ends at once, or waits with `--wait` | After the last run |
 | `collect_logs` with a serial port | The Sub Agent | It waits, as above | After listening for `uart_seconds` |
 | `run_pipeline`, `run_gdb`, and other device tools | The AI Agent, with `lock_device` | `lock_device` fails at once | `unlock_device` |
+
+A pipeline locks its instruments itself in all three cases: with the command, `delegate_work`, and `run_pipeline`.
 
 !!! tip "Keep the board after a failure"
     A virtual board stops when its lock is released. To debug it afterwards, call `lock_device` before or during the delegated work: the agent then keeps the lock.
@@ -79,7 +82,7 @@ flowchart LR
 
 <br/>
 
-The lock is a `flock` on `<lock_dir>/<device>.lock`:
+The lock is a `flock` on `<lock_dir>/<device>.lock`. With `lock_dir = "~/workspace/run"`, as in [Workspace](../workspace.md), use that folder instead of `/tmp`:
 
 ```bash
 flock -w 600 /tmp/board-a.lock python -m pytest tests/hil
@@ -90,6 +93,9 @@ flock -w 600 /tmp/board-a.lock python -m pytest tests/hil
 
 !!! note "Several Linux accounts"
     Set `lock_dir` to a directory that all of them can write to, instead of `/tmp`.
+
+!!! info "Until the Main MCP always runs"
+    The lock files are temporary. In the planned [System Architecture](../architecture.md), every job and every pipeline registers with the Main MCP, which gives each device to one of them at a time.
 
 !!! success "Next"
     Try the lock without hardware on the [Virtual Board](virtual-board.md).

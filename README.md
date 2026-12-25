@@ -121,7 +121,7 @@ flowchart TD
             L1["Local LLM, Ollama <br/> plan and register <br/> sort failures <br/> report to AI Agent"]
         end
 
-        subgraph Store["Report storage: artifacts"]
+        subgraph Store["Result storage: result / job ID"]
             R1[("Reports <br/> MOCK and HIL apart <br/> who, when, results")]
             R2[("Logs, unchanged <br/> UART, dmesg <br/> profile")]
             R3[("Local LLM <br/> analysis summary")]
@@ -156,7 +156,8 @@ flowchart TD
     Agent <-->|"SSH <br/> command / report"| C1
     Agent <-->|"HTTP <br/> command / report"| C2
     C1 & C2 <-->|STDIO| C3
-    C3 -->|request| Q0
+    Agent ==>|"1. PIPELINE <br/> through SSH"| PR
+    C3 -->|"2. SUB MCP <br/> request"| Q0
     Q0 -->|new request| MCP
     %% Responses go up: drawn from top to bottom for the layout, with only the upper arrowhead
     C3 up1@<-->|response| Q8
@@ -165,10 +166,11 @@ flowchart TD
     Status up3@<-->|check result| S8
     Status up4@<-->|"STATUS <br/> at once and at an interval"| Sub
     Mon -->|check, restart| Sub
-    SCHED ==>|start a run| PR
+    SCHED ==>|"register: go or wait"| PR
     Status up5@<-->|"run status, result"| PR
     PR ==> Virtual
     PR ==> Interface
+    PR -->|save each run| Store
     Q1 --> S1
     P1 re1@<--> S1
     Q2 --> S2
@@ -282,7 +284,7 @@ flowchart TD
 | Local LLM MCP | Slave | Jobs of the local LLM, the pipelines that it registers, and its reports | `ollama` |
 
 - The AI agents are **remote**. The local LLM, the Main MCP, and the Sub MCPs run on the Linux development server.
-- **One Main MCP runs all the time** as a service. It holds the queues, runs the pipelines, and knows which job uses which device, also while no agent is connected.
+- **One Main MCP runs all the time** as a service. It holds the queues, registers every pipeline run, and knows which job uses which device, also while no agent is connected.
 - The agents speak only **STDIO** with it. Every connection starts a small **STDIO connector**, which passes the messages to the Main MCP through a local Unix socket and decides nothing itself. A remote agent reaches the connector in one of two ways:
     - **SSH:** the agent runs `ssh`, which starts the connector on the server and carries its STDIO.
     - **HTTP:** a gateway on the server receives HTTP and passes it to the STDIO of a connector. It needs TLS and authentication, and is reachable only in the internal network or VPN.
@@ -290,11 +292,11 @@ flowchart TD
 - **SSH and HTTP share the same two queues**, one for requests and one for responses. There is no separate queue for each transport, because two queues could accept the same work or give the same board to two jobs.
     - An agent has one agent ID, which belongs to its SSH key or HTTP token, not to the connection. It is the same agent through SSH and through HTTP, and can change between them without losing a job or a status.
     - Only the one Main MCP changes the queues, one request after another, so SSH and HTTP can use both queues at the same time without a conflict.
-- **Only one AI agent can use a project at a time.** There is one project folder, `project-main`. So two agents never change, build, or test the same files at once:
+- **Only one AI agent can use a project at a time.** The projects are `project-main` for the target board and `linux-dev-mcp` for this server. So two agents never change, build, or test the same files at once:
     - The first request of an agent for a project reserves it. The Main MCP keeps the owner in the job list and refuses requests of every other agent for this project, with the name of the owner. It does not queue them.
     - This counts for each connection, not only for each agent ID: a second session of the same agent is also refused while the first one is connected. After a lost connection, the same agent can connect again and goes on.
     - The project becomes free when the agent releases it, or when it has been disconnected for a short time. It stays reserved while one of its jobs is waiting or running.
-    - The local LLM works in a project only for the agent that owns it. Its own drafts are in `artifacts/drafts`.
+    - The local LLM works in a project only for the agent that owns it. Its own drafts are in `result/drafts`.
     - Other agents can still read the reports and the status, and they take over the project when it is free.
     - The Main MCP can refuse only requests that go through it. It cannot stop an agent that edits the files directly through SSH, so an agent changes files only while it owns the project.
 - **One request queue (FIFO) is at the entry**, shared by all SSH and HTTP connections, so that nothing runs twice. Requests are taken one at a time, and the scheduler checks each one against its job list before it becomes a job:
@@ -319,7 +321,7 @@ flowchart TD
     - The Main MCP also keeps the current status of every job, so `get_job_status` answers at once, also for all jobs together.
     - After a lost connection, the entries stay in the queue, and the agent gets them when it connects again.
     - A slow agent never stops the Main MCP: when the queue is full, older `running` entries of the same job are dropped, but never the last status of a job.
-    - The queue holds only short entries. Logs and reports stay in `artifacts/`.
+    - The queue holds only short entries. Logs and reports stay in `result/`.
 - **The remote agents also see the status of every Sub MCP**, so that they can plan their work. The Main MCP sends it through the response queue when it changes, to all agents, and `get_mcp_status` returns it for all Sub MCPs at any time:
 
     | Field | Content |
@@ -385,19 +387,20 @@ flowchart TD
     - A whole run is **one job**. The **Pipeline Runner** runs it directly with the Linux native tools, and it does not go step by step through the Sub MCPs and their queues.
     - **Its steps run strictly one after another**, in the defined order. So the order is the same in every run, and no two steps use the board at the same time.
     - Runs on the same board also follow one after another. Runs on different boards can go in parallel.
-    - **It needs no MCP.** The order is fixed, so no AI has to choose a tool in between. The runner is a command that an AI agent, a person, `cron`, or GitHub Actions can start.
+    - **It needs no MCP.** The order is fixed, so no AI has to choose a tool in between. The runner is a command that an AI agent, a person, `cron`, or GitHub Actions can start. It only registers with the Main MCP and reports its status; the steps do not go through MCP.
     - The MCP tools `run_pipeline`, `stop_pipeline`, and `get_pipeline_result` only start and stop this command and read its result, for example for an agent that is connected through HTTP and has no shell.
     - It uses only the board and the tools of its own steps. The other Sub MCPs stay free.
     - The Sub MCPs are for single jobs, for example when an agent looks deeper into a failure.
 - **A pipeline has priority over single jobs** that need the same board or instrument, because its runs are short and repeat:
     - At the start of a run, the runner tells the Main MCP what it uses. **All Sub MCPs that belong to the pipeline change their status to `pipeline`**, hand over the board and the instruments, and refuse other jobs until the run ends. The status names the pipeline and the run.
-    - This status is the only protection that is needed between a pipeline and the Sub MCPs. While the Main MCP is down, the Sub MCPs take no new work, so a run is safe then too.
+    - This status is the only protection that is needed, because the Main MCP always runs and every run registers there before its first step. If another run uses the same board, the new one waits.
+    - While the watchdog restarts the Main MCP, which takes a few seconds, a run that has started goes on to its end, the Sub MCPs take no new work, and no new run starts.
     - The queues stay FIFO: the scheduler keeps a single job in the job list and puts it into the queue only when no pipeline needs the Sub MCP.
     - A job that already runs is not interrupted. A single job that has waited too long gets one turn between two runs.
 - **There is no separate device lock.** All work goes through the one scheduler, so it is enough that the job list shows which running job uses which device:
     - The status of a Sub MCP alone is not enough, because several of them use the same board: while the Target Board MCP tests board A, the Debug MCP is `idle` but must not halt board A.
     - An agent that wants to work on a board itself, for example to debug it, reserves it with `lock_device`. This is a job like every other: it waits in the queue, has a time limit, and ends with `unlock_device`.
-    - Work outside the Main MCP, such as a person who starts `openocd` in a terminal, is not in the job list. For this case only, the Main MCP also holds the `flock` file of the device while a job uses it, and starts no job while someone else holds it.
+    - A person who works in a terminal, for example with `openocd`, also reserves the board first. Work that nobody has registered is not in the job list, and the Main MCP cannot see it.
 - **A board is either virtual (Mock) or real (HIL), and the results are always reported apart:**
 
     | | **Mock** | **HIL** (hardware in the loop) |
@@ -465,8 +468,7 @@ flowchart TD
         2. Every Sub MCP and every running pipeline registers again, gets a new start number, and reports its status, its current job, and the results that were not confirmed.
         3. The Main MCP saves these results and reports the single jobs that were running as `interrupted`. It starts none of their next steps. A pipeline run is not interrupted, and a repeated test goes on with the next run.
         4. A device becomes free only when no Sub MCP and no pipeline uses it any more. Devices of a Sub MCP that does not answer stay reserved until the Monitor MCP has restarted it.
-        5. Then the scheduler goes on with the waiting jobs. The STDIO connectors connect again by themselves.
-    - The `flock` files stay locked during the restart, because `systemd` keeps them open for the Main MCP (`FileDescriptorStoreMax`). So a person in a terminal cannot take a board that is just being flashed.
+        5. Only then the scheduler goes on with the waiting jobs, so a board that is just being flashed is never given to another job. The STDIO connectors connect again by themselves.
 - **The time estimates come from statistics of earlier runs**, not from the local LLM:
     - The Main MCP measures the time of every step and saves it in the report. It calculates the statistics from the reports, so they survive a restart of the server.
     - Only passed runs of the same work on the same device count, for example the same pipeline step on the same board, and only the latest ones, because the build time changes with the code. Failed runs count only for the success rate.
@@ -499,15 +501,15 @@ flowchart TD
     - Jobs for the same device never overlap, even from different queues, and the scheduler counts them as one after another.
     - A job that has waited too long goes next, but never into a pipeline run that has started. So no job waits forever.
     - Every job has a time limit. A pipeline goes on when the agent disconnects, so that a repeated test can run overnight; it ends by itself, at its time limit, or with `stop_pipeline`. A device that an agent reserved for its own work becomes free when the agent does not connect again within a short time.
-- The Main MCP saves every report in `artifacts/`, outside Git, in three separate parts that share one job ID:
+- Every job has its own folder `result/<job_id>/`, outside Git. The Pipeline Runner saves its runs there itself, and the Main MCP saves the reports of single jobs. Each folder has three separate parts:
 
     | Part | Folder | Content |
     | :--- | :--- | :--- |
-    | Report | `reports/mock/`, `reports/hil/` | Who asked, when, the request, and each result with its time |
-    | Log | `logs/`, `profiling/` | UART, dmesg, `/proc`, `/sys`, and profiles, unchanged |
-    | Analysis summary | `summaries/` | What the local LLM found, with the logs that it read |
+    | Report | `report.json`, `run-001/reports/` | `MOCK` or `HIL`, who asked, when, the request, and each result with its time |
+    | Log | `run-001/logs/`, `run-001/profiling/` | UART, dmesg, `/proc`, `/sys`, and profiles, unchanged |
+    | Analysis summary | `summary.md` | What the local LLM found, with the logs that it read |
 
-- People do not read `artifacts/` directly. The Main MCP publishes it in three forms:
+- People do not read `result/` directly. The Main MCP publishes it in three forms:
 
     | Form | For | Content |
     | :--- | :--- | :--- |
@@ -727,32 +729,52 @@ project/
 <!-- --8<-- [start:workspace] -->
 ```text
 ~/workspace/
-├── project-main/          # the one project, used by one AI agent at a time
-├── common/
-│   ├── mcp_server/        # the installed MCP server that all agents use
-│   ├── toolchains/
-│   ├── test_interfaces/   # for example OpenOCD configurations
-│   ├── test_equipment/    # for example instrument drivers and scripts
-│   └── resource_manager/  # devices.toml and the lock files
-└── artifacts/             # written by run_pipeline
-    ├── build/
-    ├── deploy/
-    ├── test/
-    ├── debug/             # GDB output and crash dumps
-    ├── profiling/
-    ├── logs/              # UART output
-    ├── reports/           # result of each run as JSON
-    └── drafts/            # files written by the local LLM
+├── project-main/              # the project for the target board (Git)
+│   ├── pipelines/             # pipelines defined by an AI agent (planned)
+│   └── tests/                 # test specifications and fixtures
+├── setup-automation/
+│   └── linux-dev-mcp/         # source of this project (Git)
+├── installed/                 # one installation: MCP server and pipeline command
+├── envs/
+│   ├── tools/                 # toolchains
+│   ├── configs/               # devices.toml, paths of toolchains and other tools
+│   ├── pipelines/             # pipelines for all agents (planned)
+│   └── scripts/
+├── test_envs/
+│   ├── test_interfaces/       # for example OpenOCD configurations
+│   └── test_equipment/        # for example instrument drivers and scripts
+├── run/                       # files of running programs, such as locks and the queue
+└── result/
+    ├── <job_id>/              # for example 20260115-100000-hello
+    │   ├── report.json        # statistics of all runs
+    │   └── run-001/           # one folder for each run
+    │       ├── build/
+    │       ├── deploy/
+    │       ├── test/
+    │       ├── debug/         # GDB output and crash dumps
+    │       ├── profiling/
+    │       ├── logs/          # UART output
+    │       └── reports/       # result of the run as JSON
+    ├── reports/               # reports of the local LLM and of GitHub issues
+    ├── reviews/               # reviews by the AI agents
+    └── drafts/                # files written by the local LLM
 ```
 
 | Who | Works in | Role |
 | :--- | :--- | :--- |
-| AI Agent: Claude Code **or** Codex, one at a time | `project-main`, on a work branch | Development / Analysis |
-| Sub Agent (Local LLM, Ollama) | `project-main`, only for this AI agent; drafts in `artifacts/drafts` | CI/CD/CT / Logs / Git |
+| AI Agent: Claude Code or Codex | `project-main` **or** `linux-dev-mcp`, on a work branch | Development / Analysis |
+| Sub Agent (Local LLM, Ollama) | The project of the AI agent that it works for; drafts in `result/drafts` | CI/CD/CT / Logs / Git |
 
-There is only **one project folder**. The agents take turns: the next one starts when the one before has committed its work.
+There are **two projects**, and **each one has one AI agent at a time**. So Claude Code can work on the target while Codex works on the MCP server. In the same project the agents take turns: the next one starts when the one before has committed its work.
 
-The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `artifacts/drafts`. The agents analyze its reports.
+| Folder | Why it is separate |
+| :--- | :--- |
+| `installed/` | Work on the source does not change the server that is running; there is only one installation, so the MCP server and the pipeline command always have the same version |
+| `project-main/tests/` | Tests belong to the commit of the firmware, so an old version is tested with its own tests |
+| `envs/`, `test_envs/` | Tools and equipment that all projects use |
+| `result/<job_id>/` | Everything about one job is in one place, also when it repeats 100 times |
+
+The local LLM works on command of Claude Code or Codex: it runs the pipelines, collects the logs, commits, and writes the pull requests. Its drafts go to `result/drafts`. The agents analyze its reports.
 <!-- --8<-- [end:workspace] -->
 
 ## 9. Security & Resource Management

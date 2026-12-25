@@ -131,7 +131,7 @@ Write what you want in plain words, in any language. The agent chooses the tools
 | Goal | Prompt |
 |---|---|
 | **Check the setup** | Show the devices of linux-dev and whether the local LLM is ready. |
-| Build and test | Let the local LLM test project-main with the hello pipeline, and explain any failure. |
+| Build and test | Let the local LLM run the hello pipeline, and explain any failure. |
 | Find a rare failure | Repeat the hello pipeline 50 times and tell me how likely it fails. |
 | Hand over easy work | Let the local LLM summarize this log, and continue with the fix meanwhile. |
 | Review | You are a reviewer. Review this branch against main, and change nothing. |

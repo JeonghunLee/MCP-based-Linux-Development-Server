@@ -36,9 +36,9 @@ flowchart LR
 2. Clone the repository.
 
     ```bash
-    mkdir -p ~/workspace && cd ~/workspace
-    git clone https://github.com/JeonghunLee/MCP-based-Linux-Development-Server.git project-main
-    cd project-main
+    mkdir -p ~/workspace/setup-automation && cd ~/workspace/setup-automation
+    git clone https://github.com/JeonghunLee/MCP-based-Linux-Development-Server.git linux-dev-mcp
+    cd linux-dev-mcp
     ```
 
 3. Run the setup script. It creates `.venv`, installs the project, runs the tests, and prints the commands that connect an agent.
@@ -59,25 +59,25 @@ Install the agent first, as in [Set Up AI Agents](agent-setup.md). Replace `dev-
 === "Claude Code (SSH)"
 
     ```bash
-    claude mcp add linux-dev -- ssh -T dev-server workspace/project-main/.venv/bin/linux-dev-mcp
+    claude mcp add linux-dev -- ssh -T dev-server workspace/setup-automation/linux-dev-mcp/.venv/bin/linux-dev-mcp
     ```
 
 === "Claude Code (local)"
 
     ```bash
-    claude mcp add linux-dev -- ~/workspace/project-main/.venv/bin/linux-dev-mcp
+    claude mcp add linux-dev -- ~/workspace/setup-automation/linux-dev-mcp/.venv/bin/linux-dev-mcp
     ```
 
 === "Codex (SSH)"
 
     ```bash
-    codex mcp add linux-dev -- ssh -T dev-server workspace/project-main/.venv/bin/linux-dev-mcp
+    codex mcp add linux-dev -- ssh -T dev-server workspace/setup-automation/linux-dev-mcp/.venv/bin/linux-dev-mcp
     ```
 
 === "Codex (local)"
 
     ```bash
-    codex mcp add linux-dev -- ~/workspace/project-main/.venv/bin/linux-dev-mcp
+    codex mcp add linux-dev -- ~/workspace/setup-automation/linux-dev-mcp/.venv/bin/linux-dev-mcp
     ```
 
 === "Windows to WSL"
@@ -85,7 +85,7 @@ Install the agent first, as in [Set Up AI Agents](agent-setup.md). Replace `dev-
     Run it in Windows, with your WSL user name and distribution. For Codex, write `codex` instead of `claude`.
 
     ```powershell
-    claude mcp add linux-dev -- wsl.exe -d Ubuntu -- /home/USER/workspace/project-main/.venv/bin/linux-dev-mcp
+    claude mcp add linux-dev -- wsl.exe -d Ubuntu -- /home/USER/workspace/setup-automation/linux-dev-mcp/.venv/bin/linux-dev-mcp
     ```
 
 !!! warning "SSH key login"
@@ -137,7 +137,7 @@ The same steps in a terminal:
 
 <br/>
 
-Connect with **Remote-SSH: Connect to Host**, open `~/workspace/project-main`, and choose **Tasks: Run Task**.
+Connect with **Remote-SSH: Connect to Host**, open `~/workspace/setup-automation/linux-dev-mcp`, and choose **Tasks: Run Task**.
 
 | Task | Action |
 |---|---|

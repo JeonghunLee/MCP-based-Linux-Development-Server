@@ -67,13 +67,13 @@ To repeat the tests, add `test:repeat` again.
 4. Run it once, then start it every 10 minutes with `crontab -e`.
 
     ```text
-    */10 * * * * $HOME/workspace/common/mcp_server/.venv/bin/linux-dev-mcp-issues >> $HOME/workspace/artifacts/logs/issues.log 2>&1
+    */10 * * * * $HOME/workspace/installed/.venv/bin/linux-dev-mcp-issues >> $HOME/workspace/run/issues.log 2>&1
     ```
 
 | Behavior | Detail |
 |---|---|
 | Result | A comment with the failure rate, its likely range (95 % confidence), and the counts of each step |
-| Full report | `artifacts/reports`, with the failures and the summary, if `artifacts_dir` is set |
+| Full report | `result/reports`, with the failures and the summary, if `result_dir` is set; the logs of each run are in `result/<job_id>` |
 | Device in use | The issue keeps its label and waits for the next start |
 
 !!! danger "Labels start programs on your server"

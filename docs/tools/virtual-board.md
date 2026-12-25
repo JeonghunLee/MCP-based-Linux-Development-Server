@@ -51,7 +51,7 @@ flowchart LR
 Ask the agent, for example:
 
 !!! example "Prompt"
-    Lock sim-1, flash /home/me/workspace/project-main/examples/firmware/hello.elf, and show the UART log until "tick" appears.
+    Lock sim-1, flash /home/me/workspace/setup-automation/linux-dev-mcp/examples/firmware/hello.elf, and show the UART log until "tick" appears.
 
 | Behavior | Detail |
 |---|---|

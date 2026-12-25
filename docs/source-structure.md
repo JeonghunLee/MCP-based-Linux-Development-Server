@@ -62,6 +62,7 @@ All modules are in `src/linux_dev_mcp/`. **Start reading at `server.py`**: it de
 | | `profiler.py` | CPU and memory use of processes |
 | CI / CD / CT | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
 | | `pipeline_cli.py` | Runs pipelines without MCP |
+| | `results.py` | Failure rates, and the result folder of each job |
 | Sub Agent | `work_queue.py` | The shared queue and the reports |
 | | `work.py` | Delegated work: repeats, failure rate, summary, commit, push |
 | | `local_llm.py` | Talks to Ollama; the model gets and returns only text |
@@ -95,7 +96,7 @@ What happens when an agent calls `delegate_work`:
 6. `work_queue.py` keeps every result with its time for the report.
 
 !!! info "State between processes"
-    Every connection has its own server process. They share only files: the locks and the queue in `lock_dir`, and the results in `artifacts_dir`.
+    Every connection has its own server process. They share only files: the locks and the queue in `lock_dir`, and the results in `result_dir`.
 
 ## Add an MCP Tool
 

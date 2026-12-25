@@ -5,6 +5,7 @@ timer. Issue titles, bodies, and comments are never read: anyone can write them.
 select a configured pipeline.
 """
 
+import re
 import sys
 from collections import Counter
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ from datetime import datetime
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import (
+    FIXTURE_MODES,
     IssuesConfig,
     PipelineConfig,
     has_db_branch,
@@ -21,6 +23,7 @@ from main_mcp.config import (
     load_local_llm_config,
     load_pipelines,
     load_result_dir,
+    select_test,
     select_worktree,
 )
 from main_mcp.process_name import show_command
@@ -33,7 +36,7 @@ from sub_mcp.local_llm.work_queue import ticket
 
 AGENT = "issue-runner"
 REPEAT, RUNNING, PASSED, NEEDS_AGENT = "test:repeat", "test:running", "test:passed", "needs-agent"
-PIPELINE_PREFIX = "pipeline:"
+PIPELINE_PREFIX, TEST_PREFIX, MODE_PREFIX, REPEAT_PREFIX = "pipeline:", "id:", "mode:", "repeat:"
 LOCAL_LLM = "local-llm"
 LOCK_SECONDS = 3600
 
@@ -70,14 +73,32 @@ def change_labels(config: IssuesConfig, number: int, remove: str, add: str = "")
 
 
 def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
-    names = [label.removeprefix(PIPELINE_PREFIX) for label in labels if label.startswith(PIPELINE_PREFIX)]
+    names, tests, modes = (
+        [label.removeprefix(prefix) for label in labels if label.startswith(prefix)]
+        for prefix in (PIPELINE_PREFIX, TEST_PREFIX, MODE_PREFIX)
+    )
+    if len(tests) > 1 or len(modes) > 1:
+        raise ToolError(f"The issue can have only one label {TEST_PREFIX}<Test ID> and one {MODE_PREFIX}<mock or hil>.")
+    if modes and modes[0] not in FIXTURE_MODES:
+        raise ToolError(f"The label {MODE_PREFIX}<mode> must be {' or '.join(MODE_PREFIX + mode for mode in FIXTURE_MODES)}.")
+    if modes == ["hil"] and not config.hil:
+        raise ToolError("Tests with real hardware are not enabled for issues on this server.")
     if len(names) != 1:
         raise ToolError(f"The issue needs exactly one label {PIPELINE_PREFIX}<name>.")
     pipelines, _ = load_pipelines()
     if names[0] not in config.pipelines or names[0] not in pipelines:
         raise ToolError("The pipeline of this issue is not enabled for issues.")
-    pipeline = pipelines[names[0]]
+    pipeline = select_test(pipelines[names[0]], *(value[0] if value else None for value in (tests, modes)))
     return select_worktree(pipeline, config.worktree or None if "{worktree}" in str(pipeline.directory) else None)
+
+
+def select_repeat(config: IssuesConfig, labels: set[str]) -> int:
+    numbers = [label.removeprefix(REPEAT_PREFIX) for label in labels if label.startswith(REPEAT_PREFIX)]
+    if not numbers:
+        return config.repeat
+    if len(numbers) > 1 or not re.fullmatch(r"[1-9]\d{0,3}", numbers[0]) or int(numbers[0]) > config.most_repeats:
+        raise ToolError(f"The issue can have one label {REPEAT_PREFIX}<number>, up to {config.most_repeats}.")
+    return int(numbers[0])
 
 
 def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str) -> tuple[list[PipelineReport], ResultFolder]:
@@ -109,7 +130,7 @@ def _time(moment: datetime) -> str:
     return f"{moment:%Y-%m-%d %H:%M:%S} (UTC{zone[:3]}:{zone[3:]})"
 
 
-def write_comment(pipeline: str, job: ResultFolder, reports: list[PipelineReport], started: datetime, links: Links) -> str:
+def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[PipelineReport], started: datetime, links: Links) -> str:
     """Return the answer to an issue: the result, the links to its pages, and the counts of each step."""
     counts: dict[str, Counter[str]] = {}
     for report in reports:
@@ -127,7 +148,9 @@ def write_comment(pipeline: str, job: ResultFolder, reports: list[PipelineReport
         *([f"| **MkDocs Result** | {links.result} |"] if links.result else []),
         *([f"| DB Branch | [report on GitHub]({links.address}) |"] if links.address else []),
         *([f"| Server | {links.server} |"] if links.server else []),
-        f"| Pipeline | `{pipeline}` |",
+        f"| Pipeline | `{pipeline.name}` |",
+        f"| Test ID | {pipeline.variables.get('TEST_ID', 'all tests')} |",
+        f"| Fixture Mode | {pipeline.variables.get('FIXTURE_MODE', 'as in the pipeline')} |",
         f"| Board | {job.board} |",
         f"| Failure rate | {describe_statistics(measure(reports))} |",
         f"| Started | {_time(started)} |",
@@ -173,7 +196,7 @@ def release(pipeline: PipelineConfig) -> None:
 
 def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
     try:
-        pipeline = select_pipeline(config, labels)
+        pipeline, repeat = select_pipeline(config, labels), select_repeat(config, labels)
     except ToolError as exc:
         comment(config, number, f"Not started. {exc}\n")
         change_labels(config, number, REPEAT)
@@ -190,9 +213,9 @@ def handle(config: IssuesConfig, number: int, labels: set[str]) -> str:
         change_labels(config, number, REPEAT, RUNNING)
         try:
             started = datetime.now().astimezone()
-            reports, job = repeat_pipeline(pipeline, config.repeat, purpose)
+            reports, job = repeat_pipeline(pipeline, repeat, purpose)
             release(pipeline)  # the board is not needed for the report
-            text = write_comment(pipeline.name, job, reports, started, link_result(pipeline, job, reports, number))
+            text = write_comment(pipeline, job, reports, started, link_result(pipeline, job, reports, number))
             details = ""
             if failures := describe_problems(reports):
                 details = f"\n## Failures\n\n```text\n{failures}\n```\n"

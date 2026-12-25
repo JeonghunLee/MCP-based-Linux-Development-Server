@@ -18,6 +18,8 @@ COMMON = "pipeline_runner.toml"  # in pipelines_dir: settings for all pipelines
 COMMON_SETTINGS = {"directory", "tools", "report", "timeout_seconds"}
 GITHUB_TOOLSETS = ("issues", "pull_requests")
 EQUIPMENT_FILES = "pytest.test_equipments.*.toml"  # like the folders mcp/pytest/test_equipments/*
+FIXTURE_MODES = ("mock", "hil")
+TEST_ID = re.compile(r"CT-[A-Z0-9]+-(\d{3}|\*)")
 PROFILERS = ("perf", "memcheck", "strace")
 POWER = ("cycle", "on", "off", "measure")
 GDB_ADDRESS = re.compile(r"[A-Za-z0-9.-]+:[0-9]{1,5}")  # GDB would run "| command" as a program
@@ -121,8 +123,10 @@ class IssuesConfig:
     repository: str
     pipelines: list[str]  # the only ones that labels can start
     repeat: int
+    most_repeats: int  # that a label repeat:<number> can ask for
     worktree: str
     publish_details: bool  # post error lines and the summary, not only the counts
+    hil: bool  # whether an issue can start tests with real hardware
 
 
 def config_path() -> Path:
@@ -331,7 +335,7 @@ def load_issues_config() -> IssuesConfig:
     entry = data.get("issues")
     if not isinstance(entry, dict):
         raise ToolError(f"No [issues] table in {path}. See mcp/configs/server.toml.")
-    defaults = {"repository": "", "pipelines": [], "repeat": 10, "worktree": "", "publish_details": False}
+    defaults = {"repository": "", "pipelines": [], "repeat": 10, "most_repeats": 100, "worktree": "", "publish_details": False, "hil": False}
     if unknown := entry.keys() - defaults.keys():
         raise ToolError(f"Unknown [issues] setting in {path}: {', '.join(sorted(unknown))}.")
     for name, default in defaults.items():
@@ -340,9 +344,21 @@ def load_issues_config() -> IssuesConfig:
     config = IssuesConfig(**{**defaults, **entry})
     if not re.fullmatch(r"[A-Za-z0-9][\w.-]*/[\w.-]+", config.repository):
         raise ToolError(f"repository of [issues] in {path} must look like owner/name.")
-    if not 1 <= config.repeat <= 1000:
-        raise ToolError(f"repeat of [issues] in {path} must be from 1 to 1000.")
+    if not 1 <= config.repeat <= 1000 or not 1 <= config.most_repeats <= 1000:
+        raise ToolError(f"repeat and most_repeats of [issues] in {path} must be from 1 to 1000.")
     return config
+
+
+def select_test(config: PipelineConfig, test_id: str | None, mode: str | None) -> PipelineConfig:
+    """Give the script $TEST_ID and $FIXTURE_MODE, which it passes on to pytest."""
+    if not test_id and not mode:
+        return config
+    if test_id and not TEST_ID.fullmatch(test_id):
+        raise ToolError(f"{test_id!r} is not a Test ID such as CT-UART-001 or CT-UART-*.")
+    chosen = {name: value for name, value in (("TEST_ID", test_id), ("FIXTURE_MODE", mode)) if value}
+    if missing := [f"${name}" for name in chosen if name not in config.script]:
+        raise ToolError(f"The script of {config.name} does not use {' and '.join(missing)}, so it always runs the same tests.")
+    return replace(config, variables={**config.variables, **chosen})
 
 
 def load_pipelines() -> tuple[dict[str, PipelineConfig], dict[str, str]]:

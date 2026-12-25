@@ -9,7 +9,7 @@ body:
       value: |
         This form starts nothing. A maintainer reads it and adds the labels `test:repeat` and `pipeline:<name>`. Then the server runs the pipeline and answers here, with a link to the **MkDocs Result**.
 
-        **Title:** add a few words after `[TEST-REQUEST]`, or leave it. Your choices are added by themselves, for example `[TEST-REQUEST] hello / CT-UART-001 / mock: fails sometimes`.
+        **Title:** add a few words after `[TEST-REQUEST]`, or leave it. Your choices are added by themselves, for example `[TEST-REQUEST] hello / CT-UART-001 / mock / 10 runs: fails sometimes`.
 
   # mcp/unittest/test_issue_forms.py checks that the lists below have exactly what exists.
   - type: dropdown
@@ -27,7 +27,7 @@ body:
     id: test_id
     attributes:
       label: Test ID
-      description: The supported tests in mcp/pytest/test_cases. A run always has all steps of the pipeline; the Test ID says which result you need.
+      description: The supported tests in mcp/pytest/test_cases. Building and the other steps of the pipeline always run.
       options:
         - All tests of the pipeline
         - CT-UART-001
@@ -44,6 +44,20 @@ body:
         - mock
         - hil
       default: 0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: repeat
+    attributes:
+      label: Number of runs
+      description: Many runs find failures that happen only sometimes, and show how likely they are.
+      options:
+        - 1
+        - 10
+        - 50
+        - 100
+      default: 1
     validations:
       required: true
 
@@ -67,8 +81,9 @@ body:
   - type: textarea
     id: reason
     attributes:
-      label: What do you want to find out?
-      description: Do not add internal addresses, serial numbers, or keys.
+      label: Purpose (optional)
+      description: Why do you need this test? The maintainer and the AI agent read it; it does not change the test. Do not add internal addresses, serial numbers, or keys.
+      placeholder: The first character of the UART is sometimes wrong. How often does this happen?
 
   - type: checkboxes
     id: reports

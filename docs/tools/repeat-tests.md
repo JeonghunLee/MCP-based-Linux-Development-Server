@@ -30,6 +30,9 @@ flowchart LR
 |---|---|---|
 | **`test:repeat`** | You | Run the tests at the next start of the runner |
 | `pipeline:hello` | You | Which pipeline to run; exactly one |
+| `id:CT-UART-001` | GitHub, from the form | Run only this Test ID; without it, all tests of the pipeline |
+| `mode:mock`, `mode:hil` | GitHub, from the form | Without or with real hardware. `mode:hil` also needs `hil = true` in `[issues]` |
+| `repeat:10` | GitHub, from the form | Number of runs, up to `most_repeats` in `[issues]`; without it, `repeat` |
 | `local-llm` | You | Let the local LLM group the failures |
 | `test:running` | Runner | The runs have started |
 | `test:passed` | Runner | Every run passed |
@@ -89,7 +92,7 @@ The title of a request has the pipeline, the Test ID, and the mode, and the labe
     Never add `test:repeat` to an issue template: then anyone could start the tests.
 
 !!! tip "Ask for a test"
-    The form **Test Request** lists the supported pipelines and Test IDs. It starts nothing: a maintainer reads it and adds the labels. GitHub writes the choices into the title, for example `[TEST-REQUEST] hello / CT-UART-001 / mock`. Add every new pipeline and `test_id` to `.github/ISSUE_TEMPLATE/test_request.yml`; a test checks this.
+    The form **Test Request** lists the supported pipelines and Test IDs. It starts nothing: a maintainer reads it and adds the labels. GitHub writes the choices into the title, for example `[TEST-REQUEST] hello / CT-UART-001 / mock / 10 runs`, and into the labels. These labels start nothing. Add every new pipeline and `test_id` to `.github/ISSUE_TEMPLATE/test_request.yml`; a test checks this.
 
 !!! info "Issue text is never read"
     Anyone can write an issue, but labels need triage access to the repository. The runner uses only the labels.

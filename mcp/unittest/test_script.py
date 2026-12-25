@@ -124,6 +124,23 @@ def test_real_hardware_needs_approval(pipeline, tmp_path):
     assert not (tmp_path / "project" / "started").exists()
 
 
+def test_selected_test_and_mode(pipeline, tmp_path):
+    script = """step one sh -c 'echo "${TEST_ID:-all} ${FIXTURE_MODE:-mock}" >> chosen'"""
+    run(pipeline(script), 0)
+    run(pipeline(script, "", "--test-id", "CT-UART-*"), 0)
+    run(pipeline(script, "", "--test-id", "CT-UART-001", "--fixture-mode", "hil", "--approved"), 0)
+    chosen = tmp_path / "project" / "chosen"
+    assert chosen.read_text().splitlines() == ["all mock", "CT-UART-* mock", "CT-UART-001 hil"]
+    for text, script, arguments in (
+        ("--approved", script, ["--fixture-mode", "hil"]),
+        ("not a Test ID", script, ["--test-id", "x; y"]),
+        ("does not use $TEST_ID", "step one true", ["--test-id", "CT-UART-001"]),
+    ):
+        process = subprocess.run(pipeline(script, "", *arguments), capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
+        assert process.returncode == 2 and text in process.stderr
+    assert len(chosen.read_text().splitlines()) == 3
+
+
 def test_report_never_changes_the_result(pipeline):
     process = subprocess.run(
         pipeline("step one sh -c 'echo warning: old'", 'report = ["local-llm"]'), capture_output=True, text=True, timeout=30

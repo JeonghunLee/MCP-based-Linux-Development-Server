@@ -45,8 +45,10 @@ toolsets = ["issues"]   # add "pull_requests" to use pull requests as well
 # [issues]
 # repository = "owner/name"
 # pipelines = ["hello"]
-# repeat = 10
+# repeat = 10              # without a label such as repeat:50
+# most_repeats = 100       # the highest number in this label
 # publish_details = false   # true also posts error lines and the summary to the issue
+# hil = false               # true also starts tests with real hardware, for the label mode:hil
 
 # Publish reports on GitHub, on a branch that has only test results: of pipelines with report = ["db-branch"], and of
 # all jobs for GitHub issues, which then link to them. The branches are db_result_00, then db_result_01, ... The token needs the permission Contents: Read and write.

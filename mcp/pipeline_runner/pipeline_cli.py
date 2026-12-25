@@ -10,7 +10,16 @@ from dataclasses import asdict
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from main_mcp.config import PipelineConfig, PipelineStep, load_pipeline, load_pipelines, load_result_dir, select_worktree
+from main_mcp.config import (
+    FIXTURE_MODES,
+    PipelineConfig,
+    PipelineStep,
+    load_pipeline,
+    load_pipelines,
+    load_result_dir,
+    select_test,
+    select_worktree,
+)
 from main_mcp.locks import DeviceBusy
 from main_mcp.process_name import show_command
 from pipeline_runner.pipeline import PipelineReport, StepReport
@@ -61,7 +70,7 @@ def describe_pipeline(config: PipelineConfig) -> str:
 
 def approve(config: PipelineConfig, amount: str, approved: bool) -> None:
     """A real board or instrument needs the approval of the user before anything starts."""
-    if approved or not uses_hardware(config):
+    if approved or not (uses_hardware(config) or config.variables.get("FIXTURE_MODE") == "hil"):
         return
     if not sys.stdin.isatty():
         raise ToolError(f"{config.name} uses real hardware. Ask the user for approval, then run it with --approved.")
@@ -117,6 +126,7 @@ def print_step(step: StepReport) -> None:
 
 def run(arguments: argparse.Namespace) -> int:
     config = select_worktree(load_pipeline(arguments.pipeline), arguments.worktree)
+    config = select_test(config, arguments.test_id, arguments.fixture_mode)
     planned = arguments.repeat or (None if arguments.minutes else 1)  # None: only the time limits the runs
     amount = f"{planned} time(s)" if planned else f"for {arguments.minutes:g} minutes"
     approve(config, amount, arguments.approved)
@@ -200,6 +210,8 @@ def main() -> int:
     command = commands.add_parser("run", help="run a pipeline, one step after another")
     command.add_argument("pipeline")
     command.add_argument("--worktree", help="directory name, only if the pipeline directory has {worktree}")
+    command.add_argument("--test-id", metavar="ID", help="only this test of the boards, or a group such as CT-UART-*")
+    command.add_argument("--fixture-mode", choices=FIXTURE_MODES, help="hil uses real hardware")
     command.add_argument("--repeat", type=_positive, metavar="N", help="number of runs, 1 without --minutes")
     command.add_argument("--minutes", type=_minutes, metavar="M", help="start no further run after this time")
     command.add_argument(

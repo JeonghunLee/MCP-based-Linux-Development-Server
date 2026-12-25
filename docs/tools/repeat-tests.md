@@ -80,6 +80,9 @@ To repeat the tests, add `test:repeat` again.
     Pipelines listed in `pipelines` run without further approval, so list a real board only if that is acceptable.
     Never add `test:repeat` to an issue template: then anyone could start the tests.
 
+!!! tip "Ask for a test"
+    The form **Test request** describes which pipeline to run and why. It starts nothing: a maintainer reads it and adds the labels.
+
 !!! info "Issue text is never read"
     Anyone can write an issue, but labels need triage access to the repository. The runner uses only the labels.
 

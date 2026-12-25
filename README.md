@@ -775,10 +775,11 @@ project/
 │   ├── pipeline_runner/       # settings for all pipelines, and one folder for each pipeline
 │   │   └── <name>/            # <name>.toml: settings; <name>.sh: steps; README.md
 │   ├── tools/                 # programs that they use, such as toolchains and OpenOCD
-│   ├── fixtures/              # what connects and measures the boards
-│   │   ├── test_interfaces/   # for example OpenOCD configurations
-│   │   └── test_equipment/    # for example instrument drivers and scripts
-│   ├── pytest/                # tests of the boards, one folder for each board
+│   ├── pytest/                # tests of the boards
+│   │   ├── fixtures/          # combinations of interfaces and instruments
+│   │   ├── test_interfaces/   # communication: uart/, with mock/ and hil/
+│   │   ├── test_equipments/   # instruments: saleae/, with mock/ and hil/
+│   │   └── test_cases/        # tests: test_fixture_001_uart_timing.py
 │   ├── main_mcp/              # Main MCP: its socket, what is in use, and the latest results
 │   └── sub_mcp/               # Sub MCPs
 │       ├── build/             # Build MCP: log
@@ -821,8 +822,7 @@ Each folder has **one kind of author**:
 | `mcp/configs/` | The user | Internal details of the boards and instruments, so it is never in Git |
 | **`mcp/pipeline_runner/`** | The user and AI agents | One folder for each pipeline, with its settings and its steps |
 | `mcp/tools/` | The user | Programs that pipelines and MCPs use; they are installed, not written |
-| `mcp/pytest/` | The user and AI agents | Tests of the boards that the pipelines run |
-| `mcp/fixtures/` | The user and AI agents | Configurations and scripts for debug probes and instruments, for all projects |
+| `mcp/pytest/` | The user and AI agents | Tests of the boards that the pipelines run, and the fixtures that connect the interfaces and instruments |
 | `mcp/main_mcp/`, `mcp/sub_mcp/` | The running MCPs | Nobody edits them by hand |
 | `result/<job_id>/` | Pipelines and jobs | Everything about one job is in one place, also when it repeats 100 times |
 

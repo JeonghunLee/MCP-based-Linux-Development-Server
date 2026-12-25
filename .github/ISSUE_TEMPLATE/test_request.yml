@@ -1,0 +1,52 @@
+name: Test request
+description: Ask for a test run on the development server
+title: "test: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form starts nothing. A maintainer reads it and adds the labels `test:repeat` and `pipeline:<name>`, then the development server runs the pipeline and posts the result here.
+  - type: input
+    id: pipeline
+    attributes:
+      label: Pipeline
+      description: Name of a folder in mcp/pipeline_runner
+      placeholder: hello
+    validations:
+      required: true
+  - type: input
+    id: test_id
+    attributes:
+      label: Test ID
+      description: Only if the request is about one test, for example CT-UART-001
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Board
+      description: HIL changes the state of a real board, so the owner of the board has to approve it
+      options:
+        - MOCK (virtual board or simulated instrument)
+        - HIL (real board)
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: ref
+    attributes:
+      label: Branch, tag, or commit
+      value: main
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: What do you want to find out?
+      description: For example a failure that happens only sometimes. Do not add internal addresses, serial numbers, or keys.
+    validations:
+      required: true
+  - type: checkboxes
+    id: reports
+    attributes:
+      label: Report
+      options:
+        - label: Summary of the failures by the local LLM (label `local-llm`)

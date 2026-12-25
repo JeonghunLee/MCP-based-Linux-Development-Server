@@ -10,7 +10,7 @@
 flowchart LR
     subgraph IN["WHAT YOU FILL"]
         PROJ["PROJECT-MAIN <br/> source of the board"]
-        DEF["MCP <br/> configs, pipeline_runner <br/> tools, fixtures, pytest"]
+        DEF["MCP <br/> configs, pipeline_runner <br/> tools, pytest"]
     end
     subgraph RUN["WHAT RUNS"]
         PIPE["PIPELINE <br/> build, flash, test"]
@@ -48,16 +48,54 @@ Everything that belongs to a board has **the same name**, here `board-a`. So you
 | 1 | Project of the board | `project-main/`, or a folder with the name of the project |
 | 2 | Compiler and other programs | `mcp/tools/` |
 | 3 | UART, SSH, GDB, and power of the board | `[devices.board-a]` in `mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices) |
-| 4 | Debug probe, such as an OpenOCD configuration | `mcp/fixtures/test_interfaces/board-a.cfg` |
-| 5 | Scripts of the instruments | `mcp/fixtures/test_equipment/` |
+| 4 | Debug probe, such as an OpenOCD configuration | `mcp/pytest/test_interfaces/jtag/board-a.cfg` |
+| 5 | Instruments, and their combination with interfaces | `mcp/pytest/test_equipments/`, `mcp/pytest/fixtures/` |
 | **6** | **Build, flash, and test** | `mcp/pipeline_runner/board-a/`, with `board-a.toml` and `board-a.sh`, see [Pipeline](tools/pipeline.md#configure) |
-| 7 | Tests in Python, if texts and limits are not enough | `mcp/pytest/board-a/` |
+| 7 | Tests in Python, if texts and limits are not enough | `mcp/pytest/test_cases/`, see [Tests in Python](#tests-in-python) |
 | 8 | Run it and read the report | `linux-dev-pipeline run board-a`, then `result/<job_id>/` |
 
 The log of its Target Board MCP is in `mcp/sub_mcp/boards/board-a/`.
 
 !!! note "Not automatic yet"
     Programs directly in `mcp/tools/` are found. For a toolchain, add its `bin` folder to `tools` in `mcp/pipeline_runner/pipeline_runner.toml`. Start OpenOCD yourself, or in a step with a `command`.
+
+## Tests in Python
+
+<br/>
+
+A test in `mcp/pytest/` never opens a port or an instrument itself. It asks for a **fixture**, which connects them and disconnects them again, also after a failure.
+
+```mermaid
+flowchart LR
+    TC["TEST CASE <br/> CT-UART-001"] --> FIX["FIXTURE <br/> fixture_001"]
+    FIX --> IF["Test interface <br/> uart: mock, hil"]
+    FIX --> EQ["Test equipment <br/> saleae: mock, hil"]
+    TC --> RES["Result <br/> JSON in result/"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class TC entry
+    class FIX focus
+    class IF,EQ mcp
+    class RES result
+```
+
+| Folder in `mcp/pytest/` | What |
+|---|---|
+| **`fixtures/`** | One file for each combination, such as `fixture_001_uart_saleae.py` |
+| `test_interfaces/`, `test_equipments/` | Communication and instruments, each with `mock/` and `hil/` |
+| `test_cases/` | The tests, with the number of their fixture in the name |
+
+```bash
+step uart linux-dev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mode mock
+```
+
+The structure is that of [AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/pytest_framework.html), so tests can move between the projects. Today there is one example, and only its `mock` mode works.
+
+!!! danger "Real hardware"
+    `--fixture-mode hil` needs the approval of the user and the lock of the devices. A pipeline with a real board asks for the approval and locks them. A fixture without a `hil` mode refuses it.
 
 ## Development Environment
 
@@ -84,7 +122,7 @@ The repository has the same `mcp/` folder as the server:
 | Folder | In the repository | On the server |
 |---|---|---|
 | `mcp/configs/` | Examples | `devices.toml` with your boards and instruments, `server.toml` with all other settings |
-| `mcp/pipeline_runner/`, `mcp/fixtures/`, `mcp/pytest/` | What all servers can use | A copy, and your own files |
+| `mcp/pipeline_runner/`, `mcp/pytest/` | What all servers can use | A copy, and your own files |
 | `mcp/tools/` | A list | The programs |
 | `mcp/main_mcp/`, `mcp/sub_mcp/` | The source | Files of the running MCPs |
 | `mcp/unittest/` with the tests of the MCPs themselves, `scripts/`, `docs/`, `examples/` | **Only here** | - |
@@ -121,7 +159,7 @@ A pipeline then has `directory = "{project}"`.
 |---|---|
 | **`project`** | Your project for the target board |
 | `result` | Reports, logs, captures, and drafts of all jobs |
-| `mcp` | Settings, pipelines, tools, fixtures, tests, and the [files of the running MCPs](#files-of-each-mcp) |
+| `mcp` | Settings, pipelines, tools, tests, and the [files of the running MCPs](#files-of-each-mcp) |
 | `programs` | The installed commands, such as `linux-dev-pytest` |
 
 You can add names, for example for a second project. They work in `lock_dir`, `result_dir`, `pipelines_dir`, `output_dir`, and the `directory` and each `command` of a pipeline, also in `mcp/pipeline_runner/`. A name can use the names above it.
@@ -155,19 +193,19 @@ You can add names, for example for a second project. They work in `lock_dir`, `r
 | Folder | Git | If it is deleted |
 |---|---|---|
 | `project-main/` | Its own repository | Clone it again |
-| **`mcp/pipeline_runner/`, `mcp/fixtures/`, `mcp/pytest/`** | **A local repository** in `mcp/`, without a remote | Lost without a backup |
+| **`mcp/pipeline_runner/`, `mcp/pytest/`** | **A local repository** in `mcp/`, without a remote | Lost without a backup |
 | `mcp/configs/` | No, internal details | Lost without a backup |
 | `mcp/tools/` | No, too large | Install the programs again |
 | `mcp/main_mcp/`, `mcp/sub_mcp/` | No | Created again; only the history of the local LLM is lost |
 | `result/` | No | Old results are lost |
 
-Pipelines, interfaces, equipment scripts, and tests are your work, so keep their history. Create the repository once. It leaves out the other folders:
+Pipelines and tests are your work, so keep their history. Create the repository once. It leaves out the other folders:
 
 ```bash
 cd ~/workspace/mcp
 git init
 printf '%s\n' /configs/ /tools/ /main_mcp/ /sub_mcp/ > .gitignore
-git add . && git commit -m "chore: start the history of the pipelines and fixtures"
+git add . && git commit -m "chore: start the history of the pipelines and tests"
 ```
 
 !!! warning "Keep internal details out of Git"

@@ -1,4 +1,4 @@
-"""Example for the pipeline "hello": checks the firmware file. Pytest starts in the directory of the project."""
+"""Checks the firmware file of the pipeline "hello". It needs no board, so it has no fixture and no ct marker."""
 
 from pathlib import Path
 

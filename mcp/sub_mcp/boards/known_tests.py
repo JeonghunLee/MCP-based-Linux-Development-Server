@@ -4,14 +4,19 @@ import ast
 from pathlib import Path
 
 
+def read_fixtures(folder: Path) -> list[dict]:
+    """Return FIXTURE_META of each fixture."""
+    return [
+        ast.literal_eval(node.value)
+        for path in sorted(folder.glob("fixtures/fixture_*.py"))
+        for node in ast.parse(path.read_text(encoding="utf-8")).body
+        if isinstance(node, ast.Assign) and node.targets[0].id == "FIXTURE_META"
+    ]
+
+
 def read_tests(folder: Path) -> list[dict]:
     """Return the ct markers of the tests, and whether their fixture has a hil mode, without running anything."""
-    tests, modes = [], {}
-    for path in folder.glob("fixtures/fixture_*.py"):
-        for node in ast.parse(path.read_text(encoding="utf-8")).body:
-            if isinstance(node, ast.Assign) and node.targets[0].id == "FIXTURE_META":
-                meta = ast.literal_eval(node.value)
-                modes[meta["fixture_id"]] = meta["modes"]["hil"]["enabled"]
+    tests, modes = [], {meta["fixture_id"]: meta["modes"]["hil"]["enabled"] for meta in read_fixtures(folder)}
     for path in folder.glob("test_cases/test_*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "ct":

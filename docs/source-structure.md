@@ -111,7 +111,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | `linux-dev-thermal` | `sub_mcp/equipment/thermal.py` | A step of a pipeline or a person, to analyze thermal images |
 | `linux-dev-report` | `documents.py` | You, to get the report of a job as HTML or Word, see [Reports](tools/pipeline.md#reports) |
 | `linux-dev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/github-mcp.md) |
-| `linux-dev-mcp-issues` | `issues.py` | cron, see [Repeat Tests](tools/repeat-tests.md) |
+| `linux-dev-mcp-issues` | `issues.py` | cron, see [Repeat with GitHub Issues](tools/repeat-tests.md) |
 
 ### Names in the Process List
 

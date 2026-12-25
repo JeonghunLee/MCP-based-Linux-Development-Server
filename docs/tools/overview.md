@@ -45,7 +45,7 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
 | Target Board MCP | `reset_target` | Reset a device and restart its firmware | Yes |
 | Target Board MCP | `read_uart_log` | UART output since the last flash or reset, or since a serial port was locked | Yes |
 | Target Board MCP | `write_uart` | Send text over the UART | Yes |
-| Target Board MCP | `get_test_list` | The [Supported Tests](../tests/supported-tests.md) with their modes, and your own groups | No |
+| Target Board MCP | `get_test_list` | The [board tests](../pytest_framework.md) with their modes, and your own groups | No |
 | Target Board MCP | `run_test` | Run one test or a group in the background, once or repeatedly | No, it locks the instruments itself |
 | Target Board MCP | `get_test_result` | Failed runs, failure rate, and the first errors | No |
 | Target Board MCP | `stop_test` | Stop the tests of `run_test` | No |

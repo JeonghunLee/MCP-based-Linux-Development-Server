@@ -3,7 +3,7 @@
 <br/>
 
 !!! abstract "Pipeline Results"
-    Results of the **pipelines**: at least two steps in order, such as build, flash, and test. Select a pipeline to see the result of each step.
+    Results of the **pipelines**: at least two steps in order, such as build, flash, and test. Select a pipeline to see its Target Board and the result of each step.
     Go Back to the [Test Results](index.md) · [Pytest Results](pytest-results.md) · [What Is a Pipeline](../tools/pipeline.md)
 
 ## Results

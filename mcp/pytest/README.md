@@ -35,7 +35,7 @@ step uart linux-dev-pytest "$MCP_DIR/pytest" --test-id CT-UART-001 --fixture-mod
 8. A test that drives pins or a supply has `outputs="..."` in its marker, and one that needs wires has `wiring="..."`.
    In `hil` mode, a group leaves both out, unless the instrument has `allow_outputs = true`. Wires always need a single test.
 9. A test of the bench has `needs="D*_hertz"`: the limits of the board in `devices.toml` that it checks.
-10. After adding a test, run `python scripts/list_tests.py`. It writes the form for GitHub issues and the page Supported Tests.
+10. After adding a test, run `python scripts/list_tests.py`. It writes the form for GitHub issues and the pages of the Test Framework.
 11. Do not add an `__init__.py` to this folder: Python would load it instead of the program pytest.
 
 A test adds its numbers to `ct_result.metrics` (interface) and `ct_result.statistics` (equipment). They are printed at the

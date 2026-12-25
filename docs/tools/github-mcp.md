@@ -3,7 +3,7 @@
 <br/>
 
 !!! abstract "GitHub MCP"
-    Reads and writes the **issues** of the repository, for the AI agents and for [Repeat Tests](repeat-tests.md).
+    Reads and writes the **issues** of the repository, for the AI agents and for [Repeat with GitHub Issues](repeat-tests.md).
     It is the [official GitHub MCP](https://github.com/github/github-mcp-server); this project only installs it and limits what it may do.
 
 ```mermaid
@@ -31,14 +31,14 @@ flowchart LR
 | Status in `get_mcp_status` | No | Yes |
 | Lock and queue | Not needed: it uses no board | Yes |
 
-## Set Up
+## Setup
 
 <br/>
 
 | Step | Command |
 |---|---|
 | **1. Install it** into `mcp/tools/` | `~/.local/bin/linux-dev-github-mcp install` |
-| 2. Save a token, if tests start from issues | See [GitHub Token](../agent-setup.md#github-token) |
+| 2. Save a token, if tests start from issues | See [GitHub Token](../github-setup.md#token) |
 | 3. Connect an agent | Like `linux-dev`, with the command `~/.local/bin/linux-dev-github-mcp` |
 
 Without a token, an agent can still use it: GitHub then asks you to log in with the browser, again after each start.
@@ -51,4 +51,4 @@ toolsets = ["issues", "pull_requests"]
 ```
 
 !!! success "Next"
-    Start tests from an issue with [Repeat Tests](repeat-tests.md).
+    Start tests from an issue with [Repeat with GitHub Issues](repeat-tests.md).

@@ -12,10 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "mcp"))
 
-from sub_mcp.boards.known_tests import group_of, hil_text, read_tests  # noqa: E402
+from sub_mcp.boards.known_tests import group_of, hil_text, read_fixtures, read_tests  # noqa: E402
 
 FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "test_request.yml"
-PAGE = ROOT / "docs" / "tests" / "supported-tests.md"
+PAGES = ROOT / "docs" / "test-framework"
 GROUPS = {
     "FTDI": "FT2232H adapter, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART",
     "DIGILENT": "Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies",
@@ -34,17 +34,22 @@ def form_table(tests: list[dict]) -> list[str]:
     return lines + [f"| {test['test_id']} | {test['description']} | **Yes** | {hil_text(test)} |" for test in others]
 
 
-def page_tables(tests: list[dict]) -> list[str]:
-    lines = []
-    for name in [*GROUPS, ""]:
-        some = [test for test in tests if (group_of(test) == name if name else group_of(test) not in GROUPS)]
-        title = f"CT-{name}-*" if name else "Interfaces and fixtures"
-        lines += ["", f"### {title}", "", f"{GROUPS[name]}." if name else "Combinations of interfaces and instruments."]
-        lines += ["", "| Test ID | What it checks | Fixture | mock | hil |", "|---|---|---|---|---|"]
-        lines += [
-            f"| `{test['test_id']}` | {test['description']} | `{test['fixture_id']}` | **Yes** | {hil_text(test)} |" for test in some
-        ]
-    return [*lines, ""]
+def page_table(tests: list[dict], group: str) -> str:
+    """Return the table of a group for the pages of the test framework. OTHER are the interfaces and their combinations."""
+    some = [test for test in tests if (group_of(test) == group if group in GROUPS else group_of(test) not in GROUPS)]
+    lines = ["| Test ID | What it checks | Fixture | mock | hil |", "|---|---|---|---|---|"]
+    lines += [f"| `{test['test_id']}` | {test['description']} | `{test['fixture_id']}` | **Yes** | {hil_text(test)} |" for test in some]
+    return "\n".join(lines)
+
+
+def fixture_table(tests: list[dict], root: Path) -> str:
+    lines = ["| Fixture | Combines | hil | Tests |", "|---|---|---|---|"]
+    for meta in read_fixtures(root / "mcp" / "pytest"):
+        names = [test["test_id"] for test in tests if test["fixture_id"] == meta["fixture_id"]]
+        shown = f"`{names[0]}`" + (f" to `{names[-1].split('-')[-1]}`" if len(names) > 1 else "") if names else "-"
+        parts = " + ".join(meta["interfaces"] + meta["equipments"])
+        lines.append(f"| `{meta['fixture_id']}` | {parts} | {'**Yes**' if meta['modes']['hil']['enabled'] else 'Not yet'} | {shown} |")
+    return "\n".join(lines)
 
 
 def replace_options(form: str, name: str, options: list[str]) -> str:
@@ -66,12 +71,14 @@ def updated(root: Path = ROOT) -> dict[Path, str]:
     form = replace_options(form, "test_id", ["All tests", *settings["test_groups"], *names])
     table = "".join(f"        {line}\n" for line in form_table(tests))
     form = re.sub(r"^        \| Test ID \|.*?(?=^\s*$)", lambda _: table, form, count=1, flags=re.MULTILINE | re.DOTALL)
-    page = PAGE.read_text(encoding="utf-8")
-    page = re.sub(
-        r"(<!-- tests -->\n).*?(<!-- /tests -->)",
-        lambda match: match[1] + "\n".join(page_tables(tests)) + "\n" + match[2], page, flags=re.DOTALL,
-    )  # fmt: skip
-    return {FORM: form, PAGE: page}
+    texts = {FORM: form}
+    for path in sorted(PAGES.glob("*.md")):
+        page = path.read_text(encoding="utf-8")
+        page = re.sub(r"(<!-- tests:(\w+) -->\n).*?(<!-- /tests:\2 -->)",
+                      lambda match: f"{match[1]}\n{page_table(tests, match[2])}\n\n{match[3]}", page, flags=re.DOTALL)  # fmt: skip
+        texts[path] = re.sub(r"(<!-- fixtures -->\n).*?(<!-- /fixtures -->)",
+                             lambda match: f"{match[1]}\n{fixture_table(tests, root)}\n\n{match[2]}", page, flags=re.DOTALL)  # fmt: skip
+    return texts
 
 
 if __name__ == "__main__":

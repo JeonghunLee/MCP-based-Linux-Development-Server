@@ -1,61 +1,40 @@
-# Supported Tests
+# Test Equipment
 
 <br/>
 
-!!! abstract "Supported Tests"
-    All tests of the boards. A command, an AI agent, or a GitHub issue runs them by their **Test ID**, without hardware (`mock`) or with it (`hil`).
-    [Repeat tests with GitHub issues](../tools/repeat-tests.md) · [Test Results](index.md)
-
-## Run a Test
-
-<br/>
-
-A board test is a single job of the [Target Board MCP](../tools/sub-mcp.md#target-board-mcp). It builds and flashes nothing, so it can repeat a test often:
-
-```bash
-linux-dev-board-test list                                              # all tests and your own groups
-linux-dev-board-test run CT-UART-001 --repeat 10                       # one test, 10 times, mock
-linux-dev-board-test run "CT-FTDI-*"                                   # one group
-linux-dev-board-test run smoke                                         # your own group in mcp/pytest/tests.toml
-linux-dev-board-test run CT-FTDI-001 --fixture-mode hil --approved --repeat 100
-```
-
-An AI agent does the same with `run_test` and reads the result with `get_test_result`.
-
-### Test or Pipeline
-
-| | Board test | [Pipeline](../tools/pipeline.md) |
-|---|---|---|
-| **What** | One test or a group | At least two steps in order, such as build, flash, and test |
-| Repeat | `--repeat` | `--repeat`, as an option |
-| Belongs to | Target Board MCP | Pipeline Runner |
-| Status of the Sub MCP | `busy` | `pipeline` |
-
-### Mock and HIL
-
-With `hil`, the tests first run once in `mock`, so a test that is broken itself never reaches the hardware.
-
-| Mode | Hardware | Approval |
-|---|---|---|
-| **`mock`** | None: the program imitates the instrument | Not needed |
-| **`hil`** | The real instrument. The run locks it, so nobody else can use it meanwhile | Ask the user, then `--approved` |
+!!! abstract "Test Equipment"
+    Instruments that **measure** the target board or **control** it, such as its power.
+    They are registered in `~/workspace/mcp/configs/pytest.test_equipments.<name>.toml`. A run with `hil` locks them itself.
 
 ```mermaid
 flowchart LR
-    ID["Test ID <br/> CT-FTDI-001"] --> CASE["Test case"]
-    CASE --> FIX["Fixture <br/> FIXTURE-012"]
-    FIX -->|mock| MOCK["Imitated <br/> FT2232H"]
-    FIX -->|hil| HIL["Real FT2232H <br/> locked"]
-    MOCK --> RES["Result <br/> JSON and SVG"]
-    HIL --> RES
+    IF["Test Interface <br/> sends data"] --> DUT["TARGET BOARD"]
+    PS["Power supply"] -->|controls| DUT
+    DUT --> EQ["TEST EQUIPMENT <br/> Saleae, Digilent, <br/> thermal camera"]
+    EQ --> RES["Values and <br/> pictures"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    class ID,CASE entry
-    class MOCK,HIL,RES result
-    class FIX focus
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class IF,PS entry
+    class DUT target
+    class EQ focus
+    class RES result
 ```
+
+## Available Equipment
+
+<br/>
+
+| Equipment | Measures or controls | Tests | `mock` | `hil` |
+|---|---|---|---|---|
+| **[FT2232H](#ft2232h)** | SPI, I2C, JTAG, GPIO, and UART with one adapter | `CT-FTDI-*` | **Yes** | **Yes** |
+| **[Digilent](#digilent)** | Oscilloscope, logic analyzer, generators, supplies | `CT-DIGILENT-*` | **Yes** | **Yes**, needs the WaveForms SDK |
+| **[Bench](#bench)**: power supply, Saleae, multimeter | Power, start time, and signals of a board | `CT-BENCH-*` | **Yes** | **Yes**, not tried with real instruments yet |
+| [Thermal Camera](#thermal-camera) | Temperatures of the board | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `linux-dev-thermal` |
+| FPGA | Loading an image | `CT-FPGA-001` | **Yes** | Not yet |
 
 ## Protect the Hardware
 
@@ -63,7 +42,7 @@ flowchart LR
 
 Some tests drive pins or supplies. That can damage a board that is connected.
 
-| In the tables below | In `hil` mode |
+| In the tables of the tests | In `hil` mode |
 |---|---|
 | **Yes** | Runs at any time; every pin stays an input |
 | Drives ... | Only with `allow_outputs = true` in `pytest.test_equipments.<name>.toml`. A group leaves it out otherwise |
@@ -91,16 +70,13 @@ gtkwave ~/workspace/result/<job_id>/run-001/test/CT-DIGILENT-004-1.vcd
 ```
 
 Double-click a signal to show it. For voltages, select `Data Format`, then `Analog` and `Step` in its context menu.
-
-## All Tests
+## FT2232H
 
 <br/>
 
-<!-- tests -->
+An adapter with two channels, for example on an ESP-Prog. Most tests use the loopback **inside the chip**, so they also run while a board is connected.
 
-### CT-FTDI-*
-
-FT2232H adapter, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART.
+<!-- tests:FTDI -->
 
 | Test ID | What it checks | Fixture | mock | hil |
 |---|---|---|---|---|
@@ -121,9 +97,15 @@ FT2232H adapter, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART.
 | `CT-FTDI-015` | Shift JTAG data through the TAP states with the loopback inside the chip | `FIXTURE-012` | **Yes** | Drives ADBUS0, 1, and 3, and BDBUS0, 1, and 3 |
 | `CT-FTDI-016` | Send UART data from TXD to RXD at five baud rates | `FIXTURE-012` | **Yes** | Needs wires: BDBUS0 (TXD) to BDBUS1 (RXD) |
 
-### CT-DIGILENT-*
+<!-- /tests:FTDI -->
 
-Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies.
+## Digilent
+
+<br/>
+
+The Analog Discovery 2. Its real tests need Adept and WaveForms of Digilent on the server, see [Equipment MCP](../tools/sub-mcp.md#equipment-mcp).
+
+<!-- tests:DIGILENT -->
 
 | Test ID | What it checks | Fixture | mock | hil |
 |---|---|---|---|---|
@@ -156,9 +138,15 @@ Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies.
 | `CT-DIGILENT-027` | Capture both open oscilloscope channels at four sample rates | `FIXTURE-011` | **Yes** | **Yes** |
 | `CT-DIGILENT-028` | Compare the resolution of the 5 V and 50 V oscilloscope ranges | `FIXTURE-011` | **Yes** | **Yes** |
 
-### CT-BENCH-*
+<!-- /tests:DIGILENT -->
 
-Bench of a board: power supply, start time, digital and analog signals with a Saleae, and multimeters.
+## Bench
+
+<br/>
+
+A target board with its power supply and instruments. The limits come from the board in `devices.toml`, see [Limits of a Board](../tools/sub-mcp.md#bench-limits-of-a-board).
+
+<!-- tests:BENCH -->
 
 | Test ID | What it checks | Fixture | mock | hil |
 |---|---|---|---|---|
@@ -168,9 +156,15 @@ Bench of a board: power supply, start time, digital and analog signals with a Sa
 | `CT-BENCH-004` | Lowest and highest voltage of the analog signals | `FIXTURE-005` | **Yes** | Drives the power supply of the board |
 | `CT-BENCH-005` | Values of other instruments, such as a multimeter | `FIXTURE-005` | **Yes** | Drives the power supply of the board |
 
-### CT-THERMAL-*
+<!-- /tests:BENCH -->
 
-Thermal camera on the target board: parts, hot spots, rise, and final temperature.
+## Thermal Camera
+
+<br/>
+
+How hot the parts of the target board get, see [Thermal Images](../tools/sub-mcp.md#thermal-images-of-the-target-board).
+
+<!-- tests:THERMAL -->
 
 | Test ID | What it checks | Fixture | mock | hil |
 |---|---|---|---|---|
@@ -180,22 +174,4 @@ Thermal camera on the target board: parts, hot spots, rise, and final temperatur
 | `CT-THERMAL-004` | Compare the board before and under load, and find what warms up | `FIXTURE-013` | **Yes** | Not yet |
 | `CT-THERMAL-005` | Predict the final temperature of the processor from its warm-up | `FIXTURE-013` | **Yes** | Not yet |
 
-### Interfaces and fixtures
-
-Combinations of interfaces and instruments.
-
-| Test ID | What it checks | Fixture | mock | hil |
-|---|---|---|---|---|
-| `CT-BRIDGE-001` | Forward USB data to UART and measure both links | `FIXTURE-007` | **Yes** | Not yet |
-| `CT-FPGA-001` | Program the FPGA and check the JTAG data path | `FIXTURE-004` | **Yes** | Not yet |
-| `CT-GATEWAY-001` | Forward USB data to the network and check every packet | `FIXTURE-008` | **Yes** | Not yet |
-| `CT-NETWORK-001` | Send a network packet and read it back | `FIXTURE-003` | **Yes** | Not yet |
-| `CT-SOFTCORE-001` | Program the FPGA soft core and measure its UART console | `FIXTURE-009` | **Yes** | Not yet |
-| `CT-SYSTEM-001` | Check every interface and instrument in one system test | `FIXTURE-010` | **Yes** | Not yet |
-| `CT-UART-001` | Data and bit timing of a UART | `FIXTURE-001` | **Yes** | Not yet |
-| `CT-USB-001` | Send USB data and read it back | `FIXTURE-002` | **Yes** | Not yet |
-
-<!-- /tests -->
-
-!!! tip "Add a test"
-    Put it into `mcp/pytest/test_cases/`, then run `python scripts/list_tests.py`. It updates this page and the form **Test Request**; a test checks that nothing is missing.
+<!-- /tests:THERMAL -->

@@ -20,7 +20,7 @@ flowchart LR
     class SERVER focus
 ```
 
-## Set Up with VS Code Tasks
+## Setup with VS Code Tasks
 
 <br/>
 
@@ -62,7 +62,7 @@ For steps 4 to 6, open a second window with **Remote-SSH: Connect to Host** or *
 | Only if you need it | Task |
 |---|---|
 | The local LLM commits and pushes | `Setup: GitHub SSH Key`, in the window on the server |
-| Tests start from GitHub issues | No task: create a [GitHub Token](agent-setup.md#github-token) |
+| Tests start from GitHub issues | No task: see [Setup GitHub](github-setup.md) |
 | You change the source of this server | `Setup: Install`, then `Test: Pytest`, on Linux or WSL |
 
 ## Install
@@ -125,7 +125,7 @@ You install from this repository on your PC. The server gets the programs and th
 
 <br/>
 
-Install the agent first, as in [Set Up AI Agents](agent-setup.md). Replace `dev-server` with a host from your `~/.ssh/config`.
+Install the agent first, as in [Setup AI Agents](agent-setup.md). Replace `dev-server` with a host from your `~/.ssh/config`.
 
 === "Claude Code (SSH)"
 

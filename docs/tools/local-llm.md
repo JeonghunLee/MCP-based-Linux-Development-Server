@@ -105,7 +105,7 @@ The local LLM is not an MCP server. It is the Sub Agent of the AI agents, and th
 
 --8<-- "README.md:local-llm"
 
-## Set Up
+## Setup
 
 <br/>
 

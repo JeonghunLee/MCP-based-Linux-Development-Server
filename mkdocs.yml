@@ -16,9 +16,10 @@ nav:
       - Pipeline Plan: pipeline-plan.md
       - Source Structure: source-structure.md
   - Getting Started:
-      - Set Up AI Agents: agent-setup.md
+      - Setup AI Agents: agent-setup.md
       - Install and Connect: mcp-server.md
       - Check the Workspace: workspace.md
+      - Setup GitHub: github-setup.md
   - MCP:
       - Tool Overview: tools/overview.md
       - Main MCP:
@@ -28,20 +29,25 @@ nav:
           - All Sub MCPs: tools/sub-mcp.md
           - Serial and GDB: tools/serial-and-gdb.md
           - Crash Analysis: tools/crash-analysis.md
-          - Profiling: tools/profiling.md
           - GitHub: tools/github-mcp.md
-      - Pipeline Runner:
-          - Pipeline: tools/pipeline.md
-          - Repeat Tests: tools/repeat-tests.md
   - Local LLM: tools/local-llm.md
   - Target Board:
       - Boards: target-board.md
       - Virtual Board: tools/virtual-board.md
+  - Test Framework:
+      - Pytest:
+          - Overview: pytest_framework.md
+          - Test Interface: test-framework/test-interface.md
+          - Test Equipment: test-framework/test-equipment.md
+          - Test Tools: test-framework/test-tools.md
+          - Profiler: test-framework/profiler.md
+          - Fixtures: test-framework/fixtures.md
+      - Pipeline Runner: tools/pipeline.md
+      - Repeat with GitHub Issues: tools/repeat-tests.md
   - Test Results:
       - Overview: tests/index.md
       - Pytest Results: tests/pytest-results.md
       - Pipeline Results: tests/pipeline-results.md
-      - Supported Tests: tests/supported-tests.md
   - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
 
 plugins:

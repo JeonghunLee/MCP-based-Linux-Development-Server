@@ -1,11 +1,11 @@
-# Pipeline
+# Pipeline Runner
 
 <br/>
 
-!!! abstract "Pipeline"
-    Build (**CI**), deploy and flash (**CD**), and test (**CT**) with one command, **without MCP** or through it.
-    The steps run **one after another**, and the agent analyzes only the **errors and warnings** they report.
-    [Pipeline Plan](../pipeline-plan.md) · [Repeat Tests](repeat-tests.md)
+!!! abstract "Pipeline Runner"
+    Runs **two or more steps in order**, from the first to the last, and reports the result: build (**CI**), deploy and flash (**CD**), and test (**CT**).
+    One command starts it, **without MCP** or through it. The agent analyzes only the **errors and warnings**. A single test is a job of [Pytest](../pytest_framework.md).
+    [Pipeline Plan](../pipeline-plan.md) · [Repeat with GitHub Issues](repeat-tests.md)
 
 ## What Is a Pipeline
 
@@ -47,7 +47,7 @@ Not every part is needed, but one step alone is not a pipeline: the runner refus
 |---|---|---|
 | **Several steps in order**, such as build, flash, and test | Pipeline | `linux-dev-pipeline run hello` |
 | The same, many times | Pipeline with the option `--repeat` | `linux-dev-pipeline run hello --repeat 10` |
-| **One test, also many times** | [Board test](../tests/supported-tests.md) of the Target Board MCP | `linux-dev-board-test run CT-UART-001 --repeat 100` |
+| **One test, also many times** | [Board test](../pytest_framework.md) of the Target Board MCP | `linux-dev-board-test run CT-UART-001 --repeat 100` |
 | Only a build | `build_project` of the Build MCP | |
 
 ## Why Use a Pipeline
@@ -179,7 +179,7 @@ The report goes to these places after a run. A report that fails never changes t
 | One file for people | `report = ["html"]`, `["docx"]` | `report.html` or `report.docx` for Word, with the pictures in it, see below |
 | Local LLM | `report = ["local-llm"]` | A summary of the errors and warnings in `report.md`, once after the last run |
 | **DB Branch on GitHub** | `report = ["db-branch"]` | The report and SVG captures, on this site as well, see [Test Results](../tests/index.md) |
-| GitHub issue | Label `test:repeat` | See [Repeat Tests](repeat-tests.md); not in `report` yet |
+| GitHub issue | Label `test:repeat` | See [Repeat with GitHub Issues](repeat-tests.md); not in `report` yet |
 
 `report.md` has one row for **each test** of all runs: how often it passed and failed, and between which limits its values were. The tests of `mcp/pytest/` do this by themselves. For other test programs, let them write a **JUnit** file into `$RUN_DIR/test/`:
 
@@ -205,7 +205,7 @@ A step has a name and does one thing. A name can tell its stage, such as `build.
 | `--expect`, `--send`, `--power`, `--gdb` | The same name |
 | `--uart "..."`, `--ssh "..."` | `uart_command`, `ssh_command` |
 | `--profile`, `--timeout`, `--off-seconds` | `profile_seconds`, `timeout_seconds`, `off_seconds` |
-| `--with perf`, `gdb`, `tcpdump`, ..., before a command | `profiler`, see [Linux Tools in a Pipeline](profiling.md#linux-tools-in-a-pipeline) |
+| `--with perf`, `gdb`, `tcpdump`, ..., before a command | `profiler`, see [Test Tools](../test-framework/test-tools.md) and [Profiler](../test-framework/profiler.md) |
 | `--min NAME=NUMBER`, `--max NAME=NUMBER` | `values` |
 
 Scripts know the folders of `server.toml` as variables, such as `$PROJECT_DIR` and `$MCP_DIR`, and also `$DEVICE`, `$FIRMWARE`, and `$RUN_DIR`.
@@ -407,4 +407,4 @@ With `--continuous`, a run after the first one skips build, deploy, and flash:
     On real hardware, agents must ask for approval before `run_pipeline`. Do not use `linux-dev-main use` for the same device inside a step: it would wait for the lock of the run.
 
 !!! success "Next"
-    Repeat a pipeline from a GitHub issue with [Repeat Tests](repeat-tests.md). Explain a crash with [Crash Analysis](crash-analysis.md), or look closer with [Serial and GDB](serial-and-gdb.md) and [Profiling](profiling.md).
+    Repeat a pipeline from a GitHub issue with [Repeat with GitHub Issues](repeat-tests.md). Explain a crash with [Crash Analysis](crash-analysis.md), or look closer with [Serial and GDB](serial-and-gdb.md) and [Profiler](../test-framework/profiler.md).

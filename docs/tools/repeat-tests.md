@@ -1,9 +1,9 @@
-# Repeat Tests
+# Repeat with GitHub Issues
 
 <br/>
 
-!!! abstract "Repeat Tests"
-    Label a GitHub issue to run a [test](../tests/supported-tests.md) or a [Pipeline](pipeline.md) many times and find failures that happen only sometimes.
+!!! abstract "Repeat with GitHub Issues"
+    Label a GitHub issue to run a [test](../pytest_framework.md) or a [Pipeline](pipeline.md) many times and find failures that happen only sometimes.
     The [Local LLM](local-llm.md) groups the failures, and an AI agent analyzes only the issues that need it.
 
 ```mermaid
@@ -29,7 +29,7 @@ flowchart LR
 | Label | Set by | Meaning |
 |---|---|---|
 | **`test:repeat`** | You | Run the tests at the next start of the runner |
-| **`id:CT-UART-001`**, `id:CT-FTDI-*` | GitHub, from the form | The [Test ID](../tests/supported-tests.md) or group to run |
+| **`id:CT-UART-001`**, `id:CT-FTDI-*` | GitHub, from the form | The [Test ID](../pytest_framework.md) or group to run |
 | `pipeline:hello` | GitHub, from the form | Only for a pipeline, which does several steps such as build, flash, and test. Without this label, only the test runs |
 | `mode:mock`, `mode:hil` | GitHub, from the form | Without or with real hardware. `mode:hil` also needs `hil = true` in `[issues]` |
 | `repeat:10` | GitHub, from the form | Number of runs, up to `most_repeats` in `[issues]`; without it, `repeat` |
@@ -58,28 +58,15 @@ The title of a request is short: only the Test ID, or the name of the pipeline, 
 | Passed | [`is:issue label:"test:passed"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3A%22test%3Apassed%22) |
 | Running now | [`is:issue label:"test:running"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3A%22test%3Arunning%22) |
 
-## Set Up
+## Setup
 
 <br/>
 
-1. Install the [GitHub MCP](github-mcp.md) on the Linux development server, and save a [GitHub token](../agent-setup.md#github-token). The runner starts from `cron`, so nobody can log in for it.
+Do it once, step by step, in [Setup GitHub](../github-setup.md).
 
-2. Create the labels of the table above on the **Labels** page of the repository, with one `pipeline:<name>` for each pipeline.
+## What Happens
 
-3. Add the repository to `~/workspace/mcp/configs/server.toml`.
-
-    ```toml
-    [issues]
-    repository = "owner/name"
-    pipelines = ["hello"]   # tests with mock need no entry here
-    repeat = 10
-    ```
-
-4. Run it once, then start it every 10 minutes with `crontab -e`.
-
-    ```text
-    */10 * * * * $HOME/.local/bin/linux-dev-mcp-issues >> $HOME/workspace/mcp/main_mcp/issues.log 2>&1
-    ```
+<br/>
 
 | Behavior | Detail |
 |---|---|

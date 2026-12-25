@@ -35,16 +35,72 @@ flowchart LR
 | Let an AI agent read and write issues | Only [install and connect the GitHub MCP](tools/github-mcp.md#setup); it can log in with the browser |
 | Let the local LLM commit and push | Only the [SSH key from the server to GitHub](mcp-server.md#ssh-keys) |
 
-!!! question "Why does a self-hosted runner not need a token?"
-    GitHub gives its runner a temporary token for each job. This server works without a runner, so it needs its own.
-
-## Token
+## Why a Token Is Needed
 
 <br/>
 
+The server **changes something on GitHub while you are not there**. GitHub allows that only to somebody it knows, and the token is the identity of the server.
+
+```mermaid
+flowchart LR
+    CRON["cron at night <br/> nobody is logged in"] --> RUN["linux-dev-mcp-issues"]
+    RUN -->|with token| OK["GITHUB <br/> knows the server <br/> and its permissions"]
+    RUN -.->|without token| NO["Refused <br/> anonymous, read only"]
+    OK --> DO["Label, comment, <br/> result"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class CRON,RUN entry
+    class OK focus
+    class DO result
+    class NO target
+```
+
+The server uses it for these five things, and nothing else:
+
+| When | What it does on GitHub | Permission |
+|---|---|---|
+| Every 10 minutes | Looks for issues with the label `test:repeat` | Issues: read |
+| A test starts and ends | Changes the label to `test:running`, then to `test:passed` or `needs-agent` | **Issues: write** |
+| The test has ended | Writes the result as a comment | **Issues: write** |
+| The report is ready | Pushes it to the [DB Branch](tests/index.md#db-branches) | **Contents: write** |
+| After the push | Asks GitHub to build the result site again | **Contents: write** |
+
+### Why Not Another Login
+
+| Login | Why it is not enough |
+|---|---|
+| **Your password** | GitHub does not accept passwords for programs |
+| Login with the browser | Somebody must click each time. An AI agent can use it while you are there, but `cron` cannot |
+| [SSH key](mcp-server.md#ssh-keys) | Only for Git: it can push, but not read issues, set labels, or write comments |
+| Token of a self-hosted runner | GitHub creates it for each job of a workflow and deletes it afterwards. This server is no runner, so it gets none |
+| Login of the GitHub CLI (`gh`) | Usually reaches **all** your repositories. The token reaches only one |
+
+!!! question "Why did AI-driven-CI-CT not need one?"
+    Its tests run in GitHub Actions on a self-hosted runner, so GitHub starts them and gives them a temporary token. Here **the server** starts the tests by itself, also when no workflow runs.
+
+### How Safe Is It
+
+| If someone gets the token | |
+|---|---|
+| **Can** | Change issues, and read and change the files of **this one repository**, until the token expires or you delete it |
+| Cannot | Reach other repositories, your account, its password, or the server itself |
+
+So give it only the two permissions and an expiration date. Without `[db_branch]`, leave out **Contents**: then it cannot change files.
+
+## Steps
+
+<br/>
+
+Do them in this order.
+
+### Token
+
 A fine-grained personal access token lets the server work with GitHub while nobody is logged in.
 
-### Create the Token
+#### Create the Token
 
 On GitHub, open your picture, then **Settings**, **Developer settings**, **Personal access tokens**, **Fine-grained tokens**, and **Generate new token**.
 
@@ -55,11 +111,19 @@ On GitHub, open your picture, then **Settings**, **Developer settings**, **Perso
 | **Repository access** | **Only select repositories**, and only this one |
 | Permission **Issues** | **Read and write** |
 | Permission **Contents** | **Read and write**, only for results on a DB Branch |
-| Other permissions | None. **Pull requests** only if you allow them in the [GitHub MCP](tools/github-mcp.md#setup) |
+| Other permissions | None, except **Metadata**, which GitHub adds. **Pull requests** only if you allow them in the [GitHub MCP](tools/github-mcp.md#setup) |
 
-Copy the token at once: GitHub shows it only this one time.
+The marked choices are the ones that matter:
 
-### Save the Token
+![Repository access with only this repository, and the permissions Contents and Issues with Read and write](imgs/github_token_00.png)
+
+GitHub adds **Metadata: Read-only** by itself. Select **Generate token**, and copy the token at once: GitHub shows it only this one time.
+
+Afterwards, the page of the token shows what it can do. Compare it with this one: one repository, **no** user permissions, and write access only to code and issues.
+
+![Page of the token with its expiration date, one repository, and its permissions](imgs/github_token_01.png)
+
+#### Save the Token
 
 Run this **on the Linux server**, not in PowerShell. Paste the token and press Enter. It is not shown while you paste it, and it does not get into the history of the shell.
 
@@ -72,9 +136,7 @@ read -rsp "Token: " token && printf '%s\n' "$token" > "$file"; unset token
 !!! danger "Keep the token secret"
     Never write it into `mcp/configs/`, a repository, a chat, or the settings of an agent. The file must be readable only by you, or it is refused.
 
-## Labels
-
-<br/>
+### Labels
 
 Create these on the **Labels** page of the repository. The labels `id:`, `mode:`, and `repeat:` are created by GitHub from the form **Test Request**.
 
@@ -91,9 +153,7 @@ The meaning of each one is in [Repeat with GitHub Issues](tools/repeat-tests.md#
 !!! danger "Labels start programs on your server"
     Everybody with triage access can add them. Never add `test:repeat` to an issue template: then anyone could start the tests.
 
-## Server
-
-<br/>
+### Server
 
 On the server, install the official GitHub MCP, which reads and answers the issues:
 
@@ -116,9 +176,7 @@ repeat = 10               # without a label such as repeat:50
 | `most_repeats` | The highest number of runs in a label |
 | `hil = true` | Issues may also use **real hardware**. Leave it off if that is not acceptable |
 
-## Start by Itself
-
-<br/>
+### Start by Itself
 
 1. Run it once by hand. Without a waiting request, this prints no error and starts nothing.
 
@@ -132,9 +190,7 @@ repeat = 10               # without a label such as repeat:50
     */10 * * * * $HOME/.local/bin/linux-dev-mcp-issues >> $HOME/workspace/mcp/main_mcp/issues.log 2>&1
     ```
 
-## Result Site
-
-<br/>
+### Result Site
 
 Only if the results should be on a MkDocs site like this one. The repository needs the workflow `github_pages.yaml`.
 
@@ -176,7 +232,7 @@ The server creates the [DB Branch](tests/index.md#db-branches) for the results b
 
 ### Renew the Token
 
-Open the token on GitHub and select **Regenerate token**. Then [save](#save-the-token) the new one: it replaces the old one in the file. Nothing has to be restarted.
+Open the [page of the token](#create-the-token) on GitHub and select **Regenerate token**. The same page shows when it expires. Then [save](#save-the-token) the new one: it replaces the old one in the file. Nothing has to be restarted.
 
 ### Delete the Token
 
@@ -187,7 +243,7 @@ You can delete it at any time. Issues, comments, results, and result pages stay.
 | Tests from issues, comments, new results on the site | **Stopped** |
 | Tests and pipelines in a terminal or with an AI agent | Work as before |
 
-1. On GitHub, open the token and select **Delete**.
+1. On GitHub, open the [page of the token](#create-the-token) and select **Delete**.
 2. On the server, delete the file:
 
     ```bash

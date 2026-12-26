@@ -10,7 +10,7 @@
 |---|---|---|---|
 | **[Linux Tools](#linux-tools)** | Why does a test fail? | GDB, OpenOCD, strace, memcheck, tcpdump, and others | **Works** |
 | **[FPGA Tools](#fpga-tools)** | Is the logic of an FPGA right? | cocotb, Icarus Verilog, GTKWave | **Works** |
-| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | KiCad, ngspice, Gerbv, thermal camera, and others | All **work** on files, only Xyce is not finished; the thermal camera with `mock` |
+| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | KiCad, ngspice, Gerbv, thermal camera, and others | All **work** on files; the thermal camera with `mock` |
 
 ## Linux Tools
 
@@ -491,7 +491,7 @@ Without Icarus Verilog, the tests from `CT-FPGA-002` on are skipped.
 <br/>
 
 !!! note "What works"
-    [KiCad](#kicad), [ngspice](#ngspice), [FastHenry and FastCap](#fasthenry-and-fastcap), [openEMS](#openems), [GNU Radio](#gnu-radio), and [Gerbv](#gerbv) have tests, and the [thermal camera](#thermal-camera) has some with an imitated camera. For [Xyce](#xyce) there is a test, but it has not run yet.
+    [KiCad](#kicad), [ngspice](#ngspice), [FastHenry and FastCap](#fasthenry-and-fastcap), [openEMS](#openems), [GNU Radio](#gnu-radio), [Xyce](#xyce), and [Gerbv](#gerbv) have tests, and the [thermal camera](#thermal-camera) has some with an imitated camera.
     Everything here works on **files**. No finished board was measured, because this needs instruments that are not here.
 
 Tools that check a circuit board **before** it is made, and compare the finished board with its design.
@@ -544,7 +544,7 @@ flowchart LR
 | **Works** | [FastHenry and FastCap](#fasthenry-and-fastcap) | How much do the tracks themselves disturb? | No package: `scripts/setup_pcb_tools.sh copper` |
 | **Works** | [openEMS](#openems) | Does a fast signal arrive in the right shape? | No package: `scripts/setup_pcb_tools.sh openems` |
 | **Works**, without a receiver | [GNU Radio](#gnu-radio) | Which frequencies does a signal contain? | `scripts/setup_pcb_tools.sh gnuradio`, without `sudo` |
-| Test written, not run yet | [Xyce](#xyce) | The same as ngspice, for very large circuits | No package: `scripts/setup_pcb_tools.sh xyce` |
+| **Works** | [Xyce](#xyce) | The same as ngspice, for very large circuits | No package: `scripts/setup_pcb_tools.sh xyce` |
 | Only `mock` | [Thermal Camera](#thermal-camera) | Does a part of the finished board get too hot? | `lnxdev-thermal` belongs to this server; a real camera is missing |
 
 [Python](#python-for-pcb-data) connects them and is already there.
@@ -755,7 +755,7 @@ To calculate your own circuit, put `<name>.cir` into `mcp/pytest/test_tools/pcb/
 
 Also calculates SPICE circuits, and is made for very large ones. Start with ngspice, and use Xyce only if that takes too long.
 
-`CT-PCB-014` gives a line of 600 parts to both programs, and both must find the same delay. **It is written, but has not run yet**: Xyce has to be built from its source, which takes long.
+`CT-PCB-014` gives a line of 600 parts to both programs, and both must find the same delay: 380.5 ns on this server, as the formula says. Xyce has to be built from its source, which takes about 40 minutes.
 
 ### Copper and Fields
 

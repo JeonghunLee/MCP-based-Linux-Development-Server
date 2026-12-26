@@ -39,14 +39,17 @@ def main() -> int:
     commit = git("rev-parse", "--short", "HEAD").decode().strip()
     if git("status", "--porcelain", "--", *CONTENT):
         print("Changes that are not committed are not installed.", flush=True)
-    script = f"{UNPACK} --commit {commit}{' --no-service' if arguments.no_service else ''}"
+    version = git("describe", "--tags", "--match", "v*", "--always", "HEAD").decode().strip()  # for example v0.7.0-46-g25c2b85
+    if not re.fullmatch(r"[\w.-]+", version):
+        version = commit  # it becomes a part of a command
+    script = f"{UNPACK} --commit {commit} --version {version}{' --no-service' if arguments.no_service else ''}"
     if arguments.local:
         command, name = ["bash", "-c", script], "this computer"
     elif arguments.wsl:
         command, name = ["wsl.exe", "-d", arguments.wsl, "--exec", "bash", "-c", script], arguments.wsl
     else:
         command, name = ["ssh", arguments.host, f"bash -c {shlex.quote(script)}"], arguments.host
-    print(f"Installing {commit} on {name}", flush=True)
+    print(f"Installing {version} on {name}", flush=True)
     return subprocess.run(command, input=git("archive", "--format=tar.gz", "HEAD", "--", *CONTENT, ":!mcp/unittest")).returncode
 
 

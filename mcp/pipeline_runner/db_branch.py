@@ -9,6 +9,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.request
@@ -22,6 +23,7 @@ from main_mcp.config import DbBranchConfig, PipelineConfig, load_db_branch_confi
 from pipeline_runner.github import read_token
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.results import ResultFolder, Statistics, describe_statistics, failed_steps, measure, redact
+from pipeline_runner.server_info import describe_server
 from pipeline_runner.test_results import summary_table
 from sub_mcp.boards.devices import tested_hardware
 from sub_mcp.boards.known_tests import read_tests
@@ -30,6 +32,7 @@ from sub_mcp.local_llm.work import describe_problems
 PLACE = "db-branch"  # in "report" of a pipeline
 API = "https://api.github.com"
 FOLDER = "docs/tests"  # as in AI-driven-CI-CT
+SERVER_FILE = "server.json"  # in the folder of each server: what the page Remote Server shows
 MOST_REPORTS = 1000  # on one branch; then the next one starts, so that no branch grows without end
 MOST_ROWS = 100  # in the overview of a branch
 MOST_IMAGES, IMAGE_BYTES = 60, 1_000_000
@@ -61,10 +64,17 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
             page += f"\n## Errors and Warnings\n\n{_block(redact(problems))}"
         if summary:
             page += f"\n## Summary by the Local LLM (unverified)\n\n{_block(redact(summary))}"
+    try:
+        server = describe_server(settings.server)
+    except Exception as exc:  # the result is more important
+        print(f"The server is not described: {exc}", file=sys.stderr)
+        server = None
     for attempt in range(1, ATTEMPTS + 1):
         with tempfile.TemporaryDirectory(prefix="db-branch-") as folder:
             branch = _open(Path(folder), settings)
             _add(Path(folder), data, page, files)
+            if server:
+                _add_server(Path(folder), server)
             if _push(Path(folder), settings, branch, f"result: {settings.server} {data['job_id']}", attempt == ATTEMPTS):
                 published = Published(
                     f"https://github.com/{settings.repository}/blob/{branch}/{FOLDER}/{settings.server}/{data['job_id']}.md"
@@ -76,6 +86,25 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
                     published.problem = _build_site(settings.repository)
                 return published
     raise AssertionError  # the last attempt returns or raises
+
+
+def publish_server() -> str:
+    """Push only the description of this server. Return why the site is not built again, or ""."""
+    settings = load_db_branch_config()
+    server = describe_server(settings.server)
+    for attempt in range(1, ATTEMPTS + 1):
+        with tempfile.TemporaryDirectory(prefix="db-branch-") as folder:
+            branch = _open(Path(folder), settings)
+            _add_server(Path(folder), server)
+            if _push(Path(folder), settings, branch, f"server: {settings.server}", attempt == ATTEMPTS):
+                return _build_site(settings.repository) if settings.site else ""
+    raise AssertionError  # the last attempt returns or raises
+
+
+def _add_server(folder: Path, server: dict) -> None:
+    target = folder / FOLDER / server["server"]
+    target.mkdir(parents=True, exist_ok=True)
+    (target / SERVER_FILE).write_text(json.dumps(server, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def _build_site(repository: str) -> str:
@@ -266,7 +295,8 @@ def _open(folder: Path, settings: DbBranchConfig) -> str:
         return "db_result_00"
     branch = f"db_result_{max(numbers):02}"
     _run(folder, "fetch", "--quiet", "--depth=1", "origin", f"refs/heads/{branch}")
-    if len(_run(folder, "ls-tree", "-r", "--name-only", "FETCH_HEAD", f"{FOLDER}/").split(".json\n")) > MOST_REPORTS:
+    names = _run(folder, "ls-tree", "-r", "--name-only", "FETCH_HEAD", f"{FOLDER}/").splitlines()
+    if sum(name.endswith(".json") and not name.endswith(f"/{SERVER_FILE}") for name in names) >= MOST_REPORTS:
         return f"db_result_{max(numbers) + 1:02}"
     _run(folder, "checkout", "--quiet", "--detach", "FETCH_HEAD")
     return branch
@@ -289,14 +319,16 @@ def _overview(folder: Path) -> str:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             passed = "failed" if data["statistics"]["failed_runs"] else "passed"
-            row = f"| [{data['job_id']}]({FOLDER}/{data['server']}/{data['job_id']}.md) | {data['server']} | {data['pipeline']} "
+            test_id = data.get("test_id") or "-"
+            pipeline = data["pipeline"] if data["pipeline"] != test_id else "-"  # a single test has no pipeline
+            row = f"| [{data['job_id']}]({FOLDER}/{data['server']}/{data['job_id']}.md) | {data['server']} | {test_id} | {pipeline} "
             row += f"| {data['board']} | **{passed}** | {data['statistics']['failed_runs']} of {data['statistics']['runs']} |"
             reports.append((data["job_id"], row))
         except (OSError, ValueError, KeyError, TypeError):
             continue  # a file that somebody has changed
     reports.sort(reverse=True)
     lines = ["# Test Results", "", "Written by the development servers. Do not merge, edit, or delete this branch.", ""]
-    lines += ["| Job | Server | Test or pipeline | Board | Result | Failed runs |", "|---|---|---|---|---|---|"]
+    lines += ["| Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |", "|---|---|---|---|---|---|---|"]
     lines += [row for _, row in reports[:MOST_ROWS]]
     if len(reports) > MOST_ROWS:
         lines += ["", f"The latest {MOST_ROWS} of {len(reports)} reports. All are in `{FOLDER}`."]

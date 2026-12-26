@@ -38,6 +38,7 @@ nav:
   - Target Board:
       - Boards: target-board.md
       - Virtual Board: tools/virtual-board.md
+      - ESP32 with ESP-IDF: tools/esp32.md
   - Test Framework:
       - Pytest:
           - Overview: pytest_framework.md
@@ -50,6 +51,8 @@ nav:
       - Repeat with GitHub Issues: tools/repeat-tests.md
   - Test Results:
       - Overview: tests/index.md
+      - Remote Server:      # scripts/add_results.py adds one entry for each server
+          - All Servers: tests/remote-server.md
       - Pytest Results: tests/pytest-results.md
       - Pipeline Results: tests/pipeline-results.md
   - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server

@@ -207,6 +207,19 @@ def make(products: dict[str, str], boards: dict[str, str], write: bool) -> None:
         print("\nNothing was written. Run it again with --write.")
 
 
+def show_server(publish: bool) -> int:
+    from main_mcp.config import load_db_branch_config
+    from pipeline_runner import db_branch, server_info
+
+    print(server_info.as_text(server_info.describe_server(load_db_branch_config().server)))
+    if not publish:
+        print("\nNothing was sent. Add --publish to send it to the DB Branch.")
+        return 0
+    problem = db_branch.publish_server()
+    print(f"\nSent to the DB Branch. {problem or 'The site shows it in one or two minutes.'}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="lnxdev-config", description=__doc__)
     parser.add_argument("--write", action="store_true", help="write the entries; without it, they are only shown")
@@ -215,12 +228,18 @@ def main() -> int:
     parser.add_argument("--board", action="append", default=[], metavar="NAME=PORT",
                         help="add a board with its UART, for example board-a=/dev/ttyUSB0")  # fmt: skip
     parser.add_argument("--supported", action="store_true", help="show the supported boards, chips, and instruments")
+    parser.add_argument("--server", action="store_true", help="show the description of this server for the page Remote Server")
+    parser.add_argument("--publish", action="store_true", help="with --server: send it to the DB Branch, which can be public")
     arguments = parser.parse_args()
+    if arguments.publish and not arguments.server:
+        parser.error("--publish needs --server")
     show_command()
     if arguments.supported:
         print(supported_list(), end="")
         return 0
     try:
+        if arguments.server:
+            return show_server(arguments.publish)
         make(_pairs(arguments.product, "ft2232=ESP-Prog"), _pairs(arguments.board, "board-a=/dev/ttyUSB0"), arguments.write)
     except (ToolError, OSError) as exc:
         print(exc, file=sys.stderr)

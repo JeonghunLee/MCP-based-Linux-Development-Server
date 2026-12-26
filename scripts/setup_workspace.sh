@@ -6,12 +6,13 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 workspace="$HOME/workspace"
 service=true
-commit=unknown
+commit=unknown version=unknown
 while (($#)); do
     case "$1" in
         --no-service) service=false ;;
         --commit) commit="${2:?}"; shift ;;
-        -*) echo "Usage: $0 [--no-service] [--commit ID] [workspace]" >&2; exit 2 ;;
+        --version) version="${2:?}"; shift ;;
+        -*) echo "Usage: $0 [--no-service] [--commit ID] [--version TAG] [workspace]" >&2; exit 2 ;;
         *) workspace="$1" ;;
     esac
     shift
@@ -44,6 +45,7 @@ for command in lnxdev-agent_mcp lnxdev-main_mcp lnxdev-config lnxdev-pipeline ln
     ln -sfn "$installed/bin/$command" "$bin/$command"
 done
 echo "$commit" > "$installed/commit"
+echo "$version" > "$installed/version"  # shown on the page Remote Server
 echo "   $commit in $installed"
 
 echo "3. Files"

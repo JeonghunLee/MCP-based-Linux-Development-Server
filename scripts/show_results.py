@@ -12,7 +12,7 @@ from pathlib import Path
 from mkdocs.structure.files import File
 
 sys.path.insert(0, str(Path(__file__).parent))
-from add_results import MARKER, collect  # noqa: E402
+from add_results import MARKER, SERVER_PAGE, collect, server_menu  # noqa: E402
 
 folder: tempfile.TemporaryDirectory | None = None
 tables: dict[str, str] = {}
@@ -27,6 +27,22 @@ def on_startup(command: str, dirty: bool) -> None:
         tables.update(collect(Path(folder.name)))
     except (OSError, subprocess.CalledProcessError) as exc:
         print(f"No test results: GitHub cannot be reached ({exc}).", file=sys.stderr)
+
+
+def on_config(config):
+    """Add the servers to the menu, below All Servers."""
+    servers = server_menu(Path(folder.name)) if tables else []
+
+    def add(entries: list) -> None:
+        for entry in list(entries):
+            for value in entry.values() if isinstance(entry, dict) else ():
+                if isinstance(value, list):
+                    add(value)
+                elif value == f"tests/{SERVER_PAGE}" and len(entries) == 1:  # not twice after a reload
+                    entries += [{title: page} for title, page in servers]
+
+    add(config.nav or [])
+    return config
 
 
 def on_files(files, config):

@@ -113,15 +113,61 @@ On GitHub, open your picture, then **Settings**, **Developer settings**, **Perso
 | Permission **Contents** | **Read and write**, only for results on a DB Branch |
 | Other permissions | None, except **Metadata**, which GitHub adds. **Pull requests** only if you allow them in the [GitHub MCP](tools/github-mcp.md#setup) |
 
-The marked choices are the ones that matter:
+!!! info "Terms on the screens"
+    | Term | Meaning |
+    |---|---|
+    | **Fine-grained token** | A password for a program. You choose which repositories it reaches and what it may do there. A **classic** token reaches all of them |
+    | **Repository access** | Which repositories the token reaches |
+    | **Permissions** | What it may do there: read, or read and write |
+    | **Contents** | The files, commits, and branches. After creation, GitHub calls it **code** |
+    | **Issues** | The issues with their comments and labels |
+    | **Metadata** | The name and other basic data of the repository. GitHub always adds it, read-only |
 
-![Repository access with only this repository, and the permissions Contents and Issues with Read and write](imgs/github_token_00.png)
+!!! warning "Why these choices matter"
+    The token is in a file on the server and works **without you**. Whoever gets the file can do everything that the token may do.
 
-GitHub adds **Metadata: Read-only** by itself. Select **Generate token**, and copy the token at once: GitHub shows it only this one time.
+    | Choice | If it is wrong |
+    |---|---|
+    | **Only one repository** | With **All repositories**, a lost token opens all your projects |
+    | **Only two permissions** | More of them help nobody here, but make a lost token more dangerous |
+    | **Read and write** for Issues | With read-only, the server sees the request, but cannot set labels or write the result |
+    | **An expiration date** | Without one, a lost token works until somebody notices it |
 
-Afterwards, the page of the token shows what it can do. Compare it with this one: one repository, **no** user permissions, and write access only to code and issues.
+!!! example "Screen 1: create the token"
+    The red marks show the four choices.
 
-![Page of the token with its expiration date, one repository, and its permissions](imgs/github_token_01.png)
+    ![Repository access with only this repository, and the permissions Contents and Issues with Read and write](imgs/github_token_00.png)
+
+    | Red mark, from top to bottom | Used for |
+    |---|---|
+    | **Only select repositories** | Opens the list of repositories |
+    | Name of the repository | The one with your issues. Only this one is in the list |
+    | **Contents: Read and write** | Test results on the DB Branch. Without `[db_branch]`, remove it with the **x** |
+    | **Issues: Read and write** | Test requests, labels, and results as comments |
+
+    Then select **Generate token**.
+
+!!! danger "Copy the token at once"
+    GitHub shows it only this one time. If you have lost it, [renew it](#renew-the-token).
+
+!!! success "Screen 2: check the token"
+    Open it again under **Fine-grained tokens**, and compare.
+
+    ![Page of the token with its expiration date, one repository, and its permissions](imgs/github_token_01.png)
+
+    | On the screen | Must be |
+    |---|---|
+    | **Expires on** | A date that you have noted. After it, issues start no more tests |
+    | **Repository access** | Exactly one repository |
+    | **User permissions** | None: the token cannot change your account |
+    | **Repository permissions** | Write access only to **code** and **issues** |
+
+!!! tip "Buttons on screen 2"
+    | Button | Effect |
+    |---|---|
+    | **Edit** | Changes the repository or the permissions. The token stays the same |
+    | **Regenerate token** | Makes a new token, and the old one ends. [Save the new one](#save-the-token) on the server |
+    | **Delete** | Ends the token at once, for example when somebody else has seen it |
 
 #### Save the Token
 
@@ -201,7 +247,7 @@ Only if the results should be on a MkDocs site like this one. The repository nee
     ```toml
     [db_branch]
     repository = "owner/name"
-    server = "server-a"
+    server = "Server-JH"     # your own name for this server, so that you recognize its results
     site = "https://owner.github.io/name"
     ```
 

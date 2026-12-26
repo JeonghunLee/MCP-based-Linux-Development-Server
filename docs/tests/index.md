@@ -14,6 +14,7 @@
 |---|---|
 | **[Pytest Results](pytest-results.md)** | Tests of the Target Board and its instruments, by Test ID |
 | **[Pipeline Results](pipeline-results.md)** | Several steps in order, such as build, flash, and test, by pipeline |
+| **[Remote Server](remote-server.md)** | Operating system, installed programs, interfaces, and equipment of the server that ran the tests |
 
 Each result names its **Target Board**, the equipment, the mode (`mock` or `hil`), and the tested commit, and leads back to these pages.
 

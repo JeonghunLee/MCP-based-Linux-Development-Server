@@ -78,11 +78,11 @@ def test_report_and_overview(remote, tmp_path):
     name = results.path.name
     assert line == f"Report on GitHub: https://github.com/owner/name/blob/db_result_00/docs/tests/server-a/{name}.md"
     folder = f"docs/tests/server-a/{name}"
-    assert files(remote, "db_result_00") == ["README.md", f"{folder}.json", f"{folder}.md", f"{folder}/run-001-wave_1.svg"]
+    assert files(remote, "db_result_00") == ["README.md", f"{folder}.json", f"{folder}.md", f"{folder}/run-001-wave_1.svg", "docs/tests/server-a/server.json"]
     page = show(remote, f"db_result_00:{folder}.md")
     assert "0 of 1 runs failed" in page and "| test.unit | passed | 1.5 | volt = 3.3 |" in page
     assert f"({name}/run-001-wave_1.svg)" in page
-    assert f"| [{name}]({folder}.md) | server-a | hello | MOCK sim-1 | **passed** | 0 of 1 |" in show(remote, "db_result_00:README.md")
+    assert f"| [{name}]({folder}.md) | server-a | - | hello | MOCK sim-1 | **passed** | 0 of 1 |" in show(remote, "db_result_00:README.md")
     assert "secret-token" not in git("log", "--all", "-p", folder=remote)
 
 
@@ -122,7 +122,7 @@ def test_next_branch(remote, tmp_path, monkeypatch):
     config = load_pipeline("hello")
     links = [db_branch.publish(config, *job(tmp_path)).address for _ in range(3)]
     assert [re.search(r"db_result_\d+", link)[0] for link in links] == ["db_result_00", "db_result_00", "db_result_01"]
-    assert len(files(remote, "db_result_01")) == 3  # begins empty
+    assert len(files(remote, "db_result_01")) == 4  # begins empty
     git("branch", "db_result_07", "db_result_00", folder=remote)  # full as well
     assert "db_result_08" in db_branch.publish(config, *job(tmp_path)).address
 
@@ -211,21 +211,43 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     git("init", "--quiet", folder=clone)
     git("remote", "add", "origin", str(remote), folder=clone)
     index = tmp_path / "index.md"
-    for name in ("index.md", "pytest-results.md", "pipeline-results.md"):
+    for name in ("index.md", "pytest-results.md", "pipeline-results.md", "remote-server.md"):
         (tmp_path / name).write_text("# Test Results\n\n<!-- result-tabs -->\n")
     script = Path(__file__).parents[2] / "scripts" / "add_results.py"
+    (clone / "mkdocs.yml").write_text("nav:\n      - Remote Server:\n          - All Servers: tests/remote-server.md\n      - Next: a.md\n")
     subprocess.run([sys.executable, str(script), "--index", str(index)], cwd=clone, check=True)
+    menu = "          - All Servers: tests/remote-server.md\n          - server-a: tests/server-a/server.md\n      - Next: a.md\n"
+    assert (clone / "mkdocs.yml").read_text().endswith(menu)
     page = (clone / "docs/tests/index.md").read_text()
     assert page.index('=== "db_result_01"') < page.index('=== "db_result_00"')
-    assert f"[hello](server-a/{names[1]}.md) | server-a | none | - | **failed** | 1 of 1 |" in page
+    assert f"](server-a/{names[1]}.md) | - | hello | server-a | none | - | **failed** | 1 of 1 |" in page
     page = (clone / "docs/tests/pipeline-results.md").read_text()
     assert page.count(f"[hello](server-a/{names[1]}.md)") == 2 and page.count(f"[hello](server-a/{names[0]}.md)") == 1
     assert "no results yet" in (clone / "docs/tests/pytest-results.md").read_text()
+    page = (clone / "docs/tests/remote-server.md").read_text()
+    assert page.count("**[server-a](server-a/server.md)**") == 1  # one row, although both branches describe it
+    page = (clone / "docs/tests/server-a/server.md").read_text()
+    assert "## Installed Programs" in page and f"](../server-a/{names[1]}.md) | - | hello |" in page
     for name, other in (names, names[::-1]):
         text = (clone / f"docs/tests/server-a/{name}.md").read_text()
         assert text.split("\n")[2].startswith("Go Back to the [Test Results Index](../index.md) or to all [Pipeline Results](../pipeline-results.md)")
         assert f"](../server-a/{other}.md) | server-a |" in text and text.count("this page") == 1
         assert (clone / f"docs/tests/server-a/{name}/run-001-wave_1.svg").exists()
+
+
+@pytest.mark.parametrize(
+    "data, names",
+    [
+        ({"test_id": "CT-A-001", "pipeline": "CT-A-001"}, ("CT-A-001", "-")),  # a single test
+        ({"test_id": "", "pipeline": "hello"}, ("-", "hello")),
+        ({"test_id": "CT-A-001", "pipeline": "hello"}, ("CT-A-001", "hello")),  # a pipeline with a Test ID
+    ],
+)
+def test_test_id_and_pipeline_have_their_own_columns(data, names, monkeypatch):
+    monkeypatch.syspath_prepend(Path(__file__).parents[2] / "scripts")
+    from add_results import names_of
+
+    assert names_of(data) == names
 
 
 def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, site, capsys):
@@ -266,3 +288,80 @@ def test_page_describes_each_test():
     assert "| [CT-A-001](#ct-a-001) | Check it | **FAIL** | 2 of 3 | 0.5 |" in page and "| Fixture ID | FIXTURE-001 |" in page
     assert "| error | 0.02 | 0.01 | 0.03 |" in page and "Pipeline" not in page
     assert page.index("### CT-A-001") < page.index("![Wave](x/wave.svg)") < page.index("## Captures") < page.index("![other]")
+
+
+def test_each_server_describes_itself(remote, tmp_path, monkeypatch, capsys):
+    from main_mcp import make_config
+
+    board = """
+[devices.board-a]
+serial = "/dev/serial/by-id/usb-SECRET-if01"
+equipments = ["ft2232"]
+"""
+    (tmp_path / "pytest.test_equipments.ftdi.toml").write_text("""
+[equipment.ft2232]
+description = "FT2232H"
+usb_id = "ffff:ffff"
+serial_number = "SECRET"
+channels = { A = ["jtag"], B = ["uart"] }
+""")
+    for name in ("Server-JH", "server-b"):
+        configure(tmp_path, monkeypatch, f'server = "{name}"' + board)
+        monkeypatch.setattr(sys, "argv", ["lnxdev-config", "--server"])
+        assert make_config.main() == 0 and "Nothing was sent" in capsys.readouterr().out
+        assert not branches(remote) or name not in "".join(files(remote, "db_result_00"))
+        monkeypatch.setattr(sys, "argv", ["lnxdev-config", "--server", "--publish"])
+        assert make_config.main() == 0
+    assert files(remote, "db_result_00") == ["docs/tests/Server-JH/server.json", "docs/tests/server-b/server.json"]
+    text = show(remote, "db_result_00:docs/tests/Server-JH/server.json")
+    data = json.loads(text)
+    assert "SECRET" not in text and getpass.getuser() not in text.replace("root", "")
+    assert ["UART", "board-a", "ft2232", "115200 baud", "Not connected"] in data["interfaces"]
+    assert data["equipment"] == [["ft2232", "FT2232H", "ffff:ffff", "A: jtag, B: uart", "Not connected"]]
+    assert data["pipelines"] == [["hello", "none", "Yes", "No"]] and data["version"] == "from the source"
+    assert ["Base", "git"] in [row[:2] for row in data["programs"] if row[3] == "Installed"]
+
+
+def test_a_server_that_cannot_describe_itself_still_publishes(remote, tmp_path, monkeypatch, capsys):
+    def fail(name):
+        raise OSError("no /proc")
+
+    monkeypatch.setattr(db_branch, "describe_server", fail)
+    results, reports = job(tmp_path)
+    db_branch.publish(load_pipeline("hello"), results, reports)
+    assert "no /proc" in capsys.readouterr().err and "docs/tests/server-a/server.json" not in files(remote, "db_result_00")
+
+
+def test_what_a_server_can_test(tmp_path, monkeypatch):
+    """The same tests on two servers: one has the instrument, the other does not."""
+    from main_mcp.config import DeviceEntry
+    from pipeline_runner import server_info
+
+    folder = tmp_path / "mcp"
+    folder.mkdir()
+    (folder / "pytest").symlink_to(Path(__file__).parents[1] / "pytest")
+    config = tmp_path / "devices.toml"
+    config.write_text(f'[folders]\nmcp = "{folder}"\nprograms = "{tmp_path}"\nproject = "{tmp_path}"\nresult = "{tmp_path}"\n')
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(config))
+    chip = DeviceEntry("FT2232H", None, None, 0, None, usb_id="0403:6010", channels={"A": ["jtag"], "B": ["uart"]})
+
+    def hil(entries, states):
+        return {row[0]: row[3] for row in server_info.test_rows(entries, states)}
+
+    without, unplugged = hil({}, {}), hil({"ft2232": chip}, {"ft2232": server_info.UNPLUGGED})
+    ready = hil({"ft2232": chip}, {"ft2232": server_info.CONNECTED})
+    assert without["CT-JTAG-001"] == "No: ft2232 is not registered"
+    assert unplugged["CT-JTAG-001"] == "No: ft2232 is not connected"
+    assert ready["CT-JTAG-001"] == "Yes" and ready["CT-DIGILENT-001"] == "No: digilent is not registered"
+    assert ready["CT-FTDI-012"].startswith("Off: it drives pins") and ready["CT-FTDI-001"] == "Yes"
+    assert ready["CT-UART-001"] == "Not implemented yet"
+
+
+def test_version_comes_from_the_tag(tmp_path, monkeypatch):
+    from pipeline_runner import server_info
+
+    monkeypatch.setattr(sys, "prefix", str(tmp_path))
+    assert server_info.software_version() == "from the source"
+    for text, shown in (("v0.7.0", "v0.7.0"), ("v0.7.0-46-g25c2b85", "v0.7.0 + 46 commits (25c2b85)")):
+        (tmp_path / "version").write_text(f"{text}\n")
+        assert server_info.software_version() == shown

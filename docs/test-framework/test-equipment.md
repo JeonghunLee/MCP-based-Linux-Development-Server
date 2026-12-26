@@ -24,6 +24,24 @@ flowchart LR
     class RES result
 ```
 
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **Oscilloscope** | Shows a voltage over time |
+    | **Logic analyzer** | Shows only high or low, but of many pins at the same time |
+    | **Pattern generator**, **waveform generator** | Make a digital or an analog signal |
+    | **Loopback** | The data goes back to its sender. Inside the chip, no pin and no wire takes part |
+    | **MPSSE** | The part of an FTDI chip that speaks SPI, I2C, and JTAG |
+    | **DIO 0**, **W1**, **1+**, **V+** | Pins of the Analog Discovery 2: digital pin, generator, input of the oscilloscope, supply |
+    | **ADBUS0**, **BDBUS0** | First pin of channel A and of channel B of the FT2232H |
+
+!!! question "Why is this important"
+    | Reason | Example |
+    |---|---|
+    | **An instrument can be wrong as well** | Test it first. Then a failed test of the board is a problem of the board |
+    | **An output can destroy something** | Two outputs on one wire work against each other |
+    | **A picture shows more than `failed`** | A missing edge and a slow edge have different causes |
+
 ## Available Equipment
 
 <br/>
@@ -72,6 +90,20 @@ gtkwave ~/workspace/result/<job_id>/run-001/test/CT-DIGILENT-004-1.vcd
 ```
 
 Double-click a signal to show it. For voltages, select `Data Format`, then `Analog` and `Step` in its context menu.
+
+!!! example "Screen: a waveform"
+    The picture of `CT-DIGILENT-004` with `mock`: the signal is **simulated**, but a real device gives the same kind of picture.
+
+    ![Square wave of 10 kHz on DIO 0, with equally long high and low parts](../imgs/digilent_pattern.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Name** at the signal | The pin that was measured |
+    | **High and low parts** | Equally long, so the duty is 50% |
+    | **Time axis** | One period takes 0.1 ms at 10 kHz |
+
+    If the periods are different, look at the clock of the sender. If the line stays high or low, look at the wire first.
+
 ## Tests
 
 <br/>
@@ -81,6 +113,58 @@ All tests of each instrument.
 ### FT2232H
 
 An adapter with two channels, for example on an ESP-Prog. Most tests use the loopback **inside the chip**, so they also run while a board is connected.
+
+| Function | Tests | What it proves |
+|---|---|---|
+| Loopback, sizes, patterns, single bits | `CT-FTDI-001`, `003`, `004`, `005` | USB and the chip lose no data |
+| Answer of the MPSSE, opening again | `CT-FTDI-002`, `011` | The adapter can be used many times |
+| Clock from 10 kHz to 30 MHz | `CT-FTDI-006`, `007` | The speed of a connection is right |
+| Throughput and round trip | `CT-FTDI-008`, `009` | How long a test needs at least |
+| Both channels at once | `CT-FTDI-010` | JTAG and UART do not disturb each other |
+| GPIO, SPI, I2C, JTAG, UART | `CT-FTDI-012` to `016` | The buses. These tests drive pins |
+
+!!! success "Measured on Server-JH, 2026-12-26"
+    | Test | Result |
+    |---|---|
+    | `CT-FTDI-008` | Channel A 293 KiB/s, channel B 326 KiB/s |
+    | `CT-FTDI-009` | One byte there and back: usually 1.0 ms, at most 1.5 ms |
+
+    USB goes from Windows to WSL over a network connection there. The same tests on Windows, in [AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/test-framework/test-equipment.html#ftdi), reached 1724 and 2122 KiB/s with another driver. So do not compare the speed of different servers.
+
+#### Pins
+
+Each channel has one function at a time.
+
+| Pin | GPIO | SPI | I2C | JTAG | UART |
+|---|---|---|---|---|---|
+| `ADBUS0` | Bit 0 | SCK | SCL | TCK | TXD |
+| `ADBUS1` | Bit 1 | MOSI | SDA | TDI | RXD |
+| `ADBUS2` | Bit 2 | MISO | - | TDO | - |
+| `ADBUS3` | Bit 3 | CS | - | TMS | - |
+
+Channel B has the same functions on `BDBUS`.
+
+#### ESP-Prog
+
+An adapter of Espressif for the ESP32, with an FT2232H. A buffer between the chip and the JTAG connector gives each JTAG pin only one direction.
+
+| Pin | Connected to | Can be an output |
+|---|---|---|
+| `ADBUS0`, `ADBUS1`, `ADBUS3` | TCK, TDI, and TMS, through the buffer | Yes |
+| **`ADBUS2`** | **TDO: the buffer drives this pin** | **No**, so it is in `input_only_pins` |
+| `BDBUS0`, `BDBUS1` | TXD and RXD: pins 5 and 3 of the Program connector | Yes |
+| `BDBUS2`, `BDBUS4` | Reset and start mode of the ESP32 | Only without an ESP32 |
+
+[Circuit of the ESP-Prog](https://dl.espressif.com/dl/schematics/SCH_ESP32-PROG_V2.1_20190709.pdf)
+
+!!! danger "Never connect TCK to TDI"
+    Both are outputs of the buffer, so a wire between them is a short circuit. For `CT-FTDI-016`, use only pins 3 and 5 of the Program connector, and **remove the wire afterwards**: `CT-FTDI-012` drives both of these pins.
+
+!!! warning "3.3 V only"
+    Never connect an RS-232 port, which has up to 15 V. I2C also needs pull-up resistors.
+
+!!! info "Read more"
+    Blog, in Korean: [OpenOCD with an FT2232](https://ahyuo79.blogspot.com/2020/02/openocd-ftdi-jtag.html) · [OpenOCD and GDB with an ESP32](https://ahyuo79.blogspot.com/2021/04/esp32-openocd.html)
 
 <!-- tests:FTDI -->
 
@@ -108,6 +192,30 @@ An adapter with two channels, for example on an ESP-Prog. Most tests use the loo
 ### Digilent
 
 The Analog Discovery 2. Its real tests need Adept and WaveForms of Digilent on the server, see [Equipment MCP](../tools/sub-mcp.md#equipment-mcp).
+
+| Start with | Tests | Needs |
+|---|---|---|
+| **1. Only measure** | `CT-DIGILENT-001`, `002`, `003`, `019`, `027`, `028` | Nothing: leave all inputs open |
+| **2. Drive and read the same pin** | `CT-DIGILENT-004`, `012`, `020` to `026` | `allow_outputs = true`, and nothing connected to the DIO pins |
+| **3. With wires** | `CT-DIGILENT-005` to `011`, `013` to `018` | `allow_outputs = true`, and the wires below |
+
+!!! tip "Change only one wire"
+    Keep `W1` on `1+`, `GND` on `1-` and `2-`, and `DIO 1` on `DIO 2`. Then move only the wire on `2+`:
+
+    | Wire on `2+` | Tests |
+    |---|---|
+    | `V+` | `CT-DIGILENT-005` to `010`, `013`, `016` |
+    | `V-` | `CT-DIGILENT-018` |
+    | `W2` | `CT-DIGILENT-014` |
+    | `W1` | `CT-DIGILENT-015` |
+
+    `CT-DIGILENT-011` needs two resistors of 1 kOhm: `W1` and `1+`, first resistor, `2+`, second resistor, `GND`. Remove `V+` from `2+` first. `CT-DIGILENT-017` needs 4.7 kOhm from `DIO 5` and from `DIO 6` to `V+`.
+
+!!! note "It also has an FTDI chip"
+    Its USB ID is `0403:6014`, and that of the FT2232H is `0403:6010`. The tests open only the right one. Close the program WaveForms first, because only one program can use the device.
+
+!!! info "Read more"
+    Blog, in Korean: [Functions of the Analog Discovery 2](https://ahyuo79.blogspot.com/2022/07/analog-discovery-2.html) · [Oscilloscope](https://ahyuo79.blogspot.com/2023/01/analog-discovery2-scope.html) · [Logic analyzers](https://ahyuo79.blogspot.com/2020/02/logic-analyzer.html)
 
 <!-- tests:DIGILENT -->
 

@@ -4,6 +4,7 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-222427-Board-ESP32-Radio](docs/tests/Server-JH/20261226-222427-Board-ESP32-Radio.md) | Server-JH | - | Board-ESP32-Radio | HIL Board-ESP32 | **passed** | 0 of 1 |
 | [20261226-222324-Board-ESP32-Profile](docs/tests/Server-JH/20261226-222324-Board-ESP32-Profile.md) | Server-JH | - | Board-ESP32-Profile | HIL Board-ESP32 | **passed** | 0 of 1 |
 | [20261226-222305-Board-ESP32-Crash](docs/tests/Server-JH/20261226-222305-Board-ESP32-Crash.md) | Server-JH | - | Board-ESP32-Crash | HIL Board-ESP32 | **passed** | 0 of 1 |
 | [20261226-222157-Board-ESP32-Radio](docs/tests/Server-JH/20261226-222157-Board-ESP32-Radio.md) | Server-JH | - | Board-ESP32-Radio | HIL Board-ESP32 | **failed** | 1 of 1 |
@@ -103,6 +104,5 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 | [20261226-183954-board-test](docs/tests/Server-JH/20261226-183954-board-test.md) | Server-JH | CT-SNIFFER-* | - | MOCK | **passed** | 0 of 5 |
 | [20261226-183937-board-test](docs/tests/Server-JH/20261226-183937-board-test.md) | Server-JH | CT-BENCH-* | - | MOCK | **passed** | 0 of 5 |
 | [20261226-183931-board-test](docs/tests/Server-JH/20261226-183931-board-test.md) | Server-JH | CT-FTDI-* | - | MOCK | **passed** | 0 of 10 |
-| [20261226-183911-board-test](docs/tests/Server-JH/20261226-183911-board-test.md) | Server-JH | CT-THERMAL-* | - | MOCK | **passed** | 0 of 5 |
 
-The latest 100 of 128 reports. All are in `docs/tests`.
+The latest 100 of 129 reports. All are in `docs/tests`.

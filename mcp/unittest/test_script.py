@@ -117,6 +117,36 @@ def test_time_limit_and_interrupt(pipeline, tmp_path):
     assert process.wait(20) == 130
 
 
+def test_pause_and_order(pipeline, tmp_path):
+    script = """
+step first sh -c 'sleep 0.5; echo first >> order' &
+sleep 0.2
+step second --pause 1 sh -c 'echo second >> order'
+wait
+"""
+    start = time.monotonic()
+    [report] = run(pipeline(script), 0)["runs"]
+    assert time.monotonic() - start > 1.5
+    assert (tmp_path / "project" / "order").read_text() == "first\nsecond\n"  # one after another, even with &
+    first, second = report["steps"]
+    assert (first["pause_seconds"], second["pause_seconds"]) == (0, 1)
+    assert second["seconds"] < 1  # without the pause
+    assert "| test.second | passed | 1 |" in Path(report["folder"], "..", "report.md").read_text()
+
+    wrong = run(pipeline("step one true\nstep two --pause -1 true"), 1)
+    assert "pause_seconds of two" in str(wrong)
+
+
+def test_stop_during_a_pause(pipeline, tmp_path):
+    process = subprocess.Popen(pipeline("step one touch started\nstep two --pause 60 touch late"), stdout=subprocess.PIPE)
+    while not any("pause of 60 s before test.two" in claim.progress for claim in main_client().status()):
+        time.sleep(0.05)
+        assert process.poll() is None
+    process.send_signal(signal.SIGTERM)
+    assert process.wait(20) == 130
+    assert (tmp_path / "project" / "started").exists() and not (tmp_path / "project" / "late").exists()
+
+
 def test_real_hardware_needs_approval(pipeline, tmp_path):
     command = pipeline("touch started\nstep one true", 'device = "board-a"')
     process = subprocess.run(command, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
@@ -185,6 +215,7 @@ def test_arguments_of_a_step():
     assert parse(["a", "--uart", "cat '/a b'", "--max", "x=2"]) == (
         "a", {"uart_command": ["cat", "/a b"], "values": {"x": {"max": 2}}}
     )  # fmt: skip
+    assert parse(["flash", "--pause", "2"]) == ("flash", {"pause_seconds": 2})
     for wrong in ([], ["--expect", "x"], ["a", "--expect"], ["a", "--timeout", "soon"]):
         with pytest.raises(ValueError):
             parse(wrong)

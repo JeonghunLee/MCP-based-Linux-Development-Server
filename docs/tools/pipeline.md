@@ -201,10 +201,36 @@ A step has a name and does one thing. A name can tell its stage, such as `build.
 | `--expect`, `--send`, `--power`, `--gdb` | The same name |
 | `--uart "..."`, `--ssh "..."` | `uart_command`, `ssh_command` |
 | `--profile`, `--timeout`, `--off-seconds` | `profile_seconds`, `timeout_seconds`, `off_seconds` |
+| **`--pause SECONDS`**, for every step | `pause_seconds`, see [Order and Pauses](#order-and-pauses) |
 | `--with perf`, `gdb`, `tcpdump`, ..., before a command | `profiler`, see [Test Tools](../test-framework/test-tools.md) and [Profiler](../test-framework/profiler.md) |
 | `--min NAME=NUMBER`, `--max NAME=NUMBER` | `values` |
 
 Scripts know the folders of `server.toml` as variables, such as `$PROJECT_DIR` and `$MCP_DIR`, and also `$DEVICE`, `$FIRMWARE`, and `$RUN_DIR`.
+
+### Order and Pauses
+
+!!! abstract "Order"
+    **Steps always run one after another**, from top to bottom. The runner accepts only one step at a time: the next one starts when the one before it has ended. So no two steps use the board at the same time.
+
+!!! note "Pause"
+    The time that the runner waits **before** a step starts. A board can need it, for example until its power is stable or its network is up.
+
+```bash
+step flash
+step boot --pause 2 --expect "tick"              # starts 2 seconds after the flash
+step echo --pause 5 --send "#" --expect "#"      # starts 5 seconds after boot has passed
+```
+
+| Rule | Detail |
+|---|---|
+| Without `--pause` | The next step starts at once |
+| Time of the step | Does not contain the pause; the report has an own column **Pause before** |
+| `timeout_seconds` of the script | Contains all pauses, so raise it for long ones |
+| During a pause | The board and the instruments stay reserved, the status says `pause of 5 s before test.echo`, and the run can be stopped |
+| `--interval` of `lnxdev-pipeline` | Is something else: the pause between two **runs** |
+
+!!! tip "Pause or text?"
+    When the board prints something, wait for it with `--expect`: that is as fast as the board and never too short. Use a pause only when there is nothing to wait for.
 
 ### Steps in devices.toml
 
@@ -240,7 +266,7 @@ test = { boot = { expect = "tick" } }
 
 Only output that arrives **during the run** counts for `expect`. What the board printed before, for example in an earlier run, does not let a test pass.
 
-Every step can set `timeout_seconds`. The default is 600 for a `command`, 60 for an `ssh_command`, and 10 for the others.
+Every step can set `pause_seconds`, the time to wait before it, and `timeout_seconds`. The default is 600 for a `command`, 60 for an `ssh_command`, and 10 for the others.
 
 A `command`, `uart_command`, `ssh_command`, or `power` step can also check numbers with `values`:
 

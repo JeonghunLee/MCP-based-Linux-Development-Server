@@ -118,6 +118,8 @@ def run_once(config: PipelineConfig, results: ResultFolder, progress: bool, same
 
 def print_step(step: StepReport) -> None:
     line = f"  {step.status:7}  {step.stage}.{step.name}  {step.seconds:g} s"
+    if step.pause_seconds:
+        line += f", after a pause of {step.pause_seconds:g} s"
     for name, value in step.values.items():
         line += f"  {name}={value:g}"
     print(line + (f"  {step.failure}" if step.failure else ""), flush=True)

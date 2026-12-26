@@ -244,10 +244,10 @@ class ResultFolder:
             if len(self._failed) > len(self._failures):
                 lines += ["", f"Only the first {len(self._failures)} of {len(self._failed)} failed runs are listed."]
         lines += test_table(self.tests)
-        lines += ["", f"## Last Run: {last}", "", "| Step | Result | Seconds | Values |", "|---|---|---|---|"]
+        lines += ["", f"## Last Run: {last}", "", "| Step | Result | Pause before | Seconds | Values |", "|---|---|---|---|---|"]
         for step in report.steps:
             values = ", ".join(f"{name} = {value:g}" for name, value in step.values.items())
-            lines.append(f"| {step.stage}.{step.name} | {step.status} | {step.seconds:g} | {values} |")
+            lines.append(f"| {step.stage}.{step.name} | {step.status} | {step.pause_seconds:g} | {step.seconds:g} | {values} |")
         if self.captures:
             lines += ["", f"## Captures: {last}"]
         for title, path in self.captures[:MAX_CAPTURES]:

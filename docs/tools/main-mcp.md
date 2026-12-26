@@ -71,6 +71,20 @@ flowchart LR
 | `lock_device`, `unlock_device` | Reserve a device for your own work, see [Device Locks](device-locks.md) |
 | `get_system_info` | OS, CPU, memory, and disk of the server |
 
+!!! abstract "Status `pipeline`"
+    When a pipeline starts, **every Sub MCP that it uses gets the status `pipeline`** and names the pipeline, the run, and the step, until the run ends. This includes the adapter that the board is connected through, because it is the same hardware. All others stay `idle`.
+
+```text
+Sub MCPs:
+  pipeline  Build MCP
+            used by pipeline/Board-ESP32 in ~/workspace/mcp/pipeline_runner/Board-ESP32/firmware, run-001, test.tick
+  idle      Target Board MCP sim-1
+  pipeline  Target Board MCP Board-ESP32 (same hardware as ft2232)
+            used by pipeline/Board-ESP32 in ~/workspace/mcp/pipeline_runner/Board-ESP32/firmware, run-001, test.tick
+  pipeline  Equipment MCP ft2232 (same hardware as Board-ESP32)
+            used by pipeline/Board-ESP32 in ~/workspace/mcp/pipeline_runner/Board-ESP32/firmware, run-001, test.tick
+```
+
 In a terminal, `lnxdev-main_mcp status` shows the same status, and `lnxdev-main_mcp use` reserves a device for a command.
 
 ### Available Now

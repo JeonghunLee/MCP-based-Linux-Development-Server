@@ -3,10 +3,12 @@
 import asyncio
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
 from main_mcp.config import load_local_llm_config, load_pipelines
+from main_mcp.main_mcp import Claim
 from main_mcp.mcp_status import McpStatus, read_mcp_status
 from sub_mcp.boards.devices import used_mcps
 from sub_mcp.equipment import usb
@@ -59,6 +61,18 @@ def test_which_sub_mcps_belong_to_a_pipeline(config):
     assert used_mcps(pipelines["measure"]) == ["Build MCP", "Target Board MCP sim-1", "Equipment MCP meter"]
     assert used_mcps(pipelines["debug"]) == ["Profiling MCP", "Debug MCP", "Target Board MCP sim-1"]
     assert used_mcps(pipelines["unit"]) == ["Build MCP"]
+
+
+def test_adapter_of_a_board_belongs_to_its_pipeline(config, tmp_path, monkeypatch):
+    (tmp_path / "pytest.test_equipments.ftdi.toml").write_text('[equipment.adapter]\ndescription = "UART adapter"\n')
+    with (tmp_path / "devices.toml").open("a") as file:
+        file.write('\n[devices.board-usb]\nserial = "/dev/null"\nequipments = ["adapter"]\n')
+    claim = Claim("pipeline/b in /p", "1", 1, None, "a", "b", "", "", "run-001, test.boot", ["Target Board MCP board-usb"])
+    monkeypatch.setattr("main_mcp.mcp_status.main_client", lambda: SimpleNamespace(status=lambda: [claim], request=lambda _: {"areas": {}}))
+    status = {entry.name: entry for entry in read_mcp_status()}
+    for name in ("Target Board MCP board-usb", "Equipment MCP adapter"):
+        assert (status[name].status, status[name].used_by) == ("pipeline", ["pipeline/b in /p, run-001, test.boot"])
+    assert status["Target Board MCP sim-1"].status in ("idle", "error")
 
 
 def test_expected_end(config, connect, tmp_path):
@@ -139,7 +153,7 @@ def test_status_during_a_lock_and_a_pipeline(config, connect, tmp_path):
 
             command = [sys.executable, "-m", "main_mcp.main_mcp", "status"]
             text = (await asyncio.to_thread(subprocess.run, command, capture_output=True, text=True, timeout=20)).stdout
-            assert "  pipeline  Equipment MCP meter\n" in text and " Debug MCP" in text
+            assert "  pipeline  Equipment MCP meter\n            used by pipeline/measure in " in text and " Debug MCP" in text
 
             (tmp_path / "go").touch()
             assert (await call(claude, "get_pipeline_result", run_id=1, wait_seconds=20))["passed"]

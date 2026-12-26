@@ -20,10 +20,11 @@ step <name> --ssh "COMMAND"               run a command on the board through SSH
 step <name> --power cycle|on|off|measure  use the power supply of the board
 step <name> --gdb "COMMAND" ...           run GDB commands, in this order
 step <name> --profile SECONDS             measure where the firmware spends its time
-Also: --timeout SECONDS, --off-seconds SECONDS, --min NAME=NUMBER, --max NAME=NUMBER"""
+Also: --pause SECONDS before the step, --timeout SECONDS, --off-seconds SECONDS,
+      --min NAME=NUMBER, --max NAME=NUMBER"""
 
 TEXTS = {"--expect": "expect", "--send": "send", "--power": "power", "--with": "profiler"}
-NUMBERS = {"--profile": "profile_seconds", "--timeout": "timeout_seconds", "--off-seconds": "off_seconds"}
+NUMBERS = {"--profile": "profile_seconds", "--timeout": "timeout_seconds", "--pause": "pause_seconds", "--off-seconds": "off_seconds"}
 COMMANDS = {"--uart": "uart_command", "--ssh": "ssh_command"}
 
 

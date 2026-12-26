@@ -111,6 +111,7 @@ class PipelineStep:
     values: dict[str, dict[str, float]]  # limits "min" and "max" of numbers in the output
     uses: list[str]  # instruments that a command uses; the run locks them
     profiler: str = ""  # one of PROFILERS, which runs the command
+    pause_seconds: float = 0  # the runner waits this long before the step
 
 
 @dataclass
@@ -593,6 +594,14 @@ def parse_script_step(config: PipelineConfig, stage: str, name: str, entry: dict
     return step
 
 
+def pause_seconds(where: str, entry: dict) -> float:
+    """Return how long the runner waits before a step."""
+    seconds = entry.get("pause_seconds", 0)
+    if type(seconds) not in (int, float) or not 0 <= seconds <= 86400:
+        raise ToolError(f"pause_seconds of {where} must be a number of seconds from 0.")
+    return seconds
+
+
 def _is_limit(limit: object) -> bool:
     if not isinstance(limit, dict) or not limit or limit.keys() - {"min", "max"}:
         return False
@@ -616,6 +625,7 @@ def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
     for key in ("profile_seconds", "timeout_seconds", "off_seconds"):
         if type(entry.get(key, 1)) not in (int, float) or not 0 < entry.get(key, 1) <= 86400:
             raise ToolError(f"{key} of {where} must be a positive number.")
+    pause_seconds(where, entry)
     kinds = [key for key in ("command", "uart_command", "ssh_command", "power", "gdb", "profile_seconds") if entry.get(key)]
     if len(kinds) > 1 or not (kinds or entry.get("expect")):
         raise ToolError(f"{where} needs one of command, uart_command, ssh_command, power, gdb, profile_seconds, or expect.")
@@ -657,6 +667,7 @@ def _parse_step(where: str, name: str, entry: object) -> PipelineStep:
         values=values,
         uses=entry.get("uses", []),
         profiler=entry.get("profiler", ""),
+        pause_seconds=pause_seconds(where, entry),
     )
 
 

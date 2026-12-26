@@ -21,7 +21,7 @@ from typing import Literal, Protocol
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from main_mcp.config import PipelineConfig, PipelineStep, parse_script_step
+from main_mcp.config import PipelineConfig, PipelineStep, parse_script_step, pause_seconds
 from pipeline_runner.results import ResultFolder
 from pipeline_runner.script import StepServer, script_command, script_environment
 from sub_mcp.profiling.profiler import profiler_command, profiler_failure, profiler_output, profiler_result
@@ -68,6 +68,7 @@ class StepReport:
     log_end: str = ""  # only for failed steps
     values: dict[str, float] = field(default_factory=dict)  # numbers in the output that have limits
     profile: list[str] = field(default_factory=list)  # the top lines of a profiler; its whole output is next to the log
+    pause_seconds: float = 0  # how long the runner waited before the step; not part of seconds
 
 
 class NotAvailable(Exception):
@@ -311,7 +312,8 @@ class Run:
             name = rest
         else:
             stage = {"build": "build", "deploy": "deploy", "flash": "deploy"}.get(name, "test")
-        flash = (stage, name) == ("deploy", "flash") and not entry
+        pause = pause_seconds(f"{name} of {config.name}.sh", entry)
+        flash = (stage, name) == ("deploy", "flash") and not entry.keys() - {"pause_seconds"}
         if message["check"]:
             stage = "check"
         if flash and (stage == "check" or not self._firmware):
@@ -328,6 +330,8 @@ class Run:
         if skipped:
             if flash:
                 self._actions.restart(config.device)
+        elif not self._pause(report, pause):
+            pass
         elif flash:
             self._device_step(report, self._flash)
         else:
@@ -383,9 +387,26 @@ class Run:
 
     def _run_step(self, stage: str, step: PipelineStep) -> bool:
         report = self._find(stage, step.name)
+        if not self._pause(report, step.pause_seconds):
+            return False
         if step.command:
             return self._step(report, lambda log: self._command(report, step, log), step.values)
         return self._device_step(report, lambda: self._test(step), step)
+
+    def _pause(self, report: StepReport, seconds: float) -> bool:
+        """Wait before a step, and return whether it can start. The board and the instruments stay reserved."""
+        if not seconds:
+            return True
+        with self._mutex:
+            report.status, report.pause_seconds = "running", seconds
+        self._actions.progress(
+            self.config, f"{self._results.progress(self._folder)}, pause of {seconds:g} s before {report.stage}.{report.name}"
+        )
+        if self._stop.wait(seconds):
+            with self._mutex:
+                report.status, report.failure = "skipped", STOPPED
+            return False
+        return True
 
     def _command(
         self, report: StepReport, step: PipelineStep, log: Path, directory: Path | None = None, environment: dict | None = None

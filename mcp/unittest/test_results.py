@@ -68,7 +68,7 @@ def test_page_for_people(tmp_path):
     assert page.startswith("# ct: HIL board-a\n") and "51 of 52 runs failed" in page
     assert "| run-001 | test.boot | `a \\| b 'c'` | `Kernel panic` | [log](run-001/logs/boot.log) |" in page
     assert page.count("[log]") == 50 and "Only the first 50 of 51" in page
-    assert "| test.boot | passed | 1 | voltage = 5.01 |" in page
+    assert "| test.boot | passed | 0 | 1 | voltage = 5.01 |" in page
     assert json.loads((results.path / "report.json").read_text())["board"] == "HIL board-a"
 
 

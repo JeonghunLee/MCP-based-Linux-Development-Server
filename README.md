@@ -4,6 +4,7 @@ Written by the development servers. Do not merge, edit, or delete this branch.
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-184333-Mock-Tests](docs/tests/Server-JH/20261226-184333-Mock-Tests.md) | Server-JH | - | Mock-Tests | no board | **passed** | 0 of 5 |
 | [20261226-184308-Sim-ESP32](docs/tests/Server-JH/20261226-184308-Sim-ESP32.md) | Server-JH | - | Sim-ESP32 | MOCK Sim-ESP32 | **passed** | 0 of 2 |
 | [20261226-184253-board-test](docs/tests/Server-JH/20261226-184253-board-test.md) | Server-JH | CT-NETWORK-* | - | MOCK | **passed** | 0 of 10 |
 | [20261226-184241-board-test](docs/tests/Server-JH/20261226-184241-board-test.md) | Server-JH | CT-BRIDGE-001 | - | MOCK | **passed** | 0 of 10 |

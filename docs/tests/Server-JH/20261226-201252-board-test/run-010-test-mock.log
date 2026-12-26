@@ -1,0 +1,58 @@
+..................                                                       [100%]
+PASS CT-FTDI-017 MOCK
+  rounds 5
+PASS CT-FTDI-018 MOCK
+  devices_off 0
+  devices_on 0
+  pin BDBUS0
+PASS CT-FTDI-005 MOCK
+  values 58
+PASS CT-FTDI-010 MOCK
+  rounds 20
+  bytes_per_channel 10240
+PASS CT-FTDI-006 MOCK
+  clock_50000hz 49774.94095187692
+  clock_100000hz 99786.80558734009
+  clock_200000hz 199403.30411137745
+PASS CT-FTDI-007 MOCK
+  max_clock_hz 30000000
+PASS CT-FTDI-002 MOCK
+  channels 2
+  channel_names FT2232H A, FT2232H B
+  commands_per_channel 3
+PASS CT-FTDI-012 MOCK
+  driven_pins 32
+  values 20
+  pins_not_driven None
+PASS CT-FTDI-014 MOCK
+  devices 0
+  addresses None
+PASS CT-FTDI-015 MOCK
+  patterns 4
+PASS CT-FTDI-009 MOCK
+  median_ms 0.08304600009978458
+  max_ms 0.18747600006463472
+  round_trips 100
+PASS CT-FTDI-001 MOCK
+  channels 2
+  bytes_per_channel 1024
+  integrity_error 0.0
+  channel_names FT2232H A, FT2232H B
+PASS CT-FTDI-004 MOCK
+  patterns 5
+  bit_errors 0
+PASS CT-FTDI-011 MOCK
+  opens_per_channel 10
+PASS CT-FTDI-003 MOCK
+  sizes 11
+  largest_bytes 1024
+PASS CT-FTDI-013 MOCK
+  bytes_per_transfer 256
+PASS CT-FTDI-008 MOCK
+  FT2232H A_kib_per_s 1506.5755473667778
+  FT2232H B_kib_per_s 2107.168652469783
+  bytes_per_channel 65536
+PASS CT-FTDI-016 MOCK
+  bytes_per_rate 256
+  wiring TXD to RXD of FT2232H B
+18 passed in 5.16s

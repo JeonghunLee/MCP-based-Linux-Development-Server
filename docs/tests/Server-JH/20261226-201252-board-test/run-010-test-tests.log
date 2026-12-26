@@ -1,0 +1,45 @@
+...........                                                              [100%]
+NOT RUN CT-FTDI-017 needs wires: BDBUS0 (TXD) to BDBUS1 (RXD)
+NOT RUN CT-FTDI-018 needs allow_outputs = true: it drives ADBUS0 and ADBUS1, and one free pin of BDBUS
+NOT RUN CT-FTDI-012 needs allow_outputs = true: it drives All pins of each MPSSE channel, except those in input_only_pins
+NOT RUN CT-FTDI-014 needs allow_outputs = true: it drives ADBUS0 and ADBUS1
+NOT RUN CT-FTDI-015 needs allow_outputs = true: it drives ADBUS0, 1, and 3, and BDBUS0, 1, and 3
+NOT RUN CT-FTDI-013 needs allow_outputs = true: it drives ADBUS0, 1, and 3, and BDBUS0, 1, and 3
+NOT RUN CT-FTDI-016 needs wires: BDBUS0 (TXD) to BDBUS1 (RXD)
+PASS CT-FTDI-005 HIL
+  values 58
+PASS CT-FTDI-010 HIL
+  rounds 20
+  bytes_per_channel 10240
+PASS CT-FTDI-006 HIL
+  clock_50000hz 51528.126277380135
+  clock_100000hz 102645.16283893886
+  clock_200000hz 202883.49655272
+PASS CT-FTDI-007 HIL
+  max_clock_hz 30000000
+PASS CT-FTDI-002 HIL
+  channels 2
+  channel_names FT2232H A, FT2232H B
+  commands_per_channel 3
+PASS CT-FTDI-009 HIL
+  median_ms 0.8657970001877402
+  max_ms 1.4658790000794397
+  round_trips 100
+PASS CT-FTDI-001 HIL
+  channels 2
+  bytes_per_channel 1024
+  integrity_error 0.0
+  channel_names FT2232H A, FT2232H B
+PASS CT-FTDI-004 HIL
+  patterns 5
+  bit_errors 0
+PASS CT-FTDI-011 HIL
+  opens_per_channel 10
+PASS CT-FTDI-003 HIL
+  sizes 11
+  largest_bytes 1024
+PASS CT-FTDI-008 HIL
+  FT2232H A_kib_per_s 420.5743843734919
+  FT2232H B_kib_per_s 395.34984015052095
+  bytes_per_channel 65536
+11 passed in 5.06s

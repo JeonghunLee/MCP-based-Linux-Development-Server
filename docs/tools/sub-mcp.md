@@ -33,10 +33,10 @@ flowchart LR
     end
     subgraph Native["Linux native tools"]
         N1["make, gcc, pytest"]
-        N2["perf, trace-cmd, tshark"]
+        N2["perf, valgrind, strace, tcpdump"]
         N3["ssh, openocd, pyserial, QEMU"]
         N4["gdb-multiarch, openocd"]
-        N5["PyVISA, sigrok-cli, SDKs"]
+        N5["SCPI, WaveForms SDK, Logic 2 API"]
         N6["git, gh"]
         N7["ollama"]
         N8["github-mcp-server"]
@@ -126,12 +126,12 @@ flowchart LR
     subgraph Do["Does"]
         D0["Build"]
         D1["Unit test"]
-        D2["RTL simulation"]
+        D2["RTL simulation <br/> as CT-FPGA tests"]
     end
     subgraph With["Linux native tools"]
-        N0["make, cmake, ninja <br/> gcc, clang"]
+        N0["make, cmake, ninja <br/> gcc"]
         N1["pytest"]
-        N2["verilator, iverilog"]
+        N2["iverilog, cocotb"]
     end
     O["Firmware, <br/> test result"]
     M --> D0 & D1 & D2
@@ -182,10 +182,10 @@ flowchart LR
     subgraph Do["Does"]
         D0["CD <br/> deploy, flash, reset"]
         D1["CT <br/> target test"]
-        D2["Collect logs <br/> UART, dmesg, /proc, /sys"]
+        D2["Collect logs <br/> UART, /proc, /sys"]
     end
     subgraph With["Linux native tools"]
-        N0["openocd, scp <br/> qemu-system"]
+        N0["openocd <br/> qemu-system"]
         N1["ssh"]
         N2["pyserial"]
     end
@@ -287,9 +287,9 @@ flowchart LR
         D2["Packets"]
     end
     subgraph With["Linux native tools"]
-        N0["perf, trace-cmd <br/> QEMU"]
+        N0["perf, valgrind, strace <br/> QEMU, OpenOCD"]
         N1["/proc"]
-        N2["tshark"]
+        N2["tcpdump"]
     end
     O["Profile"]
     M --> D0 & D1 & D2
@@ -336,9 +336,9 @@ flowchart LR
         D2["Logic signals"]
     end
     subgraph With["Linux native tools"]
-        N0["PyVISA, SCPI"]
+        N0["SCPI"]
         N1["WaveForms SDK"]
-        N2["sigrok-cli <br/> Logic 2 API"]
+        N2["Logic 2 API"]
     end
     O["Test equipment"]
     M --> D0 & D1 & D2
@@ -363,8 +363,8 @@ flowchart LR
 
 | | Tools |
 |---|---|
-| **Today** | `measure_voltage`, `measure_current`, `capture_waveform`. Pipelines also switch an SCPI power supply, and use other instruments with your scripts, see [Test Equipment](pipeline.md#test-equipment). |
-| Planned | Logic signals, Saleae, multimeters |
+| **Today** | `measure_voltage`, `measure_current`, `capture_waveform`. Pipelines also switch an SCPI power supply, and use other instruments with your scripts, see [Test Equipment](pipeline.md#test-equipment). Tests also use a Saleae and a multimeter, see [Bench](../test-framework/test-equipment.md#bench). |
+| Planned | MCP tools for logic signals, a Saleae, and multimeters |
 
 | Instrument | Setting in `pytest.test_equipments.<name>.toml` | Voltage | Current | Waveform |
 |---|---|---|---|---|
@@ -578,7 +578,7 @@ flowchart LR
 
 | | Tools |
 |---|---|
-| **Today** | No single tools yet. `delegate_work` commits and pushes, and the command `lnxdev-mcp-pr` writes pull requests, see [Local LLM](local-llm.md). |
+| **Today** | No single tools yet, and no process of its own. `delegate_work` commits and pushes, and the command `lnxdev-mcp-pr` writes pull requests, see [Local LLM](local-llm.md). |
 | Planned | A Sub MCP with its own status |
 
 ## All MCP Servers

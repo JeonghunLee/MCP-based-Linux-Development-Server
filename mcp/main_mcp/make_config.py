@@ -63,7 +63,7 @@ def supported_list() -> str:
     lines += ["INSTRUMENTS", ""]
     lines += ["  Digilent       digilent = \"auto\"               voltage and waveforms, for example Analog Discovery 2"]
     lines += ["  Power supply   scpi = \"psu.example:5025\"      voltage, current, on and off, with SCPI"]
-    lines += ["  Saleae         only a name and a lock          tests in mcp/pytest run only as mock", ""]
+    lines += ["  Saleae         logic2 = \"127.0.0.1:10430\"      digital and analog signals, for the tests CT-BENCH-*", ""]
     lines += ["TESTED WITH REAL HARDWARE", "", "  FT2232H (ESP-Prog)   recognized by Linux; loopback inside the chip on A and B at 1, 10, and 30 MHz"]
     lines += ["  ESP32 at an FT2232H  UART, flash, reset, registers, GDB, and profile through USB-UART and USB-JTAG"]
     lines += ["  Analog Discovery 2   the tests that only measure; nothing was connected to its pins"]

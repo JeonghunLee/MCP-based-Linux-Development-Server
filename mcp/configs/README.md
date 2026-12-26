@@ -79,7 +79,7 @@ It is recognized by its maker, so describe it only in `pytest.test_equipments.di
 
 - The name of a file for equipment is the path of its tests, with dots: `pytest.test_equipments.saleae.toml` belongs to
   `mcp/pytest/test_equipments/saleae/`. For another kind of instrument, add a file with its name; it is found by itself.
-  So far only `saleae` has such tests; those of `digilent` and `ftdi` will come from AI-driven-CI-CT.
+  `digilent`, `ftdi`, `saleae`, and `wifi_sniffer` have such tests.
 - A name is used only once, for boards and equipment together. Pipelines, tests, and locks use the same name.
 - Changes apply to the next call. Only for `lock_dir`, restart the Main MCP: `systemctl --user restart lnxdev-main_mcp`.
 - Describe your boards and equipment only on the server. The files in the repository are public. Never write tokens or

@@ -38,7 +38,7 @@ INSTRUMENTS
 
   Digilent       digilent = "auto"               voltage and waveforms, for example Analog Discovery 2
   Power supply   scpi = "psu.example:5025"      voltage, current, on and off, with SCPI
-  Saleae         only a name and a lock          tests in mcp/pytest run only as mock
+  Saleae         logic2 = "127.0.0.1:10430"      digital and analog signals, for the tests CT-BENCH-*
 
 TESTED WITH REAL HARDWARE
 

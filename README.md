@@ -35,7 +35,7 @@ flowchart TD
             MCP["MAIN MCP <br/> lnxdev-main_mcp <br/> one, always running"]
             REPORT["Report <br/> collect and save"]
             JOBS["JOB LIST <br/> waiting, running, ended <br/> duplicates, devices in use <br/> one AI Agent for each project"]
-            SCHED["SCHEDULER <br/> knows status, queues, duplicates, devices <br/> decides what runs next"]
+            SCHED["SCHEDULER, planned <br/> knows status, queues, duplicates, devices <br/> decides what runs next"]
             STAT["STATISTICS <br/> time estimate"]
             subgraph Status["JOB STATUS in memory, real time: pipeline runs and each Sub MCP"]
                 J8["PIPELINE <br/> each run"]
@@ -88,27 +88,27 @@ flowchart TD
 
         PR["PIPELINE RUNNER <br/> command, no MCP <br/> most of the work <br/> steps one after another <br/> fast repetition"]
 
-        subgraph Mon["MONITOR MCP: no queue"]
-            S8["CHECK Sub MCPs, runs <br/> alive, progress, device <br/> RESTART when dead"] --> N8["systemctl, ps <br/> lsusb, udevadm"]
+        subgraph Mon["MONITOR MCP: planned, no queue"]
+            S8["CHECK Sub MCPs, runs <br/> alive, progress, device <br/> RESTART when dead"] --> N8["systemctl <br/> /proc, /sys"]
         end
 
         subgraph Sub["SLAVE: each Sub MCP keeps its own STATUS and runs Linux native tools"]
             subgraph M1["Build MCP"]
-                S1["STATUS <br/> CI: build, unit test <br/> RTL simulation"] --> N1["make, cmake, ninja <br/> gcc, clang, pytest <br/> verilator, iverilog"]
+                S1["STATUS <br/> CI: build, unit test <br/> RTL simulation"] --> N1["make, cmake, ninja <br/> gcc, pytest <br/> iverilog, cocotb"]
             end
             subgraph M2["Profiling MCP"]
-                S2["STATUS <br/> Evaluate profile <br/> CPU, memory, packets"] --> N2["perf, trace-cmd <br/> tshark"]
+                S2["STATUS <br/> Evaluate profile <br/> CPU, memory, packets"] --> N2["perf, valgrind <br/> strace, tcpdump"]
             end
             subgraph M3["Target Board MCP: one for each board"]
-                S3["STATUS <br/> CD: deploy, flash, reset <br/> CT: target test <br/> Collect logs"] --> N3["ssh, scp, openocd <br/> pyserial, dmesg <br/> cat /proc, /sys <br/> qemu-system"]
+                S3["STATUS <br/> CD: deploy, flash, reset <br/> CT: target test <br/> Collect logs"] --> N3["ssh, openocd <br/> pyserial <br/> cat /proc, /sys <br/> qemu-system"]
             end
-            subgraph M4["Debug MCP"]
-                S4["STATUS <br/> GDB, registers <br/> crash dump"] --> N4["gdb-multiarch <br/> openocd, addr2line"]
+            subgraph M4["Debug MCP: planned, today in the Target Board MCP"]
+                S4["STATUS <br/> GDB, registers <br/> crash dump"] --> N4["gdb-multiarch <br/> openocd"]
             end
             subgraph M5["Equipment MCP: one for each instrument"]
-                S5["STATUS <br/> CT: equipment test <br/> voltage, current, waveform"] --> N5["PyVISA, sigrok-cli <br/> WaveForms SDK <br/> Logic 2 API"]
+                S5["STATUS <br/> CT: equipment test <br/> voltage, current, waveform"] --> N5["SCPI <br/> WaveForms SDK <br/> Logic 2 API"]
             end
-            subgraph M7["Git MCP"]
+            subgraph M7["Git MCP: planned"]
                 S7["STATUS <br/> commit, push <br/> pull request"] --> N7["git, gh"]
             end
             subgraph M6["Local LLM MCP"]
@@ -121,7 +121,7 @@ flowchart TD
 
         subgraph Virtual["MOCK: virtual board"]
             T4["QEMU <br/> Cortex-M3 <br/> firmware"]
-            T5["QEMU <br/> ARM64 <br/> Linux, SSH"]
+            T5["QEMU <br/> ESP32 <br/> ESP-IDF, FreeRTOS"]
         end
 
         subgraph LLM["SUB AGENT"]
@@ -130,15 +130,15 @@ flowchart TD
 
         subgraph Store["Result storage: result / job ID"]
             R1[("Reports <br/> MOCK and HIL apart <br/> who, when, results")]
-            R2[("Logs, unchanged <br/> UART, dmesg <br/> profile")]
+            R2[("Logs, unchanged <br/> UART <br/> profile")]
             R3[("Local LLM <br/> analysis summary")]
         end
     end
 
     subgraph View["FOR PEOPLE: read the results"]
-        V1["MkDocs <br/> pages, charts, history"]
+        V1["MkDocs <br/> pages, pictures, history"]
         V2["GitHub Issue <br/> failure, summary"]
-        V3["Report <br/> Markdown, HTML"]
+        V3["Report <br/> Markdown, HTML, Word"]
     end
 
     subgraph Interface["Test Interface"]
@@ -146,7 +146,7 @@ flowchart TD
         I3["SPI / I2C / GPIO"]
         I5["FTDI (USB) <br/> UART / JTAG <br/> SPI / I2C"]
         I2["JTAG / SWD"]
-        I4["VISA / SCPI <br/> Digilent / Saleae SDK"]
+        I4["SCPI <br/> Digilent / Saleae SDK"]
     end
 
     subgraph Target["HIL: real board, Embedded Target"]
@@ -284,14 +284,14 @@ This is the whole plan. What already works is listed in "Available Now" of [Main
 | :--- | :--- | :--- | :--- |
 | **Main MCP** | Master | Entry point for all agents, request queue, **response queue with the status of jobs and Sub MCPs**, **job status of each Sub MCP in real time**, statistics and time estimates, **scheduler that knows the status, all queues, and all jobs**, **a request and a response queue for each Sub MCP**, pipelines, reports, system information | - |
 | **Pipeline Runner** (a command, not an MCP server) | Runner | **Most of the work**: runs a defined pipeline directly, fast and repeatedly | The tools of its steps |
-| **Monitor MCP** | Slave, monitor | Checks every other Sub MCP and its devices, reports to the Main MCP, and **restarts a Sub MCP that is dead** | `systemctl`, `ps`, `lsusb`, `udevadm` |
-| **Watchdog** (`systemd`, not an MCP server) | Watchdog | Restarts the Main MCP and the Monitor MCP when they crash or hang | `systemd` |
-| Build MCP | Slave | **CI**: build, unit test, RTL simulation | `make`, `cmake`, `ninja`, `gcc`, `clang`, `pytest`, `verilator`, `iverilog` |
-| Profiling MCP | Slave | **Evaluate profile**: CPU, memory, perf, ftrace, packet capture; the Target Board MCP or a pipeline records it on the board | `perf`, `trace-cmd` (ftrace), `tshark` (Wireshark) |
-| Target Board MCP, one for each board | Slave | **CD**: deploy, flash, reset. **CT**: target test. **Collect logs of the board**: UART log, commands on the UART console and through SSH, dmesg, `/proc`, `/sys`, Ethernet, `perf` | `ssh`, `scp`, `openocd`, `dmesg`, `cat` for `/proc` and `/sys`, `qemu-system-arm` and `qemu-system-aarch64` for virtual boards; Python: pyserial |
-| Debug MCP | Slave | GDB, registers, crash dump | `gdb-multiarch`, `openocd`, `addr2line` |
-| Equipment MCP, one for each instrument | Slave | **CT**: equipment test with oscilloscope, logic analyzer, power supply, multimeter | `sigrok-cli`; Python: PyVISA (SCPI), Digilent WaveForms SDK, Saleae Logic 2 Automation API |
-| Git MCP | Slave | Commit, push, pull request | `git`, `gh` |
+| **Monitor MCP** | Slave, monitor | Checks every other Sub MCP and its devices, reports to the Main MCP, and **restarts a Sub MCP that is dead** | **Planned**; the Main MCP does it today |
+| **Watchdog** (`systemd`, not an MCP server) | Watchdog | Restarts the Main MCP when it crashes or hangs; later also the Monitor MCP | `systemd` |
+| Build MCP | Slave | **CI**: build and unit test. RTL simulation runs as the tests `CT-FPGA-*`; tools of its own are **planned** | What the pipeline calls, such as `make`, `cmake`, `ninja`, `gcc`, `pytest`; `iverilog` with cocotb |
+| Profiling MCP | Slave | **Evaluate profile**: CPU, functions, memory, calls of the kernel, packets. `ftrace` and Wireshark are **planned** | `perf`, `valgrind`, `strace`, `ltrace`, `gprof`, `uftrace`, `vmstat`, `tcpdump` |
+| Target Board MCP, one for each board | Slave | **CD**: deploy, flash, reset. **CT**: target test. **Collect logs of the board**: UART log, commands on the UART console and through SSH, `/proc`, `/sys` | `ssh`, `openocd`, `cat` for `/proc` and `/sys`, `qemu-system-arm` and `qemu-system-xtensa` for virtual boards; Python: pyserial |
+| Debug MCP | Slave | GDB, registers, crash dump. Its jobs run in the Target Board MCP; a process of its own is **planned** | `gdb-multiarch`, `openocd` |
+| Equipment MCP, one for each instrument | Slave | **CT**: equipment test with oscilloscope, logic analyzer, power supply, multimeter | SCPI over the network or a serial port, built in; Digilent WaveForms SDK; Saleae Logic 2 Automation API |
+| Git MCP | Slave | Commit, push, pull request. **Planned**; the local LLM does it today | `git`, `gh` |
 | GitHub MCP, the official one of GitHub | Slave; the agent uses it directly, without the Main MCP and its queues | Issues, and pull requests if allowed | `github-mcp-server` |
 | Local LLM MCP | Slave | Jobs of the local LLM, the pipelines that it registers, and its reports | `ollama` |
 <!-- --8<-- [end:mcp-servers] -->
@@ -582,11 +582,10 @@ flowchart LR
 
         | Virtual board | Runs | Tests |
         | :--- | :--- | :--- |
-        | Cortex-M3 (`mps2-an385`) | Firmware without Linux | Boot, UART, GDB, crash dump |
-        | ARM64 (`virt`) | Linux image | Boot, UART, **SSH analysis**, dmesg, `/proc`, `/sys`, services, applications |
+        | Cortex-M3 (`qemu-mps2-an385`) | Firmware without an operating system | Boot, UART, GDB, crash dump, profile |
+        | ESP32 (`qemu-esp32`) | Firmware of ESP-IDF with FreeRTOS | Boot, UART, GDB |
 
-    - The Linux board starts every run from an unchanged copy of its image, so that one run does not affect the next. Its SSH port is reachable only on the server itself.
-    - It uses the virtual hardware of QEMU. So it tests applications and services, but not the drivers, the device tree, or the bootloader of the real board.
+    - A virtual board with Linux does not exist. Test applications for Linux on a real board through SSH.
     - **The Main MCP sets the type from the settings of the board:** one with `target = "qemu-..."` in `devices.toml` is Mock, every other one is HIL. Neither an agent nor the local LLM can choose or change it.
     - Every job, status, log, report, summary, and GitHub issue shows `MOCK` or `HIL`. Pass rates, statistics, and time estimates are calculated for each type and **never added together**.
     - A report always has both parts. A part that did not run says `not run`, never `passed`. **A Mock that passed does not mean that the hardware was tested.**
@@ -780,22 +779,22 @@ Every job has its own folder `result/<job_id>/`, outside Git. The Pipeline Runne
 | Part | Folder | Content |
 | :--- | :--- | :--- |
 | Report | `report.json`, `run-001/reports/` | `MOCK` or `HIL`, who asked, when, the request, and each result with its time |
-| Log | `run-001/logs/`, `run-001/profiling/` | UART, dmesg, `/proc`, `/sys`, and profiles, unchanged |
-| Analysis summary | `summary.md` | What the local LLM found, with the logs that it read |
+| Log | `run-001/build/`, `test/`, `logs/`, `profiling/` | Output of each step, UART, and profiles, unchanged |
+| Analysis summary | At the end of `report.md` | What the local LLM found, marked as unverified. Only with `report = ["local-llm"]` or `delegate_work` |
 <!-- --8<-- [end:result-folder] -->
 
 <!-- --8<-- [start:result-forms] -->
-People do not read `result/` directly. The Main MCP publishes it in three forms:
+People do not have to read `result/` directly. There are three forms for them:
 
 | Form | For | Content |
 | :--- | :--- | :--- |
-| MkDocs | Browsing all results | A page for each job, with charts and the history of earlier runs, Mock and HIL apart |
-| GitHub Issue | Acting on a failure | `MOCK` or `HIL` in the title, what failed, how often, the summary, and the job ID; written with `gh` by the Git MCP |
-| Report | Sharing one job | One Markdown or HTML file with the request, the results, and the summary |
+| MkDocs | Browsing all results | [This site](https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/tests/index.html): a page for each published job with its pictures, and lists of all jobs with `mock` or `hil` |
+| GitHub Issue | Asking for a test and reading the answer | A comment of `lnxdev-mcp-issues`: each test, how often it failed, and a link to its page. The labels have `mode:mock` or `mode:hil` |
+| Report | Sharing one job | One file: `report.md`, or HTML and Word with `lnxdev-report` |
 <!-- --8<-- [end:result-forms] -->
 
 <!-- --8<-- [start:result-safety] -->
-MkDocs pages with results stay on the development server. Before anything goes to GitHub, internal addresses, account names, serial numbers, and secrets are removed. Full logs are never published there.
+**Nothing is published by itself.** A result goes to GitHub, and with it to the public site, only with `--publish`, with `report = ["db-branch"]`, or for a GitHub issue. Before that, network addresses, account names, host names, and the serial numbers of adapters are removed. The end of the logs is published only with `publish_details = true`, whole logs never. No program can find every secret, so do not write one into a test or a script.
 
 A summary never replaces its log: it can be wrong, so AI agents check important facts in the log.
 <!-- --8<-- [end:result-safety] -->
@@ -812,19 +811,18 @@ A summary never replaces its log: it can be wrong, so AI agents check important 
 | OS | Ubuntu / Linux |
 | AI Agent | Codex / Claude Code |
 | Sub Agent | Local LLM (Ollama) |
-| Remote Access | SSH / VPN / Tailscale |
+| Remote Access | SSH |
 | IDE | VS Code Remote SSH |
-| Session Management | tmux |
 | Version Control | Git |
-| Build | GCC / Clang / Make / CMake / Ninja |
-| Cross Compilation | Cross Toolchain / Yocto / Buildroot |
-| Debug | GDB / OpenOCD / JTAG |
-| Profiling | perf / ftrace / Nsight Systems |
-| Simulation | QEMU / Verilator / Icarus Verilog |
-| Test Framework | pytest / unittest / cocotb |
+| Build | What your project uses, such as GCC, Make, CMake, Ninja |
+| Cross Compilation | GCC for ARM / ESP-IDF for the ESP32 |
+| Debug | GDB / OpenOCD |
+| Profiling | perf / Valgrind / strace / gprof / uftrace, see [Profiler](https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/test-framework/profiler.html) |
+| Simulation | QEMU / Icarus Verilog / ngspice |
+| Circuit Board | KiCad / Gerbv |
+| Test Framework | pytest / cocotb |
 | Waveform Analysis | GTKWave / Python / Digilent WaveForms / Saleae Logic 2 |
-| Packet Analysis | Wireshark / tshark |
-| Container | Docker / Dev Container |
+| Packets | tcpdump; Wireshark is **planned** |
 | Automation | systemd / cron / GitHub Actions |
 <!-- --8<-- [end:environment] -->
 
@@ -842,7 +840,7 @@ A summary never replaces its log: it can be wrong, so AI agents check important 
 ```text
 Remote AI Agent (MCP Client)
     |
-    | SSH, over Ethernet / VPN
+    | SSH
     |
 SSH Server on the Linux Development Server
     |
@@ -922,8 +920,8 @@ Embedded Target / Test Equipment
 | :--- | :--- |
 | Files and source code | `grep`, `find`, an editor |
 | Version control | `git`, `gh` |
-| Build | `make`, `cmake`, `ninja`, `gcc`, `clang` |
-| Unit test | `pytest`, `unittest` |
+| Build | `make`, `cmake`, `ninja`, `gcc` |
+| Unit test | `pytest` |
 | Debug a program of the server | `gdb`, `strace`, `valgrind` |
 | Reach a remote target | `ssh`, `scp` |
 <!-- --8<-- [end:native-tools] -->
@@ -944,27 +942,23 @@ Embedded Target / Test Equipment
 ## 6. Embedded Target Interface
 
 <!-- --8<-- [start:interfaces] -->
-| Interface | Function |
-| :--- | :--- |
-| Ethernet | TCP/IP / SSH / Network Test |
-| USB | USB Device / Serial / Debug |
-| UART | Serial Console / Firmware Log |
-| JTAG | SoC / MCU / FPGA Debug |
-| SWD | ARM MCU Debug |
-| SPI | Peripheral Control |
-| I2C | Sensor / PMIC / Peripheral Control |
-| GPIO | Hardware Control / Signal Monitoring |
-| FTDI | USB to UART / JTAG / SPI / I2C / GPIO Adapter |
-| VISA / SCPI | Test Equipment Control |
-| Digilent WaveForms SDK | Oscilloscope / Logic Analyzer Control |
-| Saleae Logic 2 Automation API | Logic Analyzer Control |
+| Interface | Function | Tried with real hardware |
+| :--- | :--- | :--- |
+| **USB-UART** | Console of the board, log of the firmware | **Yes**, ESP32 |
+| **USB-JTAG** | Flash, reset, registers, GDB, through OpenOCD | **Yes**, ESP32 |
+| SWD | The same for an ARM processor, through OpenOCD | No |
+| Network, SSH | Commands on a board with Linux | No |
+| USB | Transfer data with the board | No, only `mock` |
+| SPI, I2C, GPIO | Tests of an FTDI adapter and a Digilent; not a connection to a board yet | Only the loopback inside the FTDI chip |
+| SCPI | Power supply and multimeter | No |
+| Digilent WaveForms SDK | Oscilloscope, logic analyzer, waveform generator | **Yes**, only its inputs |
+| Saleae Logic 2 Automation API | Logic analyzer | No |
 <!-- --8<-- [end:interfaces] -->
 
 ## 7. Test Framework
 
 - Test Framework
     - pytest
-    - unittest
     - cocotb
 - Test Interface
     - Target Interface
@@ -1078,10 +1072,9 @@ The local LLM works on command of Claude Code or Codex: it runs the pipelines, c
 ## 9. Security & Resource Management
 
 - SSH Key Authentication
-- VPN
 - MCP Tool Permission
 - Hardware Access Permission
-- Hardware Reservation by the Scheduler
+- Hardware Reservation by the Main MCP
 - Resource Timeout
 - Agent Workspace Isolation
 - Command Execution Logging

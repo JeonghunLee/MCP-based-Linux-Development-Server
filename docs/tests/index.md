@@ -109,4 +109,4 @@ What a job stores on the branch, in `docs/tests/<server>/`:
 | GitHub cannot be reached | The result of the pipeline stays the same, and the report is in `result/<job_id>` as always |
 
 !!! danger "The results can be public"
-    Published are the names of the pipeline, board, and steps, times, measured values, the tested commit, and all SVG files of the job. Logs, error lines, and the summary are only published with `publish_details = true` in `[db_branch]`; that hides the home directory, account, host name, IP and MAC addresses, and the serial numbers in `/dev/serial/by-id`, but not other internal details.
+    Published are the [saved settings](remote-server.md#saved-settings) of the server without private values, the names of the pipeline, board, and steps, times, measured values, the tested commit, and all SVG files of the job. Logs, error lines, the summary, and own pipelines are only published with `publish_details = true` in `[db_branch]`; that hides the home directory, account, host name, IP and MAC addresses, and the serial numbers in `/dev/serial/by-id`, but not other internal details.

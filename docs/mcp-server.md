@@ -199,12 +199,12 @@ The same installation in a terminal, without VS Code. You clone this repository 
 | The script | On the server |
 |---|---|
 | Installs the server | In `~/.local/share/lnxdev-mcp`, with its commands in `~/.local/bin` |
-| Creates the workspace | With the files of `mcp/` in this repository; existing files are never changed |
+| Creates the workspace | With the files of `mcp/` in this repository. An update replaces only files that nobody has changed on the server |
 | Creates `devices.toml` and `server.toml` | Only if there are none; `~/.config/lnxdev-mcp/devices.toml` is a link to it |
 | **Starts the Main MCP** | As the service `lnxdev-main_mcp` of your account; `systemd` restarts it when it is dead |
 
 !!! tip "Update"
-    Run the same command again. It installs your last commit, keeps all files of the server, and restarts the Main MCP. Boards in use stay with the processes that use them.
+    Run the same command again. It installs your last commit, keeps your settings and every file that you have changed, and restarts the Main MCP. Boards in use stay with the processes that use them.
 
 !!! note "To develop the server"
     `bash scripts/setup.sh` creates a `.venv` in this repository on Linux or WSL and runs the tests. The installed server does not need it.

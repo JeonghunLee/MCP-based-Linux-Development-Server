@@ -1,0 +1,295 @@
+{
+  "job_id": "20261226-131434-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-FTDI-*",
+  "test_id": "CT-FTDI-*",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 79.3,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 6.5,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 6.4,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-FTDI-001": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.139,
+      "values": {
+        "channels": [
+          2,
+          2,
+          2
+        ],
+        "bytes_per_channel": [
+          1024,
+          1024,
+          1024
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "Check each MPSSE channel with the loopback inside the chip",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012",
+      "picture": ""
+    },
+    "CT-FTDI-002": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.128,
+      "values": {
+        "channels": [
+          2,
+          2,
+          2
+        ],
+        "commands_per_channel": [
+          3,
+          3,
+          3
+        ]
+      },
+      "description": "Check that the MPSSE engine of each channel answers invalid commands",
+      "category": "functional",
+      "fixture_id": "FIXTURE-012",
+      "picture": ""
+    },
+    "CT-FTDI-003": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.208,
+      "values": {
+        "sizes": [
+          11,
+          11,
+          11
+        ],
+        "largest_bytes": [
+          1024,
+          1024,
+          1024
+        ]
+      },
+      "description": "Loop back transfers around the USB packet limits",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012",
+      "picture": ""
+    },
+    "CT-FTDI-004": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.688,
+      "values": {
+        "patterns": [
+          5,
+          5,
+          5
+        ],
+        "bit_errors": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Loop back fixed and random bit patterns",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012",
+      "picture": ""
+    },
+    "CT-FTDI-005": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.179,
+      "values": {
+        "values": [
+          58,
+          58,
+          58
+        ]
+      },
+      "description": "Loop back 1 to 8 single bits",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012",
+      "picture": ""
+    },
+    "CT-FTDI-006": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.352,
+      "values": {
+        "clock_50000hz": [
+          49406.67212586292,
+          49406.67212586292,
+          49406.67212586292
+        ],
+        "clock_100000hz": [
+          98970.7572817229,
+          98970.7572817229,
+          98970.7572817229
+        ],
+        "clock_200000hz": [
+          194406.2496874421,
+          194406.2496874421,
+          194406.2496874421
+        ]
+      },
+      "description": "Measure the MPSSE shift clock from the transfer time",
+      "category": "timing",
+      "fixture_id": "FIXTURE-012",
+      "picture": "The clock that was asked for, and the one that was measured. The two lines should lie on each other. The measured one is a little lower, because the time of USB is included."
+    },
+    "CT-FTDI-007": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.186,
+      "values": {
+        "max_clock_hz": [
+          30000000,
+          30000000,
+          30000000
+        ]
+      },
+      "description": "Loop back data from 10 kHz to the 30 MHz maximum clock",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012",
+      "picture": ""
+    },
+    "CT-FTDI-008": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.494,
+      "values": {
+        "FT2232H A_kib_per_s": [
+          343.26883207626287,
+          343.26883207626287,
+          343.26883207626287
+        ],
+        "FT2232H B_kib_per_s": [
+          356.15228774415357,
+          356.15228774415357,
+          356.15228774415357
+        ],
+        "bytes_per_channel": [
+          65536,
+          65536,
+          65536
+        ]
+      },
+      "description": "Measure the loopback throughput at the maximum clock",
+      "category": "timing",
+      "fixture_id": "FIXTURE-012",
+      "picture": "The speed of each block of 1 KiB. The line goes up and down, because USB shares its time with other devices. Single low points are normal; a low line as a whole points to the USB connection."
+    },
+    "CT-FTDI-009": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.149,
+      "values": {
+        "median_ms": [
+          0.8900189986889018,
+          0.8900189986889018,
+          0.8900189986889018
+        ],
+        "max_ms": [
+          1.2952539982507005,
+          1.2952539982507005,
+          1.2952539982507005
+        ],
+        "round_trips": [
+          100,
+          100,
+          100
+        ]
+      },
+      "description": "Measure the round trip time of one byte",
+      "category": "timing",
+      "fixture_id": "FIXTURE-012",
+      "picture": "The time for one byte to the chip and back, 100 times. Most points should be at the same height. Single peaks come from USB and the operating system, not from the chip."
+    },
+    "CT-FTDI-010": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.319,
+      "values": {
+        "rounds": [
+          20,
+          20,
+          20
+        ],
+        "bytes_per_channel": [
+          10240,
+          10240,
+          10240
+        ]
+      },
+      "description": "Use channels A and B at the same time with different data",
+      "category": "communication",
+      "fixture_id": "FIXTURE-012",
+      "picture": ""
+    },
+    "CT-FTDI-011": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.212,
+      "values": {
+        "opens_per_channel": [
+          10,
+          10,
+          10
+        ]
+      },
+      "description": "Open and close each channel 10 times",
+      "category": "functional",
+      "fixture_id": "FIXTURE-012",
+      "picture": ""
+    }
+  }
+}

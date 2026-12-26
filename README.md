@@ -4,6 +4,7 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-222146-Board-ESP32-Profile](docs/tests/Server-JH/20261226-222146-Board-ESP32-Profile.md) | Server-JH | - | Board-ESP32-Profile | HIL Board-ESP32 | **failed** | 1 of 1 |
 | [20261226-222135-Board-ESP32-Crash](docs/tests/Server-JH/20261226-222135-Board-ESP32-Crash.md) | Server-JH | - | Board-ESP32-Crash | HIL Board-ESP32 | **failed** | 1 of 1 |
 | [20261226-221000-board-test](docs/tests/Server-JH/20261226-221000-board-test.md) | Server-JH | CT-DIGILENT-001 | - | HIL digilent | **failed** | 1 of 30 |
 | [20261226-220637-board-test](docs/tests/Server-JH/20261226-220637-board-test.md) | Server-JH | CT-DIGILENT-001 | - | HIL digilent | **passed** | 0 of 30 |
@@ -103,6 +104,5 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 | [20261226-183854-board-test](docs/tests/Server-JH/20261226-183854-board-test.md) | Server-JH | CT-SALEAE-* | - | MOCK | **passed** | 0 of 5 |
 | [20261226-183824-board-test](docs/tests/Server-JH/20261226-183824-board-test.md) | Server-JH | CT-FTDI-* | - | MOCK | **passed** | 0 of 3 |
 | [20261226-183802-board-test](docs/tests/Server-JH/20261226-183802-board-test.md) | Server-JH | CT-DIGILENT-* | - | MOCK | **passed** | 0 of 3 |
-| [20261226-183726-board-test](docs/tests/Server-JH/20261226-183726-board-test.md) | Server-JH | CT-FPGA-* | - | MOCK | **passed** | 0 of 3 |
 
-The latest 100 of 124 reports. All are in `docs/tests`.
+The latest 100 of 125 reports. All are in `docs/tests`.

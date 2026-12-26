@@ -1,0 +1,5 @@
+.                                                                        [100%]
+PASS CT-ESP32-002 MOCK
+  networks 3
+  strongest_dbm -50
+1 passed in 0.09s

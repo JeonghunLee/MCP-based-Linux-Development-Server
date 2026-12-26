@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 
 from test_equipments.settings import instrument
@@ -16,6 +17,11 @@ class HILWiFiSniffer:
         self.channel = CHANNEL
         self.reader = FrameReader()
         self._port = None
+        self._received = bytearray()
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._error: OSError | None = None
 
     def connect(self) -> None:
         import serial
@@ -32,17 +38,45 @@ class HILWiFiSniffer:
             self._port = serial.Serial(found[0], timeout=0.05, exclusive=True)
         except OSError as error:
             raise RuntimeError(f"{name} cannot be opened: {error}") from error
+        self._received.clear()
+        self._error = None
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._read, daemon=True)
+        self._thread.start()
         self.listen(OLD_FRAMES)
         self.reader.skipped = 0
 
+    def _read(self) -> None:
+        """Read all the time: the sniffer loses frames as soon as nobody does, also between two calls of listen."""
+        while not self._stop.is_set():
+            try:
+                data = self._port.read(4096)
+            except OSError as error:
+                self._error = error
+                return
+            with self._lock:
+                self._received += data
+            if not data:
+                time.sleep(0.001)
+
     def disconnect(self) -> None:
+        self._stop.set()
+        if self._thread:
+            self._thread.join()
+        self._thread = None
         if self._port:
             self._port.close()
         self._port = None
 
     def listen(self, seconds: float) -> list[Frame]:
-        """Return the frames of this time."""
+        """Return the frames of this time, and those since the last call."""
         end, frames = time.monotonic() + seconds, []
         while time.monotonic() < end:
-            frames += self.reader.feed(self._port.read(4096))
+            if self._error:
+                raise RuntimeError(f"The Wi-Fi sniffer is gone: {self._error}") from self._error
+            time.sleep(0.01)
+            with self._lock:
+                data = bytes(self._received)
+                self._received.clear()
+            frames += self.reader.feed(data)
         return frames

@@ -45,6 +45,7 @@ flowchart LR
 | Label | Set by | Meaning |
 |---|---|---|
 | **`test:repeat`** | You | Run the tests at the next start of the runner |
+| **`server:Server-JH`** | GitHub, from the form | The [server](../tests/remote-server.md) that runs it. All others leave the issue alone. Without this label, the first server that sees it takes it |
 | **`id:CT-UART-001`**, `id:CT-FTDI-*` | GitHub, from the form | The [Test ID](../pytest_framework.md) or group to run |
 | `pipeline:hello` | GitHub, from the form | Only for a pipeline, which does several steps such as build, flash, and test. Without this label, only the test runs |
 | `mode:mock`, `mode:hil` | GitHub, from the form | Without or with real hardware. `mode:hil` also needs `hil = true` in `[issues]` |
@@ -72,6 +73,41 @@ To repeat the tests, add `test:repeat` again.
     | **`Test Result: 10 of 10 runs passed`** | The answer of the server, with a link to the page on this site |
     | `0% to 27.8%` | With 10 runs, the real failure rate can still be up to 27.8%. More runs make this range smaller |
 
+## Choose the Server
+
+<br/>
+
+With several development servers, each one has its own boards and instruments. Choose the **Server** in the form, and GitHub adds the label `server:<name>`.
+
+```mermaid
+flowchart LR
+    ISSUE["GitHub issue <br/> server:Server-JH"] --> A["Server-JH <br/> its own name"]
+    ISSUE -.-> B["Next server <br/> another name"]
+    A --> RUN["Runs the test <br/> and answers"]
+    B -.-> SKIP["Leaves it alone"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class ISSUE entry
+    class RUN,SKIP result
+    class A,B focus
+```
+
+| Label of the issue | Which server runs it |
+|---|---|
+| **`server:Server-JH`** | Only Server-JH. If it is off, the issue waits for it |
+| None (**Any server** in the form) | The first one that looks. Use it only for `mock`, because not every server has the board |
+
+!!! question "Why is this important"
+    | Reason | Example |
+    |---|---|
+    | **Only one server has the board** | `mode:hil` for an ESP32 fails on a server without it |
+    | **You can compare servers** | Make two issues with the same test and different servers |
+    | You need no login on any of them | One page on GitHub reaches all servers |
+
+To add a server, give it a name with `server` in `[db_branch]` of its `server.toml`, and add this name to the list **Server** in `.github/ISSUE_TEMPLATE/test_request.yml`. A server without a name takes only issues without this label.
+
 ## Find a Request
 
 <br/>
@@ -84,6 +120,7 @@ The title of a request is short: only the Test ID, or the name of the pipeline, 
 | One Test ID | [`is:issue in:title "CT-UART-001"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22CT-UART-001%22) |
 | One pipeline | [`is:issue label:test-request label:"pipeline:hello"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3Atest-request+label%3A%22pipeline%3Ahello%22) |
 | One group of tests | [`is:issue in:title "CT-FTDI"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22CT-FTDI%22) |
+| One server | [`is:issue label:"server:Server-JH"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3A%22server%3AServer-JH%22) |
 | Real boards only | [`is:issue label:test-request label:"mode:hil"`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3Atest-request+label%3A%22mode%3Ahil%22) |
 | **Failed, needs an analysis** | [`is:issue label:needs-agent`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+label%3Aneeds-agent) |
 | One Test ID that failed | [`is:issue in:title "CT-UART-001" label:needs-agent`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues?q=is%3Aissue+in%3Atitle+%22CT-UART-001%22+label%3Aneeds-agent) |

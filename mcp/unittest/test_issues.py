@@ -13,7 +13,7 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.locks import LockManager
-from pipeline_runner import github
+from pipeline_runner import github, issues
 
 TESTS = Path(__file__).parents[1] / "pytest"
 FAKE = """#!{python}
@@ -133,6 +133,23 @@ def test_failures_are_counted(run, tmp_path):
 def test_number_of_runs_in_a_label(run):
     _, _, [comment] = run(["pipeline:good", "repeat:3"])
     assert "Test Result: 3 of 3 runs passed" in comment
+
+
+DB_BRANCH = '[db_branch]\nrepository = "owner/name"\nserver = "Server-A"\n'
+
+
+@pytest.mark.parametrize("labels, settings", [(["server:Server-B"], DB_BRANCH), (["server:Server-A"], "")])
+def test_an_issue_for_another_server_is_left_alone(run, labels, settings):
+    assert run(["pipeline:good", *labels], settings) == ("", [], [])
+
+
+def test_issue_for_this_server(run, tmp_path, monkeypatch):
+    _, _, [comment] = run(["pipeline:good", "server:Server-A", "server:Server-B"], DB_BRANCH)
+    assert "only one label server:<name>" in comment
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(tmp_path / "devices.toml"))
+    assert issues.is_for_this_server({"test:repeat"})
+    assert issues.is_for_this_server({"test:repeat", "server:server-a"})  # GitHub ignores the case of a label
+    assert not issues.is_for_this_server({"test:repeat", "server:Server-B"})
 
 
 def test_only_a_test_needs_no_pipeline(run, tmp_path):

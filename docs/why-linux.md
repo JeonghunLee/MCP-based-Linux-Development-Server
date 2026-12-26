@@ -62,7 +62,14 @@ flowchart LR
 | The tools for a Linux board run only on Linux | The same tools on the server and, with SSH, on the board | Implemented, not tried with a real board yet |
 
 !!! danger "usbipd and USBPcap on the same PC"
-    To record USB, Wireshark installs the driver USBPcap on Windows. `usbipd` reports that the two do not work together, and one PC stopped with a **blue screen** around a `usbipd detach`. See [Equipment MCP](tools/sub-mcp.md#equipment-mcp).
+    To record USB, Wireshark installs the driver USBPcap on Windows. `usbipd` reports that the two do not work together, and one PC has stopped with a **blue screen** twice. See [Equipment MCP](tools/sub-mcp.md#equipment-mcp).
+
+    | When | Error of Windows | What was running |
+    |---|---|---|
+    | 2026-12-25 | `0x139`, damaged data in the kernel | Around a `usbipd detach` |
+    | 2026-12-26 | `0x10D`, a driver used the Windows driver framework wrongly | A test through JTAG in WSL had just begun, and Windows read the flash of another board |
+
+    Which driver it was is not proven. A blue screen ends every test, and unsaved work is lost. Do not use both programs on one PC, or use a computer with only Linux.
 
 ## Limits of WSL
 
@@ -138,15 +145,15 @@ On a computer with only Linux, you plug in the cable and nothing else. In WSL, e
 
     A Linux computer uses the USB port directly, without this connection.
 
-!!! danger "WSL: the USB driver on Windows can fail, and then a device leaves every few seconds"
+!!! danger "WSL: a device can leave every few seconds"
     On 2026-12-26 the FT2232H disappeared again and again, also while **no test used it**. The tests failed with `No such file or directory: /dev/serial/by-id/...`, although the board and the test were fine.
 
     | Where to look | What it showed |
     |---|---|
-    | Event Viewer of Windows, `System` | `VBoxUSBMon`, the driver of `usbipd`, reports an internal error each time |
+    | Event Viewer of Windows, `Application` | `usbipd`: `released device`, a few seconds after `claimed device` |
     | `dmesg` in WSL | `vhci_hcd: connection closed`, then `USB disconnect` |
 
-    `usbipd attach --auto-attach` only attaches the device again, and it is gone in the middle of the next test. Stop the tests that need the device, unplug its cable and plug it in again, or restart the PC. Results from this time say nothing about the board.
+    `usbipd attach --auto-attach` only attaches the device again, and it is gone in the middle of the next test. Stop the tests that need the device, unplug its cable and plug it in again: this helped. The cause is not known. The errors of `VBoxUSBMon` in the log `System` also appear when a device is attached and works. Results from this time say nothing about the board.
 
 !!! danger "WSL: a board with two USB ports is two devices"
     Each port has its own number, and needs both commands. An ESP32-S3 can also get a new USB ID after new firmware, and then counts as a new device.

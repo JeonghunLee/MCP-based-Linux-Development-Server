@@ -41,6 +41,7 @@ from sub_mcp.local_llm.work_queue import ticket
 AGENT = "issue-runner"
 REPEAT, RUNNING, PASSED, NEEDS_AGENT = "test:repeat", "test:running", "test:passed", "needs-agent"
 PIPELINE_PREFIX, TEST_PREFIX, MODE_PREFIX, REPEAT_PREFIX = "pipeline:", "id:", "mode:", "repeat:"
+SERVER_PREFIX = "server:"  # without it, any server can take the issue
 INTERVAL_PREFIX, MOST_INTERVAL = "interval:", 60  # seconds; the runner does nothing else meanwhile
 LOCAL_LLM = "local-llm"
 LOCK_SECONDS = 3600
@@ -105,8 +106,21 @@ def change_labels(config: IssuesConfig, number: int, remove: str, add: str = "")
     github.call("issue_write", config.repository, method="update", issue_number=number, labels=sorted(labels))
 
 
+def is_for_this_server(labels: set[str]) -> bool:
+    """An issue can name its server. Every other server leaves it alone: it neither answers nor changes a label."""
+    wanted = {label.removeprefix(SERVER_PREFIX).casefold() for label in labels if label.startswith(SERVER_PREFIX)}
+    if not wanted:
+        return True
+    try:
+        return load_db_branch_config().server.casefold() in wanted
+    except ToolError:
+        return False  # a server without a name
+
+
 def select_pipeline(config: IssuesConfig, labels: set[str]) -> PipelineConfig:
     """Return what the labels ask for: a pipeline, or only a test. Tests without hardware need no entry in the settings."""
+    if len([label for label in labels if label.startswith(SERVER_PREFIX)]) > 1:
+        raise ToolError(f"The issue can have only one label {SERVER_PREFIX}<name>.")
     names, tests, modes = (
         [label.removeprefix(prefix) for label in labels if label.startswith(prefix)]
         for prefix in (PIPELINE_PREFIX, TEST_PREFIX, MODE_PREFIX)
@@ -324,6 +338,8 @@ def main() -> int:
         # Only one runner at a time, even if cron starts the next one early.
         locks.acquire(f"runner/{AGENT}", AGENT, "issues", 7 * 86400)
         for number, labels, received in open_issues(config):
+            if not is_for_this_server(labels):
+                continue
             print(f"#{number}: {handle(config, number, labels, received)}", flush=True)
     except ToolError as exc:
         print(exc, file=sys.stderr)

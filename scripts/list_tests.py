@@ -7,6 +7,7 @@
 import re
 import sys
 import tomllib
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,7 +113,8 @@ def updated(root: Path = ROOT) -> dict[Path, str]:
     form = FORM.read_text(encoding="utf-8")
     form = replace_options(form, "pipeline", ["Only tests", *pipelines])
     settings = tomllib.loads((root / "mcp" / "pytest" / "tests.toml").read_text(encoding="utf-8"))
-    names = [f"CT-{name}-*" for name in GROUPS] + [test["test_id"] for test in tests]
+    groups = Counter(group_of(test) for test in tests)  # a group of one test is only this test
+    names = [f"CT-{name}-*" for name, count in sorted(groups.items()) if count > 1] + [test["test_id"] for test in tests]
     form = replace_options(form, "test_id", ["All tests", *settings["test_groups"], *names])
     table = "".join(f"        {line}\n" for line in form_table(tests))
     form = re.sub(r"^        \| Test ID \|.*?(?=^\s*$)", lambda _: table, form, count=1, flags=re.MULTILINE | re.DOTALL)

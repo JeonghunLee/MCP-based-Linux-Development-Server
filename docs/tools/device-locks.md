@@ -146,7 +146,7 @@ All settings are in two places: `mcp/configs/` for the server, the boards, and t
 | File | Content |
 |---|---|
 | **`devices.toml`** | Boards; it grows with every board |
-| **`pytest.test_equipments.<name>.toml`** | Test equipment, one file for each kind: `saleae`, `digilent`, `ftdi`, `power_supply`. The name is that of its folder in `mcp/pytest/test_equipments/` |
+| **`pytest.test_equipments.<name>.toml`** | Test equipment, one file for each kind: `saleae`, `digilent`, `ftdi`, `power_supply`, `wifi_sniffer`. The name is that of its folder in `mcp/pytest/test_equipments/` |
 | `server.toml` | Everything else: the [names of the folders](../workspace.md#folder-names), the [local LLM](local-llm.md), and [repeated tests](repeat-tests.md) |
 
 `lnxdev-config` finds connected USB devices and shows their entries, and `lnxdev-config --write` adds them.

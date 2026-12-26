@@ -214,7 +214,6 @@ flowchart LR
 |---|---|
 | **Today** | `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, see [Virtual Board](virtual-board.md) and [Serial and GDB](serial-and-gdb.md) |
 | **Tests** | `get_test_list`, `run_test`, `get_test_result`, `stop_test`, see [Test or Pipeline](../pytest_framework.md#test-or-pipeline) |
-| Planned | Flashing and resetting a real board without a pipeline |
 
 #### Mock and HIL
 
@@ -267,7 +266,7 @@ flowchart LR
 | | Tools |
 |---|---|
 | **Today** | `run_gdb`, `read_register`, `get_crash_dump`, see [Crash Analysis](crash-analysis.md) and [Serial and GDB](serial-and-gdb.md) |
-| Planned | Registers and crash dumps of real boards |
+| Not tried yet | The crash dump of a real Cortex-M |
 
 ### Profiling MCP
 
@@ -316,7 +315,7 @@ flowchart LR
 | | Tools |
 |---|---|
 | **Today** | `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, see [Profiler](../test-framework/profiler.md) |
-| Planned | `ftrace` with `trace-cmd`, `tshark`, and profiles of a real board |
+| Planned | `ftrace` with `trace-cmd`, and `tshark` |
 
 ### Equipment MCP
 
@@ -403,7 +402,7 @@ Leave both files in **Downloads**, and run the task [`Setup: Install Missing Too
 ```bash
 sudo mkdir -p /etc/xdg/menus /usr/share/desktop-directories    # a server without a desktop does not have them
 sudo apt install --no-install-recommends ./digilent.adept.runtime_*.deb ./digilent.waveforms_*.deb
-lnxdev-board-test run "CT-DIGILENT-*" --fixture-mode mock      # 28 tests without the device
+lnxdev-board-test run "CT-DIGILENT-*" --fixture-mode mock      # 29 tests without the device
 lnxdev-board-test run "CT-DIGILENT-*" --fixture-mode hil       # the real device; 6 tests while allow_outputs is false
 ```
 

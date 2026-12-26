@@ -35,7 +35,7 @@ MCP-based-Linux-Development-Server/
 │   ├── sub_mcp/           # source of the Sub MCPs, one folder each
 │   └── unittest/          # tests of the MCPs themselves, one file for each part
 ├── examples/firmware/     # small firmware for the virtual board
-├── scripts/               # install a server through SSH, and set up keys; not on the server
+├── scripts/               # installation, keys, and the documentation; not on the server
 ├── docs/                  # this site, with mkdocs.yml
 ├── .vscode/tasks.json     # VS Code Tasks
 ├── .github/               # CI, site and release, issue and pull request templates
@@ -59,6 +59,8 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `sub_mcp.py` | Both ends of the queues: the loop of a Sub MCP, and how a client asks it |
 | | `process_name.py` | The names of our processes in `ps` and `htop` |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
+| | `make_config.py` | `lnxdev-config`: writes the settings of the connected devices |
+| | `checklist.py`, `check_settings.py` | `lnxdev-config --check`: which programs are installed, and whether the settings match the connected devices |
 | **`pipeline_runner/`** | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |
 | | `pipeline_cli.py` | Runs pipelines without MCP |
 | | `script.py`, `step.py` | Run the script of a pipeline, and its command `step` |
@@ -70,6 +72,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `results.py` | Failure rates, and the result folder of each job |
 | | `issues.py` | Repeats pipelines for labeled GitHub issues |
 | | `github.py` | Installs and starts the official GitHub MCP |
+| | `pcb_order.py` | Price and shopping cart of a PCB manufacturer |
 | `sub_mcp/boards/` | `board_mcp.py` | The Target Board MCP: single jobs of one reserved board |
 | | `board_test.py`, `known_tests.py` | Single tests of `mcp/pytest`: `lnxdev-board-test`, and the list of all tests |
 | | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
@@ -80,6 +83,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `build_state.py` | Tells whether the source has changed since the last run |
 | `sub_mcp/profiling/` | `profiling_mcp.py` | The Profiling MCP: single jobs without a board |
 | | `profiler.py` | CPU and memory use of processes |
+| | `record.py` | Runs a command while another program records, such as `tcpdump` |
 | | `system.py` | CPU, memory, and system information |
 | `sub_mcp/debug/` | `gdb.py` | Runs a limited set of GDB commands |
 | | `esp32.py` | Finds the ESP32 tools, and joins the parts of an ESP-IDF build into one flash image |
@@ -89,12 +93,31 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | `sub_mcp/equipment/` | `equipment_mcp.py` | The Equipment MCP: measurements of one reserved instrument |
 | | `scpi.py` | Controls power supplies |
 | | `digilent.py` | Measures with a Digilent device; it has no functions for outputs |
+| | `capture_files.py`, `capture_svg.py`, `capture_vcd.py` | Save a recorded waveform as CSV, for MATLAB, as SVG, and for GTKWave |
+| | `thermal.py` | Analyzes the pictures of a thermal camera |
 | | `usb.py` | Tells apart FTDI chips and other USB adapters without opening them |
 | `sub_mcp/local_llm/` | `llm_mcp.py` | The Local LLM MCP: takes requests from the Main MCP and returns the responses |
 | | `local_llm.py` | Talks to Ollama; the model gets and returns only text |
 | | `work_queue.py` | The jobs of all agents and their reports |
 | | `work.py` | Delegated work: repeats, failure rate, summary, commit, push |
 | | `pull_request.py` | Writes pull requests |
+
+## Scripts
+
+<br/>
+
+They are only in the repository, in `scripts/`.
+
+| Script | Task |
+|---|---|
+| **`install_server.py`** | Installs or updates a server from this PC; it starts `setup_workspace.sh` there |
+| `setup.sh` | Creates the `.venv` for developing the server, and runs the tests |
+| `setup_esp_idf.sh` | Installs ESP-IDF with QEMU and OpenOCD for the ESP32 |
+| `copy_ssh_key.sh`, `setup_github_ssh.sh` | Login on the server, and from the server to GitHub, without a password |
+| `list_tests.py` | Writes the supported tests into the issue form and these pages |
+| `check_docs.py` | Checks that the documents agree with the source |
+| `add_results.py`, `show_results.py` | Put the test results of the DB Branches into this site |
+| `issue_title.py` | Title and labels of a test request |
 
 ## Commands
 
@@ -113,6 +136,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | `lnxdev-thermal` | `sub_mcp/equipment/thermal.py` | A step of a pipeline or a person, to analyze thermal images |
 | `lnxdev-pcb-order` | `pipeline_runner/pcb_order.py` | You, to get the price of a PCB and to fill the shopping cart |
 | `lnxdev-report` | `documents.py` | You, to get the report of a job as HTML or Word, see [Reports](tools/pipeline.md#reports) |
+| `lnxdev-pytest` | `process_name.py` | A step of a pipeline: pytest with a name of its own in `htop` |
 | `lnxdev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/github-mcp.md) |
 | `lnxdev-mcp-issues` | `issues.py` | cron, see [Repeat with GitHub Issues](tools/repeat-tests.md) |
 

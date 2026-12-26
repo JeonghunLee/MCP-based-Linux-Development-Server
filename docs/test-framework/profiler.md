@@ -128,7 +128,7 @@ Shows in which functions a program of the server spends the time of the processo
 !!! tip "It waits instead of computing"
     `perf` shows only the time of the processor. If a program waits for a file or the network, use [strace](test-tools.md#strace).
 
-!!! warning "In WSL, `perf` complains about the kernel"
+!!! danger "In WSL, `perf` complains about the kernel"
     Ubuntu has no `perf` for this kernel. The server finds one that works by itself, see [Limits of WSL](../why-linux.md#limits-of-wsl).
 
 !!! warning "Permission"

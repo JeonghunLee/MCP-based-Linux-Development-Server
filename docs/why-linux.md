@@ -70,28 +70,28 @@ flowchart LR
 
 WSL is Linux, but Windows still owns the hardware. The same installation works on a computer with only Linux, without these limits.
 
-!!! warning "USB cannot be recorded: `usbmon` is not possible"
+!!! danger "USB cannot be recorded: `usbmon` is not possible"
     The kernel of WSL is built without it (`CONFIG_USB_MON is not set`). The checklist shows `not possible`.
 
-!!! warning "USB is slower"
+!!! danger "USB is slower"
     Every transfer goes through `usbipd`. With an FT2232H, `CT-FTDI-008` reached about 300 KiB/s in WSL, and about 2000 KiB/s on Windows with another driver. Never compare the speed of different servers.
 
-!!! warning "USB devices are gone after a restart"
+!!! danger "USB devices are gone after a restart"
     After a restart of the PC or of WSL, or when you unplug the cable, give the device to WSL again in PowerShell: `usbipd attach --wsl --busid <id>`. Until then, the tests do not find it. This looks like a broken cable.
 
-!!! warning "Windows cannot use the device meanwhile"
+!!! danger "Windows cannot use the device meanwhile"
     A device belongs to WSL **or** to Windows. Close programs such as WaveForms in Windows before you attach it.
 
-!!! warning "Exact times are not reliable"
+!!! danger "Exact times are not reliable"
     WSL runs in a virtual machine, and USB takes a detour. Let an instrument such as a [logic analyzer](test-framework/test-equipment.md) measure the time, not the server.
 
-!!! warning "`wsl --shutdown` stops everything"
+!!! danger "`wsl --shutdown` stops everything"
     It also ends the Main MCP, running tests, and the connections to the boards. Look at `lnxdev-main_mcp status` first.
 
-!!! warning "`perf` complains about the kernel"
+!!! danger "`perf` complains about the kernel"
     Ubuntu has no `perf` for the kernel of WSL: `perf not found for kernel ...-microsoft`. This server finds one that works by itself. If you type `perf` yourself, you see this message.
 
-!!! warning "The server cannot imitate a USB device, and has no SPI of its own"
+!!! danger "The server cannot imitate a USB device, and has no SPI of its own"
     The kernel of WSL is built without USB gadgets and without SPI (`CONFIG_USB_GADGET`, `CONFIG_SPI`). For SPI, use an adapter with an [FTDI chip](test-framework/test-equipment.md#ftdi).
 
 ## Problems of Single Programs
@@ -100,16 +100,16 @@ WSL is Linux, but Windows still owns the hardware. The same installation works o
 
 These are the same on every Linux:
 
-!!! warning "KiCad of Ubuntu 24.04 is too old"
+!!! danger "KiCad of Ubuntu 24.04 is too old"
     It is version 7, which cannot check the rules without a window. [Install Tools](install-tools.md) uses the repository of KiCad.
 
-!!! warning "Gerbv reports success for a broken file"
+!!! danger "Gerbv reports success for a broken file"
     It ends with 0 even if a file is missing. The [tests](test-framework/test-tools.md#gerbv) read its messages instead.
 
-!!! warning "WaveForms does not install on a server without a desktop"
+!!! danger "WaveForms does not install on a server without a desktop"
     Two folders for a menu are missing. `Setup: Install Missing Tools` creates them first; see [Download the Digilent packages](tools/sub-mcp.md#download-the-digilent-packages).
 
-!!! warning "Some permissions end with a restart"
+!!! danger "Some permissions end with a restart"
     Those for `perf` and `usbmon` are gone after a restart. The [checklist](install-tools.md#permissions) then shows `NO PERMISSION`.
 
 !!! success "Next"

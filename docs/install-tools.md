@@ -97,7 +97,7 @@ Run them in the VS Code window **on the server**:
 !!! warning "Permissions are never set automatically"
     Some of them let every user of the server see all network packets or USB transfers. So the list only shows the command.
 
-!!! warning "`usbmon` does not work in WSL"
+!!! danger "`usbmon` does not work in WSL"
     The kernel of WSL is built without it, and no installation changes this. The checklist shows `[-]` and `not possible`. To record USB transfers, use a computer with only Linux. All other tools of this page also work in WSL. See all [limits of WSL](why-linux.md#limits-of-wsl).
 
 ## Automatic
@@ -169,7 +169,7 @@ Run them in the VS Code window **on the server**:
 
 <!-- /tools:own -->
 
-!!! warning "Not in WSL"
+!!! danger "Not in WSL"
     `usbmon` needs a computer with only Linux. In WSL, `sudo modprobe usbmon` fails.
 
 See [ESP32](tools/esp32.md) and [Local LLM](tools/local-llm.md). ESP-IDF also contains its own OpenOCD and the virtual ESP32.

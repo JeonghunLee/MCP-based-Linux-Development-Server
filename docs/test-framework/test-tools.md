@@ -16,7 +16,7 @@
 
 <br/>
 
-!!! warning "Some of them do not work everywhere"
+!!! danger "Some of them do not work everywhere"
     Why this server uses Linux, and what is not possible in WSL: [Why Linux](../why-linux.md).
 
 They show **why** a test fails: debuggers, tracers, memory checkers, packet recorders, and viewers of waveforms.
@@ -229,7 +229,7 @@ Records the packets of the network while a step or a test runs.
 
 <br/>
 
-!!! warning "Not possible in WSL"
+!!! danger "Not possible in WSL"
     The kernel of WSL is built without `usbmon`. Use a computer with only Linux.
 
 Records the USB transfers. It belongs to the Linux kernel.
@@ -625,7 +625,7 @@ Shows and exports the Gerber files, layer by layer. This is the last look at wha
 | `CT-PCB-003` | A layer that is missing or broken, a wrong size, and copper too close to the edge |
 | `CT-PCB-004` | Holes that do not fit on the copper. It measures the copper around each hole, exact to 0.05 mm |
 
-!!! warning "Gerbv says that all is well, even for a broken file"
+!!! danger "Gerbv says that all is well, even for a broken file"
     It ends with 0 if a file is missing or cannot be read. The tests therefore read its messages. Do the same in your own script.
 
 ### Order the Board

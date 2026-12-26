@@ -1,7 +1,8 @@
 {
   "server": "Server-JH",
-  "version": "v0.9.0 + 4 commits (715093c)",
-  "updated": "2026-12-26 11:06",
+  "former_names": "server-a",
+  "version": "v0.9.0 + 12 commits (82b6872)",
+  "updated": "2026-12-26 11:50",
   "system": [
     [
       "OS",
@@ -31,7 +32,7 @@
   "software": [
     [
       "Version of this software",
-      "v0.9.0 + 4 commits (715093c)"
+      "v0.9.0 + 12 commits (82b6872)"
     ],
     [
       "Tests from GitHub issues",
@@ -132,34 +133,46 @@
       "Installed"
     ],
     [
-      "Profile",
-      "perf",
-      "-",
-      "Does not work"
-    ],
-    [
-      "Profile",
-      "valgrind",
-      "3.22.0",
-      "Installed"
-    ],
-    [
-      "Profile",
+      "Test tools",
       "strace",
       "6.8",
       "Installed"
     ],
     [
-      "Profile",
+      "Test tools",
       "ltrace",
       "0.7.3",
       "Installed"
     ],
     [
-      "Profile",
+      "Test tools",
+      "valgrind",
+      "3.22.0",
+      "Installed"
+    ],
+    [
+      "Test tools",
       "trace-cmd",
       "-",
       "Not installed"
+    ],
+    [
+      "Profilers",
+      "perf",
+      "6.8.12",
+      "Installed"
+    ],
+    [
+      "Profilers",
+      "time",
+      "-",
+      "Installed"
+    ],
+    [
+      "Profilers",
+      "vmstat",
+      "4.0.4",
+      "Installed"
     ],
     [
       "Network",
@@ -268,6 +281,164 @@
       "0403:6010",
       "A: jtag, B: uart",
       "Connected"
+    ]
+  ],
+  "settings": [
+    [
+      "Tests From GitHub Issues",
+      "hil",
+      "on",
+      "Whether an issue can start tests with real hardware"
+    ],
+    [
+      "Tests From GitHub Issues",
+      "pipelines",
+      "server-check",
+      "The only pipelines that an issue can start"
+    ],
+    [
+      "Tests From GitHub Issues",
+      "repeat",
+      "1",
+      "Number of runs, if the issue does not say it"
+    ],
+    [
+      "Tests From GitHub Issues",
+      "most_repeats",
+      "100",
+      "The highest number of runs that an issue can ask for"
+    ],
+    [
+      "Tests From GitHub Issues",
+      "publish_details",
+      "off",
+      "Whether error lines are written into the issue"
+    ],
+    [
+      "Results on This Site",
+      "server",
+      "Server-JH",
+      "The name of this server"
+    ],
+    [
+      "Results on This Site",
+      "former_names",
+      "server-a",
+      "Names that it had before"
+    ],
+    [
+      "Results on This Site",
+      "publish_details",
+      "off",
+      "Whether error lines are published"
+    ],
+    [
+      "Local LLM",
+      "model",
+      "qwen3.5:4b",
+      "The model that does the easy work"
+    ],
+    [
+      "Local LLM",
+      "context_tokens",
+      "8192",
+      "Longest input and answer together"
+    ],
+    [
+      "Local LLM",
+      "timeout_seconds",
+      "300",
+      "Time limit of one job"
+    ],
+    [
+      "Local LLM",
+      "parallel_jobs",
+      "1",
+      "Jobs at the same time"
+    ],
+    [
+      "Local LLM",
+      "queue",
+      "fifo",
+      "fifo: first come, first served; priority: important jobs first"
+    ],
+    [
+      "Local LLM",
+      "queue_limit",
+      "3",
+      "With this many waiting jobs, the agents do the work themselves"
+    ],
+    [
+      "GitHub MCP",
+      "toolsets",
+      "issues",
+      "What AI agents can use on GitHub"
+    ],
+    [
+      "Board: sim-1",
+      "target",
+      "qemu-mps2-an385",
+      "Virtual with QEMU, or real"
+    ],
+    [
+      "Board: sim-1",
+      "equipments",
+      "none",
+      "Connected through these; they are locked together"
+    ],
+    [
+      "Board: Board-ESP32",
+      "target",
+      "real board",
+      "Virtual with QEMU, or real"
+    ],
+    [
+      "Board: Board-ESP32",
+      "equipments",
+      "ft2232",
+      "Connected through these; they are locked together"
+    ],
+    [
+      "Board: Board-ESP32",
+      "baudrate",
+      "115200",
+      "Speed of the UART"
+    ],
+    [
+      "Board: Sim-ESP32",
+      "target",
+      "qemu-esp32",
+      "Virtual with QEMU, or real"
+    ],
+    [
+      "Board: Sim-ESP32",
+      "equipments",
+      "none",
+      "Connected through these; they are locked together"
+    ],
+    [
+      "Equipment: digilent",
+      "allow_outputs",
+      "off",
+      "Whether tests may drive its pins and supplies"
+    ],
+    [
+      "Equipment: ft2232",
+      "allow_outputs",
+      "off",
+      "Whether tests may drive its pins and supplies"
+    ],
+    [
+      "Equipment: ft2232",
+      "channels",
+      "A: jtag, B: uart",
+      "What each channel is used for"
+    ],
+    [
+      "Equipment: ft2232",
+      "input_only_pins",
+      "ADBUS2",
+      "Never driven, because it would damage something"
     ]
   ],
   "tests": [

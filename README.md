@@ -1117,3 +1117,9 @@ The local LLM works on command of Claude Code or Codex: it runs the pipelines, c
 | Embedded Target | Device under test |
 | Test Equipment | Power / Measurement |
 <!-- --8<-- [end:roles] -->
+
+## License
+
+Copyright © 2026 Jeonghun Lee. This project is licensed under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-only`).
+
+The firmware [wifisniffer](https://github.com/JeonghunLee/wifisniffer) is a separate project of the same author. It is not part of this repository and has its own license, the [Apache License 2.0](https://github.com/JeonghunLee/wifisniffer/blob/main/LICENSE).

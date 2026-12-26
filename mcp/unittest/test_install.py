@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[2]
-CONTENT = ("pyproject.toml", "mcp", "examples", "scripts")
+CONTENT = ("pyproject.toml", "LICENSE", "mcp", "examples", "scripts")
 
 
 @pytest.fixture

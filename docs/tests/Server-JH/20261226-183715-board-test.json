@@ -1,0 +1,79 @@
+{
+  "job_id": "20261226-183715-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-USB-001",
+  "test_id": "CT-USB-001",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 20,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 16.1,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.9,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-USB-001": {
+      "mode": "mock",
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes_transferred": [
+          256,
+          256,
+          256
+        ],
+        "packet_count": [
+          4,
+          4,
+          4
+        ],
+        "max_packet_size": [
+          64,
+          64,
+          64
+        ],
+        "bus_voltage": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "endpoint": [
+          1,
+          1,
+          1
+        ],
+        "transfer_count": [
+          1,
+          1,
+          1
+        ]
+      },
+      "description": "Send USB data and read it back",
+      "category": "communication",
+      "fixture_id": "FIXTURE-002",
+      "picture": ""
+    }
+  }
+}

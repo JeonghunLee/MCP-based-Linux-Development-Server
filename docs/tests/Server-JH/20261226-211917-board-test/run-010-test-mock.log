@@ -1,0 +1,7 @@
+.                                                                        [100%]
+PASS CT-DIGILENT-028 MOCK
+  ch1_step_5v 0.0004
+  ch2_step_5v 0.0004
+  ch1_step_50v 0.004
+  ch2_step_50v 0.004
+1 passed in 0.24s

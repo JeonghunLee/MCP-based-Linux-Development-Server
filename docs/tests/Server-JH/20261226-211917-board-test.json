@@ -1,0 +1,71 @@
+{
+  "job_id": "20261226-211917-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-DIGILENT-028",
+  "test_id": "CT-DIGILENT-028",
+  "fixture_mode": "hil",
+  "board": "HIL digilent",
+  "target_board": "none",
+  "equipment": "digilent",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 2.4,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 4.1,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-DIGILENT-028": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.135,
+      "values": {
+        "ch1_step_5v": [
+          0.0003347454382793807,
+          0.0003347454382793807,
+          0.0003347454382793807
+        ],
+        "ch2_step_5v": [
+          0.00033852238778473917,
+          0.00033852238778473917,
+          0.00033852238778473917
+        ],
+        "ch1_step_50v": [
+          0.003679085343366067,
+          0.003679085343366067,
+          0.003679085343366067
+        ],
+        "ch2_step_50v": [
+          0.0037215993016252447,
+          0.0037215993016252447,
+          0.0037215993016252447
+        ]
+      },
+      "description": "Compare the resolution of the 5 V and 50 V oscilloscope ranges",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "The noise of the open inputs in two ranges. The steps are larger in the 50 V range, because it divides a larger range into the same number of steps. So use the small range for small signals."
+    }
+  },
+  "issue": 90
+}

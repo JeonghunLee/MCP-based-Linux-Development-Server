@@ -10,7 +10,7 @@
 flowchart LR
     CHECK["CHECKLIST <br/> what is missing?"] --> AUTO["1. Automatic <br/> Ubuntu, KiCad"]
     CHECK --> HAND["2. Download by hand <br/> Digilent"]
-    CHECK --> OWN["3. A way of its own <br/> ESP-IDF, Ollama"]
+    CHECK --> OWN["3. A way of its own <br/> ESP-IDF, PCB tools, Ollama"]
     CHECK --> PERM["4. Permission <br/> UART, tcpdump, perf"]
     HAND -->|file in Downloads| TASK["Setup: Install <br/> Missing Tools"]
     AUTO --> TASK
@@ -195,6 +195,12 @@ Boards in the settings
 | **ESP32** | `idf.py` | Build, flash, and debug an ESP32, also the virtual one | `bash scripts/setup_esp_idf.sh` |
 | **Test tools** | `usbmon` | USB transfers; the kernel must have it | `sudo modprobe usbmon` |
 | **FPGA tools** | `cocotb` | Python part of the same simulation | It comes with the server: Setup: Install on Server, or on WSL |
+| **PCB tools** | `fasthenry` | Resistance and inductance of a track | `bash scripts/setup_pcb_tools.sh copper` |
+|  | `fastcap` | Capacitance between tracks | `bash scripts/setup_pcb_tools.sh copper` |
+|  | `pcb-python` | Impedance of a track from the layers of the board | `bash scripts/setup_pcb_tools.sh copper` |
+|  | `gnuradio-python` | Frequencies of a signal, with GNU Radio (2.3 GB) | `bash scripts/setup_pcb_tools.sh gnuradio` |
+|  | `openems-python` | Fields of fast signals, with openEMS (2.6 GB) | `bash scripts/setup_pcb_tools.sh openems` |
+|  | `Xyce` | Simulate a very large circuit | `bash scripts/setup_pcb_tools.sh xyce` |
 | **Local LLM** | `ollama` | Easy work of the agents | See the page Local LLM of the documentation |
 
 <!-- /tools:own -->

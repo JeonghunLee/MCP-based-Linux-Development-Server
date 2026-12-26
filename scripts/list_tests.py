@@ -26,7 +26,7 @@ GROUPS = {
     "SNIFFER": "Wi-Fi sniffer: frames, signal, and repeated frames of the target board, heard by an ESP32-S3",
     "FPGA": "FPGA: loading, and simulation of its logic with waveforms and the FIFO of an FT2232H",
     "BENCH": "Bench of a board: power supply, start time, digital and analog signals with a Saleae, pins with a Digilent, and multimeters",
-    "PCB": "Circuit board that is still a file: rules of the design with KiCad, circuits with ngspice, and the files for the factory with Gerbv",
+    "PCB": "Circuit board that is still a file: rules of the design with KiCad, circuits with ngspice, tracks with FastHenry and FastCap, and the files for the factory with Gerbv",
     "THERMAL": "Thermal camera on the target board: parts, hot spots, rise, and final temperature",
 }
 

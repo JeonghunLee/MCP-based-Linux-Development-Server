@@ -95,7 +95,7 @@ flowchart LR
 | `FIXTURE-021` | USB-UART (FT2232H channel B) + memcheck + helgrind + gdb + ltrace + massif + time | **Yes** | `CT-PROFILE-003`, `004`, `CT-TOOL-003` to `006` |
 | `FIXTURE-022` | cocotb + Icarus Verilog | Not yet | `CT-FPGA-002` to `006` |
 | `FIXTURE-024` | ngspice + Gerbv | Not yet | `CT-PCB-001` to `004` |
-| `FIXTURE-025` | KiCad + ngspice + Gerbv | Not yet | `CT-PCB-005` to `008` |
+| `FIXTURE-025` | KiCad + ngspice + Gerbv | Not yet | `CT-PCB-005` to `010` |
 | `FIXTURE-026` | USB-UART + Wi-Fi Sniffer | **Yes** | `CT-SNIFFER-001` to `004` |
 | `FIXTURE-027` | Digilent Wave Generator + Digilent Oscilloscope | **Yes** | `CT-DIGILENT-005`, `007` to `009`, `013` to `015` |
 | `FIXTURE-028` | Digilent Pattern Generator + Digilent Logic Analyzer | **Yes** | `CT-DIGILENT-004`, `012`, `021` to `026` |
@@ -105,6 +105,11 @@ flowchart LR
 | `FIXTURE-032` | Digilent Power Supply + Digilent Pattern Generator + Digilent Logic Analyzer + Digilent Oscilloscope | **Yes** | `CT-DIGILENT-029` |
 | `FIXTURE-033` | FT2232H SPI + FT2232H USB-UART | **Yes** | `CT-FTDI-017` |
 | `FIXTURE-034` | FT2232H I2C + FT2232H GPIO | **Yes** | `CT-FTDI-018` |
+| `FIXTURE-035` | FastHenry + FastCap + ngspice | Not yet | `CT-PCB-011`, `012` |
+| `FIXTURE-036` | ngspice + GNU Radio | Not yet | `CT-PCB-013` |
+| `FIXTURE-037` | ngspice + Xyce | Not yet | `CT-PCB-014` |
+| `FIXTURE-038` | openEMS + FastHenry + FastCap | Not yet | `CT-PCB-015` |
+| `FIXTURE-039` | KiCad + Cross Section | Not yet | `CT-PCB-016`, `017` |
 
 <!-- /fixtures -->
 

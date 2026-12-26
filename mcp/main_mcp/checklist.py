@@ -16,6 +16,7 @@ from main_mcp.config import DeviceEntry, load_config, load_local_llm_config, loa
 OK, MISSING, NO_PERMISSION, NOT_NEEDED, NOT_POSSIBLE = "OK", "MISSING", "NO PERMISSION", "not needed", "not possible"
 TASK = 'the task "Setup: Install Missing Tools", or lnxdev-config --check --install'
 MENU_FOLDERS = ("/etc/xdg/menus", "/usr/share/desktop-directories")  # WaveForms does not install without them on a server
+PCB_TOOLS = "bash scripts/setup_pcb_tools.sh"  # in this repository
 OLDEST_KICAD = 8  # the first one that checks the rules without a window
 
 
@@ -106,6 +107,11 @@ def _serial_ports_open() -> bool:
     return all(os.access(port, os.R_OK | os.W_OK) for port in ports)
 
 
+def _installed(name: str) -> Callable[[], bool]:
+    """For large programs that only a few servers want: they are never called missing."""
+    return lambda: bool(find(name))
+
+
 def _has_local_llm() -> bool:
     try:
         return bool(load_local_llm_config())
@@ -139,6 +145,12 @@ ITEMS = [
     Item("PCB tools", "ngspice", "Simulate an analog circuit", "ngspice"),
     Item("PCB tools", "gerbv", "Check the files for the factory", "gerbv"),
     Item("PCB tools", "kicad-cli", "Check a design, and make the files for the factory", "kicad", repository="ppa:kicad/kicad-10.0-releases", find=_kicad),
+    Item("PCB tools", "fasthenry", "Resistance and inductance of a track", how=f"{PCB_TOOLS} copper"),
+    Item("PCB tools", "fastcap", "Capacitance between tracks", how=f"{PCB_TOOLS} copper"),
+    Item("PCB tools", "pcb-python", "Impedance of a track from the layers of the board", how=f"{PCB_TOOLS} copper"),
+    Item("PCB tools", "gnuradio-python", "Frequencies of a signal, with GNU Radio (2.3 GB)", how=f"{PCB_TOOLS} gnuradio", needed=_installed("gnuradio-python")),
+    Item("PCB tools", "openems-python", "Fields of fast signals, with openEMS (2.6 GB)", how=f"{PCB_TOOLS} openems", needed=_installed("openems-python")),
+    Item("PCB tools", "Xyce", "Simulate a very large circuit", how=f"{PCB_TOOLS} xyce", needed=_installed("Xyce")),
     Item("Profilers", "perf", "Functions that need the CPU", "linux-tools-generic", find=_perf, allowed=_may_use_perf,
          permission="sudo sysctl kernel.perf_event_paranoid=2     # until the next restart"),
     Item("Profilers", "time", "Time and memory of a program", "time", find=lambda: bool(find("time"))),

@@ -1,0 +1,10 @@
+* A clock of 10 MHz; edge is the time of one edge
+.param edge=1n
+V1 out 0 PULSE(0 1 0 {edge} {edge} {50n-edge} 100n)
+R1 out 0 50
+.control
+tran 0.1n 2u 0 0.1n
+linearize v(out)
+wrdata result.txt v(out)
+.endc
+.end

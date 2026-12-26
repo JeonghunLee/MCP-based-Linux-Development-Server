@@ -52,6 +52,13 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends qemu-system-arm binutils-arm-none-eabi gdb-multiarch valgrind strace ltrace gdb time procps iperf3 uftrace tcpdump pandoc openocd iverilog ngspice gerbv kicad
           sudo setcap cap_net_raw,cap_net_admin=eip "$(command -v tcpdump)"  # for the test of step --with tcpdump
 
+      - name: Install FastHenry and FastCap
+        if: steps.changes.outputs.only_docs == 'false'
+        run: |
+          mkdir -p "$RUNNER_TEMP/workspace/mcp/tools"
+          WORKSPACE="$RUNNER_TEMP/workspace" bash scripts/setup_pcb_tools.sh copper
+          echo "$RUNNER_TEMP/workspace/mcp/tools" >> "$GITHUB_PATH"
+
       - name: Check the lists of tests in the documents
         run: .venv/bin/python scripts/list_tests.py --check
 

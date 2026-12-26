@@ -103,6 +103,11 @@ class PCBTools:
         points = [tuple(map(float, line.split()[:2])) for line in result.read_text().splitlines() if line.strip()]
         return Curve([x for x, _ in points], [y for _, y in points])
 
+    def sweep(self, netlist: str, node: str = "OUT") -> Curve:
+        """Run the .ac command that a circuit diagram contains, and return a voltage in dB."""
+        lines = [line for line in netlist.splitlines() if line.strip().lower() != ".end"]
+        return self.calculate("\n".join([*lines, ".control", "run", f"wrdata result.txt vdb({node})", ".endc", ".end", ""]))
+
     def _export(self, kind: str, files: list[tuple[Path, str]], size: tuple[float, float] | None = None) -> Path:
         target = Path(tempfile.mkdtemp(dir=self._folder.name)) / f"picture.{kind}"
         arguments = ["gerbv", "-x", kind, "-o", str(target), "-b", "#ffffff"]

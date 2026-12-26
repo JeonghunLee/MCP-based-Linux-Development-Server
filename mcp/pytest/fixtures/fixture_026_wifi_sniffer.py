@@ -15,7 +15,7 @@ from test_interfaces.uart.mock import MockBoardUART
 
 FIXTURE_META = {
     "fixture_id": "FIXTURE-026",
-    "interfaces": ["UART"],
+    "interfaces": ["USB-UART"],
     "equipments": ["Wi-Fi Sniffer"],
     "board": ["serial"],
     "modes": {

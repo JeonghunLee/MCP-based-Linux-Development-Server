@@ -28,9 +28,9 @@ from test_interfaces.uart.mock import MockBoardUART
 # JTAG has no "instrument": allow_outputs = true would also allow every other test to drive pins. Its permission is a channel
 # with only "jtag" in pytest.test_equipments.ftdi.toml, or a board with openocd.
 PARTS = {
-    "UART": {"field": "interface", "hil": True, "board": ["serial"]},
-    "JTAG": {"field": "interface", "hil": True, "board": ["openocd"]},
-    "JTAG chain": {"field": "interface", "hil": True},
+    "USB-UART": {"field": "interface", "hil": True, "board": ["serial"]},
+    "USB-JTAG": {"field": "interface", "hil": True, "board": ["openocd"]},
+    "USB-JTAG chain": {"field": "interface", "hil": True},
     "Network": {"field": "interface", "hil": False},
     "Digilent": {"field": "equipment", "hil": True, "instrument": "digilent"},
     "FT2232H": {"field": "equipment", "hil": True, "instrument": "ftdi"},

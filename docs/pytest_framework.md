@@ -15,7 +15,7 @@ flowchart LR
     ID["Test ID <br/> CT-UART-001"] -.->|identifies| CASE["Test case <br/> what is checked"]
     CASE -->|two or more functions| FIX["FIXTURE <br/> combines them"]
     CASE -->|one function| ONE["Without a fixture <br/> only this function"]
-    FIX --> IF["Test Interface <br/> UART, USB, JTAG, network"]
+    FIX --> IF["Test Interface <br/> USB-UART, USB-JTAG, <br/> USB, network"]
     FIX --> EQ["Test Equipment <br/> FT2232H, Digilent, Saleae"]
     FIX --> TOOL["Test Tools, Profiler <br/> tcpdump, perf"]
     IF --> DUT["TARGET BOARD <br/> mock or real"]
@@ -113,8 +113,8 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 | **FT2232H**, `CT-FTDI-*` | **Yes**: 11 of 16 tests use only the loopback inside the chip | **Passed** on 2026-12-26: these 11, with a board connected |
 | **Digilent**, `CT-DIGILENT-*` | **Yes**: 6 of 28 tests use only inputs | Passed on a real Analog Discovery 2. Needs [Adept and WaveForms](tools/sub-mcp.md#download-the-digilent-packages) for Linux on the server, in WSL too; those of Windows are not enough |
 | Bench, `CT-BENCH-*` | **Yes** | Not yet |
-| **JTAG of the target board**, `CT-JTAG-001` | **Yes**: only the chip number | Works with an ESP32. **1 of 421 runs failed** on 2026-12-26: a read had no answer. That was with the old firmware, and before the test discarded an old byte of the adapter. Since then, **0 of 500 runs failed**. This does not prove the cause: a failure that rare stays away in 500 runs with a chance of about 30%. See [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) |
-| **UART of the target board**, `CT-UART-002` to `004` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
+| **USB-JTAG of the target board**, `CT-JTAG-001` | **Yes**: only the chip number | Works with an ESP32. **1 of 421 runs failed** on 2026-12-26: a read had no answer. That was with the old firmware, and before the test discarded an old byte of the adapter. Since then, **0 of 500 runs failed**. This does not prove the cause: a failure that rare stays away in 500 runs with a chance of about 30%. See [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) |
+| **USB-UART of the target board**, `CT-UART-002` to `004` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
 | **Processor and RAM of the target board**, `CT-JTAG-002` to `004` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
 | **Profiler and test tools**, `CT-PROFILE-*`, `CT-TOOL-*` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
 | **Wi-Fi, memory, crash, and watchdog of an ESP32**, `CT-ESP32-001` to `004` | **Yes** | **Passed** on 2026-12-26 |
@@ -123,14 +123,14 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 | USB of the target board, FPGA, and thermal camera | Not yet: only `mock` | The hardware is missing |
 | Start from a [GitHub issue](tools/repeat-tests.md) | **Yes**, with `hil = true` in `[issues]` | **Works**: [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) and [issue 10](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/10) |
 
-### JTAG of the Target Board
+### USB-JTAG of the Target Board
 
 `CT-JTAG-001` is the first test that talks to the chip of a real target board. It needs no firmware of its own and changes nothing in the flash.
 
 | Part | Name | Job |
 |---|---|---|
 | Interface | `test_interfaces/jtag/hil/hil_chip_number.py` | Reads the chip number (IDCODE) through the FT2232H |
-| Fixture | None: only JTAG is used | The run locks the adapter, and with it the board |
+| Fixture | None: only USB-JTAG is used | The run locks the adapter, and with it the board |
 | Test | `CT-JTAG-001` | The chip number is valid, and the same in each of 10 reads. If a read has no answer, the result tells which one |
 
 | Rule | Reason |
@@ -142,7 +142,7 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 !!! warning "Permission for JTAG"
     The channel must be for JTAG alone: `A = ["jtag"]` in `[equipment.ft2232.channels]` of `pytest.test_equipments.ftdi.toml`. It does not need `allow_outputs = true`, which would also allow the other tests to drive pins.
 
-### UART of the Target Board
+### USB-UART of the Target Board
 
 These tests need the [test firmware](tools/esp32.md) of the pipeline `Board-ESP32` on the board, and `serial` in `devices.toml`.
 

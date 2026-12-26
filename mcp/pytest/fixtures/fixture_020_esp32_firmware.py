@@ -13,9 +13,9 @@ from test_tools import Backtrace, MockBacktrace
 
 FIXTURE_META = {
     "fixture_id": "FIXTURE-020",
-    "interfaces": ["UART"],
+    "interfaces": ["USB-UART"],
     "equipments": [],
-    "functions": {"UART": ["(FT2232H channel B)"]},
+    "functions": {"USB-UART": ["(FT2232H channel B)"]},
     "tools": ["Backtrace"],
     "board": ["serial"],
     "modes": {

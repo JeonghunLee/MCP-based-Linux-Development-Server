@@ -19,7 +19,7 @@ TICKS = 6
 @pytest.mark.ct(
     test_id="CT-UART-002",
     category="communication",
-    interface="UART",
+    interface="USB-UART",
     fixture_mode="mock",
     description="Send patterns to the target board through its UART and get the same back",
 )
@@ -44,7 +44,7 @@ def test_echo(request: pytest.FixtureRequest, uart: BoardUart, ct_result: CTResu
 @pytest.mark.ct(
     test_id="CT-UART-003",
     category="timing",
-    interface="UART",
+    interface="USB-UART",
     fixture_mode="mock",
     description="The target board sends its tick once a second, and none is missing",
 )

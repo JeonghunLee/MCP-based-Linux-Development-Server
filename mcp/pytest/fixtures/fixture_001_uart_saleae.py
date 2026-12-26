@@ -12,7 +12,7 @@ from test_interfaces.uart.mock import MockUARTInterface
 
 FIXTURE_META = {
     "fixture_id": "FIXTURE-001",
-    "interfaces": ["UART"],
+    "interfaces": ["USB-UART"],
     "equipments": ["Saleae"],
     "modes": {
         "mock": {"enabled": True},

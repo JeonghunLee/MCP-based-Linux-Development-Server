@@ -374,6 +374,9 @@ flowchart LR
 
 A Digilent device needs the [Adept Runtime and WaveForms](https://digilent.com/reference/software/waveforms/waveforms-3/start) for Linux. In WSL, Windows also has to pass the USB device on with [usbipd-win](https://learn.microsoft.com/windows/wsl/connect-usb); meanwhile, Windows programs cannot use it.
 
+!!! danger "usbipd and Wireshark on the same PC"
+    Wireshark can install **USBPcap**, and `usbipd` reports that the two do not work together. One PC stopped with a blue screen (`0x139`) around a `usbipd detach`. If `usbipd list` shows this warning, save your work before you attach or detach a device, or remove USBPcap first.
+
 Digilent lets only people download them, so this step is not automatic. Get both `.deb` files for Linux 64-bit from [Adept](https://digilent.com/reference/software/adept/start) and [WaveForms](https://digilent.com/reference/software/waveforms/waveforms-3/start) in a browser, then install them on the server:
 
 ```bash

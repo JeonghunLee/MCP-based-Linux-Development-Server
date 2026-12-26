@@ -113,34 +113,61 @@ On GitHub, open your picture, then **Settings**, **Developer settings**, **Perso
 | Permission **Contents** | **Read and write**, only for results on a DB Branch |
 | Other permissions | None, except **Metadata**, which GitHub adds. **Pull requests** only if you allow them in the [GitHub MCP](tools/github-mcp.md#setup) |
 
-**Screen 1: before you create the token.** The red marks show the four choices that matter:
+!!! info "Terms on the screens"
+    | Term | Meaning |
+    |---|---|
+    | **Fine-grained token** | A password for a program. You choose which repositories it reaches and what it may do there. A **classic** token reaches all of them |
+    | **Repository access** | Which repositories the token reaches |
+    | **Permissions** | What it may do there: read, or read and write |
+    | **Contents** | The files, commits, and branches. After creation, GitHub calls it **code** |
+    | **Issues** | The issues with their comments and labels |
+    | **Metadata** | The name and other basic data of the repository. GitHub always adds it, read-only |
 
-![Repository access with only this repository, and the permissions Contents and Issues with Read and write](imgs/github_token_00.png)
+!!! warning "Why these choices matter"
+    The token is in a file on the server and works **without you**. Whoever gets the file can do everything that the token may do.
 
-| Red mark, from top to bottom | What it does |
-|---|---|
-| **Only select repositories** | The token cannot reach your other repositories. **All repositories** would open all of them to this server |
-| Name of the repository | The one that has the issues and the DB Branch. Check that the list has only this one |
-| **Contents: Read and write** | The server pushes test results to its DB Branch. Without `[db_branch]`, remove it with the **x** |
-| **Issues: Read and write** | The server reads test requests, changes their labels, and writes the result as a comment |
+    | Choice | If it is wrong |
+    |---|---|
+    | **Only one repository** | With **All repositories**, a lost token opens all your projects |
+    | **Only two permissions** | More of them help nobody here, but make a lost token more dangerous |
+    | **Read and write** for Issues | With read-only, the server sees the request, but cannot set labels or write the result |
+    | **An expiration date** | Without one, a lost token works until somebody notices it |
 
-If a permission is missing in the list, add it with **Add permissions**. **Account** stays at 0.
+!!! example "Screen 1: create the token"
+    The red marks show the four choices.
 
-GitHub adds **Metadata: Read-only** by itself. Select **Generate token**, and copy the token at once: GitHub shows it only this one time.
+    ![Repository access with only this repository, and the permissions Contents and Issues with Read and write](imgs/github_token_00.png)
 
-**Screen 2: after you have created it.** Open the token again under **Fine-grained tokens**, and compare it with this page:
+    | Red mark, from top to bottom | Used for |
+    |---|---|
+    | **Only select repositories** | Opens the list of repositories |
+    | Name of the repository | The one with your issues. Only this one is in the list |
+    | **Contents: Read and write** | Test results on the DB Branch. Without `[db_branch]`, remove it with the **x** |
+    | **Issues: Read and write** | Test requests, labels, and results as comments |
 
-![Page of the token with its expiration date, one repository, and its permissions](imgs/github_token_01.png)
+    Then select **Generate token**.
 
-| On the screen | What to check |
-|---|---|
-| **Expires on** | Note this date. After it, the server cannot read issues any more |
-| **Repository access** | Exactly one repository |
-| **User permissions** | None: the token cannot change your account |
-| **Repository permissions** | Write access only to **code** (this is **Contents**) and **issues** |
-| **Edit** | Changes the repository or the permissions; the token stays the same |
-| **Regenerate token** | Creates a new token with a new date. The old one ends at once, so [save the new one](#save-the-token) on the server |
-| **Delete** | Ends the token at once, for example when somebody else has seen it |
+!!! danger "Copy the token at once"
+    GitHub shows it only this one time. If you have lost it, [renew it](#renew-the-token).
+
+!!! success "Screen 2: check the token"
+    Open it again under **Fine-grained tokens**, and compare.
+
+    ![Page of the token with its expiration date, one repository, and its permissions](imgs/github_token_01.png)
+
+    | On the screen | Must be |
+    |---|---|
+    | **Expires on** | A date that you have noted. After it, issues start no more tests |
+    | **Repository access** | Exactly one repository |
+    | **User permissions** | None: the token cannot change your account |
+    | **Repository permissions** | Write access only to **code** and **issues** |
+
+!!! tip "Buttons on screen 2"
+    | Button | Effect |
+    |---|---|
+    | **Edit** | Changes the repository or the permissions. The token stays the same |
+    | **Regenerate token** | Makes a new token, and the old one ends. [Save the new one](#save-the-token) on the server |
+    | **Delete** | Ends the token at once, for example when somebody else has seen it |
 
 #### Save the Token
 

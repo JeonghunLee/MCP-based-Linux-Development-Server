@@ -82,6 +82,12 @@ Indent the body by 4 spaces.
     ```
 ```
 
+Explain a topic or a picture with boxes, in this order:
+
+1. `!!! info "Terms"`: what the words mean.
+2. `!!! question "Why is this important"`, or `!!! warning` if a mistake is dangerous: what goes wrong otherwise.
+3. The picture or the steps, with a table of what to do or check. Put a picture into the box that explains it.
+
 | Rule | Reason |
 |---|---|
 | Always give a short title in quotes | The title is what readers scan |

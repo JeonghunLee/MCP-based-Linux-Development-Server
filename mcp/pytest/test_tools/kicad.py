@@ -80,7 +80,7 @@ class KiCad:
         """Return the circuit diagram as an SVG picture, cut to the circuit."""
         folder = self._new_folder()
         self._cli("sch", "export", "svg", "--exclude-drawing-sheet", "-o", str(folder), str(file), folder=file.parent)
-        svg = next(folder.glob("*.svg")).read_text(encoding="utf-8")
+        svg = "\n".join(line.rstrip() for line in next(folder.glob("*.svg")).read_text(encoding="utf-8").splitlines()) + "\n"
         used = file.read_text(encoding="utf-8").partition("\n  (wire")[2]  # behind the library of the symbols
         places = [(float(x), float(y)) for x, y in re.findall(r"\((?:at|xy) (-?[\d.]+) (-?[\d.]+)", used)]
         (left, right), (top, bottom) = ((min(axis) - BORDER, max(axis) + BORDER) for axis in zip(*places))

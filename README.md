@@ -4,6 +4,7 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-231142-board-test](docs/tests/Server-JH/20261226-231142-board-test.md) | Server-JH | CT-PCB-017 | - | MOCK | **passed** | 0 of 10 |
 | [20261226-231007-board-test](docs/tests/Server-JH/20261226-231007-board-test.md) | Server-JH | CT-PCB-016 | - | MOCK | **passed** | 0 of 10 |
 | [20261226-223353-board-test](docs/tests/Server-JH/20261226-223353-board-test.md) | Server-JH | CT-PCB-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-222950-board-test](docs/tests/Server-JH/20261226-222950-board-test.md) | Server-JH | CT-PCB-* | - | MOCK | **passed** | 0 of 1 |
@@ -103,6 +104,5 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 | [20261226-184124-board-test](docs/tests/Server-JH/20261226-184124-board-test.md) | Server-JH | CT-PROFILE-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-184115-board-test](docs/tests/Server-JH/20261226-184115-board-test.md) | Server-JH | CT-TOOL-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-184051-board-test](docs/tests/Server-JH/20261226-184051-board-test.md) | Server-JH | CT-PCB-* | - | MOCK | **passed** | 0 of 1 |
-| [20261226-184028-board-test](docs/tests/Server-JH/20261226-184028-board-test.md) | Server-JH | CT-FPGA-* | - | MOCK | **passed** | 0 of 1 |
 
-The latest 100 of 133 reports. All are in `docs/tests`.
+The latest 100 of 134 reports. All are in `docs/tests`.

@@ -1,0 +1,64 @@
+{
+  "job_id": "20261226-231142-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-PCB-017",
+  "test_id": "CT-PCB-017",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.6,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-PCB-017": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.162,
+      "values": {
+        "pins": [
+          5576,
+          5576,
+          5576
+        ],
+        "connections": [
+          1054,
+          1054,
+          1054
+        ]
+      },
+      "description": "Check the import of KiCad with the reference board of TI for the AM62A7: every connection is the same as in the list of TI",
+      "category": "functional",
+      "fixture_id": "FIXTURE-039",
+      "picture": "",
+      "sources": "[Processor AM62A7](https://www.ti.com/product/AM62A7), [board SK-AM62A-LP](https://www.ti.com/tool/SK-AM62A-LP), [design files SPRR491](https://www.ti.com/lit/zip/SPRR491) of Texas Instruments",
+      "why": "To start with a board that works and change it, KiCad must first read it without a mistake. The board of TI was made with another program, Allegro. TI also publishes a list of all connections for the test in the factory, so every single pin can be compared. Two pins are exchanged on purpose, to show that a mistake would be found.",
+      "measured": "`pins` is the number of compared pins, and `connections` the number of groups of pins that belong together.",
+      "terms": {
+        "Allegro": "The PCB program of Cadence, which many large companies use, also TI. KiCad can read its files.",
+        "Layout": "The real board: the place of the parts, the tracks, the layers, and the holes.",
+        "Netlist": "The circuit as a list: each connection with the pins that belong to it. Diagram, layout, and simulation are compared through it.",
+        "IPC-D-356": "A list of all pins with the connection that each one belongs to. The factory tests the finished board with it."
+      }
+    }
+  },
+  "issue": 100
+}

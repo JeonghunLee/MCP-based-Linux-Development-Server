@@ -383,13 +383,13 @@ Digilent lets only people download them, so this step is not automatic. Get **bo
 
 | Package | What it does | Download page | File |
 | :--- | :--- | :--- | :--- |
-| **Adept Runtime** | Talks to the device over USB | [Adept](https://digilent.com/reference/software/adept/start) | `digilent.adept.runtime_2.27.9-amd64.deb` |
+| **Adept Runtime** | Talks to the device over USB | [Adept Runtime](https://digilent.com/reference/software/adept/runtime-previous-versions) | `digilent.adept.runtime_2.30.1_amd64.deb` |
 | **WaveForms** | Contains the SDK that the tests use | [WaveForms](https://digilent.com/reference/software/waveforms/waveforms-3/previous-versions) | `digilent.waveforms_3.25.1_amd64.deb` |
 
 - In the list of WaveForms, take **WaveForms 3.25.1 - Linux (64-bit .deb)**. Not `.rpm`, and not **ARM 64-bit**, which is for boards such as a Raspberry Pi.
 - The list of WaveForms does not contain the Adept Runtime. Get it from its own page.
 - The right files contain `amd64` and end with `.deb`. A newer release is fine too.
-- From Adept, take the **Runtime**. The **Utilities** are not needed.
+- From Adept, take the **Runtime** for Linux 64-bit. The **Utilities** are not needed.
 - From WaveForms, take the normal release, not **Beta** or **Qt5**.
 
 !!! warning "WaveForms alone is not enough"
@@ -401,9 +401,17 @@ Digilent lets only people download them, so this step is not automatic. Get **bo
 Copy both files to the server, and install them together:
 
 ```bash
-sudo apt install ./digilent.adept.runtime_*.deb ./digilent.waveforms_*.deb
+sudo mkdir -p /etc/xdg/menus /usr/share/desktop-directories    # a server without a desktop does not have them
+sudo apt install --no-install-recommends ./digilent.adept.runtime_*.deb ./digilent.waveforms_*.deb
 lnxdev-board-test run "CT-DIGILENT-*" --fixture-mode mock      # 28 tests without the device
+lnxdev-board-test run "CT-DIGILENT-*" --fixture-mode hil       # the real device; 6 tests while allow_outputs is false
 ```
+
+!!! failure "`xdg-desktop-menu: No writable system menu directory found`"
+    WaveForms wants to add itself to the menu of a desktop, and the server has none. Its installation then stops at the last step. Create the two folders as above, then finish it with `sudo dpkg --configure digilent.waveforms`.
+
+!!! success "Checked with an Analog Discovery 2"
+    Adept Runtime 2.30.1 and WaveForms 3.25.1 on Ubuntu 24.04 in WSL: the 6 tests that only measure passed on the real device.
 
 !!! example "Prompt"
     Lock scope-2 and measure the voltage on channel 1. Then record channel 2 from a rising edge at 1.5 V and tell me the frequency.
@@ -493,7 +501,7 @@ Set the board in `[uses_hil]` of `~/workspace/mcp/pytest/tests.toml`, then run `
 
 #### Thermal Images of the Target Board
 
-`lnxdev-thermal` analyzes an image of a thermal camera: which part of the board gets how hot, where the hot spots are, and what has warmed up. It reads the CSV file that the program of the camera saves, with one temperature in °C for each pixel, so it works with every camera.
+For the heat inspection of a PCB, `lnxdev-thermal` analyzes an image of a thermal camera: which part of the board gets how hot, where the hot spots are, and what has warmed up. It reads the CSV file that the program of the camera saves, with one temperature in °C for each pixel, so it works with every camera.
 
 ```bash
 lnxdev-thermal load.csv --before idle.csv --area cpu=48,38,24,24 --limit 60 --svg board.svg
@@ -524,8 +532,8 @@ The tests `CT-THERMAL-*` in [Thermal Camera](../test-framework/test-equipment.md
 !!! danger "Limits of the inputs"
     The Analog Discovery 2 measures from -25 V to +25 V. Connect the grounds first, and never connect it to mains voltage.
 
-!!! note "Not tested with a real device yet"
-    The tests use a simulated Digilent device and a simulated power supply.
+!!! note "What was tested with real devices"
+    The tests of the server use a simulated Digilent device and a simulated power supply. The board tests that only measure also passed on a real Analog Discovery 2. A real power supply was not tested yet.
 
 ### Git MCP
 

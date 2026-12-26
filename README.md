@@ -4,6 +4,7 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-215457-board-test](docs/tests/Server-JH/20261226-215457-board-test.md) | Server-JH | CT-ESP32-006 | - | HIL ft2232 | **passed** | 0 of 10 |
 | [20261226-215341-Board-ESP32](docs/tests/Server-JH/20261226-215341-Board-ESP32.md) | Server-JH | - | Board-ESP32 | HIL Board-ESP32 | **passed** | 0 of 1 |
 | [20261226-215007-board-test](docs/tests/Server-JH/20261226-215007-board-test.md) | Server-JH | CT-DIGILENT-001 | - | HIL digilent | **passed** | 0 of 10 |
 | [20261226-214012-board-test](docs/tests/Server-JH/20261226-214012-board-test.md) | Server-JH | CT-TOOL-005 | - | HIL ft2232 | **passed** | 0 of 10 |
@@ -103,6 +104,5 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 | [20261226-183542-board-test](docs/tests/Server-JH/20261226-183542-board-test.md) | Server-JH | CT-DIGILENT-* | - | MOCK | **passed** | 0 of 10 |
 | [20261226-183448-hello](docs/tests/Server-JH/20261226-183448-hello.md) | Server-JH | - | hello | MOCK sim-1 | **passed** | 0 of 10 |
 | [20261226-183402-Mock-Tests](docs/tests/Server-JH/20261226-183402-Mock-Tests.md) | Server-JH | - | Mock-Tests | no board | **passed** | 0 of 3 |
-| [20261226-183351-board-test](docs/tests/Server-JH/20261226-183351-board-test.md) | Server-JH | CT-BRIDGE-001 | - | MOCK | **passed** | 0 of 10 |
 
-The latest 100 of 115 reports. All are in `docs/tests`.
+The latest 100 of 116 reports. All are in `docs/tests`.

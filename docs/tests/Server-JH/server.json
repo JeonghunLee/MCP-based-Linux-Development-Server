@@ -2,7 +2,7 @@
   "server": "Server-JH",
   "former_names": "server-a",
   "version": "v0.11.0 + 2 commits (895e623)",
-  "updated": "2026-12-26 13:14",
+  "updated": "2026-12-26 13:30",
   "system": [
     [
       "OS",
@@ -242,7 +242,7 @@
       "Signals",
       "WaveForms SDK",
       "-",
-      "Not installed"
+      "Installed"
     ]
   ],
   "interfaces": [
@@ -282,7 +282,7 @@
       "no board",
       "0403:6014",
       "oscilloscope, logic analyzer, generators, supplies",
-      "Connected, but cannot measure without the WaveForms SDK"
+      "Connected"
     ],
     [
       "ft2232",
@@ -498,169 +498,169 @@
       "CT-DIGILENT-001",
       "Read the USB supply and temperature of the Digilent device",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Yes"
     ],
     [
       "CT-DIGILENT-002",
       "Capture both oscilloscope channels with open inputs",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Yes"
     ],
     [
       "CT-DIGILENT-003",
       "Capture the 16 digital inputs with the logic analyzer",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Yes"
     ],
     [
       "CT-DIGILENT-004",
       "Drive DIO 0 with the pattern generator and read it with the logic analyzer",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-005",
       "Generate a sine wave on W1 and measure it on oscilloscope channel 1",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-006",
       "Set the V+ supply and measure it on oscilloscope channel 2",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-007",
       "Measure DC, AC RMS, and true RMS of a known signal with the voltmeter",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-008",
       "Check the level and distortion of a sine wave with the spectrum analyzer",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-009",
       "Start the oscilloscope capture on a rising edge at 0.5 V",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-010",
       "Send UART data from DIO 1 and receive it on DIO 2",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-011",
       "Measure a 1 kOhm resistor with the impedance analyzer",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-012",
       "Drive an 8-pin pattern on DIO 8 to 15 and check every pin",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-013",
       "Generate sine, square, and triangle waves on W1 and check their RMS values",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-014",
       "Generate two sine waves with a 90 degree phase and measure both channels",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-015",
       "Sweep W1 from 100 Hz to 100 kHz and check a flat response with the network analyzer",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-016",
       "Send SPI data at 1 MHz and read it back on MISO",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-017",
       "Check that the I2C bus is idle and scan it for devices",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-018",
       "Set the V- supply to -3.3 V and measure it on oscilloscope channel 2",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-019",
       "Read the channels and buffer sizes of the Digilent device",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Yes"
     ],
     [
       "CT-DIGILENT-020",
       "Drive each digital pin and read the level of all pins back",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-021",
       "Generate four duty cycles and measure them on the same pins",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-022",
       "Generate two signals with a 90 degree phase and measure the shift",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-023",
       "Generate 1 MHz and sample it at 100 MHz",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-024",
       "Generate 100 Hz and sample it at 50 kHz",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-025",
       "Measure one 100 kHz pattern at four logic sample rates",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-026",
       "Trigger the logic analyzer on a rising edge of DIO 0",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Off: it drives pins, and allow_outputs is false"
     ],
     [
       "CT-DIGILENT-027",
       "Capture both open oscilloscope channels at four sample rates",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Yes"
     ],
     [
       "CT-DIGILENT-028",
       "Compare the resolution of the 5 V and 50 V oscilloscope ranges",
       "Yes",
-      "No: the WaveForms SDK is not installed"
+      "Yes"
     ],
     [
       "CT-ESP32-001",

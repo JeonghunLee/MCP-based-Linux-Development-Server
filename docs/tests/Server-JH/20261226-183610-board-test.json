@@ -1,0 +1,181 @@
+{
+  "job_id": "20261226-183610-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-UART-*",
+  "test_id": "CT-UART-*",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 5,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 43.4,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.8,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-UART-001": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "expected_baudrate": [
+          921600,
+          921600,
+          921600
+        ],
+        "measured_baudrate": [
+          921596.667,
+          921596.667,
+          921596.667
+        ],
+        "error": [
+          3.6168981481902543e-06,
+          3.6168981481902543e-06,
+          3.6168981481902543e-06
+        ],
+        "jitter": [
+          0.00021701388888888888,
+          0.00021701388888888888,
+          0.00021701388888888888
+        ],
+        "mean": [
+          921596.6666666666,
+          921596.6666666666,
+          921596.6666666666
+        ],
+        "median": [
+          921602.5,
+          921602.5,
+          921602.5
+        ],
+        "min": [
+          921490.0,
+          921490.0,
+          921490.0
+        ],
+        "max": [
+          921690.0,
+          921690.0,
+          921690.0
+        ],
+        "stddev": [
+          67.55656066503748,
+          67.55656066503748,
+          67.55656066503748
+        ]
+      },
+      "description": "Data and bit timing of a UART",
+      "category": "timing",
+      "fixture_id": "FIXTURE-001",
+      "picture": ""
+    },
+    "CT-UART-002": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes": [
+          1252,
+          1252,
+          1252
+        ],
+        "wrong_bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Send patterns to the target board through its UART and get the same back",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-UART-003": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "period_ms": [
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "jitter_ms": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "The target board sends its tick once a second, and none is missing",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-UART-004": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "starts": [
+          3,
+          3,
+          3
+        ],
+        "slowest_start_ms": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Restart the target board through JTAG and wait for its first text on the UART, 3 times",
+      "category": "communication",
+      "fixture_id": "FIXTURE-018",
+      "picture": ""
+    },
+    "CT-UART-005": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.003,
+      "values": {
+        "baudrate": [
+          116279.06976744185,
+          116279.06976744185,
+          116279.06976744185
+        ],
+        "error_percent": [
+          0.9366925064599352,
+          0.9366925064599352,
+          0.9366925064599352
+        ]
+      },
+      "description": "Send text through the UART, and check its bits and their time with the logic analyzer of a Digilent",
+      "category": "timing",
+      "fixture_id": "FIXTURE-031",
+      "picture": "The TX pin of the UART. High is idle, and each byte begins with a low start bit. All single bits should have the same width. A narrower or wider one is an error of the clock."
+    }
+  }
+}

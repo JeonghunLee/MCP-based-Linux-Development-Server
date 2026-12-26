@@ -4,6 +4,7 @@ Written by the development servers. Do not merge, edit, or delete this branch.
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-183610-board-test](docs/tests/Server-JH/20261226-183610-board-test.md) | Server-JH | CT-UART-* | - | MOCK | **passed** | 0 of 5 |
 | [20261226-183448-hello](docs/tests/Server-JH/20261226-183448-hello.md) | Server-JH | - | hello | MOCK sim-1 | **passed** | 0 of 10 |
 | [20261226-183402-Mock-Tests](docs/tests/Server-JH/20261226-183402-Mock-Tests.md) | Server-JH | - | Mock-Tests | no board | **passed** | 0 of 3 |
 | [20261226-183351-board-test](docs/tests/Server-JH/20261226-183351-board-test.md) | Server-JH | CT-BRIDGE-001 | - | MOCK | **passed** | 0 of 10 |

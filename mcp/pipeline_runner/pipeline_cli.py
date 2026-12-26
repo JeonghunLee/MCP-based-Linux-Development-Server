@@ -15,6 +15,7 @@ from main_mcp.config import (
     FIXTURE_MODES,
     PipelineConfig,
     PipelineStep,
+    load_config,
     load_pipeline,
     load_pipelines,
     load_result_dir,
@@ -59,9 +60,9 @@ def describe_step(step: PipelineStep) -> str:
 
 def describe_pipeline(config: PipelineConfig) -> str:
     stages = {"build": config.build, "deploy": config.deploy, "test": config.test, "check": config.check}
-    try:
+    if config.device in (None, *load_config().devices):  # a mistake in devices.toml still ends the command
         board = board_label(config)
-    except ToolError:  # every server has other boards
+    else:  # every server has other boards
         board = f"cannot run here, because the board {config.device} is not in devices.toml"
     lines = [f"{config.name}: {board}, in {config.directory}"]
     lines += [f"  | {line}" for line in config.script.splitlines() if line.strip()]

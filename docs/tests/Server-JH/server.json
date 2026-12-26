@@ -1,8 +1,8 @@
 {
   "server": "Server-JH",
   "former_names": "server-a",
-  "version": "v0.9.0 + 12 commits (82b6872)",
-  "updated": "2026-12-26 11:50",
+  "version": "v0.10.0 + 2 commits (e7e94eb)",
+  "updated": "2026-12-26 12:37",
   "system": [
     [
       "OS",
@@ -32,7 +32,7 @@
   "software": [
     [
       "Version of this software",
-      "v0.9.0 + 12 commits (82b6872)"
+      "v0.10.0 + 2 commits (e7e94eb)"
     ],
     [
       "Tests from GitHub issues",
@@ -57,6 +57,10 @@
     [
       "Python package pyusb",
       "1.3.1"
+    ],
+    [
+      "Python package cocotb",
+      "2.1.0"
     ]
   ],
   "programs": [
@@ -153,6 +157,12 @@
     [
       "Test tools",
       "trace-cmd",
+      "-",
+      "Not installed"
+    ],
+    [
+      "Test tools",
+      "iverilog",
       "-",
       "Not installed"
     ],
@@ -473,6 +483,12 @@
       "No: board-a is not registered"
     ],
     [
+      "CT-BENCH-006",
+      "Drive inputs of the board with a Digilent, and check the levels that it answers",
+      "Yes",
+      "No: board-a is not registered"
+    ],
+    [
       "CT-BRIDGE-001",
       "Forward USB data to UART and measure both links",
       "Yes",
@@ -677,14 +693,44 @@
       "Not implemented yet"
     ],
     [
+      "CT-FPGA-002",
+      "Simulate a PWM in an FPGA, and check its period and three duties in the waveform",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-FPGA-003",
+      "FIFO of an FT2232H and a simulated FPGA: 4096 random bytes come back, also with pauses",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-FPGA-004",
+      "FIFO of an FT2232H and a simulated FPGA: a counter arrives without lost bytes, also with pauses",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-FPGA-005",
+      "FIFO of an FT2232H and a simulated FPGA: all 256 inputs of a multiplier give the right result",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-FPGA-006",
+      "FIFO of an FT2232H and a simulated FPGA: signals inside the FPGA are recorded and sent",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
       "CT-FTDI-001",
-      "Check both FT2232H channels with the loopback inside the chip",
+      "Check each MPSSE channel with the loopback inside the chip",
       "Yes",
       "Yes"
     ],
     [
       "CT-FTDI-002",
-      "Check that the MPSSE engine of both channels answers invalid commands",
+      "Check that the MPSSE engine of each channel answers invalid commands",
       "Yes",
       "Yes"
     ],
@@ -744,7 +790,7 @@
     ],
     [
       "CT-FTDI-012",
-      "Drive the free GPIO pins of both channels and read them back",
+      "Drive the free GPIO pins of each MPSSE channel and read them back",
       "Yes",
       "Off: it drives pins, and allow_outputs is false"
     ],
@@ -837,6 +883,24 @@
       "Measure the time and the memory of a C program that talks to the UART",
       "Yes",
       "Yes"
+    ],
+    [
+      "CT-SALEAE-001",
+      "Record four digital channels of a Saleae with open inputs",
+      "Yes",
+      "No: saleae is not registered"
+    ],
+    [
+      "CT-SALEAE-002",
+      "Record two analog channels of a Saleae with open inputs, and measure their noise",
+      "Yes",
+      "No: saleae is not registered"
+    ],
+    [
+      "CT-SALEAE-003",
+      "Decode a UART of 115200 baud on channel 0 of a Saleae",
+      "Yes",
+      "No: saleae is not registered"
     ],
     [
       "CT-SOFTCORE-001",

@@ -1,0 +1,8 @@
+.                                                                        [100%]
+PASS CT-DIGILENT-001 HIL
+  usb_voltage 5.125128205128205
+  usb_current 0.3140307692307692
+  temperature 46.75
+  device Analog Discovery 2
+  samples 20
+1 passed in 1.76s

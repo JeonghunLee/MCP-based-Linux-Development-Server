@@ -1,0 +1,70 @@
+{
+  "job_id": "20261226-220637-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-DIGILENT-001",
+  "test_id": "CT-DIGILENT-001",
+  "fixture_mode": "hil",
+  "board": "HIL digilent",
+  "target_board": "none",
+  "equipment": "digilent",
+  "source": "",
+  "statistics": {
+    "runs": 30,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 11.4,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 2.4,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 3.2,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-DIGILENT-001": {
+      "mode": "hil",
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.039,
+      "values": {
+        "usb_voltage": [
+          5.123504273504273,
+          5.128376068376069,
+          5.125128205128205
+        ],
+        "usb_current": [
+          0.3065353846153846,
+          0.3186830769230769,
+          0.3140307692307692
+        ],
+        "temperature": [
+          46.5,
+          47.25,
+          46.75
+        ],
+        "samples": [
+          20,
+          20,
+          20
+        ]
+      },
+      "description": "Read the USB supply and temperature of the Digilent device",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "Ten readings of the instrument itself. The line should be almost flat; the axis is enlarged, so small steps are normal. A falling voltage points to the USB cable or the hub."
+    }
+  }
+}

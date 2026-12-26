@@ -12,6 +12,7 @@ from fixtures.fixture_013_thermal_camera import Fixture013, fixture_013
     fixture_id="FIXTURE-013",
     fixture_mode="mock",
     description="Take a thermal image of the board and check its range",
+    picture="The temperatures of the board without a load: light is cold, dark is hot. The colors should be even. A dark spot already here is a part that gets warm without work.",
 )
 def test_thermal_image(fixture_013: Fixture013, ct_result: CTResultRecorder) -> None:
     camera = fixture_013.camera

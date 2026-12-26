@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import scope_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Generate a sine wave on W1 and measure it on oscilloscope channel 1",
+    picture="One sine wave of 1 kHz from the generator, measured by the oscilloscope. It should reach 1 V up and down, without flat tops. A flat line: check the wire from W1 to 1+.",
     outputs="W1",
     wiring="W1 to 1+, GND to 1-",
 )

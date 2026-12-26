@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import logic_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Drive DIO 0 with the pattern generator and read it with the logic analyzer",
+    picture="A square wave of 10 kHz: one period takes 100 µs, and the high and low parts have the same length. A line that stays on one level: something else holds the pin.",
     outputs="DIO 0",
 )
 def test_digilent_pattern(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:

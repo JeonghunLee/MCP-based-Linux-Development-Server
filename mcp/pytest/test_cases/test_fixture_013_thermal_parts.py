@@ -12,6 +12,7 @@ from fixtures.fixture_013_thermal_camera import Fixture013, fixture_013
     fixture_id="FIXTURE-013",
     fixture_mode="mock",
     description="Check the temperature of each part of the board under load",
+    picture="The board under load, with a frame around each part that is checked. The processor may be the darkest one. A dark place outside of the frames is a part that nobody checks yet.",
 )
 def test_thermal_parts(fixture_013: Fixture013, ct_result: CTResultRecorder) -> None:
     camera = fixture_013.camera

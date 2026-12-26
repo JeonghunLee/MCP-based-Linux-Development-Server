@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import scope_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Capture both open oscilloscope channels at four sample rates",
+    picture="The noise of both open inputs at different sample rates. All pictures should be close to 0 V. A wave of 50 or 60 Hz comes from the mains and a wire that is still connected.",
 )
 def test_digilent_scope_rates(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:
     for rate in (100_000, 1_000_000, 10_000_000, 100_000_000):

@@ -26,6 +26,7 @@ def link(fixture: Fixture022, ct_result: CTResultRecorder, mode: int, send: byte
     fixture_id="FIXTURE-022",
     fixture_mode="mock",
     description="FIFO of an FT2232H and a simulated FPGA: 4096 random bytes come back, also with pauses",
+    picture="The pins between the adapter and the FPGA; low means active. The FPGA reads while oe_n and rd_n are low, and writes while wr_n is low. oe_n and wr_n must never be low together, because then two outputs would work against each other.",
 )
 def test_fifo_loopback(fixture_022: Fixture022, ct_result: CTResultRecorder) -> None:
     data = random.Random(7).randbytes(4096)
@@ -43,6 +44,7 @@ def test_fifo_loopback(fixture_022: Fixture022, ct_result: CTResultRecorder) -> 
     fixture_id="FIXTURE-022",
     fixture_mode="mock",
     description="FIFO of an FT2232H and a simulated FPGA: a counter arrives without lost bytes, also with pauses",
+    picture="The pins between the adapter and the FPGA; low means active. The FPGA reads while oe_n and rd_n are low, and writes while wr_n is low. oe_n and wr_n must never be low together, because then two outputs would work against each other.",
 )
 def test_fifo_pattern(fixture_022: Fixture022, ct_result: CTResultRecorder) -> None:
     for pauses in (False, True):
@@ -58,6 +60,7 @@ def test_fifo_pattern(fixture_022: Fixture022, ct_result: CTResultRecorder) -> N
     fixture_id="FIXTURE-022",
     fixture_mode="mock",
     description="FIFO of an FT2232H and a simulated FPGA: all 256 inputs of a multiplier give the right result",
+    picture="The pins between the adapter and the FPGA; low means active. The FPGA reads while oe_n and rd_n are low, and writes while wr_n is low. oe_n and wr_n must never be low together, because then two outputs would work against each other.",
 )
 def test_fifo_vectors(fixture_022: Fixture022, ct_result: CTResultRecorder) -> None:
     inputs = bytes(range(256))
@@ -74,6 +77,7 @@ def test_fifo_vectors(fixture_022: Fixture022, ct_result: CTResultRecorder) -> N
     fixture_id="FIXTURE-022",
     fixture_mode="mock",
     description="FIFO of an FT2232H and a simulated FPGA: signals inside the FPGA are recorded and sent",
+    picture="The pins between the adapter and the FPGA; low means active. The FPGA reads while oe_n and rd_n are low, and writes while wr_n is low. oe_n and wr_n must never be low together, because then two outputs would work against each other.",
 )
 def test_fifo_capture(fixture_022: Fixture022, ct_result: CTResultRecorder) -> None:
     received, result = link(fixture_022, ct_result, CAPTURE, b"\x01", 32)

@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import logic_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Generate 1 MHz and sample it at 100 MHz",
+    picture="A square wave of 1 MHz: one period takes 1 µs. Every period should look the same. Single longer or shorter parts are errors of the sampling.",
     outputs="DIO 0",
 )
 def test_digilent_fast_pattern(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:

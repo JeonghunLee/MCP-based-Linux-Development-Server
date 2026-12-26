@@ -131,7 +131,8 @@ def add_ways_back(results: list[dict], root: Path, known: dict[str, str]) -> Non
             link = f"**{date}, this page**" if other is data else f"[{date}](../{other['server']}/{other['job_id']}.md)"
             result = "failed" if statistics["failed_runs"] else "passed"
             lines.append(f"| {link} | {server_link(other['server'], known, '../')} | **{result}** | {statistics['failed_runs']} of {statistics['runs']} |")
-        page.write_text("\n".join([*lines, "", back, ""]), encoding="utf-8")
+        text = re.sub(r"^\*\*What the picture shows:\*\* (.+)$", r'!!! info "What the picture shows"\n    \1', "\n".join(lines), flags=re.MULTILINE)
+        page.write_text(f"{text}\n\n{back}\n", encoding="utf-8")
 
 
 SERVER_TABLES = [  # title, key in server.json, columns

@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import scope_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Generate sine, square, and triangle waves on W1 and check their RMS values",
+    picture="The same signal in three shapes: round for sine, flat tops for square, and straight lines for triangle. All have the same height and the same period.",
     outputs="W1",
     wiring="W1 to 1+, GND to 1-",
 )

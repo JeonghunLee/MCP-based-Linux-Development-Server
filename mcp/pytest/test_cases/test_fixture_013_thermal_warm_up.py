@@ -13,6 +13,7 @@ from fixtures.fixture_013_thermal_camera import Fixture013, fixture_013
     fixture_id="FIXTURE-013",
     fixture_mode="mock",
     description="Predict the final temperature of the processor from its warm-up",
+    picture="The temperature of the processor while it warms up. It rises fast at first, and then more and more slowly to its final value. A line that keeps rising straight has no sufficient cooling.",
 )
 def test_thermal_warm_up(fixture_013: Fixture013, ct_result: CTResultRecorder) -> None:
     camera = fixture_013.camera

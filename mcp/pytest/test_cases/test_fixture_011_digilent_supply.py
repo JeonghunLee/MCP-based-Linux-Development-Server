@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import scope_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Set the V+ supply and measure it on oscilloscope channel 2",
+    picture="The supply V+, set to 3.3 V. A flat line at 3.3 V is right. A line at 0 V: check the wire from V+ to 2+.",
     outputs="V+",
     wiring="V+ to 2+, GND to 2-",
 )

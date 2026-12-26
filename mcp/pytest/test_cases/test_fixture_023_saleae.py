@@ -12,6 +12,7 @@ DIGITAL, ANALOG = range(4), range(2)  # every Saleae has these channels
     fixture_id="FIXTURE-023",
     fixture_mode="mock",
     description="Record four digital channels of a Saleae with open inputs",
+    picture="Four digital inputs with nothing connected. Each line should stay low. A line that changes has a wire connected.",
 )
 def test_saleae_digital(fixture_023: Fixture023, ct_result: CTResultRecorder) -> None:
     capture = fixture_023.saleae.capture(DIGITAL, [])
@@ -27,6 +28,7 @@ def test_saleae_digital(fixture_023: Fixture023, ct_result: CTResultRecorder) ->
     fixture_id="FIXTURE-023",
     fixture_mode="mock",
     description="Record two analog channels of a Saleae with open inputs, and measure their noise",
+    picture="The noise of two analog inputs with nothing connected. It should stay close to 0 V. A large wave means that a wire is still connected.",
 )
 def test_saleae_analog(fixture_023: Fixture023, ct_result: CTResultRecorder) -> None:
     capture = fixture_023.saleae.capture([], ANALOG)

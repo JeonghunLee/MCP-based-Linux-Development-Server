@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import logic_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Measure one 100 kHz pattern at four logic sample rates",
+    picture="The same signal of 100 kHz, sampled at different rates. The period is always 10 µs. With a lower rate, the edges are less exact, which is normal.",
     outputs="DIO 0",
 )
 def test_digilent_logic_rates(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:

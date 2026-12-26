@@ -11,6 +11,7 @@ from fixtures.fixture_011_digilent import Fixture011, fixture_011
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Sweep W1 from 100 Hz to 100 kHz and check a flat response with the network analyzer",
+    picture="The level at each frequency from 100 Hz to 100 kHz. Both lines should be flat and equal. A line that falls to the right means that something weakens high frequencies.",
     outputs="W1",
     wiring="W1 to 1+ and 2+, GND to 1- and 2-",
 )

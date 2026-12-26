@@ -11,6 +11,7 @@ from test_equipments.bench import select
     fixture_id="FIXTURE-005",
     fixture_mode="mock",
     description="Lowest and highest voltage of the analog signals",
+    picture="The voltages of the board after power on. They rise once and then stay flat. A dip or a slow rise points to the supply or to a load that is too high.",
     outputs="the power supply of the board",
     needs="A*_min|A*_max",
 )

@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import scope_waves, spectrum_svg
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Check the level and distortion of a sine wave with the spectrum analyzer",
+    picture="The first picture shows which frequencies are in the signal: one high peak at 1 kHz is right, and more peaks at 2 or 3 kHz are distortion. The second picture shows the same signal over time.",
     outputs="W1",
     wiring="W1 to 1+, GND to 1-",
 )

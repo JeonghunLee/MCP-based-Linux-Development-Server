@@ -162,6 +162,9 @@ def public_data(config: PipelineConfig, results: ResultFolder, reports: list[Pip
     }
 
 
+PICTURE = "**What the picture shows:**"  # scripts/add_results.py makes a box of this line for MkDocs
+
+
 def public_page(data: dict, captures: list[tuple[str, str]]) -> str:
     """Return the result page: a summary, then the description, values, and pictures of each test."""
     statistics, day, tests = data["statistics"], data["job_id"], data["tests"]
@@ -197,6 +200,8 @@ def public_page(data: dict, captures: list[tuple[str, str]]) -> str:
         if test["values"]:
             lines += ["", "| Measurement | Last run | Lowest | Highest |", "|---|---:|---:|---:|"]
             lines += [f"| {_title(key)} | {last:g} | {low:g} | {high:g} |" for key, (low, high, last) in test["values"].items()]
+        if own and test.get("picture"):
+            lines += ["", f"{PICTURE} {test['picture']}"]
         for title, link in own:
             lines += ["", f"**{title}**", "", f"![{title}]({link})"]
     others = [(title, link) for title, link in captures if not any(title.startswith(f"{name}: ") for name in tests)]
@@ -223,7 +228,7 @@ def _image_name(path: Path, job: Path) -> str:
 
 def describe_tests(names: Iterable[str]) -> dict[str, dict[str, str]]:
     """Return what the tests check, from their markers in mcp/pytest. Other tests get empty texts."""
-    keys = ("description", "category", "fixture_id")
+    keys = ("description", "category", "fixture_id", "picture")
     try:
         known = {test["test_id"]: test for test in read_tests(tests_folder())}
     except (ToolError, OSError, ValueError, LookupError, SyntaxError):

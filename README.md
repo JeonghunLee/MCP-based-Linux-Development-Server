@@ -4,6 +4,7 @@ Written by the development servers. Do not merge, edit, or delete this branch.
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-185423-board-test](docs/tests/Server-JH/20261226-185423-board-test.md) | Server-JH | CT-ESP32-* | - | HIL ft2232 | **passed** | 0 of 3 |
 | [20261226-185410-board-test](docs/tests/Server-JH/20261226-185410-board-test.md) | Server-JH | CT-TOOL-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-185312-board-test](docs/tests/Server-JH/20261226-185312-board-test.md) | Server-JH | CT-UART-* | - | HIL ft2232 | **failed** | 1 of 5 |
 | [20261226-185228-board-test](docs/tests/Server-JH/20261226-185228-board-test.md) | Server-JH | CT-JTAG-* | - | HIL ft2232 | **passed** | 0 of 3 |

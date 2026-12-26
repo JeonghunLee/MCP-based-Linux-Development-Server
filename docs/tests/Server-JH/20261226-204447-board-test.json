@@ -1,0 +1,66 @@
+{
+  "job_id": "20261226-204447-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-JTAG-004",
+  "test_id": "CT-JTAG-004",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.5,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.9,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-JTAG-004": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.319,
+      "values": {
+        "words": [
+          1024,
+          1024,
+          1024
+        ],
+        "wrong_words": [
+          0,
+          0,
+          0
+        ],
+        "kbyte_per_s": [
+          47.6,
+          54.1,
+          52.9
+        ]
+      },
+      "description": "Write patterns to free RAM of the target board and read them back",
+      "category": "debug",
+      "fixture_id": "",
+      "picture": ""
+    }
+  },
+  "issue": 76
+}

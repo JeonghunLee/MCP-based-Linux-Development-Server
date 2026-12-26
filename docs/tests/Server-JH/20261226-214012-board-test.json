@@ -1,0 +1,50 @@
+{
+  "job_id": "20261226-214012-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-TOOL-005",
+  "test_id": "CT-TOOL-005",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.2,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.9,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-TOOL-005": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.57,
+      "values": {},
+      "description": "A C program crashes on purpose after it has used the UART, and gdb names the function",
+      "category": "functional",
+      "fixture_id": "FIXTURE-021",
+      "picture": ""
+    }
+  },
+  "issue": 98
+}

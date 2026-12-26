@@ -1,0 +1,4 @@
+.                                                                        [100%]
+PASS CT-TOOL-005 HIL
+  crash Thread 1 "board_client" received signal SIGSEGV, Segmentation fault.; #0  0x00000000004012c6 in crash_client () at ~/workspace/mcp/pytest/test_tools/program/board_client.c:82; #1  0x0000000000401763 in main (count=<optimized out>, arguments=<optimized out>) at ~/workspace/mcp/pytest/test_too
+1 passed in 0.74s

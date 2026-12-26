@@ -1,0 +1,116 @@
+# Why Linux
+
+<br/>
+
+!!! abstract "Why Linux"
+    Many tools that find the cause of a failure exist only on Linux, or work there without a window and without extra drivers. This page shows what each system **cannot** do, so that you do not search for a mistake that is none.
+    **WSL is enough to begin.** For USB recording and exact times, use a computer with only Linux.
+
+```mermaid
+flowchart LR
+    WIN["WINDOWS <br/> tools with a window, <br/> closed kernel"] -->|better| WSL["WSL <br/> Linux tools, <br/> USB through Windows"]
+    WSL -->|best| LIN["ONLY LINUX <br/> everything"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class WIN entry
+    class WSL focus
+    class LIN result
+```
+
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **WSL** | Linux inside of Windows. It has a real Linux kernel, but a special one from Microsoft |
+    | **Kernel** | The part of a system that controls the hardware |
+    | **`usbipd`** | The program that gives a USB device from Windows to WSL, over a network connection inside the PC |
+
+!!! question "Why is this important"
+    If a tool is not possible on a system, no installation helps. Who does not know this loses hours, or blames the board.
+
+## Comparison
+
+<br/>
+
+| What you need | Windows | WSL | Only Linux |
+|---|---|---|---|
+| Wrong use of memory: `memcheck`, `helgrind` | **No** | Yes | Yes |
+| Calls of a program: `strace`, `ltrace` | **No** | Yes | Yes |
+| Tests without a window, over SSH | Hard | Yes | Yes |
+| FPGA and PCB tools in a test | Some | Yes | Yes |
+| UART, JTAG, FTDI, Digilent | Yes | Yes, through `usbipd` | Yes |
+| Full speed of USB | Yes | **No** | Yes |
+| Record USB: `usbmon` | With an extra driver | **No** | Yes |
+| Keeps its devices after a restart | Yes | **No** | Yes |
+
+## Limits of Windows
+
+<br/>
+
+[AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/) runs its tests with real hardware on Windows. This server exists for what is hard or not possible there:
+
+| Weak point of Windows | On this server | State |
+|---|---|---|
+| Each tool and driver is used in its own way | **One simple way with MCP**: the AI agent asks, the server does it on the board, and the result comes back as text | **Works** |
+| **No `valgrind`**: wrong use of memory is found late | `memcheck` and `helgrind` around any step or test | **Works** |
+| Many tools only have a window, which a test cannot use | `strace`, `ltrace`, `perf`, and `gdb` write text, which goes into the report | **Works** |
+| **The kernel is closed** | `ftrace` shows what happens inside it | **Planned** |
+| USB is recorded with USBPcap, an extra driver that can disturb others | `usbmon` belongs to the kernel | Implemented, not tried with a real device yet; not possible in WSL |
+| Network packets need an extra driver | `tcpdump` starts and stops with the test | Implemented, not tried with a real board yet |
+| Somebody is logged in and works on the same PC | A server without a screen: services, SSH, and locks for each device | **Works** |
+| The tools for a Linux board run only on Linux | The same tools on the server and, with SSH, on the board | Implemented, not tried with a real board yet |
+
+!!! danger "usbipd and USBPcap on the same PC"
+    To record USB, Wireshark installs the driver USBPcap on Windows. `usbipd` reports that the two do not work together, and one PC stopped with a **blue screen** around a `usbipd detach`. See [Equipment MCP](tools/sub-mcp.md#equipment-mcp).
+
+## Limits of WSL
+
+<br/>
+
+WSL is Linux, but Windows still owns the hardware. The same installation works on a computer with only Linux, without these limits.
+
+!!! danger "USB cannot be recorded: `usbmon` is not possible"
+    The kernel of WSL is built without it (`CONFIG_USB_MON is not set`). The checklist shows `not possible`.
+
+!!! danger "USB is slower"
+    Every transfer goes through `usbipd`. With an FT2232H, `CT-FTDI-008` reached about 300 KiB/s in WSL, and about 2000 KiB/s on Windows with another driver. Never compare the speed of different servers.
+
+!!! danger "USB devices are gone after a restart"
+    After a restart of the PC or of WSL, or when you unplug the cable, give the device to WSL again in PowerShell: `usbipd attach --wsl --busid <id>`. Until then, the tests do not find it. This looks like a broken cable.
+
+!!! danger "Windows cannot use the device meanwhile"
+    A device belongs to WSL **or** to Windows. Close programs such as WaveForms in Windows before you attach it.
+
+!!! danger "Exact times are not reliable"
+    WSL runs in a virtual machine, and USB takes a detour. Let an instrument such as a [logic analyzer](test-framework/test-equipment.md) measure the time, not the server.
+
+!!! danger "`wsl --shutdown` stops everything"
+    It also ends the Main MCP, running tests, and the connections to the boards. Look at `lnxdev-main_mcp status` first.
+
+!!! danger "`perf` complains about the kernel"
+    Ubuntu has no `perf` for the kernel of WSL: `perf not found for kernel ...-microsoft`. This server finds one that works by itself. If you type `perf` yourself, you see this message.
+
+!!! danger "The server cannot imitate a USB device, and has no SPI of its own"
+    The kernel of WSL is built without USB gadgets and without SPI (`CONFIG_USB_GADGET`, `CONFIG_SPI`). For SPI, use an adapter with an [FTDI chip](test-framework/test-equipment.md#ftdi).
+
+## Problems of Single Programs
+
+<br/>
+
+These are the same on every Linux:
+
+!!! danger "KiCad of Ubuntu 24.04 is too old"
+    It is version 7, which cannot check the rules without a window. [Install Tools](install-tools.md) uses the repository of KiCad.
+
+!!! danger "Gerbv reports success for a broken file"
+    It ends with 0 even if a file is missing. The [tests](test-framework/test-tools.md#gerbv) read its messages instead.
+
+!!! danger "WaveForms does not install on a server without a desktop"
+    Two folders for a menu are missing. `Setup: Install Missing Tools` creates them first; see [Download the Digilent packages](tools/sub-mcp.md#download-the-digilent-packages).
+
+!!! danger "Some permissions end with a restart"
+    Those for `perf` and `usbmon` are gone after a restart. The [checklist](install-tools.md#permissions) then shows `NO PERMISSION`.
+
+!!! success "Next"
+    [Install and Connect](mcp-server.md) the server, then [install the tools](install-tools.md).

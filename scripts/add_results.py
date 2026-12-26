@@ -157,7 +157,7 @@ PROGRAM_KINDS = [  # title, what they are for, and the use of each program
         "openocd": "Flash and debug through JTAG or SWD", "openocd-esp32": "The same, for an ESP32", "gdb": "Programs of the server", "gdb-multiarch": "Firmware of a board"}),
     ("Test Tools", "Find out why a program fails.", {
         "strace": "Calls of the kernel", "ltrace": "Calls of libraries", "valgrind": "Wrong use of memory and threads", "trace-cmd": "What happens inside the kernel", "iverilog": "Simulates the logic of an FPGA"}),
-    ("PCB Tools", "Check a circuit board while it is still a file.", {"ngspice": "Simulates an analog circuit", "gerbv": "Shows the files for the factory"}),
+    ("PCB Tools", "Check a circuit board while it is still a file.", {"ngspice": "Simulates an analog circuit", "gerbv": "Shows the files for the factory", "kicad-cli": "Checks a design, and makes the files for the factory"}),
     ("Profilers", "Find out where time and memory are spent.", {"perf": "Functions that need the processor", "time": "Time and memory of one program", "vmstat": "Load of the whole server"}),
     ("Network", "Reach other computers, and look at the packets.", {
         "ssh": "Connection to other computers and boards", "ethtool": "State of a network connection", "tcpdump": "Records packets", "tshark": "Shows what is in the packets"}),

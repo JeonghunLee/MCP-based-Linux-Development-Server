@@ -74,44 +74,9 @@ Two more Setup Tasks are only for special cases:
 | `Setup: GitHub SSH Key` | The local LLM commits and pushes, see [Server to GitHub](#server-to-github) | Window on the server |
 | `Setup: Install` | You change the source of this server. It creates `.venv` and runs the tests; it does **not** install the server | Linux or WSL |
 
-### Checklist of the Tools
+### Tools for the Tests
 
-The installation ends with this checklist. It shows which programs and permissions the server has, and what to type for the missing ones. Run it again at any time in the window **on the server**:
-
-| Task | What it does | Terminal |
-|---|---|---|
-| **`Setup: Checklist`** | Shows what is there and what is missing. It changes nothing | `lnxdev-config --check` |
-| **`Setup: Install Missing Tools`** | Installs all missing Ubuntu packages at once. It asks for your password | `lnxdev-config --check --install` |
-
-!!! question "Why is this important"
-    A test needs its programs. If one is missing, the test fails or is skipped, and this looks like a problem of the board. The checklist shows it **before** you search in the wrong place.
-
-!!! example "Screen: the checklist of a server"
-    A server in WSL with a real ESP32. The colors were added for this page.
-
-    ![Checklist with groups of tools: almost all are OK, tcpdump and the WaveForms SDK are missing, and usbmon is not possible](imgs/setup_checklist.png)
-
-    | On the screen | Meaning |
-    |---|---|
-    | First column | `[x]` ready, `[ ]` something to do, `[-]` not needed or not possible here |
-    | **Name** | The program or permission |
-    | **State** | See the table below |
-    | Last column | What you need it for. If you do not need this, you can leave it out |
-    | **`To do on the server`** | The commands for everything that is missing. Copy them from here |
-
-| State | Meaning | What to do |
-|---|---|---|
-| `OK` | It is there, and this account may use it | Nothing |
-| **`MISSING`** | It is not installed | `Setup: Install Missing Tools`, or the command at the end of the list |
-| **`NO PERMISSION`** | It is installed, but this account may not use it | Decide yourself, then type the command at the end of the list |
-| `not needed` | No device in the settings uses it | Nothing |
-| `not possible` | The kernel of this server does not have it, such as `usbmon` in WSL | Use a server with Linux and without WSL |
-
-!!! warning "Permissions are never set automatically"
-    Some of them let every user of the server see all network packets or USB transfers. So the list only shows the command.
-
-!!! note "What is not an Ubuntu package"
-    [ESP-IDF](tools/esp32.md) has a script of its own. WaveForms and the Adept Runtime come [from Digilent](tools/sub-mcp.md#download-the-digilent-packages), and [Ollama](tools/local-llm.md) from its own page.
+The installation ends with a checklist of the programs for the tests, such as KiCad or `gdb`. To install the missing ones, see [Install Tools](install-tools.md).
 
 ### Check the Installation
 

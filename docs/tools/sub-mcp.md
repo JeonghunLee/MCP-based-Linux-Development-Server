@@ -398,7 +398,7 @@ Digilent lets only people download them, so this step is not automatic. Get **bo
 !!! warning "Do not publish these files"
     They belong to Digilent. Link to the download page instead of passing the files on. Git ignores `*.deb` in this repository.
 
-Copy both files to the server, and install them together:
+Leave both files in **Downloads**, and run the task [`Setup: Install Missing Tools`](../install-tools.md#download-by-hand). By hand, install them together:
 
 ```bash
 sudo mkdir -p /etc/xdg/menus /usr/share/desktop-directories    # a server without a desktop does not have them

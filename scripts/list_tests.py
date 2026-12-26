@@ -1,4 +1,4 @@
-"""Write the supported tests into the form "Test Request" and into the documentation.
+"""Write the supported tests into the form "Test Request" and into the documentation, and the programs of the checklist into Install Tools.
 
     python scripts/list_tests.py          # after a change in mcp/pytest/ or of the pipelines
     python scripts/list_tests.py --check  # only tell whether something is missing
@@ -12,17 +12,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "mcp"))
 
+from main_mcp.checklist import ITEMS  # noqa: E402
 from sub_mcp.boards.known_tests import group_of, hil_text, read_fixtures, read_tests  # noqa: E402
 
 FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "test_request.yml"
 PAGES = ROOT / "docs" / "test-framework"
+TOOLS = ROOT / "docs" / "install-tools.md"
 GROUPS = {
     "FTDI": "Adapters with an FT2232H, FT4232H, or FT232H, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART",
     "DIGILENT": "Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies",
     "SALEAE": "Saleae logic analyzer: digital and analog recording, and decoding",
     "FPGA": "FPGA: loading, and simulation of its logic with waveforms and the FIFO of an FT2232H",
     "BENCH": "Bench of a board: power supply, start time, digital and analog signals with a Saleae, pins with a Digilent, and multimeters",
-    "PCB": "Circuit board that is still a file: circuits with ngspice, and the files for the factory with Gerbv",
+    "PCB": "Circuit board that is still a file: rules of the design with KiCad, circuits with ngspice, and the files for the factory with Gerbv",
     "THERMAL": "Thermal camera on the target board: parts, hot spots, rise, and final temperature",
 }
 
@@ -42,6 +44,23 @@ def page_table(tests: list[dict], group: str) -> str:
     some = [test for test in tests if (group_of(test) == group if group in GROUPS else group_of(test) not in GROUPS)]
     lines = ["| Test ID | What it checks | Fixture | mock | hil |", "|---|---|---|---|---|"]
     lines += [f"| `{test['test_id']}` | {test['description']} | `{test['fixture_id']}` | **Yes** | {hil_text(test)} |" for test in some]
+    return "\n".join(lines)
+
+
+def tool_table(kind: str) -> str:
+    """Return the programs of the checklist that are installed in this way."""
+    code = lambda text: f"`{text.partition('     #')[0]}`"  # noqa: E731
+    chosen = {
+        "automatic": ("Package", [(item, code(item.package) + (f" from `{item.repository}`" if item.repository else "")) for item in ITEMS if item.package]),
+        "download": ("Download page and file", [(item, f"[Open]({item.download}), `{item.file}`") for item in ITEMS if item.file]),
+        "own": ("How", [(item, code(item.how) if item.how.startswith(("bash", "sudo", "lnxdev-")) else item.how) for item in ITEMS if item.how]),
+        "permission": ("Command", [(item, code(item.permission)) for item in ITEMS if item.permission]),
+    }
+    title, rows = chosen[kind]
+    lines, group = [f"| Group | Program | What you need it for | {title} |", "|---|---|---|---|"], ""
+    for item, how in rows:
+        lines.append(f"| {f'**{item.group}**' if item.group != group else ''} | `{item.name}` | {item.purpose} | {how} |")
+        group = item.group
     return "\n".join(lines)
 
 
@@ -81,6 +100,8 @@ def updated(root: Path = ROOT) -> dict[Path, str]:
                       lambda match: f"{match[1]}\n{page_table(tests, match[2])}\n\n{match[3]}", page, flags=re.DOTALL)  # fmt: skip
         texts[path] = re.sub(r"(<!-- fixtures -->\n).*?(<!-- /fixtures -->)",
                              lambda match: f"{match[1]}\n{fixture_table(tests, root)}\n\n{match[2]}", page, flags=re.DOTALL)  # fmt: skip
+    texts[TOOLS] = re.sub(r"(<!-- tools:(\w+) -->\n).*?(<!-- /tools:\2 -->)",
+                          lambda match: f"{match[1]}\n{tool_table(match[2])}\n\n{match[3]}", TOOLS.read_text(encoding="utf-8"), flags=re.DOTALL)  # fmt: skip
     return texts
 
 

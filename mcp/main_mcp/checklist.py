@@ -1,6 +1,7 @@
 """The checklist of a server: which programs and permissions are there, what they are for, and how to get the missing ones."""
 
 import ctypes.util
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -13,6 +14,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from main_mcp.config import DeviceEntry, load_config, load_local_llm_config, load_tools_dir
 
 OK, MISSING, NO_PERMISSION, NOT_NEEDED, NOT_POSSIBLE = "OK", "MISSING", "NO PERMISSION", "not needed", "not possible"
+TASK = 'the task "Setup: Install Missing Tools", or lnxdev-config --check --install'
+MENU_FOLDERS = ("/etc/xdg/menus", "/usr/share/desktop-directories")  # WaveForms does not install without them on a server
+OLDEST_KICAD = 8  # the first one that checks the rules without a window
 
 
 @dataclass(frozen=True)
@@ -21,7 +25,10 @@ class Item:
     name: str
     purpose: str
     package: str = ""  # of Ubuntu
-    how: str = ""  # what to do if it is not a package
+    repository: str = ""  # where the package comes from, if not from Ubuntu
+    download: str = ""  # the page where only a person can download it
+    file: str = ""  # the name of this file: <package>_*
+    how: str = ""  # what to do if it is none of them
     find: Callable[[], bool] | None = None  # instead of looking for a program with this name
     allowed: Callable[[], bool] | None = None  # may this account use it?
     permission: str = ""  # the command that allows it
@@ -52,6 +59,18 @@ def _perf() -> bool:
         return bool(find_perf())
     except ToolError:
         return False
+
+
+def _kicad() -> bool:
+    if not (program := find("kicad-cli")):
+        return False
+    done = subprocess.run([program, "version"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    number = done.stdout.partition(".")[0].strip()
+    return number.isdigit() and int(number) >= OLDEST_KICAD
+
+
+def _cocotb() -> bool:
+    return importlib.util.find_spec("cocotb") is not None
 
 
 def _may_use_perf() -> bool:
@@ -99,6 +118,7 @@ ITEMS = [
     Item("Base", "ssh", "Connection to other computers and boards", "openssh-client"),
     Item("Base", "gcc", "Build programs of the server", "gcc"),
     Item("Base", "make", "Build the example firmware", "make"),
+    Item("Base", "pandoc", "Reports as Word and other files", how="lnxdev-report install"),
     Item("Virtual board", "qemu-system-arm", "Virtual Cortex-M3 board", "qemu-system-arm"),
     Item("Virtual board", "arm-none-eabi-as", "Its example firmware", "binutils-arm-none-eabi"),
     Item("ESP32", "idf.py", "Build, flash, and debug an ESP32, also the virtual one", how="bash scripts/setup_esp_idf.sh     # in this repository"),
@@ -114,16 +134,22 @@ ITEMS = [
          permission='sudo setcap cap_net_raw,cap_net_admin=eip "$(command -v tcpdump)"     # every user can then see all packets'),
     Item("Test tools", "usbmon", "USB transfers; the kernel must have it", possible=_kernel_has_usbmon, how="sudo modprobe usbmon", find=lambda: Path("/dev/usbmon0").exists(),
          allowed=lambda: os.access("/dev/usbmon0", os.R_OK), permission='sudo setfacl -m "u:$USER:r" /dev/usbmon*     # until the next restart'),
-    Item("Test tools", "iverilog", "Simulate the logic of an FPGA", "iverilog"),
+    Item("FPGA tools", "iverilog", "Simulate the logic of an FPGA", "iverilog"),
+    Item("FPGA tools", "cocotb", "Python part of the same simulation", how="It comes with the server: Setup: Install on Server, or on WSL", find=_cocotb),
     Item("PCB tools", "ngspice", "Simulate an analog circuit", "ngspice"),
     Item("PCB tools", "gerbv", "Check the files for the factory", "gerbv"),
+    Item("PCB tools", "kicad-cli", "Check a design, and make the files for the factory", "kicad", repository="ppa:kicad/kicad-10.0-releases", find=_kicad),
     Item("Profilers", "perf", "Functions that need the CPU", "linux-tools-generic", find=_perf, allowed=_may_use_perf,
          permission="sudo sysctl kernel.perf_event_paranoid=2     # until the next restart"),
     Item("Profilers", "time", "Time and memory of a program", "time", find=lambda: bool(find("time"))),
     Item("Profilers", "vmstat", "Load of the server", "procps"),
-    Item("Equipment", "WaveForms SDK", "Measure with a Digilent device", how="sudo apt install --no-install-recommends ./digilent.adept.runtime_*.deb ./digilent.waveforms_*.deb     # first download both from digilent.com, for Linux 64-bit",
+    Item("Equipment", "Adept Runtime", "USB connection to a Digilent device", file="digilent.adept.runtime_*amd64.deb",
+         download="https://digilent.com/reference/software/adept/runtime-previous-versions",
+         find=lambda: bool(ctypes.util.find_library("dmgr")), needed=_any_device(lambda entry: entry.digilent)),
+    Item("Equipment", "WaveForms SDK", "Measure with a Digilent device", file="digilent.waveforms_*amd64.deb",
+         download="https://digilent.com/reference/software/waveforms/waveforms-3/previous-versions",
          find=lambda: bool(ctypes.util.find_library("dwf")), needed=_any_device(lambda entry: entry.digilent)),
-    Item("Local LLM", "ollama", "Easy work of the agents", how="See the page Local LLM", needed=_has_local_llm),
+    Item("Local LLM", "ollama", "Easy work of the agents", how="See the page Local LLM of the documentation", needed=_has_local_llm),
 ]  # fmt: skip
 
 
@@ -148,6 +174,17 @@ def missing_packages(rows: list[Row]) -> list[str]:
     return [row.item.package for row in rows if row.state == MISSING and row.item.package]
 
 
+def downloaded(item: Item) -> Path | None:
+    """Return the newest file that a person has downloaded for this program, also in the folder of Windows behind WSL."""
+    found = []
+    for folder in (Path.home() / "Downloads", *Path("/mnt/c/Users").glob("*/Downloads")):
+        try:
+            found += [path for path in folder.glob(item.file) if path.is_file()]
+        except OSError:  # the folder of somebody else
+            continue
+    return max(found, key=lambda path: path.stat().st_mtime, default=None)
+
+
 def as_text(rows: list[Row]) -> str:
     lines, group = [], ""
     for row in rows:
@@ -158,29 +195,48 @@ def as_text(rows: list[Row]) -> str:
         lines.append(f"  [{mark}] {row.item.name:17} {row.state:14} {row.item.purpose}")
     count = sum(row.state in (OK, NOT_NEEDED, NOT_POSSIBLE) for row in rows)
     lines += ["", f"{count} of {len(rows)} are ready or not needed."]
-    steps = []
+    missing = [row.item for row in rows if row.state == MISSING]
     if packages := missing_packages(rows):
-        steps += ["lnxdev-config --check --install     # asks for your password, and installs:", f"    {' '.join(packages)}"]
-    for row in rows:
-        if row.state == MISSING and not row.item.package:
-            steps.append(row.item.how if "#" in row.item.how else f"{row.item.how}     # {row.item.name}")
-        if row.state == NO_PERMISSION:
-            steps.append(row.item.permission)
-    if steps:
-        lines += ["", "To do on the server:", *(f"  {step}" for step in steps)]
+        lines += ["", f"Automatic: {TASK}", f"  {' '.join(packages)}"]
+    if files := [item for item in missing if item.file]:
+        lines += ["", "Download by hand in a browser, then start the same task:"]
+        for item in files:
+            path = downloaded(item)
+            lines += [f"  {item.name:17} {item.file}", f"  {'':17} {f'downloaded: {path}' if path else item.download}"]
+    if own := [item for item in missing if not item.package and not item.file]:
+        lines += ["", "With a way of its own:", *(f"  {item.name:17} {item.how}" for item in own)]
+    if closed := [row.item for row in rows if row.state == NO_PERMISSION]:
+        lines += ["", "Permissions, which only you decide:", *(f"  {item.permission}" for item in closed)]
     return "\n".join(lines[1:])
 
 
 def install(rows: list[Row]) -> int:
-    """Install the missing packages of Ubuntu. Permissions stay a decision of the user."""
-    if not (packages := missing_packages(rows)):
-        print("\nNo package is missing.")
+    """Install what is missing: packages, also of other repositories, and files that were downloaded. Permissions stay a decision of the user."""
+    missing = [row.item for row in rows if row.state == MISSING]
+    packages, files = missing_packages(rows), {item.name: downloaded(item) for item in missing if item.file}
+    if absent := [name for name, path in files.items() if not path]:
+        print(f"\nNot downloaded yet: {', '.join(absent)}. See the addresses above.")
+        files = {}  # they need each other
+    if not packages and not files:
+        print("\nNothing can be installed automatically.")
         return 0
     if not shutil.which("apt-get"):
-        raise ToolError(f"This is not Ubuntu or Debian. Install these yourself: {' '.join(packages)}")
-    command = [*([] if os.geteuid() == 0 else ["sudo"]), "apt-get", "install", "-y", *packages]
-    print(f"\n{' '.join(command)}\n", flush=True)
-    if code := subprocess.run(command).returncode:
-        return code
+        raise ToolError(f"This is not Ubuntu or Debian. Install these yourself: {' '.join([*packages, *files])}")
+    for item in missing:
+        if files and item.file:
+            path, expected = files[item.name], item.file.partition("_")[0]
+            done = subprocess.run(["dpkg-deb", "-f", str(path), "Package"], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            if done.stdout.strip() != expected:
+                raise ToolError(f"{path} is not the package {expected}. Download it again.")
+    commands = [["add-apt-repository", "-y", item.repository] for item in missing if item.repository]
+    commands.append(["apt-get", "update", "-q"])
+    if files:
+        commands.append(["mkdir", "-p", *MENU_FOLDERS])
+    commands.append(["apt-get", "install", "-y", "--no-install-recommends", *packages, *map(str, files.values())])
+    for command in commands:
+        command = [*([] if os.geteuid() == 0 else ["sudo"]), *command]
+        print(f"\n{' '.join(command)}\n", flush=True)
+        if code := subprocess.run(command).returncode:
+            return code
     print(f"\n{as_text(checklist())}")
     return 0

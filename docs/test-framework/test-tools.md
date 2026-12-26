@@ -10,11 +10,14 @@
 |---|---|---|---|
 | **[Linux Tools](#linux-tools)** | Why does a test fail? | GDB, OpenOCD, strace, memcheck, tcpdump, and others | **Works** |
 | **[FPGA Tools](#fpga-tools)** | Is the logic of an FPGA right? | cocotb, Icarus Verilog, GTKWave | **Works** |
-| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | ngspice, Gerbv, thermal camera, KiCad, and others | ngspice and Gerbv **work**; the thermal camera with `mock`; the others are **Planned** |
+| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | KiCad, ngspice, Gerbv, thermal camera, and others | KiCad, ngspice, and Gerbv **work**; the thermal camera with `mock`; the others are **Planned** |
 
 ## Linux Tools
 
 <br/>
+
+!!! danger "Some of them do not work everywhere"
+    Why this server uses Linux, and what is not possible in WSL: [Why Linux](../why-linux.md).
 
 They show **why** a test fails: debuggers, tracers, memory checkers, packet recorders, and viewers of waveforms.
 
@@ -51,26 +54,6 @@ flowchart LR
     | **A test only tells that something is wrong** | "No answer from the board" can be the cable, the firmware, or the program on the server |
     | **Some mistakes do not fail a test** | A write behind the end of an array can work for months, and then crash |
     | **A rare failure is hard to repeat** | If the tool already runs during the test, the cause is recorded when it happens |
-### Why Linux
-
-<br/>
-
-[AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/) runs its tests with real hardware on Windows. This server exists for what is hard or not possible there:
-
-| Weak point of Windows | On this server | State |
-|---|---|---|
-| Each tool and driver is used in its own way | **One simple way with MCP**: the AI agent asks, the server does it on the board, and the result comes back as text | **Works** |
-| **No `valgrind`**: wrong use of memory is found late | `memcheck` and `helgrind` around any step or test | **Works** |
-| Many tools only have a window, which a test cannot use | `strace`, `ltrace`, `perf`, and `gdb` write text, which goes into the report | **Works** |
-| **The kernel is closed** | `ftrace` shows what happens inside it | **Planned** |
-| USB is recorded with USBPcap, an extra driver that can disturb others | `usbmon` belongs to the kernel | Implemented, not tried with a real device yet; not possible in WSL |
-| Network packets need an extra driver | `tcpdump` starts and stops with the test | Implemented, not tried with a real board yet |
-| Somebody is logged in and works on the same PC | A server without a screen: services, SSH, and locks for each device | **Works** |
-| The tools for a Linux board run only on Linux | The same tools on the server and, with SSH, on the board | Implemented, not tried with a real board yet |
-
-!!! warning "WSL has only a part of it"
-    WSL is Linux, but Windows still owns the USB devices. They reach WSL over a network connection, which is slower, and there is no `usbmon`. A computer with only Linux does not have these limits, and the same installation works there.
-
 ### Overview
 
 <br/>
@@ -246,6 +229,9 @@ Records the packets of the network while a step or a test runs.
 
 <br/>
 
+!!! danger "Not possible in WSL"
+    The kernel of WSL is built without `usbmon`. Use a computer with only Linux.
+
 Records the USB transfers. It belongs to the Linux kernel.
 
 | About | Details |
@@ -294,7 +280,7 @@ A fixture starts and stops `strace`, `vmstat`, or `tcpdump` around a test, so th
 
 <br/>
 
-`lnxdev-config --check` shows what is missing, and `lnxdev-config --check --install` installs it, see [Checklist](../mcp-server.md#checklist-of-the-tools). By hand:
+`lnxdev-config --check` shows what is missing, and `lnxdev-config --check --install` installs it, see [Install Tools](../install-tools.md). By hand:
 
 ```bash
 sudo apt install gdb gdb-multiarch openocd valgrind strace ltrace tcpdump iverilog ngspice gerbv
@@ -444,7 +430,7 @@ Without Icarus Verilog, the tests from `CT-FPGA-002` on are skipped.
 <br/>
 
 !!! note "What works"
-    [ngspice](#ngspice) and [Gerbv](#gerbv) have tests, and the [thermal camera](#thermal-camera) has some with an imitated camera. The others are **Planned**: they are not installed, and no test uses them yet.
+    [KiCad](#kicad), [ngspice](#ngspice), and [Gerbv](#gerbv) have tests, and the [thermal camera](#thermal-camera) has some with an imitated camera. The others are **Planned**: they are not installed, and no test uses them yet.
 
 Tools that check a circuit board **before** it is made, and compare the finished board with its design.
 
@@ -486,7 +472,7 @@ flowchart LR
 
 | State | Tool | Question | Ubuntu 24.04 |
 |---|---|---|---|
-| **Planned**, next | [KiCad](#kicad) | Does the design keep the rules? | Version 7; ERC and DRC on the command line need **8 or later** |
+| **Works** | [KiCad](#kicad) | Does the design keep the rules? | That of Ubuntu is version 7, and the tests need **8 or later**: use the repository of KiCad |
 | **Works** | [ngspice](#ngspice) | Does the analog circuit do what it should? | Package `ngspice` |
 | **Works** | [Gerbv](#gerbv) | Do the files for the factory show the right board? | Package `gerbv` |
 | Only `mock` | [Thermal Camera](#thermal-camera) | Does a part of the finished board get too hot? | `lnxdev-thermal` belongs to this server; a real camera is missing |
@@ -498,7 +484,8 @@ flowchart LR
 [Python](#python-for-pcb-data) connects them and is already there.
 
 ```bash
-sudo apt install --no-install-recommends ngspice gerbv
+sudo add-apt-repository ppa:kicad/kicad-10.0-releases
+sudo apt install --no-install-recommends kicad ngspice gerbv
 lnxdev-board-test run "CT-PCB-*"
 ```
 
@@ -512,10 +499,14 @@ lnxdev-board-test run "CT-PCB-*"
 | `CT-PCB-002` | Simulate the start of a 3.3 V supply with ngspice: time, overshoot, and final voltage | `FIXTURE-024` | **Yes** | Not yet |
 | `CT-PCB-003` | Read the files for the factory with Gerbv: every layer, the size of the board, and copper near the edge | `FIXTURE-024` | **Yes** | Not yet |
 | `CT-PCB-004` | Compare the holes with the copper on both sides, and find a drill file that is moved by 0.5 mm | `FIXTURE-024` | **Yes** | Not yet |
+| `CT-PCB-005` | ERC with KiCad: the circuit diagram has no mistake, and a pin without a connection is found | `FIXTURE-025` | **Yes** | Not yet |
+| `CT-PCB-006` | DRC with KiCad: the layout has no mistake; two tracks that are too close and a missing track are found | `FIXTURE-025` | **Yes** | Not yet |
+| `CT-PCB-007` | Make the files for the factory with KiCad, and check them with Gerbv: all layers, size, and holes | `FIXTURE-025` | **Yes** | Not yet |
+| `CT-PCB-008` | Simulate the circuit diagram of KiCad itself with ngspice, and check its cutoff frequency | `FIXTURE-025` | **Yes** | Not yet |
 
 <!-- /tests:PCB -->
 
-Without ngspice or Gerbv, these tests are skipped. All of them work on files, so there is no `hil`.
+A test is skipped if one of its programs is missing. All of them work on files, so there is no `hil`.
 
 ### Design
 
@@ -523,7 +514,7 @@ Draw the board, and check its rules.
 
 #### KiCad
 
-**Planned.** Draws the circuit diagram and the layout. Its program `kicad-cli` works without a window, so a pipeline can check every change of the design:
+Draws the circuit diagram and the layout. Its program `kicad-cli` works without a window, so a pipeline can check every change of the design:
 
 ```bash
 kicad-cli sch erc --exit-code-violations --format json -o erc.json board.kicad_sch
@@ -531,6 +522,29 @@ kicad-cli pcb drc --exit-code-violations --format json -o drc.json board.kicad_p
 ```
 
 With `--exit-code-violations`, a broken rule fails the step.
+
+!!! example "Screen: the circuit diagram that is checked"
+    The picture of `CT-PCB-005`: the example in `mcp/pytest/test_tools/pcb/filter/`.
+
+    ![A connector with three pins, a resistor of 1 kOhm, and a capacitor of 100 nF](../imgs/pcb_kicad_circuit.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Green lines** | Connections. Every pin must end at one |
+    | **`OUT`**, twice | Lines with the same name are connected, also without a line between them |
+    | **`J1`**, **`R1`**, **`C1`** | The parts, with the same names on the finished board |
+
+| Test | What happens |
+|---|---|
+| `CT-PCB-005` | **ERC**. Then a line is removed on purpose, and must be found |
+| `CT-PCB-006` | **DRC**. Then two tracks are too close and one is missing, and both must be found |
+| `CT-PCB-007` | Makes the files for the factory and one `.zip`, and checks them with [Gerbv](#gerbv) |
+| `CT-PCB-008` | Gives the circuit diagram itself to [ngspice](#ngspice). So a wrong value in the drawing is found, and nobody types the circuit again |
+
+To check your own design, copy its folder to `mcp/pytest/test_tools/pcb/<name>/`, and use `fixture_025.kicad.project("<name>")` in a test.
+
+!!! warning "Only errors fail a test"
+    KiCad also gives warnings, for example that a library is not known on this server. The tests leave them out.
 
 ### Circuit Simulation
 
@@ -611,8 +625,43 @@ Shows and exports the Gerber files, layer by layer. This is the last look at wha
 | `CT-PCB-003` | A layer that is missing or broken, a wrong size, and copper too close to the edge |
 | `CT-PCB-004` | Holes that do not fit on the copper. It measures the copper around each hole, exact to 0.05 mm |
 
-!!! warning "Gerbv says that all is well, even for a broken file"
+!!! danger "Gerbv says that all is well, even for a broken file"
     It ends with 0 if a file is missing or cannot be read. The tests therefore read its messages. Do the same in your own script.
+
+### Order the Board
+
+**Partly planned.** The way up to the files for the manufacturer works, see `CT-PCB-007`. The connection to a manufacturer is planned. A PCB can be ordered online, and some manufacturers let a program do a part of it. So the way from the design to the order can be one [pipeline](../tools/pipeline.md):
+
+```mermaid
+flowchart LR
+    K["KiCad <br/> ERC, DRC"] --> E["Export <br/> Gerber, drill, parts"]
+    E --> C["CHECK <br/> CT-PCB tests"]
+    C -->|passed| Q["Price <br/> of the manufacturer"]
+    Q --> CART["Shopping cart"]
+    CART --> YOU["YOU <br/> check and pay"]
+    YOU --> ST["State of the production"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class K entry
+    class E,C,Q,CART mcp
+    class YOU focus
+    class ST result
+```
+
+| Manufacturer | Connection | What a program can do | Access |
+|---|---|---|---|
+| **PCBWay** | [API for partners](https://api-partner.pcbway.com/) | Price, shopping cart, cancel, payment, and state of the production; each is a call of its own | Ask PCBWay for it |
+| **JLCPCB** | [API](https://api.jlcpcb.com/) | Price, order, and state of the production | Register and apply; free |
+| **Aisler** | [Plugin for KiCad](https://github.com/AislerHQ/PushForKiCad) | Uploads the files; you order on the website | None stated |
+
+!!! danger "A program never pays"
+    An order costs money and cannot be taken back once the production has started. The pipeline stops at the shopping cart, and a person checks the price, the files, and the address. The keys of the API stay on the server.
+
+!!! warning "An upload gives your design to another company"
+    Check first whether you may do this, for example with a design of your employer.
 
 ### Finished Board
 
@@ -659,4 +708,4 @@ The camera shows **where** it is hot, not why. Measure the voltage and current t
 
 #### Python for PCB Data
 
-**Planned**, together with KiCad. Reads the parts and their positions from KiCad, compares simulation and measurement, and writes the report. For example, it can give the places of the parts to the [thermal camera](#thermal-camera), so that a hot spot gets the name of a part.
+**Planned.** Reads the parts and their positions from KiCad, compares simulation and measurement, and writes the report. For example, it can give the places of the parts to the [thermal camera](#thermal-camera), so that a hot spot gets the name of a part.

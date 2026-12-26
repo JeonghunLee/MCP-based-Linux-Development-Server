@@ -24,9 +24,8 @@ flowchart TD
     subgraph Server["Linux Development Server"]
         subgraph Access["Remote access to STDIO"]
             C1["SSH server"]
-            C2["HTTP gateway"]
             C3["STDIO connector <br/> one for each connection"]
-            subgraph Shared["SHARED by SSH and HTTP"]
+            subgraph Shared["SHARED by all connections"]
                 Q0@{ shape: das, label: "REQUEST QUEUE, FIFO <br/> same request runs once" }
                 Q8@{ shape: das, label: "RESPONSE QUEUE, FIFO <br/> job status, MCP status" }
             end
@@ -162,8 +161,7 @@ flowchart TD
     end
 
     Agent <-->|"SSH <br/> command / report"| C1
-    Agent <-->|"HTTP <br/> command / report"| C2
-    C1 & C2 <-->|STDIO| C3
+    C1 <-->|STDIO| C3
     Agent ==>|"1. PIPELINE <br/> through SSH"| PR
     C3 -->|"2. SUB MCP <br/> request"| Q0
     Agent -->|"GitHub MCP <br/> directly, through SSH"| S9
@@ -219,7 +217,7 @@ flowchart TD
     class MCP,SCHED,JOBS,J1,J2,J3,J4,J5,J6,J7,J8,Q0,Q8,Q6,S8,WD,PR focus
     class Q1,Q2,Q3,Q4,Q5,Q7,P1,P2,P3,P4,P5,P6,P7,STAT,REPORT,S1,S2,S3,S4,S5,S6,S7,S9 mcp
     classDef access fill:#868e9633,stroke:#868e96,stroke-width:2px
-    class C1,C2,C3 access
+    class C1,C3 access
     classDef up marker-end:none
     class up1,up2,up3,up4,up5,re1,re2,re3,re4,re5,re6,re7 up
     class I1,I2,I3,I4,I5,E1,E2 testing
@@ -301,19 +299,16 @@ The AI agents are **remote**. The local LLM, the Main MCP, and the Sub MCPs run 
 
 **One Main MCP runs all the time** as a service. It holds the queues, registers every pipeline run, and knows which job uses which device, also while no agent is connected.
 
-The agents speak only **STDIO** with it. Every connection starts a small **STDIO connector**, which passes the messages to the Main MCP through a local Unix socket and decides nothing itself. A remote agent reaches the connector in one of two ways:
-
-- **SSH:** the agent runs `ssh`, which starts the connector on the server and carries its STDIO.
-- **HTTP:** a gateway on the server receives HTTP and passes it to the STDIO of a connector. It needs TLS and authentication, and is reachable only in the internal network or VPN.
+The agents speak only **STDIO** with it. Every connection starts a small **STDIO connector**, which passes the messages to the Main MCP through a local Unix socket and decides nothing itself. A remote agent reaches the connector through **SSH**: it runs `ssh`, which starts the connector on the server and carries its STDIO. SSH also does the login and the encryption, so the server opens no other port. There is no HTTP transport.
 
 AI agents connect only to the Main MCP, never to a Sub MCP. The local LLM connects only to the Local LLM MCP.
 <!-- --8<-- [end:agents-connect] -->
 
 <!-- --8<-- [start:shared-queues] -->
-**SSH and HTTP share the same two queues**, one for requests and one for responses. There is no separate queue for each transport, because two queues could accept the same work or give the same board to two jobs.
+**All connections share the same two queues**, one for requests and one for responses. There is no separate queue for each connection, because two queues could accept the same work or give the same board to two jobs.
 
-- An agent has one agent ID, which belongs to its SSH key or HTTP token, not to the connection. It is the same agent through SSH and through HTTP, and can change between them without losing a job or a status.
-- Only the one Main MCP changes the queues, one request after another, so SSH and HTTP can use both queues at the same time without a conflict.
+- An agent has one agent ID, which belongs to its SSH key, not to the connection. After it connects again, it is the same agent and has lost no job and no status.
+- Only the one Main MCP changes the queues, one request after another, so several connections can use both queues at the same time without a conflict.
 <!-- --8<-- [end:shared-queues] -->
 
 <!-- --8<-- [start:one-agent] -->
@@ -328,7 +323,7 @@ AI agents connect only to the Main MCP, never to a Sub MCP. The local LLM connec
 <!-- --8<-- [end:one-agent] -->
 
 <!-- --8<-- [start:request-queue] -->
-**One request queue (FIFO) is at the entry**, shared by all SSH and HTTP connections, so that nothing runs twice. Requests are taken one at a time, and the scheduler checks each one against its job list before it becomes a job:
+**One request queue (FIFO) is at the entry**, shared by all connections, so that nothing runs twice. Requests are taken one at a time, and the scheduler checks each one against its job list before it becomes a job:
 
 - **Same request ID:** the agent sent it again, for example after a lost connection. It gets the ID of the existing job, or its result if the job has ended.
 - **Same work:** a job with the same project, command, commit, uncommitted changes, and device is still waiting or running. The request joins that job and gets the same job ID and report. Jobs of different projects are never joined, and code that was changed after the first request is new work.
@@ -339,7 +334,7 @@ AI agents connect only to the Main MCP, never to a Sub MCP. The local LLM connec
 <!-- --8<-- [end:request-queue] -->
 
 <!-- --8<-- [start:response-queue] -->
-**One response queue (FIFO) is next to it**, also shared by all SSH and HTTP connections. The Main MCP reports every job to the remote agents through it, from the registration to the end:
+**One response queue (FIFO) is next to it**, also shared by all connections. The Main MCP reports every job to the remote agents through it, from the registration to the end:
 
 | Status | Meaning | Sent with it |
 | :--- | :--- | :--- |
@@ -494,7 +489,7 @@ flowchart LR
 | **Devices in use** | Job list: every running job with its devices | Whether all devices of the job are free |
 | Times | Statistics | What can run in parallel, and when it ends |
 
-- **Every new job is checked for duplicates**, no matter where it comes from: an agent through SSH or HTTP, or a plan of the local LLM. So a job that Claude Code asked for and the local LLM also planned runs only once.
+- **Every new job is checked for duplicates**, no matter where it comes from: an agent, or a plan of the local LLM. So a job that Claude Code asked for and the local LLM also planned runs only once.
 - It checks again right before the start, because a job can be cancelled, or its result can become available, while it waits.
 - Each run of a repeated test has its own run number, so the runs are not duplicates of each other.
 - It decides again whenever something changes: a new job, a new status, a response, or a device that became free. It handles one change after another, so two decisions never use the same free Sub MCP or board.
@@ -546,7 +541,7 @@ flowchart LR
 - **Its steps run strictly one after another**, in the defined order, with a pause before a step where it is needed (`--pause`). So the order is the same in every run, and no two steps use the board at the same time.
 - Runs on the same board also follow one after another. Runs on different boards can go in parallel.
 - **It needs no MCP.** The order is fixed, so no AI has to choose a tool in between. The runner is a command that an AI agent, a person, `cron`, or GitHub Actions can start. It only registers with the Main MCP and reports its status; the steps do not go through MCP.
-- The MCP tools `run_pipeline`, `stop_pipeline`, and `get_pipeline_result` only start and stop this command and read its result, for example for an agent that is connected through HTTP and has no shell.
+- The MCP tools `run_pipeline`, `stop_pipeline`, and `get_pipeline_result` only start and stop this command and read its result, for example for an agent that has no shell.
 - It uses only the board and the tools of its own steps. The other Sub MCPs stay free.
 - The Sub MCPs are for single jobs, for example when an agent looks deeper into a failure.
 <!-- --8<-- [end:pipeline-macro] -->
@@ -838,7 +833,6 @@ A summary never replaces its log: it can be wrong, so AI agents check important 
 | :--- | :--- |
 | STDIO | The connector to the Main MCP, on the development server |
 | SSH + STDIO | Remote agent: SSH starts the connector and carries its STDIO |
-| HTTP + STDIO | Remote agent: a gateway on the server passes HTTP to the STDIO of the connector |
 <!-- --8<-- [end:transport] -->
 
 ### 3.1 Remote AI Agent and STDIO
@@ -846,9 +840,9 @@ A summary never replaces its log: it can be wrong, so AI agents check important 
 ```text
 Remote AI Agent (MCP Client)
     |
-    | SSH or HTTPS, over Ethernet / VPN
+    | SSH, over Ethernet / VPN
     |
-SSH Server or HTTP Gateway on the Linux Development Server
+SSH Server on the Linux Development Server
     |
     | STDIO
     |
@@ -856,7 +850,7 @@ STDIO Connector (one for each connection)
     |
     | Unix socket
     |
-Request Queue (FIFO, same request runs once) / Response Queue (FIFO, status), shared by SSH and HTTP
+Request Queue (FIFO, same request runs once) / Response Queue (FIFO, status), shared by all connections
     |
 Main MCP (Master, one, always running)
     |
@@ -1083,7 +1077,6 @@ The local LLM works on command of Claude Code or Codex: it runs the pipelines, c
 
 - SSH Key Authentication
 - VPN
-- TLS / Client Authentication
 - MCP Tool Permission
 - Hardware Access Permission
 - Hardware Reservation by the Scheduler

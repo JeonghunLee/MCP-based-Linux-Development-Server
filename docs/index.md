@@ -167,18 +167,15 @@ flowchart LR
         A1["Claude Code"]
         A2["Codex"]
     end
-    subgraph Way["Way to the server"]
-        W1["SSH"]
-        W2["HTTP gateway <br/> planned"]
-    end
+    W1["SSH"]
     CON["STDIO connector"]
-    subgraph Queue["Shared by SSH and HTTP"]
+    subgraph Queue["Shared by all connections"]
         Q1["REQUEST QUEUE <br/> FIFO"]
         Q2["RESPONSE QUEUE <br/> FIFO"]
     end
     MAIN["MAIN MCP"]
-    A1 & A2 --> W1 & W2
-    W1 & W2 -->|STDIO| CON
+    A1 & A2 --> W1
+    W1 -->|STDIO| CON
     CON --> Q1 --> MAIN
     %% Responses go back: drawn from left to right for the layout, with only the left arrowhead
     CON b1@<-->|status, result| Q2
@@ -191,11 +188,10 @@ flowchart LR
     classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
     classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
     class A1,A2 entry
-    class W1,W2,CON native
+    class W1,CON native
     class Q1,Q2 mcp
     class MAIN focus
     style Agent fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
-    style Way fill:#0c859911,stroke:#0c8599,stroke-dasharray:5 5
     style Queue fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
 <!-- --8<-- [end:diagram-remote-access] -->
@@ -203,7 +199,7 @@ flowchart LR
 | Rule | Detail |
 |---|---|
 | One way in | Agents talk only to the Main MCP, never to a Sub MCP |
-| Two queues | SSH and HTTP share them, so the same request runs only once |
+| Two queues | All connections share them, so the same request runs only once |
 | One agent for each project | A second agent is refused, not queued |
 
 ### Main MCP

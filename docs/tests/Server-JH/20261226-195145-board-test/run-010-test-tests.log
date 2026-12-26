@@ -1,0 +1,14 @@
+...                                                                      [100%]
+NOT RUN CT-UART-001 has no hil mode yet
+NOT RUN CT-UART-005 has no hil mode yet
+PASS CT-UART-002 HIL
+  bytes 1252
+  wrong_bytes 0
+  seconds 0.57
+PASS CT-UART-003 HIL
+  period_ms 998.4
+  jitter_ms 16.4
+PASS CT-UART-004 HIL
+  starts 3
+  slowest_start_ms 507
+3 passed in 9.14s

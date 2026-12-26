@@ -1,0 +1,24 @@
+.....                                                                    [100%]
+PASS CT-UART-002 MOCK
+  bytes 1252
+  wrong_bytes 0
+PASS CT-UART-003 MOCK
+  period_ms 1000.0
+  jitter_ms 0.0
+PASS CT-UART-001 MOCK
+  expected_baudrate 921600
+  measured_baudrate 921596.667
+  error 3.6168981481902543e-06
+  jitter 0.00021701388888888888
+  mean 921596.6666666666
+  median 921602.5
+  min 921490.0
+  max 921690.0
+  stddev 67.55656066503748
+PASS CT-UART-004 MOCK
+  starts 3
+  slowest_start_ms 0
+PASS CT-UART-005 MOCK
+  baudrate 116279.06976744185
+  error_percent 0.9366925064599352
+5 passed in 0.11s

@@ -1,9 +1,10 @@
-# Test Results
+# Test Results of Server-JH
 
-Written by the development servers. Do not merge, edit, or delete this branch.
+This branch belongs to Server-JH: only this server writes here. Do not merge, edit, or delete this branch.
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-195145-board-test](docs/tests/Server-JH/20261226-195145-board-test.md) | Server-JH | CT-UART-* | - | HIL ft2232 | **passed** | 0 of 10 |
 | [20261226-193228-board-test](docs/tests/Server-JH/20261226-193228-board-test.md) | Server-JH | CT-ESP32-* | - | HIL ft2232 | **passed** | 0 of 10 |
 | [20261226-192926-board-test](docs/tests/Server-JH/20261226-192926-board-test.md) | Server-JH | CT-UART-* | - | HIL ft2232 | **failed** | 9 of 10 |
 | [20261226-192752-board-test](docs/tests/Server-JH/20261226-192752-board-test.md) | Server-JH | CT-JTAG-001 | - | HIL ft2232 | **passed** | 0 of 10 |

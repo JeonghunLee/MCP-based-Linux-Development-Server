@@ -379,7 +379,7 @@ def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, sit
 
 def test_page_describes_each_test():
     values = {"mode": "mock", "passed": 2, "failed": 1, "skipped": 0, "seconds": 0.5, "values": {"error": [0.01, 0.03, 0.02]}}
-    test = values | {"description": "Check it", "category": "timing", "fixture_id": "FIXTURE-001", "picture": "A flat line is right."}
+    test = values | {"description": "Check it", "category": "timing", "fixture_id": "FIXTURE-001", "picture": "A flat line is right.", "sources": "[Board](https://example.com/board)"}
     data = {
         "job_id": "20260115-100000-board-test", "server": "server-a", "pipeline": "CT-A-001", "test_id": "CT-A-001", "source": "",
         "fixture_mode": "mock", "board": "MOCK", "target_board": "sim-1 (virtual)", "equipment": "none", "failed_steps": [], "last_run": [], "tests": {"CT-A-001": test},
@@ -387,6 +387,7 @@ def test_page_describes_each_test():
     }  # fmt: skip
     page = db_branch.public_page(data, [("CT-A-001: Wave", "x/wave.svg"), ("other", "x/other.svg")])
     assert "| [CT-A-001](#ct-a-001) | Check it | **FAIL** | 2 of 3 | 0.5 |" in page and "| Fixture ID | FIXTURE-001 |" in page
+    assert "| Sources | [Board](https://example.com/board) |" in page
     assert "| error | 0.02 | 0.01 | 0.03 |" in page and "Pipeline" not in page
     assert page.index("### CT-A-001") < page.index("**What the picture shows:** A flat line is right.") < page.index("![Wave](x/wave.svg)") < page.index("## Captures") < page.index("![other]")
 

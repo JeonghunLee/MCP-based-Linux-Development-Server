@@ -196,6 +196,7 @@ def test_uart_timing(fixture_001, ct_result): ...
 | `description` | Yes | What it checks, shown in the results |
 | `outputs` | If it drives pins or a supply | What it drives; a group leaves it out in `hil`, unless the settings allow it |
 | `picture` | If it saves a picture | What it shows, how it looks when all is right, and where to look otherwise. It is in the result page and in the answer to an issue |
+| `sources` | If it uses a design or data of others | Links to the original pages, as in `CT-PCB-016`. They are in the result page and in the answer to an issue |
 | `wiring` | If it needs wires | Which ones; a group leaves it out in `hil` |
 
 !!! success "Next"

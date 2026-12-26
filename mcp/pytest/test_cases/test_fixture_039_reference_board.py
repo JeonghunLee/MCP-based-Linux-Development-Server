@@ -13,6 +13,7 @@ from test_tools.stackup import RULES
     category="functional",
     fixture_id="FIXTURE-039",
     fixture_mode="mock",
+    sources="[Processor AM62A7](https://www.ti.com/product/AM62A7), [board SK-AM62A-LP](https://www.ti.com/tool/SK-AM62A-LP), [design files SPRR491](https://www.ti.com/lit/zip/SPRR491) of Texas Instruments",
     description="Check our impedance calculation with the reference board of TI for the AM62A7: USB, HDMI, camera, and LPDDR4 tracks",
     picture="Each point is one kind of track of the reference board. The calculated impedance should lie on the line of the value that TI has ordered. The board works, so a point far away means that our calculation is wrong.",
 )
@@ -34,6 +35,7 @@ def test_reference_impedance(fixture_039: Fixture039, ct_result: CTResultRecorde
     category="functional",
     fixture_id="FIXTURE-039",
     fixture_mode="mock",
+    sources="[Processor AM62A7](https://www.ti.com/product/AM62A7), [board SK-AM62A-LP](https://www.ti.com/tool/SK-AM62A-LP), [design files SPRR491](https://www.ti.com/lit/zip/SPRR491) of Texas Instruments",
     description="Check the import of KiCad with the reference board of TI for the AM62A7: every connection is the same as in the list of TI",
 )
 def test_reference_import(fixture_039: Fixture039, ct_result: CTResultRecorder) -> None:

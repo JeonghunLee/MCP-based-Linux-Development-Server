@@ -247,6 +247,7 @@ def public_page(data: dict, captures: list[tuple[str, str]]) -> str:
     for name, test in tests.items():
         own = [(title.removeprefix(f"{name}: "), link) for title, link in captures if title.startswith(f"{name}: ")]
         facts = [("Description", test["description"]), ("Category", test["category"]), ("Fixture ID", test["fixture_id"])]
+        facts += [("Sources", test.get("sources"))]  # links to designs and data of others
         facts += [("Fixture mode", test["mode"]), ("Result", "FAIL" if test["failed"] else "PASS" if test["passed"] else "SKIP")]
         lines += ["", f"### {_title(name)}", "", "| Item | Value |", "|---|---|"]
         lines += [f"| {title} | {value} |" for title, value in facts if value]
@@ -281,7 +282,7 @@ def _image_name(path: Path, job: Path) -> str:
 
 def describe_tests(names: Iterable[str]) -> dict[str, dict[str, str]]:
     """Return what the tests check, from their markers in mcp/pytest. Other tests get empty texts."""
-    keys = ("description", "category", "fixture_id", "picture")
+    keys = ("description", "category", "fixture_id", "picture", "sources")
     try:
         known = {test["test_id"]: test for test in read_tests(tests_folder())}
     except (ToolError, OSError, ValueError, LookupError, SyntaxError):

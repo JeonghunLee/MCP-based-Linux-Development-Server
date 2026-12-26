@@ -1,0 +1,75 @@
+{
+  "job_id": "20261226-185119-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-SYSTEM-001",
+  "test_id": "CT-SYSTEM-001",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.8,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-SYSTEM-001": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "links_checked": [
+          4,
+          4,
+          4
+        ],
+        "uart_error": [
+          3.6168981481902543e-06,
+          3.6168981481902543e-06,
+          3.6168981481902543e-06
+        ],
+        "uart_jitter": [
+          0.00021701388888888888,
+          0.00021701388888888888,
+          0.00021701388888888888
+        ],
+        "usb_bus_voltage": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "network_latency_ms": [
+          1.25,
+          1.25,
+          1.25
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "Check every interface and instrument in one system test",
+      "category": "functional",
+      "fixture_id": "FIXTURE-010",
+      "picture": ""
+    }
+  },
+  "issue": 36
+}

@@ -1,0 +1,66 @@
+{
+  "job_id": "20261226-205305-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-FTDI-006",
+  "test_id": "CT-FTDI-006",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 3.6,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 4.0,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-FTDI-006": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.367,
+      "values": {
+        "clock_50000hz": [
+          50835.8870061818,
+          51251.1351794643,
+          50835.8870061818
+        ],
+        "clock_100000hz": [
+          100682.23521425783,
+          101977.98831522606,
+          100682.23521425783
+        ],
+        "clock_200000hz": [
+          185856.43003833643,
+          202395.85600108144,
+          196822.97635306706
+        ]
+      },
+      "description": "Measure the MPSSE shift clock from the transfer time",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "The clock that was asked for, and the one that was measured. The two lines should lie on each other. The measured one is a little lower, because the time of USB is included."
+    }
+  },
+  "issue": 80
+}

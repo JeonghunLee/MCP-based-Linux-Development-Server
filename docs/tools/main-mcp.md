@@ -95,7 +95,7 @@ In a terminal, `lnxdev-main_mcp status` shows the same status, and `lnxdev-main_
 | Devices and pipeline runs | Registered; a device and a pipeline are used only once at a time; they survive a restart | Assigning several devices at once |
 | Status | `get_job_status`, `get_mcp_status` | Reports from Sub MCPs that are processes of their own |
 | Time estimate | End of a pipeline run, from at least 5 earlier runs | Start of waiting jobs |
-| Connection | Each connection starts its own `lnxdev-agent_mcp` with all tools, locally or through SSH; `run_pipeline` ends with it, `lnxdev-pipeline` does not | One STDIO connector to the Main MCP, HTTP gateway |
+| Connection | Each connection starts its own `lnxdev-agent_mcp` with all tools, locally or through SSH; `run_pipeline` ends with it, `lnxdev-pipeline` does not | One STDIO connector to the Main MCP |
 | **Queues** | A request and response queue for building, profiling, the local LLM, and each reserved board or instrument | A pair for every other Sub MCP, scheduler |
 | One agent for each project | A rule for the agents | Checked by the Main MCP |
 | Monitor MCP | Missing tools and cables are shown; the Main MCP restarts every Sub MCP that is a process when it ends or hangs | Checks and restarts all Sub MCPs |
@@ -115,7 +115,7 @@ In a terminal, `lnxdev-main_mcp status` shows the same status, and `lnxdev-main_
 
 --8<-- "README.md:agents-connect"
 
-### The Same Queues for SSH and HTTP
+### The Same Queues for All Connections
 
 --8<-- "README.md:shared-queues"
 

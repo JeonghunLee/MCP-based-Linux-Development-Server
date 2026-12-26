@@ -164,7 +164,7 @@ Do it once, step by step, in [Setup GitHub](../github-setup.md).
     Anyone can write an issue, but labels need triage access to the repository. The runner uses only the labels.
 
 !!! warning "Details can be internal"
-    By default, comments contain only counts. `publish_details = true` also posts error lines and the summary. It hides the home directory, account name, and IP addresses, but not other internal details.
+    By default, comments contain only counts. `publish_details = true` also posts error lines and the summary. It hides the home directory, account name, IP and MAC addresses, but not other internal details.
 
 !!! success "Next"
     Look into a failure with [Crash Analysis](crash-analysis.md) or [Serial and GDB](serial-and-gdb.md).

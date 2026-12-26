@@ -2,13 +2,15 @@
 
     python scripts/check_docs.py
 
-It finds commands and MCP tools that do not exist or are missing, old names, and links with another name than the menu.
+It finds commands, MCP tools, modules, scripts, and pipelines that do not exist or are missing, wrong numbers of tests,
+old names, and links with another name than the menu.
 """
 
 import ast
 import re
 import sys
 import tomllib
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,6 +28,26 @@ def tools() -> set[str]:
     return {node.name for node in functions if any(ast.unparse(entry).startswith("mcp.tool") for entry in node.decorator_list)}
 
 
+def missing() -> list[str]:
+    """Return the modules, scripts, commands, and pipelines without a line in the documents, and wrong numbers of tests."""
+    structure, pipelines = read("docs/source-structure.md"), read("docs/tools/pipeline.md")
+    found = [f"docs/source-structure.md: {path.relative_to(ROOT).as_posix()} is missing"
+             for folder in ("mcp/main_mcp", "mcp/sub_mcp", "mcp/pipeline_runner", "scripts") for path in sorted((ROOT / folder).rglob("*"))
+             if path.suffix in (".py", ".sh") and not path.name.startswith("__") and path.stem != path.parent.name and f"{path.name}`" not in structure]
+    commands = tomllib.loads(read("pyproject.toml"))["project"]["scripts"]
+    found += [f"docs/source-structure.md: the command {name} is missing" for name in commands if f"`{name}`" not in structure]
+    found += [f"docs/tools/pipeline.md: the pipeline {path.stem} is missing" for path in sorted((ROOT / "mcp/pipeline_runner").glob("*/*.toml"))
+              if path.stem == path.parent.name and not re.search(rf"^\| \**`{path.stem}`\** \|", pipelines, re.MULTILINE)]
+    source = "".join(path.read_text(encoding="utf-8") for path in (ROOT / "mcp/pytest/test_cases").rglob("*.py"))
+    tests = Counter(name.split("-")[1] for name in set(re.findall(r'test_id="(CT-[A-Z0-9]+-\d+)"', source)))
+    for path in sorted((ROOT / "docs").rglob("*.md")):
+        for number, line in enumerate(read(path).split("\n"), 1):
+            for group, count in re.findall(r"`CT-([A-Z0-9]+)-\*`.*?\b\d+ of (\d+) (?:tests|passed)", line):
+                if int(count) != tests[group]:
+                    found.append(f"{path.relative_to(ROOT).as_posix()}:{number}: there are {tests[group]} tests CT-{group}-*, not {count}")
+    return found
+
+
 def problems() -> list[str]:
     commands, found = set(tomllib.loads(read("pyproject.toml"))["project"]["scripts"]), []
     pages = [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"), *(ROOT / "mcp").rglob("*.md")]
@@ -41,7 +63,7 @@ def problems() -> list[str]:
     found += [f"docs/tools/overview.md: the tool {name} is missing" for name in sorted(tools() - listed)]
     found += [f"docs/tools/overview.md: the tool {name} does not exist" for name in sorted(listed - tools())]
     names = read("docs/workspace.md")
-    return found + [f"docs/workspace.md: the command {name} is missing in Process Names" for name in sorted(commands) if f"| [`{name}`](" not in names.replace("**", "")]
+    return found + missing() + [f"docs/workspace.md: the command {name} is missing in Process Names" for name in sorted(commands) if f"| [`{name}`](" not in names.replace("**", "")]
 
 
 if __name__ == "__main__":

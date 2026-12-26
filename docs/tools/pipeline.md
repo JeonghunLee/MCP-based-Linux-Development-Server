@@ -115,7 +115,18 @@ mcp/pipeline_runner/
     └── README.md          # what it is for
 ```
 
-This one builds and tests the example firmware on a [Virtual Board](virtual-board.md). The installation adds it:
+These pipelines are ready; the installation adds them:
+
+| Pipeline | What it does | Hardware |
+|---|---|---|
+| **`hello`** | Builds the example firmware, flashes it onto the virtual board `sim-1`, and tests it | None |
+| `Mock-Tests` | Runs many Test IDs in a fixed order: connections, instruments, board | None |
+| `server-check` | Looks which programs are installed, and whether the Main MCP answers; changes nothing | None |
+| `Sim-ESP32` | Builds the ESP32 firmware and tests it on a virtual ESP32, see [ESP32](esp32.md) | None |
+| `Board-ESP32` | The same on the real ESP32: writes its flash, then tests it | **Real, needs an approval** |
+| `Board-ESP32-Check` | Checks in less than a minute whether the real ESP32 is healthy | **Real, needs an approval** |
+
+`hello` is the simplest one, on a [Virtual Board](virtual-board.md):
 
 ```toml
 # hello.toml

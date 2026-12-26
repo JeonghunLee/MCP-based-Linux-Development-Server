@@ -275,7 +275,9 @@ flowchart TD
 ```
 <!-- --8<-- [end:architecture] -->
 
-### 1.1 Main MCP and Sub MCP (Planned)
+### 1.1 Main MCP and Sub MCP
+
+This is the whole plan. What already works is listed in "Available Now" of [Main MCP](docs/tools/main-mcp.md#available-now) and [Sub MCP](docs/tools/sub-mcp.md#available-now).
 
 <!-- --8<-- [start:mcp-servers] -->
 | MCP Server | Role | Area | Linux native tools |
@@ -863,9 +865,9 @@ Test Interface
 Embedded Target / Test Equipment
 ```
 
-## 4. MCP Tool Interface (Proposed)
+## 4. MCP Tool Interface
 
-`get_system_info`, `get_job_status`, `get_job_results`, `get_mcp_status`, `get_devices`, `get_usb_adapters`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `delegate_work`, `get_delegated_work`, `collect_logs`, `get_local_llm_jobs`, `get_local_llm_report`, `get_pipelines`, `build_project`, `get_build_status`, `measure_voltage`, `measure_current`, `capture_waveform`, `get_test_list`, `run_test`, `get_test_result`, `stop_test`, `run_pipeline`, `get_pipeline_result`, and `stop_pipeline` are implemented. The other tools are proposed. The UART tools (pyserial) and `run_gdb` also support real boards. The other target and debug tools support a virtual QEMU board, or a real board with OpenOCD. With a real ESP32, reset, stop, and registers were tried, but not yet flash. `profile_firmware` supports a virtual board only.
+`get_system_info`, `get_job_status`, `get_job_results`, `get_mcp_status`, `get_devices`, `get_usb_adapters`, `lock_device`, `unlock_device`, `flash_firmware`, `reset_target`, `read_uart_log`, `write_uart`, `read_register`, `get_crash_dump`, `run_gdb`, `profile_firmware`, `get_cpu_profile`, `get_memory_usage`, `get_local_llm`, `ask_local_llm`, `get_local_llm_result`, `delegate_work`, `get_delegated_work`, `collect_logs`, `get_local_llm_jobs`, `get_local_llm_report`, `get_pipelines`, `build_project`, `get_build_status`, `measure_voltage`, `measure_current`, `capture_waveform`, `get_test_list`, `run_test`, `get_test_result`, `stop_test`, `run_pipeline`, `get_pipeline_result`, and `stop_pipeline` are implemented. `run_rtl_simulation` and `get_waveform` are proposed. The UART tools (pyserial) and `run_gdb` also support real boards. The other target and debug tools support a virtual QEMU board, or a real board with OpenOCD. With a real ESP32, flash, reset, registers, a breakpoint with GDB, and `profile_firmware` work. `get_crash_dump` explains only a Cortex-M, and was not tried with a real one.
 
 | MCP | Tool |
 | :--- | :--- |
@@ -894,8 +896,8 @@ Embedded Target / Test Equipment
 | Profiling MCP | `profile_firmware` |
 | Profiling MCP | `get_cpu_profile` |
 | Profiling MCP | `get_memory_usage` |
-| Build MCP | `run_rtl_simulation` |
-| Build MCP | `get_waveform` |
+| Build MCP | `run_rtl_simulation` (proposed) |
+| Build MCP | `get_waveform` (proposed) |
 | **Main MCP** | `lock_device` |
 | **Main MCP** | `unlock_device` |
 | Pipeline Runner | `get_pipelines` |

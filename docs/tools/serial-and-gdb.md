@@ -132,13 +132,13 @@ OpenOCD connects a debug probe, such as an ESP-Prog, J-Link, or ST-Link, with th
     Check the power of the board first. The ESP-Prog opens without it, but every bit that it reads is 0.
 
 !!! warning "Flash of an ESP32"
-    OpenOCD 0.12 of Ubuntu can debug an ESP32, but it has no driver for its flash. Flash it with `esptool` over UART in a `deploy` step, or use the OpenOCD of Espressif.
+    OpenOCD 0.12 of Ubuntu can debug an ESP32, but it has no driver for its flash. The server uses the OpenOCD of Espressif for it, which `scripts/setup_esp_idf.sh` installs, see [ESP32 with ESP-IDF](esp32.md#tools).
 
 !!! info "No open port"
     OpenOCD normally opens network ports that every account of the server can use. Here it opens none: commands go through a pipe.
 
 !!! note "What was tested"
-    With a **real ESP32** at an ESP-Prog and OpenOCD 0.12: connect, reset, stop, read registers, and start again; UART at 115200 also works. A board without power is reported as an error of the JTAG scan chain. Flash, crash dumps, and `run_gdb` were only tried with a program that plays OpenOCD, or a virtual board in its place. `profile_firmware` still needs the virtual board.
+    With a **real ESP32** at an FT2232H: flash, reset, stop, read registers, a breakpoint with GDB, and `profile_firmware`; UART at 115200 also works. A board without power is reported as an error of the JTAG scan chain. Crash dumps and the flash of a **Cortex-M** were only tried with a program that plays OpenOCD, or a virtual board in its place.
 
 !!! tip "A GDB server of your own"
     With `gdb = "localhost:3333"` instead of `openocd`, `run_gdb` uses a server that you have started. Flash and reset then need a command in a pipeline.

@@ -1,0 +1,59 @@
+{
+  "job_id": "20261226-185029-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-JTAG-001",
+  "test_id": "CT-JTAG-001",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 50,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 7.1,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.6,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-JTAG-001": {
+      "mode": "mock",
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "reads": [
+          10,
+          10,
+          10
+        ],
+        "no_answer": [
+          0,
+          0,
+          0
+        ],
+        "different": [
+          1,
+          1,
+          1
+        ]
+      },
+      "description": "Read the chip number of the target board 10 times through JTAG",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    }
+  }
+}

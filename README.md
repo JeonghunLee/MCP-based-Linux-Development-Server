@@ -5,6 +5,7 @@ Written by the development servers. Do not merge, edit, or delete this branch.
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
 | [20261226-185119-board-test](docs/tests/Server-JH/20261226-185119-board-test.md) | Server-JH | CT-SYSTEM-001 | - | MOCK | **passed** | 0 of 10 |
+| [20261226-185029-board-test](docs/tests/Server-JH/20261226-185029-board-test.md) | Server-JH | CT-JTAG-001 | - | MOCK | **passed** | 0 of 50 |
 | [20261226-184937-board-test](docs/tests/Server-JH/20261226-184937-board-test.md) | Server-JH | CT-SOFTCORE-001 | - | MOCK | **passed** | 0 of 10 |
 | [20261226-184845-board-test](docs/tests/Server-JH/20261226-184845-board-test.md) | Server-JH | CT-UART-003 | - | MOCK | **passed** | 0 of 50 |
 | [20261226-184811-board-test](docs/tests/Server-JH/20261226-184811-board-test.md) | Server-JH | CT-SALEAE-* | - | MOCK | **passed** | 0 of 10 |

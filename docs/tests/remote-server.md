@@ -15,6 +15,8 @@
     | **Supported Pipelines** | The [pipelines](../tools/pipeline.md) that are set up there |
     | **Interface** | The connection to the Target Board: UART, JTAG, USB, or network |
     | **Equipment** | An instrument that measures or controls the board, such as an oscilloscope |
+    | **Settings** | What this server is allowed to do, and how: tests from issues, local LLM, boards, and instruments |
+    | **Installed Programs** | The programs that the tests and pipelines use, by kind: build, debug, test tools, and others |
     | WSL | Linux inside Windows. USB devices have to be attached to it first |
 
 !!! question "Why is this important"
@@ -30,6 +32,47 @@
 <br/>
 
 <!-- result-tabs -->
+
+!!! example "Screen: the page of a server"
+    Select a server in the list or in the menu.
+
+    ![Page of Server-JH with the software version as links, the operating system, and the menu of the sections](imgs/server.png)
+
+    | On the screen | Select it to see |
+    |---|---|
+    | **`v0.9.0`** | The release that the server is based on |
+    | **`+ 4 commits`** | What was changed since this release |
+    | **`715093c`** | Exactly the source that is installed |
+    | `described on` | When the server sent this page. Later changes are not in it |
+    | **On this page**, on the right | The other sections: interfaces, equipment, tests, pipelines, and programs |
+
+## Settings of a Server
+
+<br/>
+
+The page of each server has a section **Settings**, with the values that are in use there.
+
+!!! question "Why is this important"
+    | Setting | What it explains |
+    |---|---|
+    | **`hil`** is `off` | A test with real hardware from an issue does not start |
+    | **`allow_outputs`** is `off` | Tests that drive pins are left out, to protect the board |
+    | **`most_repeats`** is 100 | An issue cannot ask for 500 runs |
+    | **`queue_limit`** is reached | The agent does the work itself instead of the local LLM |
+
+| Section on the page | File on the server, in `mcp/configs/` | Change |
+|---|---|---|
+| **Tests From GitHub Issues** | `server.toml`, `[issues]` | See [Setup GitHub](../github-setup.md) |
+| **Results on This Site** | `server.toml`, `[db_branch]` | See [Test Results](index.md#setup) |
+| **Local LLM** | `server.toml`, `[local_llm]` | See [Local LLM](../tools/local-llm.md) |
+| **GitHub MCP** | `server.toml`, `[github]` | See [GitHub MCP](../tools/github-mcp.md) |
+| **Board ...** | `devices.toml` | See [Target Board](../target-board.md) |
+| **Equipment ...** | `pytest.test_equipments.<name>.toml` | See [Test Equipment](../test-framework/test-equipment.md) |
+
+After a change, run `lnxdev-config --server --publish`, so that the page shows it.
+
+!!! danger "Never on the page"
+    Tokens, addresses, account names, serial numbers, ports, and folders. The page shows only settings from a fixed list, so a new setting is not published by accident.
 
 ## Manage Servers
 
@@ -54,6 +97,7 @@ flowchart LR
 | Goal | Do this on the server |
 |---|---|
 | **Add a server** | Give it a new name with `server = "Server-JH"` in `[db_branch]` of `server.toml`, then run `lnxdev-config --server --publish` |
+| **Rename a server** | Change `server`, and write the old name into `former_names = ["server-a"]`. The site then shows the old results under the new name |
 | See what would be sent | `lnxdev-config --server` |
 | Update it at once, for example after an installation | `lnxdev-config --server --publish` |
 | Update it later | Nothing: the next published result does it |
@@ -61,7 +105,7 @@ flowchart LR
 | Add a board or an instrument | Add it to `mcp/configs`, for example with `lnxdev-config --write` |
 
 !!! warning "One name for each server"
-    Two servers with the same name replace the description of each other. After a new name, the old one stays in the list with its results.
+    Two servers with the same name replace the description of each other. Without `former_names`, an old name stays in the list as a server of its own.
 
 !!! danger "These pages can be public"
     Host names, IP addresses, account names, serial numbers, and ports are never sent. The names and descriptions of instruments in `mcp/configs` are, so do not write secrets there.

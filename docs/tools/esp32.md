@@ -121,6 +121,24 @@ They are in `~/workspace/mcp/tools/`, so nothing is installed into the system.
 | CD | Make the flash image, start QEMU | Write the flash through JTAG and check it |
 | CT | The firmware starts and prints its text on the UART | The same text on the UART, then the JTAG tests |
 
+!!! example "Screen: all steps on the real board"
+    The last part of the report of `lnxdev-pipeline run Board-ESP32`. The colors were added for this page.
+
+    ![Nine steps from build to after-debug, all passed, with their seconds](../imgs/esp32_pipeline.png)
+
+    | Step | What it proves |
+    |---|---|
+    | **`build.build`** | The source can be built |
+    | **`deploy.flash`** | The firmware is in the flash, and was compared after writing |
+    | `test.boot`, `test.tick` | The firmware starts, and keeps running |
+    | `test.echo` | The board also receives: it sends back the character `#` |
+    | `test.breakpoint` | GDB can stop the firmware in the function `tick` |
+    | `test.jtag` | The four JTAG tests below |
+    | `test.hot-spots` | The [Profiler](../test-framework/profiler.md#on-a-real-board) can measure the firmware |
+    | **`test.after-debug`** | The board still works after all of this |
+
+    `0` seconds means that the text was already there. The first step that fails is where you look for the cause.
+
 ## JTAG Tests
 
 <br/>

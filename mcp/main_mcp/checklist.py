@@ -118,7 +118,7 @@ ITEMS = [
          permission="sudo sysctl kernel.perf_event_paranoid=2     # until the next restart"),
     Item("Profilers", "time", "Time and memory of a program", "time", find=lambda: bool(find("time"))),
     Item("Profilers", "vmstat", "Load of the server", "procps"),
-    Item("Equipment", "WaveForms SDK", "Measure with a Digilent device", how="Install WaveForms for Linux from digilent.com",
+    Item("Equipment", "WaveForms SDK", "Measure with a Digilent device", how="sudo apt install ./digilent.adept.runtime_*.deb ./digilent.waveforms_*.deb     # first download both from digilent.com, for Linux 64-bit",
          find=lambda: bool(ctypes.util.find_library("dwf")), needed=_any_device(lambda entry: entry.digilent)),
     Item("Local LLM", "ollama", "Easy work of the agents", how="See the page Local LLM", needed=_has_local_llm),
 ]  # fmt: skip

@@ -88,6 +88,23 @@ Explain a topic or a picture with boxes, in this order:
 2. `!!! question "Why is this important"`, or `!!! warning` if a mistake is dangerous: what goes wrong otherwise.
 3. The picture or the steps, with a table of what to do or check. Put a picture into the box that explains it.
 
+Every screen capture needs all of this:
+
+| Rule | Reason |
+|---|---|
+| **A box with a table** "On the screen / Meaning" below the picture | A picture alone does not explain itself |
+| Alternative text that tells what is on it | For search and for readers who cannot see it |
+| Real output only; say so if colors were added | Invented screens become wrong instructions |
+| No account, host name, IP address, serial number, or token | The site is public |
+| Pictures of the pages in `docs/tests/` are in `docs/tests/imgs/`, all others in `docs/imgs/` | The site takes the result pages and their pictures from `main`, and the rest from the latest tag |
+
+**`!!!` works only in MkDocs.** GitHub shows it as plain text. In issues, comments, pull requests, releases, and `README.md`, use tables and headings, or the boxes of GitHub:
+
+```markdown
+> [!WARNING]
+> Text of the box
+```
+
 | Rule | Reason |
 |---|---|
 | Always give a short title in quotes | The title is what readers scan |

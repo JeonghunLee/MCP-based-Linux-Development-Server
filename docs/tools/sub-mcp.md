@@ -374,6 +374,13 @@ flowchart LR
 
 A Digilent device needs the [Adept Runtime and WaveForms](https://digilent.com/reference/software/waveforms/waveforms-3/start) for Linux. In WSL, Windows also has to pass the USB device on with [usbipd-win](https://learn.microsoft.com/windows/wsl/connect-usb); meanwhile, Windows programs cannot use it.
 
+Digilent lets only people download them, so this step is not automatic. Get both `.deb` files for Linux 64-bit from [Adept](https://digilent.com/reference/software/adept/start) and [WaveForms](https://digilent.com/reference/software/waveforms/waveforms-3/start) in a browser, then install them on the server:
+
+```bash
+sudo apt install ./digilent.adept.runtime_*.deb ./digilent.waveforms_*.deb
+lnxdev-board-test run "CT-DIGILENT-*" --fixture-mode mock      # 28 tests without the device
+```
+
 !!! example "Prompt"
     Lock scope-2 and measure the voltage on channel 1. Then record channel 2 from a rising edge at 1.5 V and tell me the frequency.
 

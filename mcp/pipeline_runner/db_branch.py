@@ -65,7 +65,7 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
         if summary:
             page += f"\n## Summary by the Local LLM (unverified)\n\n{_block(redact(summary))}"
     try:
-        server = describe_server(settings.server)
+        server = describe_server(settings.server, settings.former_names)
     except Exception as exc:  # the result is more important
         print(f"The server is not described: {exc}", file=sys.stderr)
         server = None
@@ -91,7 +91,7 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
 def publish_server() -> str:
     """Push only the description of this server. Return why the site is not built again, or ""."""
     settings = load_db_branch_config()
-    server = describe_server(settings.server)
+    server = describe_server(settings.server, settings.former_names)
     for attempt in range(1, ATTEMPTS + 1):
         with tempfile.TemporaryDirectory(prefix="db-branch-") as folder:
             branch = _open(Path(folder), settings)

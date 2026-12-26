@@ -53,7 +53,21 @@ def kind_of(data: dict) -> str:
     return data.get("kind") or ("test" if data.get("test_id") else "pipeline")  # older results have no kind
 
 
-def kind_page(results: list[dict], kind: str) -> str:
+def known_servers(servers: dict[str, dict]) -> dict[str, str]:
+    """Return the current name for each name of a server that has a page, also for the names that it had before."""
+    known = {}
+    for name, data in servers.items():
+        former = data.get("former_names", "")
+        known |= {old: name for old in (former.split(", ") if isinstance(former, str) else ()) if JOB.fullmatch(old)}
+    return known | {name: name for name in servers}
+
+
+def server_link(name: str, known: dict[str, str], folder: str = "") -> str:
+    """Link the name of a server to its page. The results stay in the folder with the old name, so links to them still work."""
+    return f"[{known[name]}]({folder}{known[name]}/server.md)" if name in known else name
+
+
+def kind_page(results: list[dict], kind: str, known: dict[str, str]) -> str:
     """Return the tables of the page Pytest Results or Pipeline Results: the latest result of each test, then all results."""
     results = sorted((data for data in results if kind_of(data) == kind), key=lambda data: data["job_id"], reverse=True)
     if not results:
@@ -67,7 +81,7 @@ def kind_page(results: list[dict], kind: str) -> str:
         shown = data.get("test_id") or data["pipeline"] if kind == "test" else data["pipeline"]
         return (
             f"| [{shown}]({link}) | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} | **{result}** "
-            f"| {statistics['failed_runs']} of {statistics['runs']} | {date_of(data)} | {data['server']} |"
+            f"| {statistics['failed_runs']} of {statistics['runs']} | {date_of(data)} | {server_link(data['server'], known)} |"
         )
 
     latest: dict[tuple[str, str], dict] = {}
@@ -84,19 +98,19 @@ def names_of(data: dict) -> tuple[str, str]:
     return test_id or "-", pipeline if pipeline != test_id else "-"
 
 
-def row(data: dict) -> str:
+def row(data: dict, known: dict[str, str]) -> str:
     statistics = data["statistics"]
     if not JOB.fullmatch(data["job_id"]) or not JOB.fullmatch(data["server"]):
         raise ValueError("not a name")
     result = "failed" if statistics["failed_runs"] else "passed"
     test_id, pipeline = names_of(data)
     return (
-        f"| [{date_of(data)}]({data['server']}/{data['job_id']}.md) | {test_id} | {pipeline} | {data['server']} | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} "
+        f"| [{date_of(data)}]({data['server']}/{data['job_id']}.md) | {test_id} | {pipeline} | {server_link(data['server'], known)} | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} "
         f"| **{result}** | {statistics['failed_runs']} of {statistics['runs']} |"
     )
 
 
-def add_ways_back(results: list[dict], root: Path) -> None:
+def add_ways_back(results: list[dict], root: Path, known: dict[str, str]) -> None:
     """Every result page links to the list of all results and to the other results of the same test.
 
     The files on the db branches stay as they are, so this also works for older results.
@@ -108,6 +122,7 @@ def add_ways_back(results: list[dict], root: Path) -> None:
         page = root / RESULTS / data["server"] / f"{data['job_id']}.md"
         lines = page.read_text(encoding="utf-8").rstrip().split("\n")
         same = [other for other in results if test_of(other) == test_of(data)]
+        lines = [f"| Server | {server_link(data['server'], known, '../')} |" if line == f"| Server | {data['server']} |" else line for line in lines]
         lines[1:1] = ["", f"{back} · See the [other results of this test](#other-results)"]
         lines += ["", "## Other Results", "", f"The latest results of {test_of(data)[0]}, {data['board']}:", ""]
         lines += ["| Date | Server | Result | Failed runs |", "|---|---|---|---|"]
@@ -115,7 +130,7 @@ def add_ways_back(results: list[dict], root: Path) -> None:
             statistics, date = other["statistics"], date_of(other)
             link = f"**{date}, this page**" if other is data else f"[{date}](../{other['server']}/{other['job_id']}.md)"
             result = "failed" if statistics["failed_runs"] else "passed"
-            lines.append(f"| {link} | {other['server']} | **{result}** | {statistics['failed_runs']} of {statistics['runs']} |")
+            lines.append(f"| {link} | {server_link(other['server'], known, '../')} | **{result}** | {statistics['failed_runs']} of {statistics['runs']} |")
         page.write_text("\n".join([*lines, "", back, ""]), encoding="utf-8")
 
 
@@ -124,10 +139,90 @@ SERVER_TABLES = [  # title, key in server.json, columns
     ("MCP Server", "software", ("Item", "Value")),
     ("Installed Interfaces", "interfaces", ("Interface", "Target Board", "Through", "Settings", "State")),
     ("Installed Equipment", "equipment", ("Name", "Equipment", "Connected board", "USB ID", "Can do", "State")),
+    ("Settings", "settings", ("Setting", "Value", "Meaning")),
     ("Supported Test IDs", "tests", ("Test ID", "What it checks", "mock", "hil")),
     ("Supported Pipelines", "pipelines", ("Pipeline", "Target Board", "Can run", "From GitHub issues")),
     ("Installed Programs", "programs", ("Used for", "Program", "Version", "State")),
 ]
+
+
+PROGRAM_KINDS = [  # title, what they are for, and the use of each program
+    ("Base", "Needed by everything else.", {"python3": "Runs this server and the tests", "git": "Versions of the projects"}),
+    ("Build", "Make firmware and programs from the source.", {
+        "gcc": "Programs of the server", "make": "Runs the build of a project", "cmake": "Prepares the build of a project",
+        "arm-none-eabi-as": "Assembler for Cortex-M boards", "arm-none-eabi-gcc": "C compiler for Cortex-M boards", "idf.py": "ESP-IDF, for ESP32 boards"}),
+    ("Virtual Board", "Run firmware without hardware.", {"qemu-system-arm": "Imitates a Cortex-M3 board", "qemu-system-xtensa": "Imitates an ESP32"}),
+    ("Debug", "Flash a board, stop it, and look inside.", {
+        "openocd": "Flash and debug through JTAG or SWD", "openocd-esp32": "The same, for an ESP32", "gdb": "Programs of the server", "gdb-multiarch": "Firmware of a board"}),
+    ("Test Tools", "Find out why a program fails.", {
+        "strace": "Calls of the kernel", "ltrace": "Calls of libraries", "valgrind": "Wrong use of memory and threads", "trace-cmd": "What happens inside the kernel"}),
+    ("Profilers", "Find out where time and memory are spent.", {"perf": "Functions that need the processor", "time": "Time and memory of one program", "vmstat": "Load of the whole server"}),
+    ("Network", "Reach other computers, and look at the packets.", {
+        "ssh": "Connection to other computers and boards", "ethtool": "State of a network connection", "tcpdump": "Records packets", "tshark": "Shows what is in the packets"}),
+    ("Signals", "Measure signals, and look at them.", {
+        "WaveForms SDK": "Measures with a Digilent device", "sigrok-cli": "Measures with many logic analyzers", "gtkwave": "Shows recorded signals"}),
+    ("Local LLM", "Easy work of the AI agents.", {"ollama": "Runs the model on this server"}),
+]  # fmt: skip
+
+
+TEST_KINDS = [  # title, what they check, and the groups: the middle of the Test ID, and what it is about
+    ("Communication", "The connections to the Target Board.", {
+        "UART": "Serial connection", "JTAG": "Debug connection to the processor", "USB": "USB connection", "NETWORK": "Network connection"}),
+    ("Target Board", "The board itself and its firmware.", {"ESP32": "ESP32 with our test firmware", "BENCH": "Voltage, current, and signals of a board"}),
+    ("Test Equipment", "The instruments, so that you can trust what they measure.", {
+        "FTDI": "FTDI adapter", "DIGILENT": "Digilent Analog Discovery 2", "THERMAL": "Thermal camera", "FPGA": "FPGA board"}),
+    ("Test Tools and Profilers", "Linux tools that watch a test while it runs.", {"TOOL": "Test tools, such as strace and gdb", "PROFILE": "Profilers: where the time is spent"}),
+    ("Several Parts Together", "Data goes through more than one connection.", {
+        "BRIDGE": "From USB to UART", "GATEWAY": "From USB to the network", "SOFTCORE": "Processor inside an FPGA", "SYSTEM": "Everything at once"}),
+]  # fmt: skip
+
+
+def test_tables(rows: list[list[str]]) -> list[str]:
+    """Return an overview, and one table for each group of Test IDs, sorted by kind."""
+    if not rows:
+        return ["", "None."]
+    groups: dict[str, list[list[str]]] = {}
+    for row in rows:
+        groups.setdefault(row[0].removeprefix("CT-").rsplit("-", 1)[0], []).append(row)
+    known = {name for _, _, names in TEST_KINDS for name in names}
+    others = {name: "" for name in groups if name not in known}
+    overview = ["", "| Kind | Group | Tests | Can run with `mock` | Can run with `hil` |", "|---|---|---|---|---|"]
+    lines = []
+    for title, about, names in [*TEST_KINDS, ("Other", "", others)]:
+        found = [name for name in names if name in groups]
+        if not found:
+            continue
+        lines += ["", f"### {title}", *(["", about] if about else [])]
+        for name in found:
+            group, test = groups[name], "CT-" + re.sub(r"[^\w-]", "", name)
+            mock, hil = (sum(row[column] == "Yes" for row in group) for column in (2, 3))
+            overview.append(f"| {f'**{title}**' if name == found[0] else ''} | [`{test}-*`](#{test.lower()}) | {len(group)} | {mock} | {f'**{hil}**' if hil else 0} |")
+            lines += ["", f"#### {test}", *(["", f"{names[name]}."] if names[name] else []), "", "| Test ID | What it checks | mock | hil |", "|---|---|---|---|", *map(_row, group)]
+    return [*overview, *lines]
+
+
+def setting_tables(rows: list[list[str]]) -> list[str]:
+    """Return one table for each part of the settings. The server sends only those that everyone may see."""
+    lines = []
+    for part in dict.fromkeys(row[0] for row in rows):
+        lines += ["", f"### {_row([part])[2:-2]}", "", "| Setting | Value | Meaning |", "|---|---|---|"]
+        lines += [_row([f"**{name}**", value, meaning]) for kind, name, value, meaning in rows if kind == part]
+    return lines or ["", "None."]
+
+
+def program_tables(rows: list[list[str]]) -> list[str]:
+    """Return one table for each kind of program. A program that is not in PROGRAM_KINDS keeps the kind that its server sent."""
+    known = {name for _, _, uses in PROGRAM_KINDS for name in uses}
+    kinds = [(title, about, uses, sorted((row for row in rows if row[1] in uses), key=lambda row: list(uses).index(row[1]))) for title, about, uses in PROGRAM_KINDS]
+    others = [row for row in rows if row[1] not in known]
+    kinds += [(f"Other: {kind}", "", {}, [row for row in others if row[0] == kind]) for kind in dict.fromkeys(row[0] for row in others)]
+    lines = []
+    for title, about, uses, found in kinds:
+        if found:
+            ready = sum(row[3] == "Installed" for row in found)
+            lines += ["", f"### {title}", "", f"{about} {ready} of {len(found)} installed.".strip(), "", "| Program | Used for | Version | State |", "|---|---|---|---|"]
+            lines += [_row([f"**{name}**", uses.get(name, "-"), version, state if state == "Installed" else f"**{state}**"]) for _, name, version, state in found]
+    return lines or ["", "None."]
 
 
 def _row(cells: list[str]) -> str:
@@ -149,11 +244,21 @@ def version_links(text: str, config: Path = Path("mkdocs.yml")) -> str:
     return f"{release} + [{count} commits]({url}/compare/{tag}...{commit}) ([{commit}]({url}/commit/{commit}))" if commit else release
 
 
-def server_page(data: dict, results: list[dict]) -> str:
+def server_page(data: dict, results: list[dict], known: dict[str, str]) -> str:
     """Return the page of one server, with its latest results."""
     lines = [f"# {data['server']}", "", "Go Back to all [Remote Servers](../remote-server.md)", "", f"Software version **{version_links(data['version'])}**, described on {data['updated']}."]
+    if former := [old for old, name in known.items() if name == data["server"] != old]:
+        lines += ["", f"Its name was {', '.join(former)} before. Older results are in the folder with this name."]
     for title, key, columns in SERVER_TABLES:
+        if key == "settings" and key not in data:
+            continue  # from version 0.9.0
         rows = data[key]
+        if key == "settings":
+            lines += ["", f"## {title}", *setting_tables(rows)]
+            continue
+        if key in ("programs", "tests"):
+            lines += ["", f"## {title}", *(program_tables(rows) if key == "programs" else test_tables(rows))]
+            continue
         if key == "software":
             rows = [[name, version_links(value)] for name, value in rows]
         rows = [_row(row) for row in rows]
@@ -162,22 +267,22 @@ def server_page(data: dict, results: list[dict]) -> str:
         table = [_row(list(columns)), "|" + "---|" * len(columns), *rows] if rows else ["None."]
         lines += ["", f"## {title}", "", *table]
     lines += ["", "## Latest Results", ""]
-    own = [data for data in results if data["server"] == lines[0][2:]][:SAME]
+    own = [result for result in results if known.get(result["server"], result["server"]) == data["server"]][:SAME]
     if own:
-        lines += [RESULT_HEAD, "|" + "---|" * (RESULT_HEAD.count("|") - 1), *(row(data).replace("](", "](../") for data in own)]
+        lines += [RESULT_HEAD, "|" + "---|" * (RESULT_HEAD.count("|") - 1), *(row(result, known).replace("](", "](../") for result in own)]
     else:
         lines.append("There are no results yet.")
     return "\n".join(lines) + "\n"
 
 
-def server_table(servers: dict[str, dict], results: list[dict], root: Path) -> str:
+def server_table(servers: dict[str, dict], results: list[dict], root: Path, known: dict[str, str]) -> str:
     """Write the page of each server, and return the table of all of them. Results are sorted, the newest first."""
     lines = ["| Server | Version | OS | Target Board | Equipment | Test IDs | Pipelines | Latest result |", "|---|---|---|---|---|---|---|---|"]
-    for name in sorted({*servers, *(data["server"] for data in results)}):
-        latest = next((date_of(data) for data in results if data["server"] == name), "-")
+    for name in sorted({*servers, *(known.get(data["server"], data["server"]) for data in results)}):
+        latest = next((date_of(data) for data in results if known.get(data["server"], data["server"]) == name), "-")
         try:
             data = servers[name]
-            page = server_page(data, results)
+            page = server_page(data, results, known)
             tests = f"{len(data['tests'])} mock, {sum(row[3] == 'Yes' for row in data['tests'])} hil"
             boards, instruments, pipelines = _names(data["interfaces"], 1), _names(data["equipment"], 0), _names(data["pipelines"], 0)
             cells = [version_links(data["version"]), data["system"][0][1], boards, instruments, tests, pipelines, latest]
@@ -188,31 +293,39 @@ def server_table(servers: dict[str, dict], results: list[dict], root: Path) -> s
     return "\n".join(lines) if len(lines) > 2 else "No server has described itself yet."
 
 
-def tab(branch: str, results: list[dict], root: Path, servers: dict[str, dict]) -> str:
-    """Return one tab with the latest results of a branch, copy its files to root, and add their data to the results."""
+def read_branch(branch: str, results: list[dict], root: Path, servers: dict[str, dict]) -> list[dict]:
+    """Return the results of a branch, copy its files to root, and add their data to the results and servers."""
     names = [name for name in git("ls-tree", "-r", "--name-only", f"origin/{branch}", f"{RESULTS}/").splitlines()]
     if names:
         files = subprocess.run(["git", "archive", f"origin/{branch}", RESULTS], check=True, stdout=subprocess.PIPE).stdout
         with tarfile.open(fileobj=io.BytesIO(files)) as archive:
             archive.extractall(root, filter="data")
-    rows = []
+    own = []
     for name in names:
         if name.endswith(".json"):
             try:
                 data = json.loads((root / name).read_text(encoding="utf-8"))
                 if name.endswith(f"/{SERVER_FILE}"):
                     if JOB.fullmatch(data["server"]) and name == f"{RESULTS}/{data['server']}/{SERVER_FILE}":
-                        servers.setdefault(data["server"], data)  # the newest branch comes first
+                        if data["server"] not in servers:  # the newest branch comes first
+                            server_page(data, [], {})  # a description that makes no page is not used
+                            servers[data["server"]] = data
                     continue
-                rows.append((data["job_id"], row(data)))
+                row(data, {})  # a result without everything that a row needs is not used
+                own.append(data)
                 if (root / name).with_suffix(".md").is_file():
                     results.append(data)
-            except (OSError, ValueError, KeyError, TypeError):
+            except (OSError, ValueError, KeyError, IndexError, TypeError):
                 print(f"{name} is not a report.")
-    rows.sort(reverse=True)
+    return own
+
+
+def tab(branch: str, own: list[dict], known: dict[str, str]) -> str:
+    """Return one tab with the latest results of a branch."""
+    rows = [row(data, known) for data in sorted(own, key=lambda data: data["job_id"], reverse=True)]
     count = f"Latest {ROWS} of {len(rows)} jobs." if len(rows) > ROWS else f"{len(rows)} jobs."
     lines = [count, "", RESULT_HEAD, "|" + "---|" * (RESULT_HEAD.count("|") - 1)]
-    lines += [text for _, text in rows[:ROWS]]
+    lines += rows[:ROWS]
     return f'=== "{branch}"\n\n' + "\n".join(f"    {line}" if line else "" for line in lines)
 
 
@@ -232,9 +345,11 @@ def collect(root: Path) -> dict[str, str]:
     """Copy the results of all db branches to docs/tests in root, and return the tables for the pages of the results."""
     results: list[dict] = []
     servers: dict[str, dict] = {}
-    tabs = "\n\n".join(tab(branch, results, root, servers) for branch in fetch()) or "There are no results yet."
-    add_ways_back(results, root)
-    return {"index.md": tabs, SERVER_PAGE: server_table(servers, results, root)} | {name: kind_page(results, kind) for kind, (name, _) in PAGES.items()}
+    branches = {branch: read_branch(branch, results, root, servers) for branch in fetch()}
+    known = known_servers(servers)
+    tabs = "\n\n".join(tab(branch, own, known) for branch, own in branches.items()) or "There are no results yet."
+    add_ways_back(results, root, known)
+    return {"index.md": tabs, SERVER_PAGE: server_table(servers, results, root, known)} | {name: kind_page(results, kind, known) for kind, (name, _) in PAGES.items()}
 
 
 def main() -> None:

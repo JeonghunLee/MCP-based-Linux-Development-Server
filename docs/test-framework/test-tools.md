@@ -23,6 +23,24 @@ flowchart LR
     class OUT result
 ```
 
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **Debugger** | Stops a program and shows where it is and what its variables contain. GDB is one |
+    | **Backtrace** | The list of functions that called each other, up to the place where the program stopped |
+    | **Tracer** | Writes down each call that a program makes, without stopping it. `strace` and `ltrace` are tracers |
+    | **System call** | A request of a program to the kernel, for example to open a file or to wait |
+    | **Memory leak** | Memory that a program asked for and never gave back |
+    | **Register** | A small memory inside the processor or a chip, which controls it or shows its state |
+    | **Packet** | One piece of data that is sent over a network or USB |
+
+!!! question "Why is this important"
+    | Reason | Example |
+    |---|---|
+    | **A test only tells that something is wrong** | "No answer from the board" can be the cable, the firmware, or the program on the server |
+    | **Some mistakes do not fail a test** | A write behind the end of an array can work for months, and then crash |
+    | **A rare failure is hard to repeat** | If the tool already runs during the test, the cause is recorded when it happens |
+
 ## Which Tool
 
 <br/>
@@ -77,6 +95,21 @@ Put `--with` before the command of a step:
 | `usbmon` | Transfers of each USB device | - |
 
 The most important lines are in the report. The whole output is in `run-001/profiling/`, for example `network.pcap` for Wireshark.
+
+!!! example "Screen: memcheck finds two mistakes"
+    The program writes five numbers into memory for four, and never frees it. It ends without an error message, but `memcheck` finds both. The colors were added for this page.
+
+    ![Output of memcheck: an invalid write in line 8 of app.c, and 16 lost bytes that were requested in line 5](../imgs/test_tools_memcheck.png)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **`Invalid write of size 4`** | The program wrote 4 bytes where it must not |
+    | **`app.c:8`** | The line that did it: look here first |
+    | `0 bytes after a block of size 16` | Directly behind the memory, so it is one number too many |
+    | **`definitely lost`** | A leak: nobody can free these 16 bytes any more |
+    | `app.c:5` | The line that asked for the memory |
+
+    Lines with `malloc` belong to the C library, not to your mistake. The numbers of the lines need a program that was built with `-g`.
 
 !!! note "Slow, and only for programs of the server"
     `memcheck` and `helgrind` make a program many times slower, so set `--timeout`, and do not use them for tests of time. For a tool on the board, use `step packets --ssh "..."`.

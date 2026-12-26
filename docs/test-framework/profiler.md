@@ -21,6 +21,24 @@ flowchart LR
     class OUT focus
 ```
 
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **Profiler** | A program that measures where another program spends its time or memory |
+    | **Sample** | One look at the processor: which function runs right now? Many samples give the share of each function |
+    | **Hot spot** | A function that needs much of the time |
+    | **Program counter** | The register with the address of the running instruction |
+    | **ELF file** | The built firmware with the names of its functions |
+    | **Heap** | The memory that a program asks for while it runs |
+    | **PID** | The number of a running Linux process |
+
+!!! question "Why is this important"
+    | Reason | Example |
+    |---|---|
+    | **Guesses are often wrong** | The slow function is often not the one that looks complicated |
+    | **Only a hot spot is worth the work** | Making a function with 1% of the time twice as fast saves 0.5% |
+    | **A board has no spare time** | Firmware that computes too long misses data on the UART, or a deadline |
+
 ## Ask With MCP
 
 <br/>
@@ -47,6 +65,19 @@ Name the ELF file that runs on the board: `profile_firmware("Board-ESP32", 25, "
 | How often | About 8 times a second with an ESP32, so measure for 20 seconds or more |
 | Processors | An ESP32 has two; both are counted |
 | **Wrong firmware** | An ESP32 tells the checksum of its firmware. If it is another build, nothing is measured, because the names would be wrong |
+
+!!! example "Screen: hot spots of the real ESP32"
+    The result of `step hot-spots --profile 10` in the pipeline `Board-ESP32`. The colors were added for this page.
+
+    ![Shares of the functions: esp_cpu_wait_for_intr 88.6 percent, busy 10.2 percent, and two others with 0.6 percent](../imgs/profiler_hot_spots.png)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **`esp_cpu_wait_for_intr`** | The processor has nothing to do and waits. A high value is good: the board has time left |
+    | **`busy`** | The hot spot: the function of our test firmware that computes on purpose |
+    | `0.6%` | Seen in a single sample. Do not draw conclusions from it |
+
+    `busy` uses 25% of **one** of the two processors, so about 12.5% of both. The screen shows 10.2%, because 10 seconds give only few samples. Measure longer for a better value.
 
 !!! success "Checked on 2026-12-26"
     The test firmware works for exactly **25%** of the time in the function `busy`. `CT-PROFILE-001` measured **21% to 24%** on the real ESP32, in 4 runs with about 200 samples each. All were a little too low, so do not rely on differences of a few percent.

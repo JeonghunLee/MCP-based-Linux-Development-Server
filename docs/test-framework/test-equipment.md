@@ -507,8 +507,8 @@ The board (DevKitC-1) has two ports, and they do different things.
 !!! danger "The first second is incomplete"
     While nobody reads, the sniffer keeps old frames and loses some. The tests throw away the first 2 seconds, and then read all the time, also between two measurements. A program of your own must do that as well.
 
-!!! danger "Known problem: some frames are cut"
-    `CT-SNIFFER-001` failed in 6 of 15 runs on 2026-12-26: 1 to 140 bytes belonged to no complete frame. When the USB buffer of the sniffer is full, its firmware sends only a part of a frame and counts it as sent (`usb_cdc_write` in `usb_cdc.c`). The test is right, and fails until the firmware is corrected.
+!!! success "Corrected: some frames were cut"
+    `CT-SNIFFER-001` failed in 6 of 15 runs on 2026-12-26: 1 to 140 bytes belonged to no complete frame. When the USB buffer of the sniffer was full, its firmware sent only a part of a frame. It now waits until there is space ([the correction](https://github.com/JeonghunLee/wifisniffer/commit/616fdc62d946e63ecd7ae9354ebfc5d1e39c73bf)), and the same test passed in 15 of 15 runs. If it fails on your sniffer, build and write the firmware again.
 
 !!! tip "Only one cable"
     Write the firmware through **UART**, then move the cable to **USB**. The sniffer starts by itself on channel 1; another channel needs the UART port again.

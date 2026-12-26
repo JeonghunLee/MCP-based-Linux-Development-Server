@@ -1,0 +1,1992 @@
+{
+  "job_id": "20261226-183402-Mock-Tests",
+  "server": "Server-JH",
+  "kind": "pipeline",
+  "pipeline": "Mock-Tests",
+  "test_id": "",
+  "fixture_mode": "",
+  "board": "no board",
+  "target_board": "none",
+  "equipment": "none",
+  "source": "",
+  "statistics": {
+    "runs": 3,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 56.2,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.interface",
+      "status": "passed",
+      "seconds": 1.7,
+      "values": {}
+    },
+    {
+      "step": "test.equipment",
+      "status": "passed",
+      "seconds": 8.6,
+      "values": {}
+    },
+    {
+      "step": "test.board",
+      "status": "passed",
+      "seconds": 1.8,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-BENCH-001": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "voltage": [
+          3.31,
+          3.31,
+          3.31
+        ],
+        "current": [
+          0.12,
+          0.12,
+          0.12
+        ]
+      },
+      "description": "Voltage and current of the board after power on, and none after power off",
+      "category": "functional",
+      "fixture_id": "FIXTURE-005",
+      "picture": ""
+    },
+    "CT-BENCH-002": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.002,
+      "values": {
+        "D0_edges": [
+          600,
+          600,
+          600
+        ],
+        "D0_hertz": [
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      },
+      "description": "Edges and frequency of the digital signals of the board",
+      "category": "timing",
+      "fixture_id": "FIXTURE-005",
+      "picture": "Each line is one signal of the board, from the moment before power on. It stays low until the board starts, and then changes regularly. A line that never changes: look at the wire and at the supply first."
+    },
+    "CT-BENCH-003": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.001,
+      "values": {
+        "D0_first_edge_fastest": [
+          0.2,
+          0.2,
+          0.2
+        ],
+        "D0_first_edge_slowest": [
+          0.2,
+          0.2,
+          0.2
+        ]
+      },
+      "description": "Time from power on to the first edge, in five starts",
+      "category": "timing",
+      "fixture_id": "FIXTURE-005",
+      "picture": ""
+    },
+    "CT-BENCH-004": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.001,
+      "values": {
+        "A0_min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "A0_max": [
+          3.3,
+          3.3,
+          3.3
+        ]
+      },
+      "description": "Lowest and highest voltage of the analog signals",
+      "category": "functional",
+      "fixture_id": "FIXTURE-005",
+      "picture": "The voltages of the board after power on. They rise once and then stay flat. A dip or a slow rise points to the supply or to a load that is too high."
+    },
+    "CT-BENCH-005": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "dmm-1": [
+          1.8,
+          1.8,
+          1.8
+        ]
+      },
+      "description": "Values of other instruments, such as a multimeter",
+      "category": "functional",
+      "fixture_id": "FIXTURE-005",
+      "picture": ""
+    },
+    "CT-BENCH-006": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "DIO1": [
+          1,
+          1,
+          1
+        ]
+      },
+      "description": "Drive inputs of the board with a Digilent, and check the levels that it answers",
+      "category": "functional",
+      "fixture_id": "FIXTURE-005",
+      "picture": ""
+    },
+    "CT-DIGILENT-001": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.004,
+      "values": {
+        "usb_voltage": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "usb_current": [
+          0.3,
+          0.3,
+          0.3
+        ],
+        "temperature": [
+          35.0,
+          35.0,
+          35.0
+        ],
+        "samples": [
+          20,
+          20,
+          20
+        ]
+      },
+      "description": "Read the USB supply and temperature of the Digilent device",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "Ten readings of the instrument itself. The line should be almost flat; the axis is enlarged, so small steps are normal. A falling voltage points to the USB cable or the hub."
+    },
+    "CT-DIGILENT-002": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.081,
+      "values": {
+        "ch1_offset_v": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ch1_noise_v": [
+          0.002,
+          0.002,
+          0.002
+        ],
+        "ch2_offset_v": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ch2_noise_v": [
+          0.002,
+          0.002,
+          0.002
+        ],
+        "samples": [
+          8192,
+          8192,
+          8192
+        ],
+        "sample_rate": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ]
+      },
+      "description": "Capture both oscilloscope channels with open inputs",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "The noise of an input with nothing connected. It should stay close to 0 V. A large wave means that a wire is still connected and works as an antenna."
+    },
+    "CT-DIGILENT-003": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.008,
+      "values": {
+        "samples": [
+          4096,
+          4096,
+          4096
+        ],
+        "sample_rate": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ]
+      },
+      "description": "Capture the 16 digital inputs with the logic analyzer",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "All 16 digital inputs with nothing connected. Each line should stay on one level. A line that changes has a wire connected."
+    },
+    "CT-DIGILENT-004": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.006,
+      "values": {
+        "frequency_hz": [
+          10000.0,
+          10000.0,
+          10000.0
+        ],
+        "duty": [
+          0.49951171875,
+          0.49951171875,
+          0.49951171875
+        ]
+      },
+      "description": "Drive DIO 0 with the pattern generator and read it with the logic analyzer",
+      "category": "timing",
+      "fixture_id": "FIXTURE-028",
+      "picture": "A square wave of 10 kHz: one period takes 100 \u00b5s, and the high and low parts have the same length. A line that stays on one level: something else holds the pin."
+    },
+    "CT-DIGILENT-005": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.017,
+      "values": {
+        "frequency_hz": [
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "amplitude_v": [
+          1.0019901304280685,
+          1.0019901304280685,
+          1.0019901304280685
+        ]
+      },
+      "description": "Generate a sine wave on W1 and measure it on oscilloscope channel 1",
+      "category": "timing",
+      "fixture_id": "FIXTURE-027",
+      "picture": "One sine wave of 1 kHz from the generator, measured by the oscilloscope. It should reach 1 V up and down, without flat tops. A flat line: check the wire from W1 to 1+."
+    },
+    "CT-DIGILENT-006": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.021,
+      "values": {
+        "supply_v": [
+          3.3,
+          3.3,
+          3.3
+        ],
+        "noise_v": [
+          0.0019999999999997797,
+          0.0019999999999997797,
+          0.0019999999999997797
+        ]
+      },
+      "description": "Set the V+ supply and measure it on oscilloscope channel 2",
+      "category": "functional",
+      "fixture_id": "FIXTURE-029",
+      "picture": "The supply V+, set to 3.3 V. A flat line at 3.3 V is right. A line at 0 V: check the wire from V+ to 2+."
+    },
+    "CT-DIGILENT-007": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.02,
+      "values": {
+        "dc_v": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "ac_rms_v": [
+          0.7071096096080155,
+          0.7071096096080155,
+          0.7071096096080155
+        ],
+        "true_rms_v": [
+          0.8660277131824362,
+          0.8660277131824362,
+          0.8660277131824362
+        ]
+      },
+      "description": "Measure DC, AC RMS, and true RMS of a known signal with the voltmeter",
+      "category": "functional",
+      "fixture_id": "FIXTURE-027",
+      "picture": "The known signal for the voltmeter: a sine wave of 1 V that is moved up by 0.5 V. So its middle must be at 0.5 V, not at 0 V."
+    },
+    "CT-DIGILENT-008": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.269,
+      "values": {
+        "level_v": [
+          1.0000289013772399,
+          1.0000289013772399,
+          1.0000289013772399
+        ],
+        "distortion": [
+          0.00033276936776900065,
+          0.00033276936776900065,
+          0.00033276936776900065
+        ]
+      },
+      "description": "Check the level and distortion of a sine wave with the spectrum analyzer",
+      "category": "functional",
+      "fixture_id": "FIXTURE-027",
+      "picture": "The first picture shows which frequencies are in the signal: one high peak at 1 kHz is right, and more peaks at 2 or 3 kHz are distortion. The second picture shows the same signal over time."
+    },
+    "CT-DIGILENT-009": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.016,
+      "values": {
+        "trigger_v": [
+          0.49799999999999944,
+          0.49799999999999944,
+          0.49799999999999944
+        ],
+        "slope_v": [
+          0.2170835284102708,
+          0.2170835284102708,
+          0.2170835284102708
+        ]
+      },
+      "description": "Start the oscilloscope capture on a rising edge at 0.5 V",
+      "category": "timing",
+      "fixture_id": "FIXTURE-027",
+      "picture": "The recording starts where the signal rises through 0.5 V, so this point must be at the time 0 in the middle. If it is somewhere else, the trigger did not work."
+    },
+    "CT-DIGILENT-010": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes_sent": [
+          87,
+          87,
+          87
+        ],
+        "bytes_received": [
+          87,
+          87,
+          87
+        ],
+        "baudrate": [
+          115200,
+          115200,
+          115200
+        ]
+      },
+      "description": "Send UART data from DIO 1 and receive it on DIO 2",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-DIGILENT-011": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "impedance_ohm": [
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "phase_deg": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "Measure a 1 kOhm resistor with the impedance analyzer",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-DIGILENT-012": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.017,
+      "values": {
+        "dio8_hz": [
+          100000.0,
+          100000.0,
+          100000.0
+        ],
+        "dio9_hz": [
+          50000.0,
+          50000.0,
+          50000.0
+        ],
+        "dio10_hz": [
+          25000.0,
+          25000.0,
+          25000.0
+        ],
+        "dio11_hz": [
+          12500.0,
+          12500.0,
+          12500.0
+        ],
+        "dio12_hz": [
+          6250.0,
+          6250.0,
+          6250.0
+        ],
+        "dio13_hz": [
+          3125.0,
+          3125.0,
+          3125.0
+        ],
+        "dio14_hz": [
+          1562.5,
+          1562.5,
+          1562.5
+        ],
+        "dio15_hz": [
+          781.25,
+          781.25,
+          781.25
+        ]
+      },
+      "description": "Drive an 8-pin pattern on DIO 8 to 15 and check every pin",
+      "category": "timing",
+      "fixture_id": "FIXTURE-028",
+      "picture": "Eight pins. Each one changes half as often as the pin before, from 100 kHz on DIO 8 down to 0.8 kHz on DIO 15. Two lines that are equal: two pins touch each other."
+    },
+    "CT-DIGILENT-013": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.062,
+      "values": {
+        "sine_rms_v": [
+          0.7071096096080155,
+          0.7071096096080155,
+          0.7071096096080155
+        ],
+        "square_rms_v": [
+          1.0000014687489214,
+          1.0000014687489214,
+          1.0000014687489214
+        ],
+        "triangle_rms_v": [
+          0.5773560426634505,
+          0.5773560426634505,
+          0.5773560426634505
+        ]
+      },
+      "description": "Generate sine, square, and triangle waves on W1 and check their RMS values",
+      "category": "functional",
+      "fixture_id": "FIXTURE-027",
+      "picture": "The same signal in three shapes: round for sine, flat tops for square, and straight lines for triangle. All have the same height and the same period."
+    },
+    "CT-DIGILENT-014": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.046,
+      "values": {
+        "ch1_level_v": [
+          1.000000000000002,
+          1.000000000000002,
+          1.000000000000002
+        ],
+        "ch2_level_v": [
+          0.9999999999999979,
+          0.9999999999999979,
+          0.9999999999999979
+        ],
+        "phase_deg": [
+          90.00000000000003,
+          90.00000000000003,
+          90.00000000000003
+        ]
+      },
+      "description": "Generate two sine waves with a 90 degree phase and measure both channels",
+      "category": "timing",
+      "fixture_id": "FIXTURE-027",
+      "picture": "Two sine waves of the same height. One is a quarter of a period ahead of the other, which is 90 degrees. Two equal lines mean that both inputs are on the same generator."
+    },
+    "CT-DIGILENT-015": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.031,
+      "values": {
+        "level_100hz_v": [
+          0.9999999999999972,
+          0.9999999999999972,
+          0.9999999999999972
+        ],
+        "level_1000hz_v": [
+          0.9999999999999982,
+          0.9999999999999982,
+          0.9999999999999982
+        ],
+        "level_10000hz_v": [
+          0.9999999999999969,
+          0.9999999999999969,
+          0.9999999999999969
+        ],
+        "level_100000hz_v": [
+          0.999999999999998,
+          0.999999999999998,
+          0.999999999999998
+        ],
+        "gain_100hz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "gain_1000hz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "gain_10000hz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "gain_100000hz": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "description": "Sweep W1 from 100 Hz to 100 kHz and check a flat response with the network analyzer",
+      "category": "functional",
+      "fixture_id": "FIXTURE-027",
+      "picture": "The level at each frequency from 100 Hz to 100 kHz. Both lines should be flat and equal. A line that falls to the right means that something weakens high frequencies."
+    },
+    "CT-DIGILENT-016": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes_sent": [
+          256,
+          256,
+          256
+        ],
+        "byte_errors": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Send SPI data at 1 MHz and read it back on MISO",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-DIGILENT-017": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "devices_found": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Check that the I2C bus is idle and scan it for devices",
+      "category": "communication",
+      "fixture_id": "FIXTURE-030",
+      "picture": ""
+    },
+    "CT-DIGILENT-018": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.02,
+      "values": {
+        "supply_v": [
+          -3.3,
+          -3.3,
+          -3.3
+        ],
+        "noise_v": [
+          0.0019999999999997797,
+          0.0019999999999997797,
+          0.0019999999999997797
+        ]
+      },
+      "description": "Set the V- supply to -3.3 V and measure it on oscilloscope channel 2",
+      "category": "functional",
+      "fixture_id": "FIXTURE-029",
+      "picture": "The supply V-, set to -3.3 V. A flat line at -3.3 V is right. A line at 0 V: check the wire from V- to 2+."
+    },
+    "CT-DIGILENT-019": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "scope_channels": [
+          2,
+          2,
+          2
+        ],
+        "wave_channels": [
+          2,
+          2,
+          2
+        ],
+        "digital_inputs": [
+          16,
+          16,
+          16
+        ],
+        "digital_outputs": [
+          16,
+          16,
+          16
+        ],
+        "scope_buffer": [
+          8192,
+          8192,
+          8192
+        ],
+        "logic_buffer": [
+          4096,
+          4096,
+          4096
+        ]
+      },
+      "description": "Read the channels and buffer sizes of the Digilent device",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-DIGILENT-020": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "pins": [
+          16,
+          16,
+          16
+        ]
+      },
+      "description": "Drive each digital pin and read the level of all pins back",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-DIGILENT-021": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.01,
+      "values": {
+        "dio0_duty": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "dio1_duty": [
+          0.25,
+          0.25,
+          0.25
+        ],
+        "dio2_duty": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "dio3_duty": [
+          0.9,
+          0.9,
+          0.9
+        ]
+      },
+      "description": "Generate four duty cycles and measure them on the same pins",
+      "category": "timing",
+      "fixture_id": "FIXTURE-028",
+      "picture": "Four pins with the same period, but each is high for a different part of it. The edges must be sharp and repeat in every period."
+    },
+    "CT-DIGILENT-022": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.005,
+      "values": {
+        "phase_deg": [
+          90.0,
+          90.0,
+          90.0
+        ]
+      },
+      "description": "Generate two signals with a 90 degree phase and measure the shift",
+      "category": "timing",
+      "fixture_id": "FIXTURE-028",
+      "picture": "Two square waves of 10 kHz. DIO 1 changes a quarter of a period, 25 \u00b5s, before DIO 0. Without this shift, both would change at the same time."
+    },
+    "CT-DIGILENT-023": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.004,
+      "values": {
+        "frequency_hz": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ],
+        "duty": [
+          0.49951171875,
+          0.49951171875,
+          0.49951171875
+        ],
+        "sample_rate": [
+          100000000.0,
+          100000000.0,
+          100000000.0
+        ]
+      },
+      "description": "Generate 1 MHz and sample it at 100 MHz",
+      "category": "timing",
+      "fixture_id": "FIXTURE-028",
+      "picture": "A square wave of 1 MHz: one period takes 1 \u00b5s. Every period should look the same. Single longer or shorter parts are errors of the sampling."
+    },
+    "CT-DIGILENT-024": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.004,
+      "values": {
+        "frequency_hz": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "duty": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "sample_rate": [
+          50000.0,
+          50000.0,
+          50000.0
+        ]
+      },
+      "description": "Generate 100 Hz and sample it at 50 kHz",
+      "category": "timing",
+      "fixture_id": "FIXTURE-028",
+      "picture": "A square wave of 100 Hz: one period takes 10 ms, or 10000 \u00b5s. High and low parts have the same length."
+    },
+    "CT-DIGILENT-025": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.017,
+      "values": {
+        "frequency_at_1mhz": [
+          100000.0,
+          100000.0,
+          100000.0
+        ],
+        "frequency_at_5mhz": [
+          100000.0,
+          100000.0,
+          100000.0
+        ],
+        "frequency_at_20mhz": [
+          100000.0,
+          100000.0,
+          100000.0
+        ],
+        "frequency_at_50mhz": [
+          100000.0,
+          100000.0,
+          100000.0
+        ]
+      },
+      "description": "Measure one 100 kHz pattern at four logic sample rates",
+      "category": "timing",
+      "fixture_id": "FIXTURE-028",
+      "picture": "The same signal of 100 kHz, sampled at different rates. The period is always 10 \u00b5s. With a lower rate, the edges are less exact, which is normal."
+    },
+    "CT-DIGILENT-026": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.004,
+      "values": {
+        "trigger_error_samples": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Trigger the logic analyzer on a rising edge of DIO 0",
+      "category": "functional",
+      "fixture_id": "FIXTURE-028",
+      "picture": "A square wave of 1 kHz. The recording waits for a rising edge of DIO 0, so there must be one exactly in the middle, at 2000 \u00b5s. If it is somewhere else, the trigger did not work."
+    },
+    "CT-DIGILENT-027": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.046,
+      "values": {
+        "rate_100000": [
+          100000,
+          100000,
+          100000
+        ],
+        "rate_1000000": [
+          1000000,
+          1000000,
+          1000000
+        ],
+        "rate_10000000": [
+          10000000,
+          10000000,
+          10000000
+        ],
+        "rate_100000000": [
+          100000000,
+          100000000,
+          100000000
+        ]
+      },
+      "description": "Capture both open oscilloscope channels at four sample rates",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "The noise of both open inputs at different sample rates. All pictures should be close to 0 V. A wave of 50 or 60 Hz comes from the mains and a wire that is still connected."
+    },
+    "CT-DIGILENT-028": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.043,
+      "values": {
+        "ch1_step_5v": [
+          0.0004,
+          0.0004,
+          0.0004
+        ],
+        "ch2_step_5v": [
+          0.0004,
+          0.0004,
+          0.0004
+        ],
+        "ch1_step_50v": [
+          0.004,
+          0.004,
+          0.004
+        ],
+        "ch2_step_50v": [
+          0.004,
+          0.004,
+          0.004
+        ]
+      },
+      "description": "Compare the resolution of the 5 V and 50 V oscilloscope ranges",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "The noise of the open inputs in two ranges. The steps are larger in the 50 V range, because it divides a larger range into the same number of steps. So use the small range for small signals."
+    },
+    "CT-DIGILENT-029": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.04,
+      "values": {
+        "supply_v": [
+          3.3,
+          3.3,
+          3.3
+        ],
+        "drop_v": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "noise_v": [
+          0.0019999999999997797,
+          0.0019999999999997797,
+          0.0019999999999997797
+        ]
+      },
+      "description": "Supply 3.3 V, switch eight pins, and check that the pins are right and the supply stays stable",
+      "category": "functional",
+      "fixture_id": "FIXTURE-032",
+      "picture": "The supply V+ while eight pins switch. A flat line at 3.3 V is right. Dips at each edge mean that the circuit needs a capacitor at its supply."
+    },
+    "CT-ESP32-001": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "free_bytes": [
+          280000,
+          280000,
+          280000
+        ],
+        "lowest_bytes": [
+          270000,
+          270000,
+          270000
+        ],
+        "largest_bytes": [
+          110000,
+          110000,
+          110000
+        ],
+        "stack_bytes": [
+          4000,
+          4000,
+          4000
+        ],
+        "lost_bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Measure the free memory of the ESP32, and whether a test uses it up",
+      "category": "functional",
+      "fixture_id": "FIXTURE-020",
+      "picture": ""
+    },
+    "CT-ESP32-002": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "networks": [
+          3,
+          3,
+          3
+        ],
+        "strongest_dbm": [
+          -50,
+          -50,
+          -50
+        ]
+      },
+      "description": "The radio of the ESP32 receives Wi-Fi networks, without joining one or showing its name",
+      "category": "communication",
+      "fixture_id": "FIXTURE-020",
+      "picture": ""
+    },
+    "CT-ESP32-003": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "reset_reason": [
+          4,
+          4,
+          4
+        ]
+      },
+      "description": "Crash the firmware on purpose: the report names the function, and the board starts again",
+      "category": "functional",
+      "fixture_id": "FIXTURE-020",
+      "picture": ""
+    },
+    "CT-ESP32-004": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "reset_reason": [
+          5,
+          5,
+          5
+        ]
+      },
+      "description": "Let the firmware hang on purpose: the watchdog finds the function and restarts the board",
+      "category": "functional",
+      "fixture_id": "FIXTURE-020",
+      "picture": ""
+    },
+    "CT-ESP32-005": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "main_percent": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "echo_percent": [
+          0.2,
+          0.2,
+          0.2
+        ],
+        "work_percent": [
+          25.0,
+          25.0,
+          25.0
+        ],
+        "IDLE0_percent": [
+          99.0,
+          99.0,
+          99.0
+        ],
+        "IDLE1_percent": [
+          74.8,
+          74.8,
+          74.8
+        ]
+      },
+      "description": "FreeRTOS measures the time of each task: the task work needs a quarter of one processor",
+      "category": "timing",
+      "fixture_id": "FIXTURE-020",
+      "picture": ""
+    },
+    "CT-FTDI-001": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.117,
+      "values": {
+        "channels": [
+          2,
+          2,
+          2
+        ],
+        "bytes_per_channel": [
+          1024,
+          1024,
+          1024
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "Check each MPSSE channel with the loopback inside the chip",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-002": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.101,
+      "values": {
+        "channels": [
+          2,
+          2,
+          2
+        ],
+        "commands_per_channel": [
+          3,
+          3,
+          3
+        ]
+      },
+      "description": "Check that the MPSSE engine of each channel answers invalid commands",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-003": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.173,
+      "values": {
+        "sizes": [
+          11,
+          11,
+          11
+        ],
+        "largest_bytes": [
+          1024,
+          1024,
+          1024
+        ]
+      },
+      "description": "Loop back transfers around the USB packet limits",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-004": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.588,
+      "values": {
+        "patterns": [
+          5,
+          5,
+          5
+        ],
+        "bit_errors": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Loop back fixed and random bit patterns",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-005": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.106,
+      "values": {
+        "values": [
+          58,
+          58,
+          58
+        ]
+      },
+      "description": "Loop back 1 to 8 single bits",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-006": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.338,
+      "values": {
+        "clock_50000hz": [
+          49933.28646024477,
+          49947.39153328673,
+          49942.14770340758
+        ],
+        "clock_100000hz": [
+          99744.02119312377,
+          99795.16652086147,
+          99795.16652086147
+        ],
+        "clock_200000hz": [
+          198971.7397024518,
+          199252.95705687738,
+          199218.53419808953
+        ]
+      },
+      "description": "Measure the MPSSE shift clock from the transfer time",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "The clock that was asked for, and the one that was measured. The two lines should lie on each other. The measured one is a little lower, because the time of USB is included."
+    },
+    "CT-FTDI-007": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.061,
+      "values": {
+        "max_clock_hz": [
+          30000000,
+          30000000,
+          30000000
+        ]
+      },
+      "description": "Loop back data from 10 kHz to the 30 MHz maximum clock",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-008": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.154,
+      "values": {
+        "FT2232H A_kib_per_s": [
+          2449.8602474708605,
+          2491.3204453925623,
+          2449.8602474708605
+        ],
+        "FT2232H B_kib_per_s": [
+          2436.8378431336923,
+          2555.433438523404,
+          2441.68780677695
+        ],
+        "bytes_per_channel": [
+          65536,
+          65536,
+          65536
+        ]
+      },
+      "description": "Measure the loopback throughput at the maximum clock",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "The speed of each block of 1 KiB. The line goes up and down, because USB shares its time with other devices. Single low points are normal; a low line as a whole points to the USB connection."
+    },
+    "CT-FTDI-009": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.059,
+      "values": {
+        "median_ms": [
+          0.08480000542476773,
+          0.08730000263312832,
+          0.08550050188205205
+        ],
+        "max_ms": [
+          0.14590100181521848,
+          0.1702009976725094,
+          0.14590100181521848
+        ],
+        "round_trips": [
+          100,
+          100,
+          100
+        ]
+      },
+      "description": "Measure the round trip time of one byte",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "The time for one byte to the chip and back, 100 times. Most points should be at the same height. Single peaks come from USB and the operating system, not from the chip."
+    },
+    "CT-FTDI-010": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.27,
+      "values": {
+        "rounds": [
+          20,
+          20,
+          20
+        ],
+        "bytes_per_channel": [
+          10240,
+          10240,
+          10240
+        ]
+      },
+      "description": "Use channels A and B at the same time with different data",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-011": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.009,
+      "values": {
+        "opens_per_channel": [
+          10,
+          10,
+          10
+        ]
+      },
+      "description": "Open and close each channel 10 times",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-012": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.101,
+      "values": {
+        "driven_pins": [
+          32,
+          32,
+          32
+        ],
+        "values": [
+          20,
+          20,
+          20
+        ]
+      },
+      "description": "Drive the free GPIO pins of each MPSSE channel and read them back",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-013": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.449,
+      "values": {
+        "bytes_per_transfer": [
+          256,
+          256,
+          256
+        ]
+      },
+      "description": "Transfer SPI data at four clocks with the loopback inside the chip",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-014": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.113,
+      "values": {
+        "devices": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Check the I2C lines and scan the bus for devices",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-015": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.107,
+      "values": {
+        "patterns": [
+          4,
+          4,
+          4
+        ]
+      },
+      "description": "Shift JTAG data through the TAP states with the loopback inside the chip",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-016": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes_per_rate": [
+          256,
+          256,
+          256
+        ]
+      },
+      "description": "Send UART data from TXD to RXD at five baud rates",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-FTDI-017": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.068,
+      "values": {
+        "rounds": [
+          5,
+          5,
+          5
+        ]
+      },
+      "description": "Keep SPI open on one channel while the other one sends UART data: neither changes the data of the other",
+      "category": "communication",
+      "fixture_id": "FIXTURE-033",
+      "picture": ""
+    },
+    "CT-FTDI-018": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.235,
+      "values": {
+        "devices_off": [
+          0,
+          0,
+          0
+        ],
+        "devices_on": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Switch a pin on one channel, as if it enabled a chip, and scan the I2C bus on the other one each time",
+      "category": "functional",
+      "fixture_id": "FIXTURE-034",
+      "picture": ""
+    },
+    "CT-JTAG-001": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "reads": [
+          10,
+          10,
+          10
+        ],
+        "no_answer": [
+          0,
+          0,
+          0
+        ],
+        "different": [
+          1,
+          1,
+          1
+        ]
+      },
+      "description": "Read the chip number of the target board 10 times through JTAG",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-JTAG-002": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "stops": [
+          5,
+          5,
+          5
+        ],
+        "slowest_stop_ms": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "Stop the processor of the target board and let it continue, 5 times",
+      "category": "debug",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-JTAG-003": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "resets": [
+          5,
+          5,
+          5
+        ],
+        "wrong_start": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Restart the target board and stop it at its first instruction, 5 times",
+      "category": "debug",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-JTAG-004": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.002,
+      "values": {
+        "words": [
+          1024,
+          1024,
+          1024
+        ],
+        "wrong_words": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Write patterns to free RAM of the target board and read them back",
+      "category": "debug",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-NETWORK-001": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes_transferred": [
+          33,
+          33,
+          33
+        ],
+        "packet_count": [
+          1,
+          1,
+          1
+        ],
+        "latency_ms": [
+          1.25,
+          1.25,
+          1.25
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "port": [
+          9000,
+          9000,
+          9000
+        ]
+      },
+      "description": "Send a network packet and read it back",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-NETWORK-002": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "connections": [
+          5,
+          5,
+          5
+        ],
+        "slowest_connection_ms": [
+          1.25,
+          1.25,
+          1.25
+        ]
+      },
+      "description": "Connect 5 times to the SSH port of the target board, and record the packets and the CPU time",
+      "category": "communication",
+      "fixture_id": "FIXTURE-014",
+      "picture": ""
+    },
+    "CT-SALEAE-001": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.002,
+      "values": {
+        "channels": [
+          4,
+          4,
+          4
+        ],
+        "seconds": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "D0_edges": [
+          0,
+          0,
+          0
+        ],
+        "D1_edges": [
+          0,
+          0,
+          0
+        ],
+        "D2_edges": [
+          0,
+          0,
+          0
+        ],
+        "D3_edges": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Record four digital channels of a Saleae with open inputs",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "Four digital inputs with nothing connected. Each line should stay low. A line that changes has a wire connected."
+    },
+    "CT-SALEAE-002": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.001,
+      "values": {
+        "noise_volt": [
+          0.02,
+          0.02,
+          0.02
+        ],
+        "A0_min": [
+          -0.01,
+          -0.01,
+          -0.01
+        ],
+        "A0_max": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "A1_min": [
+          -0.01,
+          -0.01,
+          -0.01
+        ],
+        "A1_max": [
+          0.01,
+          0.01,
+          0.01
+        ]
+      },
+      "description": "Record two analog channels of a Saleae with open inputs, and measure their noise",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "The noise of two analog inputs with nothing connected. It should stay close to 0 V. A large wave means that a wire is still connected."
+    },
+    "CT-SALEAE-003": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "decoded_rows": [
+          6,
+          6,
+          6
+        ],
+        "errors": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Decode a UART of 115200 baud on channel 0 of a Saleae",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-UART-001": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "expected_baudrate": [
+          921600,
+          921600,
+          921600
+        ],
+        "measured_baudrate": [
+          921596.667,
+          921596.667,
+          921596.667
+        ],
+        "error": [
+          3.6168981481902543e-06,
+          3.6168981481902543e-06,
+          3.6168981481902543e-06
+        ],
+        "jitter": [
+          0.00021701388888888888,
+          0.00021701388888888888,
+          0.00021701388888888888
+        ],
+        "mean": [
+          921596.6666666666,
+          921596.6666666666,
+          921596.6666666666
+        ],
+        "median": [
+          921602.5,
+          921602.5,
+          921602.5
+        ],
+        "min": [
+          921490.0,
+          921490.0,
+          921490.0
+        ],
+        "max": [
+          921690.0,
+          921690.0,
+          921690.0
+        ],
+        "stddev": [
+          67.55656066503748,
+          67.55656066503748,
+          67.55656066503748
+        ]
+      },
+      "description": "Data and bit timing of a UART",
+      "category": "timing",
+      "fixture_id": "FIXTURE-001",
+      "picture": ""
+    },
+    "CT-UART-002": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes": [
+          1252,
+          1252,
+          1252
+        ],
+        "wrong_bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Send patterns to the target board through its UART and get the same back",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-UART-003": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "period_ms": [
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "jitter_ms": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "The target board sends its tick once a second, and none is missing",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-UART-004": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "starts": [
+          3,
+          3,
+          3
+        ],
+        "slowest_start_ms": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Restart the target board through JTAG and wait for its first text on the UART, 3 times",
+      "category": "communication",
+      "fixture_id": "FIXTURE-018",
+      "picture": ""
+    },
+    "CT-UART-005": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.003,
+      "values": {
+        "baudrate": [
+          116279.06976744185,
+          116279.06976744185,
+          116279.06976744185
+        ],
+        "error_percent": [
+          0.9366925064599352,
+          0.9366925064599352,
+          0.9366925064599352
+        ]
+      },
+      "description": "Send text through the UART, and check its bits and their time with the logic analyzer of a Digilent",
+      "category": "timing",
+      "fixture_id": "FIXTURE-031",
+      "picture": "The TX pin of the UART. High is idle, and each byte begins with a low start bit. All single bits should have the same width. A narrower or wider one is an error of the clock."
+    },
+    "CT-USB-001": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes_transferred": [
+          256,
+          256,
+          256
+        ],
+        "packet_count": [
+          4,
+          4,
+          4
+        ],
+        "max_packet_size": [
+          64,
+          64,
+          64
+        ],
+        "bus_voltage": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "endpoint": [
+          1,
+          1,
+          1
+        ],
+        "transfer_count": [
+          1,
+          1,
+          1
+        ]
+      },
+      "description": "Send USB data and read it back",
+      "category": "communication",
+      "fixture_id": "FIXTURE-002",
+      "picture": ""
+    }
+  }
+}

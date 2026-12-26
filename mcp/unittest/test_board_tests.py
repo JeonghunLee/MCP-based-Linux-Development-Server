@@ -32,6 +32,8 @@ def start(tmp_path, *arguments, ftdi="", devices=""):
 
 def test_all_tests_pass_with_mock(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(SOURCE)
+    from profilers.boot_chart import missing_program as missing_systemd
+    from profilers.iperf import missing_program as missing_iperf
     from sub_mcp.boards.known_tests import read_tests
     from test_tools.fpga_simulation import missing_program
     from test_tools.kicad import missing_program as missing_kicad
@@ -48,6 +50,10 @@ def test_all_tests_pass_with_mock(tmp_path, monkeypatch):
         skipped, results = skipped + 4, [result for result in results if result["fixture_id"] != "FIXTURE-024"]
     if (missing_kicad() or missing_pcb()) and "CI" not in os.environ:
         skipped, results = skipped + 4, [result for result in results if result["fixture_id"] != "FIXTURE-025"]
+    if missing_iperf() and "CI" not in os.environ:
+        skipped, results = skipped + 2, [result for result in results if result["test_id"] not in ("CT-PROFILE-007", "CT-PROFILE-008")]
+    if missing_systemd() and "CI" not in os.environ:
+        skipped, results = skipped + 1, [result for result in results if result["test_id"] != "CT-PROFILE-009"]
     count -= skipped
     assert not skipped or f"{skipped} skipped" in output
     assert len(results) == count >= 52 and {(result["status"], result["mode"]) for result in results} == {("PASS", "mock")}

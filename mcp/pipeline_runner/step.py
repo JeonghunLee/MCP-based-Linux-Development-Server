@@ -10,8 +10,9 @@ import socket
 import sys
 
 USAGE = """step <name> <command> [arguments ...]     run a command
-step <name> --with TOOL <command>          run it with perf, memcheck, helgrind, massif, strace, ltrace,
-                                          gdb, time, vmstat, tcpdump, or usbmon
+step <name> --with TOOL <command>          run it with perf, memcheck, helgrind, massif, callgrind,
+                                          gprof, uftrace,
+                                          strace, ltrace, gdb, time, vmstat, tcpdump, or usbmon
 step flash                                flash the firmware of the TOML file
 step <name> --expect TEXT [--send TEXT]   wait for a text on the UART
 step <name> --uart "COMMAND"              run a command on the console of the board

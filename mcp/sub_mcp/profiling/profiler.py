@@ -30,14 +30,21 @@ class ProcessMemory:
 
 
 PACKAGES = {  # on Ubuntu; the names are those of PROFILERS in config.py
-    "perf": "linux-tools-generic", "memcheck": "valgrind", "helgrind": "valgrind", "massif": "valgrind", "strace": "strace",
+    "perf": "linux-tools-generic", "memcheck": "valgrind", "helgrind": "valgrind", "massif": "valgrind", "callgrind": "valgrind", "strace": "strace",
     "ltrace": "ltrace", "gdb": "gdb", "time": "time", "vmstat": "procps", "tcpdump": "tcpdump", "usbmon": "tcpdump",
+    "gprof": "binutils", "uftrace": "uftrace",
 }  # fmt: skip
-PROGRAMS = {"memcheck": "valgrind", "helgrind": "valgrind", "massif": "valgrind", "usbmon": "tcpdump"}
+PROGRAMS = {"memcheck": "valgrind", "helgrind": "valgrind", "massif": "valgrind", "callgrind": "valgrind", "usbmon": "tcpdump"}
 ENDINGS = {"tcpdump": "pcap", "usbmon": "usb.pcap"}  # Wireshark opens them, and Ubuntu lets tcpdump write only .pcap
 FOUND = {"memcheck": "memory errors", "helgrind": "thread errors"}  # what makes a step fail
 MEMORY_ERROR = 99  # exit code of valgrind
 TOP_LINES = 10
+NOT_PREPARED = "Nothing was measured: build the program with gcc -pg"
+# Both run the program, write what they measured into a file, and return the exit code of the program.
+GPROF = '''out=$1; shift; GMON_OUT_PREFIX="$out" "$@"; code=$?
+for data in "$out".[0-9]*; do [ -f "$data" ] && "$0" -b -p "$(command -v "$1")" "$data"; done > "$out"; exit $code'''
+UFTRACE = '''out=$1; shift; "$0" record -d "$out.data" -- "$@"; code=$?
+"$0" report --no-pager -s self -d "$out.data" > "$out"; exit $code'''
 RECORD = Path(__file__).with_name("record.py")
 
 
@@ -84,6 +91,10 @@ def profiler_command(profiler: str, command: list[str], output: Path) -> list[st
             return [program, f"--tool={profiler}", *options, *command]
         case "massif":
             return [program, "--tool=massif", f"--massif-out-file={output}", *command]
+        case "callgrind":
+            return [program, "--tool=callgrind", f"--callgrind-out-file={output}", *command]
+        case "gprof" | "uftrace":
+            return ["sh", "-c", GPROF if profiler == "gprof" else UFTRACE, program, str(output), *command]
         case "strace":  # -w counts the time that passes, also while waiting; without it, short calls show 0
             return [program, "-f", "-c", "-w", "-S", "time", "-o", str(output), *command]
         case "ltrace":
@@ -112,6 +123,8 @@ def profiler_result(profiler: str, output: Path) -> list[str]:
         return [f"{entry.percent:.2f}% {entry.function} ({entry.module})" for entry in entries]
     if profiler in ("tcpdump", "usbmon"):
         return summarize_packets(_read_with([shutil.which("tcpdump"), "-n", "-q", "-t", "-r", str(output)]))
+    if profiler == "callgrind":
+        return summarize_calls(_read_with([shutil.which("callgrind_annotate") or "callgrind_annotate", "--auto=no", "--threshold=100", str(output)]))
     lines = output.read_text(encoding="utf-8", errors="replace").splitlines()
     match profiler:
         case "memcheck" | "helgrind":
@@ -121,6 +134,8 @@ def profiler_result(profiler: str, output: Path) -> list[str]:
             return lines[: TOP_LINES - 1] + lines[TOP_LINES - 1 :][-1:]  # the summary is the last one
         case "massif":
             return summarize_heap(lines)
+        case "gprof" | "uftrace":
+            return summarize_functions(lines) or [NOT_PREPARED]
         case "time":
             words = ("Elapsed", "User time", "System time", "Percent of CPU", "Maximum resident", "Voluntary", "Involuntary", "Major")
             return [line.strip() for line in lines if line.strip().startswith(words)]
@@ -157,6 +172,32 @@ def summarize_packets(text: str) -> list[str]:
             pairs[" ".join(line.split()[:4])] += 1
     top = [f"{count} packets  {pair}" for pair, count in pairs.most_common(TOP_LINES - 1)]
     return [f"{len(packets)} packets in {len(pairs)} connections", *top]
+
+
+def summarize_calls(text: str) -> list[str]:
+    """Return how many instructions the program needed, and the functions with the most of them."""
+    result = []
+    for line in text.splitlines():
+        if match := re.match(r"\s*([\d,]+) \(\s*([\d.]+)%\)\s+(.+)", line):
+            count, percent, name = match.groups()
+            if name == "PROGRAM TOTALS":
+                result.insert(0, f"{count.replace(',', '')} instructions")
+            else:
+                result.append(f"{percent}% {re.sub(r' .[^ ]*/', ' [', name.removeprefix('???:'))}")
+    return result[:TOP_LINES]
+
+
+def summarize_functions(lines: list[str]) -> list[str]:
+    """Return the time and the calls of each function, from gprof or uftrace. The slowest is first."""
+    result = []
+    for line in lines:
+        if match := re.match(r"\s*([\d.]+)\s+[\d.]+\s+([\d.]+)(?:\s+(\d+)\s+[\d.]+\s+[\d.]+)?\s+([^\d\s].*)", line):  # gprof
+            percent, seconds, calls, name = match.groups()
+            result.append(f"{percent}% {name}, {seconds} s" + (f", {calls} calls" if calls else ""))
+        elif match := re.match(r"\s*([\d.]+ +\w+)\s+([\d.]+ +\w+)\s+(\d+)\s+(.+)", line):  # uftrace
+            total, own, calls, name = match.groups()
+            result.append(f"{own} {name}, {calls} calls, {total} with the functions that it calls")
+    return result[:TOP_LINES]
 
 
 def summarize_heap(lines: list[str]) -> list[str]:

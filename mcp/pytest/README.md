@@ -7,7 +7,8 @@ the interfaces and instruments, gives them to the test, and disconnects them, al
 pytest/
 ├── tests.toml           # settings: instruments for hil, your own groups, time limit
 ├── conftest.py          # loads the fixtures, selects mock or hil, records the results
-├── fixtures/            # combinations: fixture_001_uart_saleae.py, fixture_012_ftdi.py
+├── fixtures/            # combinations: fixture_001_uart_saleae.py; only for a custom test with two or more parts
+├── single_parts.py      # parts that a test uses alone, without a fixture: digilent, ftdi, saleae, camera, network, iperf
 ├── test_interfaces/     # communication with the board: uart/, usb/, jtag/, and network/, each with {mock,hil}/
 ├── test_equipments/     # instruments: ftdi/, digilent/, saleae/, fpga/, thermal_camera/, and wifi_sniffer/, with mock/ and hil/
 └── test_cases/          # tests: test_fixture_001_uart_timing.py

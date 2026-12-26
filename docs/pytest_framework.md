@@ -12,11 +12,12 @@
 
 ```mermaid
 flowchart LR
-    ID["Test ID <br/> CT-UART-001"] --> CASE["Test case <br/> what is checked"]
-    CASE --> FIX["FIXTURE <br/> connects everything"]
+    ID["Test ID <br/> CT-UART-001"] -.->|identifies| CASE["Test case <br/> what is checked"]
+    CASE -->|two or more functions| FIX["FIXTURE <br/> combines them"]
+    CASE -->|one function| ONE["Without a fixture <br/> only this function"]
     FIX --> IF["Test Interface <br/> UART, USB, JTAG, network"]
     FIX --> EQ["Test Equipment <br/> FT2232H, Digilent, Saleae"]
-    FIX -.->|planned| TOOL["Test Tools, Profiler <br/> tcpdump, perf"]
+    FIX --> TOOL["Test Tools, Profiler <br/> tcpdump, perf"]
     IF --> DUT["TARGET BOARD <br/> mock or real"]
     EQ -->|measures| DUT
     CASE --> RES["Result <br/> values, pictures"]
@@ -28,19 +29,20 @@ flowchart LR
     classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
     class ID,CASE entry
     class FIX focus
-    class IF,EQ,TOOL mcp
+    class ONE,IF,EQ,TOOL mcp
     class DUT target
     class RES result
 ```
 
 | Layer | Folder in `mcp/pytest/` | Job |
 |---|---|---|
+| **Test ID** | In the marker of each test | Only the identifier: it tells one test from another |
 | Test case | `test_cases/` | One scenario with its checks |
-| **[Fixture](test-framework/fixtures.md)** | `fixtures/` | Selects `mock` or `hil`, connects the parts, and releases them |
+| **[Fixture](test-framework/fixtures.md)** | `fixtures/` | Only for a test that combines two or more functions: connects them, and releases them |
 | [Test Interface](test-framework/test-interface.md) | `test_interfaces/` | Talks to the target board |
 | [Test Equipment](test-framework/test-equipment.md) | `test_equipments/` | Measures or controls the target board |
-| [Test Tools](test-framework/test-tools.md) | `test_tools/` (planned) | Record why a test fails |
-| [Profiler](test-framework/profiler.md) | `profilers/` (planned) | Measures where the time goes |
+| [Test Tools](test-framework/test-tools.md) | `test_tools/` | Record why a test fails |
+| [Profiler](test-framework/profiler.md) | `profilers/` | Measures where the time goes |
 | Settings | `tests.toml` | Instruments of the `hil` tests, your own groups, time limit |
 
 ## Run a Test
@@ -188,7 +190,8 @@ def test_uart_timing(fixture_001, ct_result): ...
 |---|---|---|
 | **`test_id`** | Yes | Unique. It selects the test, and is its name in the results |
 | `category` | Yes | `communication`, `timing`, or `functional` |
-| `fixture_id` | Yes | The same number as in the names of the file and of the fixture |
+| `fixture_id` | If it combines two or more parts | The same number as in the names of the file and of the fixture |
+| `interface`, `equipment`, `tool`, or `profiler` | If it has a single part | The name of this part, [instead of a fixture](test-framework/fixtures.md#a-test-without-a-fixture) |
 | `fixture_mode` | Yes | The mode without `--fixture-mode` |
 | `description` | Yes | What it checks, shown in the results |
 | `outputs` | If it drives pins or a supply | What it drives; a group leaves it out in `hil`, unless the settings allow it |

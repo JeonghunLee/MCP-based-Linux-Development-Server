@@ -84,8 +84,13 @@ def test_real_hardware_is_never_replaced_by_mock(run):
     [
         (CASE, 'category="timing"', 'category=""', "needs category"),
         (CASE, 'fixture_id="FIXTURE-001"', 'fixture_id="FIXTURE-002"', "not in fixtures/"),
+        (CASE, 'fixture_id="FIXTURE-001"', 'wiring=""', "either fixture_id"),
+        (CASE, 'fixture_id="FIXTURE-001"', 'fixture_id="FIXTURE-001", profiler="perf"', "either fixture_id"),
+        (CASE, 'fixture_id="FIXTURE-001"', 'profiler="iperf3"', "has no fixture"),
+        (CASE, 'fixture_id="FIXTURE-001"', 'equipment="iperf3"', "not in single_parts.py"),
         (CASE, 'fixture_mode="mock"', 'fixture_mode="none"', "mock or hil"),
         ("fixtures/fixture_001_uart_saleae.py", '"FIXTURE-001"', '"FIXTURE-009"', "FIXTURE_META"),
+        ("fixtures/fixture_001_uart_saleae.py", '"equipments": ["Saleae"]', '"equipments": []', "two or more functions"),
     ],
 )
 def test_mistakes_stop_before_the_first_test(run, file, old, new, message):

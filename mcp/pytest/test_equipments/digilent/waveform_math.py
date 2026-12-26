@@ -107,3 +107,28 @@ class LogicCapture:
 
     def duty(self, pin: int) -> float:
         return fmean(self.levels(pin))
+
+    def shortest_pulse(self, pin: int) -> float:
+        """Return the seconds of the shortest level between two edges. For a UART this is one bit, if the data has single bits."""
+        levels = self.levels(pin)
+        edges = [index for index in range(1, len(levels)) if levels[index] != levels[index - 1]]
+        if len(edges) < 2:
+            raise ValueError(f"DIO {pin} has no pulse")
+        return min(after - before for before, after in zip(edges, edges[1:])) / self.sample_rate
+
+    def decode_uart(self, pin: int, baudrate: int) -> bytes:
+        """Return the bytes of a UART with 8 data bits, no parity, and one stop bit."""
+        levels, bit = self.levels(pin), self.sample_rate / baudrate
+        data, index = bytearray(), 1
+        while index < len(levels):
+            if not (levels[index - 1] and not levels[index]):  # a start bit begins with a falling edge
+                index += 1
+                continue
+            middles = [int(index + (number + 0.5) * bit) for number in range(1, 10)]
+            if middles[-1] >= len(levels):
+                break
+            if not levels[middles[-1]]:
+                raise ValueError("A stop bit is missing: is the baud rate right?")
+            data.append(sum(levels[middle] << number for number, middle in enumerate(middles[:8])))
+            index = middles[-1]
+        return bytes(data)

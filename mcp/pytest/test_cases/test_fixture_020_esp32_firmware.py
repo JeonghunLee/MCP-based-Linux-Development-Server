@@ -70,6 +70,22 @@ def test_hang(fixture_020: Fixture020, ct_result: CTResultRecorder) -> None:
     check_restart(fixture_020, ct_result, "hang", b"Interrupt wdt timeout", INTERRUPT_WATCHDOG)
 
 
+@pytest.mark.ct(
+    test_id="CT-ESP32-005",
+    category="timing",
+    fixture_id="FIXTURE-020",
+    fixture_mode="mock",
+    description="FreeRTOS measures the time of each task: the task work needs a quarter of one processor",
+)
+def test_tasks(fixture_020: Fixture020, ct_result: CTResultRecorder) -> None:
+    shares = values(fixture_020.uart.test("tasks", b"tasks count=", 5), "tasks")
+    ct_result.metrics.update({f"{name}_percent": share / 10 for name, share in shares.items() if name != "count"})
+    with ct_result.sub_test("The task work needs a quarter"):
+        assert 230 <= shares["work"] <= 270, shares
+    with ct_result.sub_test("Both processors have time left"):
+        assert shares["IDLE0"] > 500 and shares["IDLE1"] > 500, shares
+
+
 def check_restart(fixture: Fixture020, ct_result: CTResultRecorder, name: str, cause: bytes, reason: int) -> None:
     output = fixture.uart.test(name, b"tick 1\r", 15)
     functions = fixture.backtrace.functions(output)

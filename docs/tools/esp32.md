@@ -54,7 +54,7 @@ flowchart LR
 | Breakpoint with GDB | **Passed** | **Passed** |
 | `CT-JTAG-001` to `CT-JTAG-004` | Only as `mock` | **Passed** |
 | [UART tests](../pytest_framework.md#uart-of-the-target-board) `CT-UART-002` to `004` | Only as `mock` | **Passed** |
-| [Tests inside the firmware](#tests-inside-the-firmware) `CT-ESP32-001` to `004` | Only as `mock` | **Passed** |
+| [Tests inside the firmware](#tests-inside-the-firmware) `CT-ESP32-001` to `005` | Only as `mock` | **Passed** |
 | [Profiler](../test-framework/profiler.md#on-a-real-board) | `profile_firmware` | **Passed**: 21% to 24% measured, 25% expected |
 
 ## Run It
@@ -191,6 +191,7 @@ lnxdev-board-test run "CT-ESP32-*" --fixture-mode hil --approved
 | **`CT-ESP32-002`** | The radio receives Wi-Fi networks | 5 to 7 networks |
 | [`CT-SNIFFER-*`](../test-framework/test-equipment.md#wi-fi-sniffer) | `!test radio`: the board sends 200 frames, and a second device listens | All 200 were sent |
 | **`CT-ESP32-003`** | After a crash, the report names the function | `crash_here`, called by `run_test` |
+| `CT-ESP32-005` | FreeRTOS measures the time of each task: `work` needs a quarter of one processor | Not measured on the real board yet |
 | `CT-ESP32-004` | When the firmware hangs, the watchdog restarts the board and the report names the function | `hang_here`, called by `run_test` |
 
 !!! info "Wi-Fi without a password"

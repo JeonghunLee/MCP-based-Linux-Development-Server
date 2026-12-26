@@ -55,6 +55,7 @@ lnxdev-board-test run CT-UART-001 --repeat 10                       # one test, 
 lnxdev-board-test run "CT-FTDI-*"                                   # one group
 lnxdev-board-test run smoke                                         # your own group in mcp/pytest/tests.toml
 lnxdev-board-test run CT-FTDI-001 --fixture-mode hil --approved --repeat 100
+lnxdev-board-test run CT-UART-001 --repeat 10 --interval 5          # with a pause of 5 seconds between two runs
 ```
 
 An AI agent does the same with `run_test` and reads the result with `get_test_result`.
@@ -67,6 +68,30 @@ An AI agent does the same with `run_test` and reads the result with `get_test_re
 | Repeat | `--repeat` | `--repeat`, as an option |
 | Belongs to | Target Board MCP | Pipeline Runner |
 | Status of the Sub MCP | `busy` | `pipeline` |
+
+### Speed of the Repetition
+
+Without `--interval`, the next run starts as soon as the last one has ended. That can be too fast for the hardware, for example when an adapter is not ready again. So compare both speeds with the same number of runs:
+
+| Result | Likely cause |
+|---|---|
+| Fails only **without a pause** | The board or the adapter needs time to recover between two runs |
+| Fails **only with** a pause | Something changes while nothing runs, for example the board sleeps or restarts |
+| Fails with both | It does not depend on the speed: look at the test, the firmware, and the wiring |
+
+| Where | How | Longest pause |
+|---|---|---|
+| Terminal, also for a pipeline | `--interval 5` | 3600 s |
+| AI agent | `interval_seconds` of `run_test` | 3600 s |
+| [GitHub issue](tools/repeat-tests.md#labels) | Label `interval:5`, from the form | 60 s |
+
+The pause is in the report of the job, so that results of different speeds are not mixed up. It is only **between** two runs, not between the steps inside a test.
+
+!!! note "Rare failures need many runs"
+    A failure in 1 of 60 runs needs about 180 runs at each speed before a difference means something.
+
+!!! warning "The instrument is free in the pause"
+    A test locks its instruments for each run. If another job takes one in the pause, the repetition ends and tells who uses it.
 
 ### Mock and HIL
 

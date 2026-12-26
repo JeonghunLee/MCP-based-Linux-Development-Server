@@ -33,6 +33,7 @@ flowchart LR
 | `pipeline:hello` | GitHub, from the form | Only for a pipeline, which does several steps such as build, flash, and test. Without this label, only the test runs |
 | `mode:mock`, `mode:hil` | GitHub, from the form | Without or with real hardware. `mode:hil` also needs `hil = true` in `[issues]` |
 | `repeat:10` | GitHub, from the form | Number of runs, up to `most_repeats` in `[issues]`; without it, `repeat` |
+| `interval:5` | GitHub, from the form | Pause between two runs in seconds, up to 60; without it, as fast as possible |
 | `local-llm` | You | Let the local LLM group the failures |
 | `test:running` | Runner | The runs have started |
 | `test:passed` | Runner | Every run passed |

@@ -131,6 +131,21 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: interval
+    attributes:
+      label: Pause between runs (seconds)
+      description: 0 repeats as fast as possible. If a failure disappears with a pause, it depends on the speed.
+      options:
+        - 0
+        - 1
+        - 5
+        - 30
+        - 60
+      default: 0
+    validations:
+      required: true
+
   - type: markdown
     attributes:
       value: |

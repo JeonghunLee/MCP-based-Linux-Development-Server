@@ -21,8 +21,8 @@ def test_lists_have_exactly_what_exists():
         assert f"        {option}\n" in form
 
 
-def title_of(title, pipeline="hello", test_id="CT-UART-001", mode="mock", runs="10"):
-    body = f"### What to run\r\n\r\n{pipeline}\r\n\r\n### Test ID\r\n\r\n{test_id}\r\n\r\n### Fixture Mode\r\n\r\n{mode}\r\n\r\n### Number of runs\r\n\r\n{runs}\r\n"
+def title_of(title, pipeline="hello", test_id="CT-UART-001", mode="mock", runs="10", pause="0"):
+    body = f"### What to run\r\n\r\n{pipeline}\r\n\r\n### Test ID\r\n\r\n{test_id}\r\n\r\n### Fixture Mode\r\n\r\n{mode}\r\n\r\n### Number of runs\r\n\r\n{runs}\r\n\r\n### Pause between runs (seconds)\r\n\r\n{pause}\r\n"
     environment = {**os.environ, "TITLE": title, "BODY": body}
     command = [sys.executable, str(ROOT / "scripts" / "issue_title.py")]
     return subprocess.run(command, env=environment, capture_output=True, text=True, check=True).stdout.strip().split("\n")
@@ -31,6 +31,7 @@ def title_of(title, pipeline="hello", test_id="CT-UART-001", mode="mock", runs="
 def test_title_and_labels_show_the_choices():
     title, labels = "[TEST-REQUEST] hello", "pipeline:hello,id:CT-UART-001,mode:mock,repeat:10"
     assert title_of("[TEST-REQUEST] ") == [title, labels]
+    assert title_of("[TEST-REQUEST] ", pause="5") == [title, labels + ",interval:5"]
     assert title_of("[TEST-REQUEST] fails  sometimes") == [f"{title}: fails sometimes", labels]
     everything = title_of("[TEST-REQUEST]", test_id="All tests", mode="hil", runs="1")
     assert everything == ["[TEST-REQUEST] hello", "pipeline:hello,mode:hil,repeat:1"]

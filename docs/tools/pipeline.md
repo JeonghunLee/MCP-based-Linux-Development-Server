@@ -347,6 +347,7 @@ In a terminal, or through an AI agent.
 | Show the pipelines and all their steps | `lnxdev-pipeline list` |
 | **Run one** | `lnxdev-pipeline run hello` |
 | Repeat it and get the failure rate | `lnxdev-pipeline run hello --repeat 100` |
+| Pause between two runs, in seconds | Add `--interval 5`, see [Speed of the Repetition](../pytest_framework.md#speed-of-the-repetition) |
 | End at the first failure | Add `--stop-on-failure` |
 | **Test for a time**, for example overnight | `lnxdev-pipeline run hello --minutes 480` |
 | **Same build: only test again** | Add `--continuous` |

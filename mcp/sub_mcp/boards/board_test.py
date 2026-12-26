@@ -46,8 +46,8 @@ class TestJobs:
     def __init__(self) -> None:
         self._jobs: list[_Job] = []
 
-    def start(self, config: PipelineConfig, repeat: int) -> int:
-        self._jobs.append(_Job(config, repeat))
+    def start(self, config: PipelineConfig, repeat: int, interval: float = 0) -> int:
+        self._jobs.append(_Job(config, repeat, interval))
         return len(self._jobs)
 
     def result(self, job_id: int, wait_seconds: float = 0) -> TestResult:
@@ -67,10 +67,10 @@ class TestJobs:
 
 
 class _Job:
-    def __init__(self, config: PipelineConfig, repeat: int) -> None:
-        self._config, self._repeat = config, repeat
+    def __init__(self, config: PipelineConfig, repeat: int, interval: float) -> None:
+        self._config, self._repeat, self._interval = config, repeat, interval
         self._results: ResultFolder = pipeline_runs.result_folder(config, load_result_dir())
-        self._results.planned = repeat
+        self._results.planned, self._results.interval = repeat, interval
         self._reports: list[PipelineReport] = []
         self._stopped, self._end = "", threading.Event()
         self._run_id = pipeline_runs.start(config, self._results)  # an instrument in use is reported at once
@@ -86,6 +86,9 @@ class _Job:
                 return
             self._reports.append(report)
             if len(self._reports) == self._repeat:
+                return
+            if self._end.wait(self._interval):
+                self._stopped = "Stopped between two runs."
                 return
             try:
                 self._run_id = pipeline_runs.start(self._config, self._results)

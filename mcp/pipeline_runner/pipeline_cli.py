@@ -32,6 +32,7 @@ from sub_mcp.build.build_state import SameBuild
 AGENT = "lnxdev-pipeline"
 PASSED, FAILED, NOT_RUN, INTERRUPTED = 0, 1, 2, 130
 MOST_RUNS = 100_000
+MOST_INTERVAL = 3600  # seconds
 
 
 def describe_step(step: PipelineStep) -> str:
@@ -142,7 +143,7 @@ def run_config(config: PipelineConfig, arguments: argparse.Namespace) -> int:
     end = time.monotonic() + arguments.minutes * 60 if arguments.minutes else float("inf")
     reports, stopped, text = [], "", not arguments.json
     build = SameBuild(config.directory) if getattr(arguments, "continuous", False) else None
-    results.planned = planned
+    results.planned, results.interval = planned, arguments.interval
     try:
         for number in range(1, (planned or MOST_RUNS) + 1):
             if text:
@@ -158,8 +159,9 @@ def run_config(config: PipelineConfig, arguments: argparse.Namespace) -> int:
                 break
             if arguments.stop_on_failure and not reports[-1].passed:
                 break
-            if time.monotonic() >= end:
+            if number == planned or time.monotonic() + arguments.interval >= end:
                 break
+            time.sleep(arguments.interval)
     except KeyboardInterrupt:
         stopped = "Interrupted. A run that was not finished is not counted."
         return INTERRUPTED
@@ -208,9 +210,17 @@ def _minutes(text: str) -> float:
     return number
 
 
+def _interval(text: str) -> float:
+    number = float(text)
+    if not 0 <= number <= MOST_INTERVAL:
+        raise ValueError
+    return number
+
+
 def add_run_arguments(command: argparse.ArgumentParser) -> None:
     command.add_argument("--repeat", type=_positive, metavar="N", help="number of runs, 1 without --minutes")
     command.add_argument("--minutes", type=_minutes, metavar="M", help="start no further run after this time")
+    command.add_argument("--interval", type=_interval, default=0, metavar="SECONDS", help="pause between two runs; 0, the default, is as fast as possible")
     command.add_argument("--stop-on-failure", action="store_true", help="end at the first run that fails")
     command.add_argument("--wait", type=float, default=0, metavar="SECONDS", help="wait for a board that is in use")
     command.add_argument("--approved", action="store_true", help="the user has approved this run on real hardware")

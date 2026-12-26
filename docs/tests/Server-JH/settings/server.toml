@@ -1,0 +1,39 @@
+# Settings of a development server, written by lnxdev-config. Private ones are only named.
+lock_dir = "{mcp}"
+result_dir = "{result}"
+pipelines_dir = "{mcp}/pipeline_runner"
+
+[folders]
+workspace = "~/workspace"
+project = "{workspace}/project-main"
+result = "{workspace}/result"
+mcp = "{workspace}/mcp"
+programs = "~/.local/bin"
+
+[local_llm]
+url = "http://127.0.0.1:11434"
+model = "qwen3.5:4b"
+context_tokens = 8192
+timeout_seconds = 300
+parallel_jobs = 1
+queue = "fifo"
+queue_limit = 3
+think = false
+output_dir = "{result}/drafts"
+
+[github]
+toolsets = ["issues"]
+
+[issues]
+repository = "JeonghunLee/MCP-based-Linux-Development-Server"
+pipelines = ["server-check", "hello", "Sim-ESP32"]
+repeat = 1
+most_repeats = 100
+# private: hil
+
+[db_branch]
+publish_details = true
+repository = "JeonghunLee/MCP-based-Linux-Development-Server"
+server = "Server-JH"
+former_names = ["server-a"]
+site = "https://jeonghunlee.github.io/MCP-based-Linux-Development-Server"

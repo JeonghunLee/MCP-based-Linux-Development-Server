@@ -1,8 +1,8 @@
 {
   "server": "Server-JH",
   "former_names": "server-a",
-  "version": "v0.12.1 + 24 commits (54b220a)",
-  "updated": "2026-12-26 21:51",
+  "version": "v0.12.1 + 41 commits (69cc2f0)",
+  "updated": "2026-12-26 21:54",
   "system": [
     [
       "OS",
@@ -32,7 +32,7 @@
   "software": [
     [
       "Version of this software",
-      "v0.12.1 + 24 commits (54b220a)"
+      "v0.12.1 + 41 commits (69cc2f0)"
     ],
     [
       "Tests from GitHub issues",
@@ -182,6 +182,36 @@
       "PCB tools",
       "kicad-cli",
       "10.0.9",
+      "Installed"
+    ],
+    [
+      "PCB tools",
+      "fasthenry",
+      "-",
+      "Does not work"
+    ],
+    [
+      "PCB tools",
+      "fastcap",
+      "-",
+      "Does not work"
+    ],
+    [
+      "PCB tools",
+      "gnuradio-python",
+      "3.14.10",
+      "Installed"
+    ],
+    [
+      "PCB tools",
+      "openems-python",
+      "3.12.15",
+      "Installed"
+    ],
+    [
+      "PCB tools",
+      "Xyce",
+      "7.10.0",
       "Installed"
     ],
     [
@@ -755,6 +785,12 @@
       "Yes"
     ],
     [
+      "CT-ESP32-006",
+      "Send a command letter by letter with pauses, as from a computer that is very busy: the ESP32 must still run it",
+      "Yes",
+      "Yes"
+    ],
+    [
       "CT-FPGA-001",
       "Program the FPGA and check the JTAG data path",
       "Yes",
@@ -989,6 +1025,60 @@
       "Not implemented yet"
     ],
     [
+      "CT-PCB-009",
+      "Change a resistor in the circuit diagram of KiCad, and simulate it again with ngspice after each change",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-010",
+      "Compare the layout with the circuit diagram: a changed value, a forgotten part, and a wrong connection are found; list the parts to buy",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-011",
+      "Calculate the impedance of tracks from their inductance with FastHenry and their capacitance with FastCap",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-012",
+      "Give the calculated track to ngspice: a fast edge overshoots, and a resistor that fits the track stops it",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-013",
+      "Simulate a clock with ngspice, and show with GNU Radio which frequencies it sends out with fast and slow edges",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-014",
+      "Calculate a line of 600 parts with ngspice and with Xyce: both must give the same delay",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-015",
+      "Calculate the impedance of a track with openEMS from 1 to 5 GHz, in air and on FR4, and compare it with FastHenry and FastCap",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-016",
+      "Check our impedance calculation with the reference board of TI for the AM62A7: USB, HDMI, camera, and LPDDR4 tracks",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-017",
+      "Check the import of KiCad with the reference board of TI for the AM62A7: every connection is the same as in the list of TI",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
       "CT-PROFILE-001",
       "Measure through JTAG where the firmware spends its time: a quarter in the function busy",
       "Yes",
@@ -1201,7 +1291,67 @@
       "No"
     ],
     [
+      "Board-ESP32-Crash",
+      "Board-ESP32",
+      "Yes, after approval",
+      "No"
+    ],
+    [
+      "Board-ESP32-Profile",
+      "Board-ESP32",
+      "Yes, after approval",
+      "No"
+    ],
+    [
+      "Board-ESP32-Radio",
+      "Board-ESP32",
+      "Yes, after approval",
+      "No"
+    ],
+    [
+      "C-Check",
+      "none",
+      "Yes",
+      "No"
+    ],
+    [
+      "C-Profile",
+      "none",
+      "Yes",
+      "No"
+    ],
+    [
+      "Crash-Report",
+      "sim-1",
+      "Yes",
+      "No"
+    ],
+    [
+      "FPGA-Check",
+      "none",
+      "Yes",
+      "No"
+    ],
+    [
+      "Firmware-Size",
+      "none",
+      "Yes",
+      "No"
+    ],
+    [
       "Mock-Tests",
+      "none",
+      "Yes",
+      "No"
+    ],
+    [
+      "Network-Speed",
+      "none",
+      "Yes",
+      "No"
+    ],
+    [
+      "PCB-Check",
       "none",
       "Yes",
       "No"
@@ -1211,6 +1361,18 @@
       "Sim-ESP32",
       "Yes",
       "Yes"
+    ],
+    [
+      "Thermal-Check",
+      "none",
+      "Yes",
+      "No"
+    ],
+    [
+      "UART-Stress",
+      "sim-1",
+      "Yes",
+      "No"
     ],
     [
       "hello",

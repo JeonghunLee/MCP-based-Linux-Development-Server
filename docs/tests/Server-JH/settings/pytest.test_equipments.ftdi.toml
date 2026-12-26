@@ -1,0 +1,13 @@
+# Settings of a development server, written by lnxdev-config. Private ones are only named.
+
+[equipment.ft2232]
+description = "FT2232H"
+usb_id = "0403:6010"
+board = "ESP-Prog"
+
+[equipment.ft2232.input_only_pins]
+ADBUS2 = "The TDO buffer of the ESP-Prog drives this pin"
+
+[equipment.ft2232.channels]
+A = ["jtag"]
+B = ["uart"]

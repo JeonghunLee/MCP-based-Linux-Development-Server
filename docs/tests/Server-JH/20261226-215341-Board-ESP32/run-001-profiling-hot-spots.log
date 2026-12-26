@@ -1,0 +1,4 @@
+ 83.5%  esp_cpu_wait_for_intr
+ 13.6%  busy
+  2.3%  __popcountsi2
+  0.6%  xPortEnterCriticalTimeout

@@ -1,0 +1,16 @@
+# Settings of a development server, written by lnxdev-config. Private ones are only named.
+
+[devices.sim-1]
+description = "QEMU Cortex-M3 board"
+target = "qemu-mps2-an385"
+
+[devices.Board-ESP32]
+description = "ESP32 at the ESP-Prog"
+baudrate = 115200
+openocd = "Board-ESP32.cfg"
+equipments = ["ft2232"]
+# private: serial
+
+[devices.Sim-ESP32]
+description = "QEMU ESP32"
+target = "qemu-esp32"

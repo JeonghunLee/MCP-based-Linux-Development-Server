@@ -1,0 +1,6 @@
+# Settings of a development server, written by lnxdev-config. Private ones are only named.
+
+[equipment.digilent]
+description = "Analog Discovery 2"
+digilent = "auto"
+usb_id = "0403:6014"

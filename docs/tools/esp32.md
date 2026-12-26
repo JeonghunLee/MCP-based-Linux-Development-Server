@@ -54,7 +54,7 @@ flowchart LR
 | Breakpoint with GDB | **Passed** | **Passed** |
 | `CT-JTAG-001` to `CT-JTAG-004` | Only as `mock` | **Passed** |
 | [UART tests](../pytest_framework.md#uart-of-the-target-board) `CT-UART-002` to `004` | Only as `mock` | **Passed** |
-| [Profiler](../test-framework/profiler.md#on-a-real-board) | `profile_firmware` | **Passed**: 23.9% measured, 25% expected |
+| [Profiler](../test-framework/profiler.md#on-a-real-board) | `profile_firmware` | **Passed**: 21% to 24% measured, 25% expected |
 
 ## Run It
 

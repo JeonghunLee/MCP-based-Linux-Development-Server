@@ -49,7 +49,7 @@ Name the ELF file that runs on the board: `profile_firmware("Board-ESP32", 25, "
 | **Wrong firmware** | An ESP32 tells the checksum of its firmware. If it is another build, nothing is measured, because the names would be wrong |
 
 !!! success "Checked on 2026-12-26"
-    The test firmware works for exactly **25%** of the time in the function `busy`. `CT-PROFILE-001` measured **23.9%** on the real ESP32, with 209 samples.
+    The test firmware works for exactly **25%** of the time in the function `busy`. `CT-PROFILE-001` measured **21% to 24%** on the real ESP32, in 4 runs with about 200 samples each. All were a little too low, so do not rely on differences of a few percent.
 
 !!! warning "The board runs slower meanwhile"
     The shares stay right, but the times on the board do not. Ask the user first, and do not measure the timing of a signal at the same time.

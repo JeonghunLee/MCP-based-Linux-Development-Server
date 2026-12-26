@@ -1,4 +1,4 @@
-"""FT2232H through libusb. Only the bus functions of FTDIBuses drive pins."""
+"""FT2232H, FT4232H, and FT232H through libusb. Only the bus functions of FTDIBuses drive pins."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import serial
 import usb.core
 import usb.util
 
-from sub_mcp.equipment.usb import read_adapters
+from sub_mcp.equipment.usb import CHIPS, FTDI_CHIPS, digilent_addresses, read_adapters
 
 from ...settings import instrument, require_outputs
 from ..buses import FTDIBuses
@@ -24,7 +24,7 @@ _STATUS_BYTES = 2
 
 
 class USBChannel:
-    """One MPSSE channel. The endpoints follow the USB descriptor of the FT2232H."""
+    """One MPSSE channel. All these chips number their endpoints in the same way."""
 
     def __init__(self, device: Any, interface: int) -> None:
         self._device = device
@@ -74,13 +74,16 @@ class HILFTDIController(FTDIBuses):
         self._usb_id, self._serial_number = entry.usb_id, entry.serial_number
         self._input_only = entry.input_only_pins
         vendor, product = (int(number, 16) for number in entry.usb_id.split(":"))
-        found = list(usb.core.find(find_all=True, idVendor=vendor, idProduct=product))
+        others = digilent_addresses()  # the Analog Discovery 2 has the USB ID of an FT232H
+        found = [device for device in usb.core.find(find_all=True, idVendor=vendor, idProduct=product) if (device.bus, device.address) not in others]
         if self._serial_number:
             found = [device for device in found if device.serial_number == self._serial_number]
         if len(found) != 1:
             raise RuntimeError(f"{len(found)} devices match {name} in pytest.test_equipments.ftdi.toml, not one")
+        if found[0].bcdDevice == 0x0500:
+            raise RuntimeError(f"{name} is an FT2232D. These tests need the faster MPSSE of an FT2232H, FT4232H, or FT232H.")
         self._device = found[0]
-        self.channels = ("FT2232H A", "FT2232H B")
+        self._use_chip(CHIPS[entry.usb_id.split(":")[1]][0])
         self.connected = True
 
     def disconnect(self) -> None:
@@ -100,8 +103,8 @@ class HILFTDIController(FTDIBuses):
         adapters = [adapter for adapter in read_adapters() if adapter.kind == "ftdi" and adapter.id == self._usb_id]
         if self._serial_number:
             adapters = [adapter for adapter in adapters if adapter.serial_number == self._serial_number]
-        if len(adapters) != 1 or len(adapters[0].ports) != 2:
-            raise RuntimeError("Linux has no serial port for both channels of the FT2232H: load ftdi_sio")
+        if len(adapters) != 1 or len(adapters[0].ports) != len(FTDI_CHIPS[self.chip].channels):
+            raise RuntimeError(f"Linux has no serial port for each channel of the {self.chip}: load ftdi_sio")
         with serial.Serial(adapters[0].ports[self.channels.index(channel)], baudrate, timeout=1 + 20 * len(data) / baudrate) as port:
             port.reset_input_buffer()
             port.write(data)

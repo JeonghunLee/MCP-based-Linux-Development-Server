@@ -39,27 +39,45 @@ flowchart LR
     | **Only a hot spot is worth the work** | Making a function with 1% of the time twice as fast saves 0.5% |
     | **A board has no spare time** | Firmware that computes too long misses data on the UART, or a deadline |
 
-## Ask With MCP
+## Overview
 
 <br/>
 
-| Tool | Measures | Method |
+| Question | Profiler | Looks at |
 |---|---|---|
-| `profile_firmware` | Functions of the firmware on a **real** or virtual board | Samples the program counter, on a real board through JTAG |
-| `get_cpu_profile` | Functions of one Linux process | `perf record` and `perf report` |
-| `get_memory_usage` | Resident memory of the largest Linux processes | `/proc` |
+| **Which function of the firmware needs the time?** | [profile_firmware](#profile_firmware) | Target board, real or virtual |
+| **Which function of a program needs the time?** | [perf](#perf) | Program of the server |
+| **How long does it take, and how much memory does it need?** | [time](#time) | Program of the server |
+| **Who asks for the memory?** | [massif](#massif) | Program of the server |
+| **Is the whole server busy?** | [vmstat](#vmstat) | Server |
+| **Which process uses the most memory?** | [get_memory_usage](#get_memory_usage) | Server |
+
+`--with` belongs to a [step of a pipeline](../tools/pipeline.md#steps). The most important lines are in the report, and the whole output is in `run-001/profiling/`. For a program on a Linux board, use `step load --ssh "..."`.
+
+## profile_firmware
+
+<br/>
+
+Shows in which functions the firmware spends its time.
+
+| About | Details |
+|---|---|
+| **AI agent** | `profile_firmware` |
+| **Pipeline** | `step hot-spots --profile 3`, for 3 seconds |
+| Method | Looks many times at the program counter, on a real board through JTAG |
+| Checked with | `CT-PROFILE-001` |
 
 !!! example "Prompt"
     Flash hello.elf on sim-1 and show in which functions it spends its time.
 
-!!! note "Limits of firmware profiling"
+!!! note "Limits"
     It needs the symbols in the ELF file. QEMU does not model cycle timing, so compare shares, not durations.
 
 ### On a Real Board
 
 Name the ELF file that runs on the board: `profile_firmware("Board-ESP32", 25, "/.../esp32_test.elf")`. In a pipeline, `step hot-spots --profile 25` knows it already.
 
-| | |
+| About | Details |
 |---|---|
 | **How** | JTAG stops the processor for a moment, reads which function runs, and lets it continue |
 | How often | About 8 times a second with an ESP32, so measure for 20 seconds or more |
@@ -85,32 +103,78 @@ Name the ELF file that runs on the board: `profile_firmware("Board-ESP32", 25, "
 !!! warning "The board runs slower meanwhile"
     The shares stay right, but the times on the board do not. Ask the user first, and do not measure the timing of a signal at the same time.
 
-## Measure in a Pipeline
+## perf
 
 <br/>
 
-A [step of a pipeline](../tools/pipeline.md#steps) can run a program of the server with a profiler. So a run does not only tell that something is slow, but also where.
+Shows in which functions a program of the server spends the time of the processor.
 
-```bash
-step speed --with perf ./build/host/app       # in which functions it spends its time
-step heap --with massif ./build/host/app      # who asks for the most memory
-step hot-spots --profile 3                    # firmware on the board, for 3 seconds
-```
-
-| `--with` | Report shows | Use it when |
-|---|---|---|
-| **`perf`** | The functions with the most CPU time | The program computes too long |
-| `time` | Time, highest memory, and how often it had to wait | You want a first overview |
-| `massif` | Highest use of the heap, and who asked for it | It needs too much memory |
-| `vmstat` | Load of the whole computer meanwhile: processors, memory, swap | It is slow only sometimes |
-
-The most important lines are in the report. The whole output is in `run-001/profiling/`, for example `speed.perf` for `perf report -i`.
+| About | Details |
+|---|---|
+| **AI agent** | `get_cpu_profile` for a running process |
+| **Pipeline** | `step speed --with perf ./app` |
+| Use it when | The program computes too long |
+| Look at everything | `perf report -i speed.perf` |
+| Checked with | `CT-PROFILE-002` |
 
 !!! tip "It waits instead of computing"
-    `perf` shows only CPU time. If a program waits for a file or the network, use `strace` of the [Test Tools](test-tools.md).
+    `perf` shows only the time of the processor. If a program waits for a file or the network, use [strace](test-tools.md#strace).
 
-!!! note "Programs of the server, not of the board"
-    For a program on the board, use `step load --ssh "..."`. `massif` makes a program many times slower, so set `--timeout`, and do not use it for tests of time.
+!!! warning "Permission"
+    `perf` can usually profile only your own processes. If it is refused, check `/proc/sys/kernel/perf_event_paranoid`.
+
+## time
+
+<br/>
+
+Gives a first overview of one program.
+
+| About | Details |
+|---|---|
+| **Pipeline** | `step overview --with time ./app` |
+| **Report shows** | Time, highest memory, and how often it had to wait |
+| Checked with | `CT-PROFILE-004` |
+
+## massif
+
+<br/>
+
+Shows who asks for the memory. It is a part of `valgrind`.
+
+| About | Details |
+|---|---|
+| **Pipeline** | `step heap --with massif ./app` |
+| **Report shows** | Highest use of the heap, and the function that asked for it |
+| Use it when | A program needs too much memory |
+| Checked with | `CT-PROFILE-003`: one megabyte more is found |
+
+!!! note "Slow"
+    `massif` makes a program many times slower, so set `--timeout`, and do not use it for tests of time.
+
+## vmstat
+
+<br/>
+
+Shows the load of the whole computer while a step runs.
+
+| About | Details |
+|---|---|
+| **Pipeline** | `step load --with vmstat ./app` |
+| **Report shows** | Processors, memory, and swap |
+| Use it when | A program is slow only sometimes |
+| Checked with | `CT-TOOL-002` |
+
+## get_memory_usage
+
+<br/>
+
+Lists the Linux processes that use the most memory.
+
+| About | Details |
+|---|---|
+| **AI agent** | `get_memory_usage` |
+| Method | Reads `/proc` |
+| Next step | Give the PID to `get_cpu_profile` |
 
 ## In a Fixture
 
@@ -129,9 +193,6 @@ sudo apt install linux-tools-generic valgrind time procps
 ```
 
 A tool that is missing or has no permission makes the step fail, and the log shows the reason. On WSL, the command `perf` complains about the kernel. This server finds the program behind it by itself.
-
-!!! warning "Permission"
-    `perf` can usually profile only your own processes. If it is refused, check `/proc/sys/kernel/perf_event_paranoid`.
 
 !!! success "Next"
     Connect interfaces and instruments with [Fixtures](fixtures.md), or run these steps in a [pipeline](../tools/pipeline.md).

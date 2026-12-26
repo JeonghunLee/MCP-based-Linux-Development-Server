@@ -42,27 +42,22 @@ flowchart LR
     | **An output can destroy something** | Two outputs on one wire work against each other |
     | **A picture shows more than `failed`** | A missing edge and a slow edge have different causes |
 
-## Available Equipment
+## Overview
 
 <br/>
 
 | Equipment | Measures or controls | Tests | `mock` | `hil` |
 |---|---|---|---|---|
-| **[FT2232H](#ft2232h)** | SPI, I2C, JTAG, GPIO, and UART with one adapter | `CT-FTDI-*` | **Yes** | **Yes** |
+| **[FTDI](#ftdi)** | SPI, I2C, JTAG, GPIO, and UART with one adapter | `CT-FTDI-*` | **Yes** | **Yes** |
 | **[Digilent](#digilent)** | Oscilloscope, logic analyzer, generators, supplies | `CT-DIGILENT-*` | **Yes** | **Yes**, needs the WaveForms SDK |
-| **[Bench](#bench)**: power supply, Saleae, multimeter | Power, start time, and signals of a board | `CT-BENCH-*` | **Yes** | **Yes**, not tried with real instruments yet |
-| [Thermal Camera](#thermal-camera) | Temperatures of the board | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `lnxdev-thermal` |
-| FPGA | Loading an image | `CT-FPGA-001` | **Yes** | Not yet |
-| [FPGA simulation](#fpga-simulation) | Waveforms of the FPGA logic, without a board | - | **Planned** | - |
-| [FPGA data link](#fpga-data-link) | Fast data between the server and an FPGA or CPLD | - | - | **Planned** |
-| [Wireshark](test-tools.md#packet-analysis) | What is in the packets of the network and USB; one of the Test Tools | - | **Planned** | **Planned** |
+| **[Saleae](#saleae)** | Logic analyzer: many signals for a long time, and their protocols | `CT-SALEAE-*` | **Yes** | **Yes**, not tried with a real one yet |
+| **[Power Supply](#power-supply)** | Switches a board, and measures its current | `CT-BENCH-001`, `003` | **Yes** | **Yes**, not tried with a real one yet |
+| **[Multimeter](#multimeter)** | One exact value | `CT-BENCH-005` | **Yes** | **Yes**, not tried with a real one yet |
+| **[Bench](#bench)** | A board with several of these instruments | `CT-BENCH-*` | **Yes** | **Yes**, not tried with real ones yet |
+| **[Thermal Camera](#thermal-camera)** | Temperatures of the board | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `lnxdev-thermal` |
+| **[FPGA](#fpga)** | Logic that you program yourself | `CT-FPGA-*` | **Yes** | Not yet |
 
-
-## Use It
-
-<br/>
-
-Before a test with real hardware, and after it.
+Programs, such as GTKWave and the simulation of an FPGA, are [Test Tools](test-tools.md).
 
 ### Protect the Hardware
 
@@ -79,44 +74,37 @@ A test that is left out is listed in the report as `NOT RUN`, with the reason. P
 !!! warning "Before `allow_outputs = true`"
     Disconnect the board, or check that nothing else drives the pins. Set it to `false` again after the test.
 
-### Look at the Waveforms
-
-Tests with an oscilloscope or a logic analyzer save two files for each waveform in `run-001/test/`:
-
-| File | Shows | Open it with |
-|---|---|---|
-| `CT-DIGILENT-004-1.svg` | The important part, also in the published result | A browser |
-| **`CT-DIGILENT-004-1.vcd`** | All samples, to zoom and to measure times | **GTKWave** |
-
-```bash
-sudo apt install gtkwave
-gtkwave ~/workspace/result/<job_id>/run-001/test/CT-DIGILENT-004-1.vcd
-```
-
-Double-click a signal to show it. For voltages, select `Data Format`, then `Analog` and `Step` in its context menu.
-
-!!! example "Screen: a waveform"
-    The picture of `CT-DIGILENT-004` with `mock`: the signal is **simulated**, but a real device gives the same kind of picture.
-
-    ![Square wave of 10 kHz on DIO 0, with equally long high and low parts](../imgs/digilent_pattern.svg)
-
-    | On the screen | Meaning |
-    |---|---|
-    | **Name** at the signal | The pin that was measured |
-    | **High and low parts** | Equally long, so the duty is 50% |
-    | **Time axis** | One period takes 0.1 ms at 10 kHz |
-
-    If the periods are different, look at the clock of the sender. If the line stays high or low, look at the wire first.
-
-## Tests
+## FTDI
 
 <br/>
 
-All tests of each instrument.
+An adapter between USB and the pins of a board. It is often built into another product, such as the ESP-Prog.
 
-### FT2232H
+### Chips
 
-An adapter with two channels, for example on an ESP-Prog. Most tests use the loopback **inside the chip**, so they also run while a board is connected.
+The tests find out which chip is connected.
+
+| Chip | USB ID | Channels for SPI, I2C, and JTAG | Only UART | Pins for each channel | State |
+|---|---|---|---|---|---|
+| **FT2232H** | `0403:6010` | A, B | - | 16 | **Checked with real hardware** |
+| **FT4232H** | `0403:6011` | A, B | C, D | 8 | Checked with `mock` |
+| **FT232H** | `0403:6014` | A | - | 16 | Checked with `mock` |
+| FT232R, FT-X | `0403:6001`, `0403:6015` | - | A | - | A serial port of a board, no instrument |
+| FT2232D | `0403:6010` | A, slower | B | - | Recognized, but not supported by the tests |
+
+With several adapters, name the one for the tests in `[uses_hil]` of `tests.toml`. A run locks it, and uses only this one:
+
+```toml
+[uses_hil]
+"CT-FTDI-*" = ["ft4232"]
+```
+
+!!! note "An FT232H has only one channel"
+    `CT-FTDI-010` needs two, so it is skipped. The Analog Discovery 2 has the same USB ID as an FT232H, but the tests see the difference and never open it by mistake.
+
+### What the Tests Show
+
+Most tests use the loopback **inside the chip**, so they also run while a board is connected.
 
 | Function | Tests | What it proves |
 |---|---|---|
@@ -135,7 +123,7 @@ An adapter with two channels, for example on an ESP-Prog. Most tests use the loo
 
     USB goes from Windows to WSL over a network connection there. The same tests on Windows, in [AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/test-framework/test-equipment.html#ftdi), reached 1724 and 2122 KiB/s with another driver. So do not compare the speed of different servers.
 
-#### Pins
+### Pins
 
 Each channel has one function at a time.
 
@@ -146,9 +134,9 @@ Each channel has one function at a time.
 | `ADBUS2` | Bit 2 | MISO | - | TDO | - |
 | `ADBUS3` | Bit 3 | CS | - | TMS | - |
 
-Channel B has the same functions on `BDBUS`.
+Channel B has the same functions on `BDBUS`. With 16 pins, `ACBUS0` to `7` are also GPIO.
 
-#### ESP-Prog
+### ESP-Prog
 
 An adapter of Espressif for the ESP32, with an FT2232H. A buffer between the chip and the JTAG connector gives each JTAG pin only one direction.
 
@@ -167,15 +155,37 @@ An adapter of Espressif for the ESP32, with an FT2232H. A buffer between the chi
 !!! warning "3.3 V only"
     Never connect an RS-232 port, which has up to 15 V. I2C also needs pull-up resistors.
 
+### Use It in Your Own Test
+
+The fixture gives you the buses, with the same calls for `mock` and `hil`:
+
+```python
+ftdi = fixture_012.ftdi
+channel = ftdi.channels[0]
+with ftdi.gpio(channel) as gpio:
+    gpio.write(0x0001, outputs=0x0001)           # only ADBUS0 is an output
+    levels = gpio.read()
+with ftdi.spi(channel, 1_000_000) as spi:
+    answer = spi.transfer(b"\x9f\x00\x00\x00")   # ask a flash memory for its number
+with ftdi.i2c(channel) as i2c:
+    addresses = i2c.scan()
+with ftdi.jtag(channel) as jtag:
+    number = jtag.read_idcode()
+```
+
+All pins are inputs again after each block, also when a test fails.
+
 !!! info "Read more"
     Blog, in Korean: [OpenOCD with an FT2232](https://ahyuo79.blogspot.com/2020/02/openocd-ftdi-jtag.html) · [OpenOCD and GDB with an ESP32](https://ahyuo79.blogspot.com/2021/04/esp32-openocd.html)
+
+### FTDI Tests
 
 <!-- tests:FTDI -->
 
 | Test ID | What it checks | Fixture | mock | hil |
 |---|---|---|---|---|
-| `CT-FTDI-001` | Check both FT2232H channels with the loopback inside the chip | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-002` | Check that the MPSSE engine of both channels answers invalid commands | `FIXTURE-012` | **Yes** | **Yes** |
+| `CT-FTDI-001` | Check each MPSSE channel with the loopback inside the chip | `FIXTURE-012` | **Yes** | **Yes** |
+| `CT-FTDI-002` | Check that the MPSSE engine of each channel answers invalid commands | `FIXTURE-012` | **Yes** | **Yes** |
 | `CT-FTDI-003` | Loop back transfers around the USB packet limits | `FIXTURE-012` | **Yes** | **Yes** |
 | `CT-FTDI-004` | Loop back fixed and random bit patterns | `FIXTURE-012` | **Yes** | **Yes** |
 | `CT-FTDI-005` | Loop back 1 to 8 single bits | `FIXTURE-012` | **Yes** | **Yes** |
@@ -185,7 +195,7 @@ An adapter of Espressif for the ESP32, with an FT2232H. A buffer between the chi
 | `CT-FTDI-009` | Measure the round trip time of one byte | `FIXTURE-012` | **Yes** | **Yes** |
 | `CT-FTDI-010` | Use channels A and B at the same time with different data | `FIXTURE-012` | **Yes** | **Yes** |
 | `CT-FTDI-011` | Open and close each channel 10 times | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-012` | Drive the free GPIO pins of both channels and read them back | `FIXTURE-012` | **Yes** | Drives All pins of both channels, except those in input_only_pins |
+| `CT-FTDI-012` | Drive the free GPIO pins of each MPSSE channel and read them back | `FIXTURE-012` | **Yes** | Drives All pins of each MPSSE channel, except those in input_only_pins |
 | `CT-FTDI-013` | Transfer SPI data at four clocks with the loopback inside the chip | `FIXTURE-012` | **Yes** | Drives ADBUS0, 1, and 3, and BDBUS0, 1, and 3 |
 | `CT-FTDI-014` | Check the I2C lines and scan the bus for devices | `FIXTURE-012` | **Yes** | Drives ADBUS0 and ADBUS1 |
 | `CT-FTDI-015` | Shift JTAG data through the TAP states with the loopback inside the chip | `FIXTURE-012` | **Yes** | Drives ADBUS0, 1, and 3, and BDBUS0, 1, and 3 |
@@ -193,15 +203,21 @@ An adapter of Espressif for the ESP32, with an FT2232H. A buffer between the chi
 
 <!-- /tests:FTDI -->
 
-### Digilent
+## Digilent
 
-The Analog Discovery 2. Its real tests need Adept and WaveForms of Digilent on the server, see [Equipment MCP](../tools/sub-mcp.md#equipment-mcp).
+<br/>
+
+The Analog Discovery 2: several instruments in one box. Its real tests need Adept and WaveForms of Digilent on the server, see [Equipment MCP](../tools/sub-mcp.md#equipment-mcp).
+
+### Start Without Wires
 
 | Start with | Tests | Needs |
 |---|---|---|
 | **1. Only measure** | `CT-DIGILENT-001`, `002`, `003`, `019`, `027`, `028` | Nothing: leave all inputs open |
 | **2. Drive and read the same pin** | `CT-DIGILENT-004`, `012`, `020` to `026` | `allow_outputs = true`, and nothing connected to the DIO pins |
 | **3. With wires** | `CT-DIGILENT-005` to `011`, `013` to `018` | `allow_outputs = true`, and the wires below |
+
+### Wires
 
 !!! tip "Change only one wire"
     Keep `W1` on `1+`, `GND` on `1-` and `2-`, and `DIO 1` on `DIO 2`. Then move only the wire on `2+`:
@@ -220,6 +236,8 @@ The Analog Discovery 2. Its real tests need Adept and WaveForms of Digilent on t
 
 !!! info "Read more"
     Blog, in Korean: [Functions of the Analog Discovery 2](https://ahyuo79.blogspot.com/2022/07/analog-discovery-2.html) · [Oscilloscope](https://ahyuo79.blogspot.com/2023/01/analog-discovery2-scope.html) · [Logic analyzers](https://ahyuo79.blogspot.com/2020/02/logic-analyzer.html)
+
+### Digilent Tests
 
 <!-- tests:DIGILENT -->
 
@@ -256,9 +274,103 @@ The Analog Discovery 2. Its real tests need Adept and WaveForms of Digilent on t
 
 <!-- /tests:DIGILENT -->
 
-### Bench
+## Saleae
 
-A target board with its power supply and instruments. The limits come from the board in `devices.toml`, see [Limits of a Board](../tools/sub-mcp.md#bench-limits-of-a-board).
+<br/>
+
+A logic analyzer. It records many signals for a long time, and its program Logic 2 translates them into bytes.
+
+| Compared with the Digilent | Saleae |
+|---|---|
+| Recording | Seconds to minutes, instead of a few thousand samples |
+| Generates signals | No, it only listens, so it cannot damage a board with an output |
+| Protocols | UART, SPI, I2C, and many others in Logic 2 |
+
+| Test | Needs | Shows |
+|---|---|---|
+| `CT-SALEAE-001` | Nothing: leave the inputs open | Digital channels can be recorded |
+| `CT-SALEAE-002` | Nothing: leave the inputs open | Noise of the analog channels |
+| `CT-SALEAE-003` | A UART that sends text to channel 0, and `GND` | Bytes are decoded without an error |
+
+Start Logic 2 with its automation server, and set its address in `pytest.test_equipments.saleae.toml`:
+
+```toml
+[equipment.saleae]
+usb_id = "21a9:1006"
+logic2 = "127.0.0.1:10430"
+```
+
+!!! note "Not tried with a real Saleae yet"
+    Logic 2 was imitated in the unit tests. The package `logic2-automation` is needed on the server.
+
+!!! info "Read more"
+    [Logic 2 Automation](https://saleae.github.io/logic2-automation/) · Blog, in Korean: [Logic analyzers](https://ahyuo79.blogspot.com/2020/02/logic-analyzer.html)
+
+### Saleae Tests
+
+<!-- tests:SALEAE -->
+
+| Test ID | What it checks | Fixture | mock | hil |
+|---|---|---|---|---|
+| `CT-SALEAE-001` | Record four digital channels of a Saleae with open inputs | `FIXTURE-023` | **Yes** | **Yes** |
+| `CT-SALEAE-002` | Record two analog channels of a Saleae with open inputs, and measure their noise | `FIXTURE-023` | **Yes** | **Yes** |
+| `CT-SALEAE-003` | Decode a UART of 115200 baud on channel 0 of a Saleae | `FIXTURE-023` | **Yes** | Needs wires: a UART that sends text to channel 0, and GND |
+
+<!-- /tests:SALEAE -->
+
+## Power Supply
+
+<br/>
+
+Switches the board on and off, and measures what it needs. It understands SCPI, the usual text commands of instruments.
+
+| Question | Test |
+|---|---|
+| **Does the board get the right voltage, and how much current does it need?** | `CT-BENCH-001` |
+| **How long does it need to start?** | `CT-BENCH-003` |
+
+A current above `max_current` of the board switches it off at once. See [Bench](#bench).
+
+## Multimeter
+
+<br/>
+
+Measures one value exactly, such as the voltage behind a regulator. Any instrument that answers a question with a number can be used:
+
+```toml
+[equipment.dmm-1]
+scpi = "dmm.example:5025"
+query = "MEAS:VOLT:DC?"
+```
+
+`CT-BENCH-005` compares the answer with the limits of the board.
+
+## Bench
+
+<br/>
+
+A target board together with its instruments. The board says in `devices.toml` what is right, see [Limits of a Board](../tools/sub-mcp.md#bench-limits-of-a-board).
+
+```mermaid
+flowchart LR
+    PS["Power supply"] -->|switches| DUT["TARGET BOARD"]
+    DG["Digilent"] -->|drives pins| DUT
+    DUT --> SA["Saleae <br/> signals"]
+    DUT --> DM["Multimeter <br/> one value"]
+    DUT --> DI["Digilent <br/> levels"]
+    SA & DM & DI --> LIM["Compared with <br/> the limits"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class PS,DG entry
+    class DUT focus
+    class SA,DM,DI mcp
+    class LIM result
+```
+
+### Bench Tests
 
 <!-- tests:BENCH -->
 
@@ -269,12 +381,17 @@ A target board with its power supply and instruments. The limits come from the b
 | `CT-BENCH-003` | Time from power on to the first edge, in five starts | `FIXTURE-005` | **Yes** | Drives the power supply of the board |
 | `CT-BENCH-004` | Lowest and highest voltage of the analog signals | `FIXTURE-005` | **Yes** | Drives the power supply of the board |
 | `CT-BENCH-005` | Values of other instruments, such as a multimeter | `FIXTURE-005` | **Yes** | Drives the power supply of the board |
+| `CT-BENCH-006` | Drive inputs of the board with a Digilent, and check the levels that it answers | `FIXTURE-005` | **Yes** | Drives the power supply of the board, and the pins in drive |
 
 <!-- /tests:BENCH -->
 
-### Thermal Camera
+## Thermal Camera
+
+<br/>
 
 How hot the parts of the target board get, see [Thermal Images](../tools/sub-mcp.md#thermal-images-of-the-target-board).
+
+### Thermal Camera Tests
 
 <!-- tests:THERMAL -->
 
@@ -288,65 +405,21 @@ How hot the parts of the target board get, see [Thermal Images](../tools/sub-mcp
 
 <!-- /tests:THERMAL -->
 
-## Planned
+## FPGA
 
 <br/>
 
-These parts are not implemented yet. They come from the plans of [AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/test-framework/test-equipment.html).
+A chip whose logic you program yourself. No FPGA board is connected yet, but its logic already runs in a [simulation](test-tools.md#cocotb-and-icarus-verilog).
 
-!!! info "Terms"
-    | Term | Meaning |
-    |---|---|
-    | **FPGA**, **CPLD** | Chips whose logic you program yourself |
-    | **RTL** | The source of this logic, in Verilog or VHDL |
-    | **Bitstream** | The built logic, which is loaded into the FPGA |
-    | **VCD** | A file with all signals over time. GTKWave shows it |
-    | **FIFO** | A queue: what goes in first comes out first |
-
-### FPGA Simulation
-
-!!! question "Why is this important"
-    A simulation shows **every** signal inside the logic, and needs no board. On a real FPGA you see only its pins. So a mistake is found before a bitstream is built, which can take long.
-
-```mermaid
-flowchart LR
-    RTL["RTL source"] --> SIM["SIMULATION <br/> cocotb with Icarus <br/> or Verilator"]
-    SIM --> VCD["Waveform <br/> .vcd"]
-    VCD --> PY["Python checks <br/> edges and times"]
-    PY --> RES["Passed or failed"]
-    VCD -.->|after a failure| GTK["GTKWave <br/> you look at it"]
-
-    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
-    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
-    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
-    class RTL entry
-    class SIM focus
-    class VCD,PY mcp
-    class RES,GTK result
-```
-
-| Mode | Runs on | Checked with |
-|---|---|---|
-| `mock` | The simulation | The `.vcd` file |
-| `hil` | An FPGA board, loaded through JTAG | UART, FTDI, and the instruments |
-
-| Program | Used for |
+| Part | State |
 |---|---|
-| [cocotb](https://www.cocotb.org/) | Tests of the RTL, written in Python |
-| Icarus Verilog or Verilator | Runs the simulation |
-| [vcdvcd](https://github.com/cirosantilli/vcdvcd) | Reads the edges and times from the `.vcd` file |
-| [GTKWave](https://gtkwave.github.io/gtkwave/) | Shows the waveform, see [Look at the Waveforms](#look-at-the-waveforms) |
-| [openFPGALoader](https://github.com/trabucayre/openFPGALoader) | Loads the bitstream through the FT2232H |
+| Logic, waveforms, and the FIFO below | **Works** in the simulation |
+| Load an image into a real FPGA | Only imitated, with `CT-FPGA-001`. [openFPGALoader](https://github.com/trabucayre/openFPGALoader) can do it with an FT2232H |
+| The same tests with a real FPGA | **Planned**, needs a board |
 
-It will use `FIXTURE-004`, which has JTAG and the FPGA already.
+### FIFO of the FT2232H
 
-!!! note "Python decides, GTKWave only shows"
-    GTKWave needs a screen and cannot tell whether a signal is right. So a test never waits for it.
-
-### FPGA Data Link
-
-The FT2232H can also send eight bits at the same time to an FPGA or CPLD. That is much faster than SPI or UART.
+The adapter can send eight bits at the same time to an FPGA or CPLD. That is much faster than SPI or UART.
 
 | Mode | Channels | Highest speed |
 |---|---|---|
@@ -355,10 +428,10 @@ The FT2232H can also send eight bits at the same time to an FPGA or CPLD. That i
 
 | Test | Logic in the FPGA | Shows |
 |---|---|---|
-| Loopback | Sends every byte back | Wrong bytes, speed |
-| Test pattern | A counter | Lost bytes |
-| Test vectors | Uses the bytes as inputs, and returns its outputs | Whether the logic is right |
-| Capture | Records signals inside the FPGA | A waveform of the real chip |
+| `CT-FPGA-003` | Sends every byte back | Wrong bytes |
+| `CT-FPGA-004` | A counter | Lost bytes |
+| `CT-FPGA-005` | A multiplier: uses each byte as input, and returns the result | Whether the logic is right |
+| `CT-FPGA-006` | Records signals inside the FPGA | What really happens in the chip |
 
 | Pins of the synchronous FIFO | Use |
 |---|---|
@@ -370,4 +443,18 @@ The FT2232H can also send eight bits at the same time to an FPGA or CPLD. That i
 !!! danger "The FIFO mode stays in the adapter"
     It is written into the memory (EEPROM) of the adapter. Until it is changed back, this channel is no UART any more, so the console of a board does not work. Save the old content first, and use an adapter of its own.
 
-It needs an FPGA or CPLD board, because there must be logic on the other side.
+!!! example "Screen: the FIFO in the simulation"
+    The beginning of `CT-FPGA-003`. A low level means "active" for all names with `_n`.
+
+    ![Signals of the FIFO: first oe_n, then rd_n go low, and wr_n goes low only after both are high again](../imgs/fpga_fifo.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **`rxf_n` low** | The adapter has data for the FPGA |
+    | **`oe_n` low, one clock before `rd_n`** | The adapter takes over the data pins, then the FPGA reads |
+    | **`wr_n` low only after `oe_n` is high** | The FPGA sends. The two never drive the pins at the same time |
+
+    If `oe_n` and `wr_n` were low together, two outputs would work against each other. The test checks each clock for that.
+
+!!! note "Speed in the simulation"
+    It shows only that the logic wastes no clocks: up to one byte for each clock. A real adapter reaches about 40 MB/s because of USB.

@@ -38,6 +38,8 @@ body:
         - smoke
         - CT-FTDI-*
         - CT-DIGILENT-*
+        - CT-SALEAE-*
+        - CT-FPGA-*
         - CT-BENCH-*
         - CT-THERMAL-*
         - CT-BENCH-001
@@ -45,6 +47,7 @@ body:
         - CT-BENCH-003
         - CT-BENCH-004
         - CT-BENCH-005
+        - CT-BENCH-006
         - CT-BRIDGE-001
         - CT-DIGILENT-001
         - CT-DIGILENT-002
@@ -79,6 +82,11 @@ body:
         - CT-ESP32-003
         - CT-ESP32-004
         - CT-FPGA-001
+        - CT-FPGA-002
+        - CT-FPGA-003
+        - CT-FPGA-004
+        - CT-FPGA-005
+        - CT-FPGA-006
         - CT-FTDI-001
         - CT-FTDI-002
         - CT-FTDI-003
@@ -106,6 +114,9 @@ body:
         - CT-PROFILE-002
         - CT-PROFILE-003
         - CT-PROFILE-004
+        - CT-SALEAE-001
+        - CT-SALEAE-002
+        - CT-SALEAE-003
         - CT-SOFTCORE-001
         - CT-SYSTEM-001
         - CT-THERMAL-001
@@ -176,16 +187,17 @@ body:
 
         | Test ID | What it checks | mock | hil |
         | --- | --- | --- | --- |
-        | CT-FTDI-* | 16 tests. FT2232H adapter, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART | **Yes** | **Yes** |
+        | CT-FTDI-* | 16 tests. Adapters with an FT2232H, FT4232H, or FT232H, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART | **Yes** | **Yes** |
         | CT-DIGILENT-* | 28 tests. Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies | **Yes** | **Yes** |
-        | CT-BENCH-* | 5 tests. Bench of a board: power supply, start time, digital and analog signals with a Saleae, and multimeters | **Yes** | **Yes** |
+        | CT-SALEAE-* | 3 tests. Saleae logic analyzer: digital and analog recording, and decoding | **Yes** | **Yes** |
+        | CT-FPGA-* | 6 tests. FPGA: loading, and simulation of its logic with waveforms and the FIFO of an FT2232H | **Yes** | Not yet |
+        | CT-BENCH-* | 6 tests. Bench of a board: power supply, start time, digital and analog signals with a Saleae, pins with a Digilent, and multimeters | **Yes** | **Yes** |
         | CT-THERMAL-* | 5 tests. Thermal camera on the target board: parts, hot spots, rise, and final temperature | **Yes** | Not yet |
         | CT-BRIDGE-001 | Forward USB data to UART and measure both links | **Yes** | Not yet |
         | CT-ESP32-001 | Measure the free memory of the ESP32, and whether a test uses it up | **Yes** | **Yes** |
         | CT-ESP32-002 | The radio of the ESP32 receives Wi-Fi networks, without joining one or showing its name | **Yes** | **Yes** |
         | CT-ESP32-003 | Crash the firmware on purpose: the report names the function, and the board starts again | **Yes** | Drives the reset line, and crashes the firmware |
         | CT-ESP32-004 | Let the firmware hang on purpose: the watchdog finds the function and restarts the board | **Yes** | Drives the reset line, and stops the firmware |
-        | CT-FPGA-001 | Program the FPGA and check the JTAG data path | **Yes** | Not yet |
         | CT-GATEWAY-001 | Forward USB data to the network and check every packet | **Yes** | Not yet |
         | CT-JTAG-001 | Read the chip number of the target board 10 times through JTAG | **Yes** | Drives TCK, TDI, and TMS of the JTAG channel |
         | CT-JTAG-002 | Stop the processor of the target board and let it continue, 5 times | **Yes** | Drives the JTAG channel, and stops the processor |

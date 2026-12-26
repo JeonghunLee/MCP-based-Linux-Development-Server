@@ -49,13 +49,13 @@ PROGRAMS = [  # used for, program, how to ask for its version
     ("Build", "idf.py", "--version"),
     ("Virtual board", "qemu-system-arm", "--version"), ("Virtual board", "qemu-system-xtensa", "--version"),
     ("Debug", "openocd", "--version"), ("Debug", "openocd-esp32", "--version"), ("Debug", "gdb", "--version"), ("Debug", "gdb-multiarch", "--version"),
-    ("Test tools", "strace", "-V"), ("Test tools", "ltrace", "-V"), ("Test tools", "valgrind", "--version"), ("Test tools", "trace-cmd", "version"),
+    ("Test tools", "strace", "-V"), ("Test tools", "ltrace", "-V"), ("Test tools", "valgrind", "--version"), ("Test tools", "trace-cmd", "version"), ("Test tools", "iverilog", "-V"),
     ("Profilers", "perf", "--version"), ("Profilers", "time", "--version"), ("Profilers", "vmstat", "-V"),
     ("Network", "ssh", "-V"), ("Network", "ethtool", "--version"), ("Network", "tcpdump", "--version"), ("Network", "tshark", "--version"),
     ("Signals", "sigrok-cli", "--version"), ("Signals", "gtkwave", "--version"),
     ("Local LLM", "ollama", "--version"), ("Base", "python3", "--version"), ("Base", "git", "--version"),
 ]  # fmt: skip
-PACKAGES = ("mcp", "pytest", "pyserial", "pyusb")
+PACKAGES = ("mcp", "pytest", "pyserial", "pyusb", "cocotb")
 WAVEFORMS = "WaveForms SDK"
 
 

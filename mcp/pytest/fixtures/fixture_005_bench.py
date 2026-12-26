@@ -1,4 +1,4 @@
-"""A bench: a board with its power supply, a Saleae logic analyzer, and other instruments with SCPI."""
+"""A bench: a board with its power supply, a Saleae logic analyzer, a Digilent, and other instruments with SCPI."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -12,7 +12,7 @@ from test_equipments.bench import HILBench, MockBench
 FIXTURE_META = {
     "fixture_id": "FIXTURE-005",
     "interfaces": [],
-    "equipments": ["Power Supply", "Saleae", "SCPI"],
+    "equipments": ["Power Supply", "Saleae", "Digilent", "SCPI"],
     "modes": {
         "mock": {"enabled": True},
         "hil": {"enabled": True},

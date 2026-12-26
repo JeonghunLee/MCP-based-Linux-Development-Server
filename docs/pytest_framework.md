@@ -160,8 +160,10 @@ These tests need the [test firmware](tools/esp32.md) of the pipeline `Board-ESP3
 |---|---|---|
 | `CT-UART-*`, `CT-USB-001`, `CT-TOOL-*`, `CT-PROFILE-*`, ... | Interfaces of the target board and their combinations | [Test Interface](test-framework/test-interface.md#tests) |
 | `CT-BENCH-*` | A real board with power supply, logic analyzer, and multimeter | [Bench](test-framework/test-equipment.md#bench) |
-| `CT-FTDI-*` | FT2232H adapter | [FT2232H](test-framework/test-equipment.md#ft2232h) |
+| `CT-FTDI-*` | Adapters with an FT2232H, FT4232H, or FT232H | [FTDI](test-framework/test-equipment.md#ftdi) |
 | `CT-DIGILENT-*` | Analog Discovery 2 | [Digilent](test-framework/test-equipment.md#digilent) |
+| `CT-SALEAE-*` | Saleae logic analyzer | [Saleae](test-framework/test-equipment.md#saleae) |
+| `CT-FPGA-*` | Logic of an FPGA, in a simulation | [cocotb and Icarus Verilog](test-framework/test-tools.md#cocotb-and-icarus-verilog) |
 | `CT-THERMAL-*` | Temperatures of the target board | [Thermal Camera](test-framework/test-equipment.md#thermal-camera) |
 
 ## Identifiers

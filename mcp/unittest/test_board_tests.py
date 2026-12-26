@@ -30,11 +30,18 @@ def start(tmp_path, *arguments, ftdi="", devices=""):
     return process.returncode, process.stdout + process.stderr
 
 
-def test_all_tests_pass_with_mock(tmp_path):
+def test_all_tests_pass_with_mock(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(SOURCE)
+    from test_tools.fpga_simulation import missing_program
+
     code, output = start(tmp_path, "--test-id", "CT-*")
     assert code == 0, output
     results = [json.loads(path.read_text()) for path in (tmp_path / "test").glob("*.json")]
     count = sum(path.read_text(encoding="utf-8").count("test_id=") for path in SOURCE.glob("test_cases/test_*.py"))
+    if missing_program() and "CI" not in os.environ:  # the simulation of an FPGA needs Icarus Verilog
+        assert "5 skipped" in output
+        results = [result for result in results if result["fixture_id"] != "FIXTURE-022"]
+        count -= 5
     assert len(results) == count >= 52 and {(result["status"], result["mode"]) for result in results} == {("PASS", "mock")}
     assert (tmp_path / "test" / "CT-DIGILENT-002-1.svg").read_text().startswith("<svg")
     pattern = (tmp_path / "test" / "CT-DIGILENT-004-1.vcd").read_text()
@@ -128,3 +135,66 @@ assert run([good] * 9 + [0x120034E5])[0] and run([0x4BA00476] * 10)[0]
 """)
     result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr
+
+
+def test_every_ftdi_chip_with_mpsse(monkeypatch):
+    monkeypatch.syspath_prepend(SOURCE)
+    from test_equipments.ftdi.mock import MockFTDIController
+
+    for chip, channels, pins in (("FT2232H", "AB", 16), ("FT4232H", "AB", 8), ("FT232H", "A", 16)):
+        ftdi = MockFTDIController(chip)
+        ftdi.connect()
+        assert ftdi.channels == tuple(f"{chip} {letter}" for letter in channels)
+        last = ftdi.channels[-1]
+        assert len(ftdi.pin_names(last)) == pins and ftdi.pin_names(last)[0] == f"{channels[-1]}DBUS0"
+        assert ftdi.loopback(last, b"abc") == b"abc"
+        with ftdi.gpio(last) as gpio:
+            gpio.write(0x55, outputs=0xFF)
+            assert gpio.read() == (0x55 if pins == 8 else 0xFF55)
+
+
+def test_the_adapter_of_a_test_is_the_one_that_is_locked(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(SOURCE)
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(tmp_path / "devices.toml"))
+    monkeypatch.delenv("EQUIPMENTS", raising=False)
+    from main_mcp.config import load_tests
+    from test_equipments.settings import instrument
+
+    (tmp_path / "mcp" / "pytest").mkdir(parents=True)
+    (tmp_path / "mcp" / "pytest" / "tests.toml").write_text('[uses_hil]\n"CT-FTDI-*" = ["ft4232"]\n')
+    (tmp_path / "devices.toml").write_text(f'[folders]\nmcp = "{tmp_path / "mcp"}"\n')
+    (tmp_path / "pytest.test_equipments.ftdi.toml").write_text(
+        '[equipment.ft2232]\nusb_id = "0403:6010"\n[equipment.ft4232]\nusb_id = "0403:6011"\n[equipment.uart]\nusb_id = "0403:6001"\n'
+    )
+    (tmp_path / "pytest.test_equipments.digilent.toml").write_text('[equipment.scope]\ndigilent = "auto"\nusb_id = "0403:6014"\n')
+    with pytest.raises(RuntimeError, match="not 2. With several"):
+        instrument("ftdi")
+    chosen = load_tests("CT-FTDI-001", "hil").variables["EQUIPMENTS"]
+    monkeypatch.setenv("EQUIPMENTS", chosen)
+    assert chosen == "ft4232" and instrument("ftdi")[0] == "ft4232" and instrument("digilent")[0] == "scope"
+
+
+def test_an_analog_discovery_is_not_taken_for_an_ft232h(tmp_path, monkeypatch):
+    from sub_mcp.equipment import usb
+
+    for name, maker, number in (("1-1", "Digilent", "7"), ("1-2", "FTDI", "8")):
+        (tmp_path / name).mkdir()
+        for file, text in (("manufacturer", maker), ("busnum", "1"), ("devnum", number)):
+            (tmp_path / name / file).write_text(text + "\n")
+    monkeypatch.setattr(usb, "SYSFS", tmp_path)
+    assert usb.digilent_addresses() == {(1, 7)}
+
+
+def test_read_a_waveform_of_a_simulator():
+    from sub_mcp.equipment.capture_vcd import read_vcd, vcd
+
+    text = """$timescale 1ps $end
+$scope module top $end $var wire 1 ! clk $end $var reg 4 " count [3:0] $end
+$scope module part $end $var wire 1 ! clk_in $end $upscope $end $upscope $end
+$enddefinitions $end
+#0 $dumpvars x! bx " $end
+#1500 1! b101 "
+#2000 0!
+"""
+    assert read_vcd(text) == {"clk": [(0, None), (1.5, 1), (2, 0)], "count": [(0, None), (1.5, 5)]}
+    assert read_vcd(vcd([("D0", [0, 1, 1])], 1e6, digital=True)) == {"D0": [(0, 0), (1000, 1)]}

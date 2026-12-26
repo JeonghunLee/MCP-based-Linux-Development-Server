@@ -103,7 +103,8 @@ class HILWaveFormsController:
 
     def drive_pins(self, mask: int, value: int) -> int:
         """Drive the pins in the mask and return the level of all 16 pins."""
-        require_outputs("digilent", f"Static I/O mask 0x{mask:04X}")
+        if mask:
+            require_outputs("digilent", f"Static I/O mask 0x{mask:04X}")
         self._call("FDwfDigitalIOOutputEnableSet", self._handle, ctypes.c_uint(mask))
         self._call("FDwfDigitalIOOutputSet", self._handle, ctypes.c_uint(value))
         self._call("FDwfDigitalIOConfigure", self._handle)

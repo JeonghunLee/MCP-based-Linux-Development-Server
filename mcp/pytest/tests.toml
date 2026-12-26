@@ -5,6 +5,7 @@ timeout_seconds = 600
 
 # Instruments that tests with real hardware (hil) use. A run locks them, so no other agent can use them meanwhile.
 # The names are those in mcp/configs/pytest.test_equipments.<name>.toml.
+# With several adapters of FTDI, write here which one a test uses, for example "CT-FTDI-*" = ["ft4232"].
 [uses_hil]
 "CT-FTDI-*" = ["ft2232"]
 "CT-JTAG-*" = ["ft2232"]     # the board behind it, also for UART, TOOL, and PROFILE
@@ -14,6 +15,7 @@ timeout_seconds = 600
 "CT-PROFILE-*" = ["ft2232"]
 "CT-NETWORK-*" = ["board-linux"]   # your board with ssh
 "CT-DIGILENT-*" = ["digilent"]
+"CT-SALEAE-*" = ["saleae"]
 "CT-BENCH-*" = ["board-a"]   # your board with limits; its power supply and equipments are locked with it
 
 # Your own names for several tests, for example: lnxdev-board-test run smoke

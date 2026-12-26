@@ -453,11 +453,13 @@ D0_first_edge = { max = 0.3 }
 | `D0_edges`, `D0_hertz` | Saleae, digital channel 0 | Number of edges, and frequency |
 | `D0_first_edge` | Saleae, digital channel 0 | Seconds from power on to the first edge, in five starts |
 | `A0_min`, `A0_max` | Saleae, analog channel 0 | Lowest and highest voltage |
+| `DIO1` | Digilent, digital pin 1 | Its level, 0 or 1, after the pins in `drive` of the board |
 | `dmm-1` | The instrument with this name | Its answer to `query`, such as `MEAS:VOLT:DC?` |
 
 | Instrument | Setting |
 |---|---|
 | Saleae | `logic2 = "127.0.0.1:10430"`: the program Logic 2 must run with its automation server on, and the package `logic2-automation` is needed |
+| Digilent | In `equipments` of the board. `drive = { DIO0 = [0, 1] }` of the board gives pin 0 these levels, one after another; this needs `allow_outputs = true` |
 | Multimeter | `scpi = "dmm.example:5025"` and `query = "MEAS:VOLT:DC?"` |
 
 Set the board in `[uses_hil]` of `~/workspace/mcp/pytest/tests.toml`, then run `lnxdev-board-test run "CT-BENCH-*" --fixture-mode hil`.

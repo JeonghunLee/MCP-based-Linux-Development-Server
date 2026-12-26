@@ -1,5 +1,6 @@
 """Write waveforms as VCD (value change dump), which GTKWave, PulseView, and simulators of FPGAs use."""
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -31,3 +32,40 @@ def vcd(signals: Sequence[tuple[str, Sequence[float]]], sample_rate: float, digi
             last = list(row)
     lines.append(f"#{round(count * NANOSECONDS / sample_rate)}")  # so that the last value also has a length
     return "\n".join(lines) + "\n"
+
+
+UNITS = {"s": 1e9, "ms": 1e6, "us": 1e3, "ns": 1.0, "ps": 1e-3, "fs": 1e-6}
+
+
+def read_vcd(text: str) -> dict[str, list[tuple[float, int | None]]]:
+    """Return each change of the signals of the top module: (time in ns, value). None is unknown or not driven."""
+    header, _, body = text.partition("$enddefinitions")
+    number, unit = re.search(r"\$timescale\s+(\d+)\s*(\w+)", header).groups()
+    step = int(number) * UNITS[unit]
+    names: dict[str, list[str]] = {}
+    depth = 0
+    for words in (part.split() for part in header.split("$end")):
+        if words[:1] == ["$scope"]:
+            depth += 1
+        elif words[:1] == ["$upscope"]:
+            depth -= 1
+        elif words[:1] == ["$var"] and depth == 1 and words[1] in ("wire", "reg"):
+            names.setdefault(words[3], []).append(words[4])
+    signals: dict[str, list[tuple[float, int | None]]] = {name: [] for same in names.values() for name in same}
+    time, words = 0.0, iter(body.split()[1:])
+    for word in words:
+        if word[0] == "#":
+            time = int(word[1:]) * step
+            continue
+        if word[0] in "bB":
+            value, mark = word[1:], next(words)
+        elif word[0] in "01xXzZ":
+            value, mark = word[0], word[1:]
+        elif word[0] in "rR":
+            next(words)
+            continue
+        else:
+            continue  # $dumpvars and $end
+        for name in names.get(mark, ()):
+            signals[name].append((time, int(value, 2) if set(value) <= {"0", "1"} else None))
+    return signals

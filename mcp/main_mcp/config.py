@@ -52,6 +52,7 @@ class DeviceEntry:
     analog_sample_rate: int = 625_000
     capture_seconds: float = 1.0
     limits: dict[str, dict[str, float]] = field(default_factory=dict)  # "min" and "max" of what the bench measures on a board
+    drive: dict[str, list[int]] = field(default_factory=dict)  # levels that a Digilent gives to pins of a board, one after another
     allow_outputs: bool = False  # tests may drive the pins and supplies of this instrument
     equipments: list[str] = field(default_factory=list)  # instruments that a board is connected through; locked with it
     power: "PowerConfig | None" = None  # what switches the power of a board
@@ -384,6 +385,7 @@ def select_test(config: PipelineConfig, test_id: str | None, mode: str | None) -
         if not wanted or not all(any(fnmatchcase(name, key) for key in config.uses_hil) for name in wanted):
             raise ToolError(f"{config.name} needs one of these Test IDs for hil: {', '.join(config.uses_hil)}.")
         uses = list(dict.fromkeys(uses + sum(names, [])))
+        chosen["EQUIPMENTS"] = ",".join(uses)  # if there are several of a kind, the tests take the one that is locked
     return replace(config, uses=uses, variables={**config.variables, **chosen})
 
 
@@ -689,6 +691,10 @@ def _openocd_file(name: str | None, path: Path, data: dict) -> str | None:
     return str(Path(folders["mcp"]).expanduser() / "configs" / file)
 
 
+def _is_levels(levels: object) -> bool:
+    return isinstance(levels, list) and bool(levels) and all(type(level) is int and level in (0, 1) for level in levels)
+
+
 def _check_bench(where: str, entry: dict, equipment: bool) -> None:
     """Check what the tests CT-BENCH-* use: limits of a board, a query of an instrument, and the settings of a Saleae."""
     limits = entry.get("limits", {})
@@ -696,6 +702,11 @@ def _check_bench(where: str, entry: dict, equipment: bool) -> None:
         raise ToolError(f"limits of {where} must look like {{ voltage = {{ min = 3.2, max = 3.4 }} }}, with min, max, or both.")
     if limits and equipment:
         raise ToolError(f"limits of {where} is only for boards.")
+    drive = entry.get("drive", {})
+    if not isinstance(drive, dict) or not all(re.fullmatch(r"DIO([0-9]|1[0-5])", pin) and _is_levels(levels) for pin, levels in drive.items()):
+        raise ToolError(f"drive of {where} must look like {{ DIO0 = [0, 1] }}, with DIO0 to DIO15 and the levels 0 and 1.")
+    if drive and equipment:
+        raise ToolError(f"drive of {where} is only for boards.")
     if "query" in entry and (not isinstance(entry["query"], str) or not re.fullmatch(r"[ -~]*\?[ -~]*", entry["query"]) or "scpi" not in entry):
         raise ToolError(f'query of {where} needs scpi, and must be a question such as "MEAS:VOLT:DC?".')
     if "logic2" in entry and not GDB_ADDRESS.fullmatch(str(entry["logic2"])):
@@ -797,6 +808,7 @@ def load_config() -> DeviceConfig:
                 analog_sample_rate=entry.get("analog_sample_rate", 625_000),
                 capture_seconds=entry.get("capture_seconds", 1.0),
                 limits=entry.get("limits", {}),
+                drive=entry.get("drive", {}),
                 allow_outputs=entry.get("allow_outputs", False),
                 channels=entry.get("channels", {}),
                 input_only_pins=entry.get("input_only_pins", {}),

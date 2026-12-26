@@ -1,18 +1,27 @@
 """Reads the instruments of this server from pytest.test_equipments.<name>.toml, so that no test has its numbers."""
 
-from main_mcp.config import DeviceEntry, load_config
+import os
 
-FT2232H = "0403:6010"
+from main_mcp.config import DeviceEntry, load_config
+from sub_mcp.equipment.usb import CHIPS, FTDI
+
+MPSSE = {f"{FTDI}:{product}" for product, (_, spi_i2c) in CHIPS.items() if spi_i2c}  # FT2232H, FT4232H, and FT232H
 
 
 def instrument(kind: str) -> tuple[str, DeviceEntry]:
-    """Return the name and the settings of the only instrument of a kind: "ftdi" for an FT2232H, or "digilent"."""
+    """Return the name and the settings of an instrument: "ftdi" for a chip with MPSSE, "digilent", or "saleae".
+
+    If there are several, it is the one that [uses_hil] in tests.toml names for this test, which is also locked.
+    """
     found = {
         name: entry for name, entry in load_config().devices.items()
-        if (entry.digilent if kind == "digilent" else entry.usb_id == FT2232H and not entry.digilent)
+        if (entry.digilent if kind == "digilent" else entry.logic2 if kind == "saleae" else entry.usb_id in MPSSE and not entry.digilent)
     }  # fmt: skip
+    if len(found) > 1:
+        used = os.environ.get("EQUIPMENTS", "").split(",")
+        found = {name: entry for name, entry in found.items() if name in used} or found
     if len(found) != 1:
-        raise RuntimeError(f"pytest.test_equipments.{kind}.toml needs exactly one instrument for these tests, not {len(found)}.")
+        raise RuntimeError(f"pytest.test_equipments.{kind}.toml needs exactly one instrument for these tests, not {len(found)}. With several, name one in [uses_hil] of tests.toml.")
     return next(iter(found.items()))
 
 

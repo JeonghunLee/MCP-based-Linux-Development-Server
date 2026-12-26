@@ -5,6 +5,7 @@
 
 # Test
 pyusb>=1.3,<2  # for the FTDI tests in mcp/pytest
+cocotb>=2,<3  # for the simulation of an FPGA in mcp/pytest; needs iverilog
 pytest>=9.2,<10
 pytest-xdist>=3.8,<4  # -n 3 --dist loadfile runs the test files side by side
 

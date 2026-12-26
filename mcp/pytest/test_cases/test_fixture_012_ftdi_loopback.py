@@ -9,12 +9,12 @@ from fixtures.fixture_012_ftdi import Fixture012, fixture_012
     category="communication",
     fixture_id="FIXTURE-012",
     fixture_mode="mock",
-    description="Check both FT2232H channels with the loopback inside the chip",
+    description="Check each MPSSE channel with the loopback inside the chip",
 )
 def test_ftdi_loopback(fixture_012: Fixture012, ct_result: CTResultRecorder) -> None:
     ftdi = fixture_012.ftdi
     pattern = bytes(range(256)) * 4
-    assert len(ftdi.channels) == 2
+    assert ftdi.channels
     for channel in ftdi.channels:
         assert ftdi.loopback(channel, pattern) == pattern, channel
     ct_result.metrics.update({"channels": len(ftdi.channels), "bytes_per_channel": len(pattern), "integrity_error": 0.0})

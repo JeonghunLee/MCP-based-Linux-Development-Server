@@ -9,13 +9,13 @@ from fixtures.fixture_012_ftdi import Fixture012, fixture_012
     category="functional",
     fixture_id="FIXTURE-012",
     fixture_mode="mock",
-    description="Drive the free GPIO pins of both channels and read them back",
-    outputs="All pins of both channels, except those in input_only_pins",
+    description="Drive the free GPIO pins of each MPSSE channel and read them back",
+    outputs="All pins of each MPSSE channel, except those in input_only_pins",
 )
 def test_ftdi_gpio(fixture_012: Fixture012, ct_result: CTResultRecorder) -> None:
     ftdi = fixture_012.ftdi
     input_only = ftdi.input_only()
-    values = [1 << pin for pin in range(16)] + [0x0000, 0xFFFF, 0x5555, 0xAAAA]
+    values = [1 << pin for pin in range(len(ftdi.pin_names(ftdi.channels[0])))] + [0x0000, 0xFFFF, 0x5555, 0xAAAA]
     driven = 0
     for channel in ftdi.channels:
         names = ftdi.pin_names(channel)

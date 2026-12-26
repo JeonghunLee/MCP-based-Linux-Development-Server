@@ -279,6 +279,7 @@ They are in `~/.local/bin`.
 | [`lnxdev-pytest`](pytest_framework.md) | Pytest of the installed server | A step of a pipeline |
 | [`lnxdev-report`](tools/pipeline.md#reports) | [Report](tools/pipeline.md#reports) as HTML or Word | You |
 | [`lnxdev-thermal`](tools/sub-mcp.md#thermal-images-of-the-target-board) | [Thermal images](tools/sub-mcp.md#thermal-images-of-the-target-board) | A pipeline, you |
+| [`lnxdev-pcb-order`](test-framework/test-tools.md#order-with-pcbway) | [Price and shopping cart](test-framework/test-tools.md#order-the-board) of a PCB manufacturer | You |
 | [`lnxdev-config`](tools/device-locks.md#register-devices) | Writes the settings of connected devices | You |
 | [`lnxdev-mcp-pr`](tools/local-llm.md#write-pull-requests) | Pull requests, only if you want them | The AI agent |
 

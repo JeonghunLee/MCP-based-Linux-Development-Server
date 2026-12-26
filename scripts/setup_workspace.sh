@@ -41,7 +41,7 @@ bin="$HOME/.local/bin"
 "$installed/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps --force-reinstall "$root"
 mkdir -p "$bin"
 for command in lnxdev-agent_mcp lnxdev-main_mcp lnxdev-config lnxdev-pipeline lnxdev-board-test lnxdev-mcp-pr lnxdev-mcp-issues lnxdev-github-mcp \
-    lnxdev-thermal lnxdev-report lnxdev-pytest; do
+    lnxdev-thermal lnxdev-pcb-order lnxdev-report lnxdev-pytest; do
     ln -sfn "$installed/bin/$command" "$bin/$command"
 done
 echo "$commit" > "$installed/commit"

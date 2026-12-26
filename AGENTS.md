@@ -91,6 +91,7 @@ git push origin v0.1.0
 ## Hardware Safety
 
 - Get user approval before any operation that changes device state, such as `flash_firmware`, `reset_target`, `write_uart`, `run_gdb`, `run_pipeline`, `lnxdev-pipeline`, `delegate_work`, `run_test` and `lnxdev-board-test` with `hil`, or power control. Virtual QEMU boards do not need approval.
+- `lnxdev-pcb-order cart` uploads a design to another company: get user approval for these files each time. Paying is only for the user.
 - Lock shared devices (boards, JTAG, UART, test equipment) before use. Only one agent may use a device at a time.
 - Set `--approved` of `lnxdev-pipeline` only after the user has approved this pipeline and the number of runs or the time.
 - `lnxdev-pipeline`, `lnxdev-board-test`, `delegate_work`, and `collect_logs` lock the device themselves and release it after the runs. Do not lock it for them. `delegate_work` and `collect_logs` wait while another agent uses it; `lnxdev-pipeline` waits only with `--wait <seconds>`.

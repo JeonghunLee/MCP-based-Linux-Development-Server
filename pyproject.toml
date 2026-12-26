@@ -23,6 +23,7 @@ lnxdev-mcp-pr = "sub_mcp.local_llm.pull_request:main"
 lnxdev-github-mcp = "pipeline_runner.github:main"
 lnxdev-mcp-issues = "pipeline_runner.issues:main"
 lnxdev-thermal = "sub_mcp.equipment.thermal:main"
+lnxdev-pcb-order = "pipeline_runner.pcb_order:main"
 lnxdev-report = "pipeline_runner.documents:main"
 lnxdev-pytest = "main_mcp.process_name:run_pytest"
 

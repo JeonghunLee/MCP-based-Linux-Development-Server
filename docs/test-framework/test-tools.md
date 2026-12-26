@@ -636,7 +636,7 @@ Shows and exports the Gerber files, layer by layer. This is the last look at wha
 
 ### Order the Board
 
-**Partly planned.** The way up to the files for the manufacturer works, see `CT-PCB-007`. The connection to a manufacturer is planned. A PCB can be ordered online, and some manufacturers let a program do a part of it. So the way from the design to the order can be one [pipeline](../tools/pipeline.md):
+**Written, but not tried with the real manufacturer yet**: PCBWay has to give you a key first. The way up to the files for the manufacturer works, see `CT-PCB-007`. A PCB can be ordered online, and some manufacturers let a program do a part of it. So the way from the design to the order can be one [pipeline](../tools/pipeline.md):
 
 ```mermaid
 flowchart LR
@@ -657,11 +657,66 @@ flowchart LR
     class ST result
 ```
 
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **Gerber files** | One drawing for each layer of the board; the manufacturer works from them |
+    | **API** | A website for programs instead of people |
+    | **Key** | The password of a program. Who has it can order in your name |
+    | **HASL**, **Immersion gold** | Surface of the pads: tin, or gold for very small parts |
+
+!!! question "Why is this important"
+    | Reason | Example |
+    |---|---|
+    | **Nobody types the size again** | It is read from the same files that are ordered |
+    | **The price is known during the design** | A smaller hole or a fourth layer can cost several times as much |
+    | **Only checked files are ordered** | The pipeline stops when a test fails |
+
+#### Order with PCBWay
+
+The command `lnxdev-pcb-order` does one step at a time:
+
+```bash
+lnxdev-pcb-order look  board.zip
+lnxdev-pcb-order price board.zip --quantity 5 --city Seoul --postal-code 04524
+lnxdev-pcb-order cart  board.zip --quantity 5 --days 3 --approved
+lnxdev-pcb-order state W0002AS1
+```
+
+| Step | What it does | What leaves the server |
+|---|---|---|
+| `look` | Reads size, layers, and the smallest hole from the files | **Nothing** |
+| `price` | Asks for the price of each production time, and of the shipping | Size, options, city, and postal code; **not the design** |
+| `cart` | Puts the board into the shopping cart | **The design.** Only with `--approved`, after a person has allowed it |
+| `state` | Shows which steps of the production are finished | The order number |
+| Pay | **Not possible with this command** | You do it on the website |
+
+Give `cart` the same options as `price`, for example `--color` and `--thickness`. `lnxdev-pcb-order price --help` shows all of them. The API does not name the currency of its prices, so check it in the shopping cart.
+
+!!! tip "Get a key"
+    1. Register at [PCBWay](https://www.pcbway.com/), then ask for access to the API at the address on [its page](https://www.pcbway.com/api_cooperation.html). PCBWay decides who gets it.
+    2. Write the key into a file that only you can read:
+
+    ```bash
+    install -m 600 /dev/null ~/.config/lnxdev-mcp/pcbway-key
+    nano ~/.config/lnxdev-mcp/pcbway-key
+    ```
+
+    Never put the key into a project, an issue, or a chat.
+
+| What was tried | Result |
+|---|---|
+| Files of KiCad and of the example | **Read correctly** |
+| All steps with an imitated manufacturer | **Passed** in the tests of this server |
+| The real PCBWay | Not yet, a key is needed |
+
+#### Manufacturers
+
 | Manufacturer | Connection | What a program can do | Access |
 |---|---|---|---|
-| **PCBWay** | [API for partners](https://api-partner.pcbway.com/) | Price, shopping cart, cancel, payment, and state of the production; each is a call of its own | Ask PCBWay for it |
-| **JLCPCB** | [API](https://api.jlcpcb.com/) | Price, order, and state of the production | Register and apply; free |
-| **Aisler** | [Plugin for KiCad](https://github.com/AislerHQ/PushForKiCad) | Uploads the files; you order on the website | None stated |
+| **PCBWay**, used here | [API for partners](https://api-partner.pcbway.com/) | Price, shopping cart, cancel, payment, and state of the production; each is a call of its own | Ask PCBWay for it |
+| JLCPCB, **Planned** | [API](https://api.jlcpcb.com/) | Price, order, and state of the production | Register and apply; free |
+| Aisler, **Planned** | [Plugin for KiCad](https://github.com/AislerHQ/PushForKiCad) | Uploads the files; you order on the website | None stated |
 
 !!! danger "A program never pays"
     An order costs money and cannot be taken back once the production has started. The pipeline stops at the shopping cart, and a person checks the price, the files, and the address. The keys of the API stay on the server.

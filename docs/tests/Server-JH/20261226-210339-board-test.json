@@ -1,0 +1,61 @@
+{
+  "job_id": "20261226-210339-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-FTDI-010",
+  "test_id": "CT-FTDI-010",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 2.7,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 2.7,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-FTDI-010": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.314,
+      "values": {
+        "rounds": [
+          20,
+          20,
+          20
+        ],
+        "bytes_per_channel": [
+          10240,
+          10240,
+          10240
+        ]
+      },
+      "description": "Use channels A and B at the same time with different data",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    }
+  },
+  "issue": 84
+}

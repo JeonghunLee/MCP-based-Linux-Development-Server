@@ -1,0 +1,5 @@
+.                                                                        [100%]
+PASS CT-FTDI-010 HIL
+  rounds 20
+  bytes_per_channel 10240
+1 passed in 0.50s

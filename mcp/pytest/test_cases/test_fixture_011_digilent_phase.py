@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import logic_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Generate two signals with a 90 degree phase and measure the shift",
+    picture="Two square waves of 10 kHz. DIO 1 changes a quarter of a period, 25 µs, before DIO 0. Without this shift, both would change at the same time.",
     outputs="DIO 0 and 1",
 )
 def test_digilent_phase(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:

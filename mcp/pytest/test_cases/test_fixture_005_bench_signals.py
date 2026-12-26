@@ -11,6 +11,7 @@ from test_equipments.bench import select
     fixture_id="FIXTURE-005",
     fixture_mode="mock",
     description="Edges and frequency of the digital signals of the board",
+    picture="Each line is one signal of the board, from the moment before power on. It stays low until the board starts, and then changes regularly. A line that never changes: look at the wire and at the supply first.",
     outputs="the power supply of the board",
     needs="D*_edges|D*_hertz",
 )

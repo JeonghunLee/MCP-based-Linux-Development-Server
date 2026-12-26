@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import logic_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Capture the 16 digital inputs with the logic analyzer",
+    picture="All 16 digital inputs with nothing connected. Each line should stay on one level. A line that changes has a wire connected.",
 )
 def test_digilent_logic(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:
     capture = fixture_011.digilent.capture_logic(samples=4096)

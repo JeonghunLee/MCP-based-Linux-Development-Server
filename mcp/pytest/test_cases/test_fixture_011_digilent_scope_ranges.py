@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import scope_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Compare the resolution of the 5 V and 50 V oscilloscope ranges",
+    picture="The noise of the open inputs in two ranges. The steps are larger in the 50 V range, because it divides a larger range into the same number of steps. So use the small range for small signals.",
 )
 def test_digilent_scope_ranges(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:
     limits = {5: (0.0, 0.001), 50: (0.001, 0.01)}

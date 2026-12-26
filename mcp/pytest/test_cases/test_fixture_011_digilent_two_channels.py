@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import scope_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Generate two sine waves with a 90 degree phase and measure both channels",
+    picture="Two sine waves of the same height. One is a quarter of a period ahead of the other, which is 90 degrees. Two equal lines mean that both inputs are on the same generator.",
     outputs="W1 and W2",
     wiring="W1 to 1+, W2 to 2+, GND to 1- and 2-",
 )

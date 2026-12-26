@@ -15,6 +15,7 @@ from test_equipments.ftdi.mpsse import MAX_CLOCK_HZ
     fixture_id="FIXTURE-012",
     fixture_mode="mock",
     description="Measure the loopback throughput at the maximum clock",
+    picture="The speed of each block of 1 KiB. The line goes up and down, because USB shares its time with other devices. Single low points are normal; a low line as a whole points to the USB connection.",
 )
 def test_ftdi_throughput(fixture_012: Fixture012, ct_result: CTResultRecorder) -> None:
     ftdi = fixture_012.ftdi

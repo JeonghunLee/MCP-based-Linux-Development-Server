@@ -194,6 +194,7 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
     if links.index:
         lines += [f"Go to the [Test Results Index]({links.index})", ""]
     lines += [*times.table(), "", "## Test Summary", ""]
+    known: dict[str, dict[str, str]] = {}
     if job.tests:
         known = db_branch.describe_tests(job.tests)
         tests = {name: test | known[name] for name, test in job.tests.items()}
@@ -227,6 +228,8 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
         groups.setdefault(name or part, []).append((part, address))
     for name, pictures in groups.items():
         lines += [f"<details><summary>{name}</summary>", ""]
+        if text := known.get(name, {}).get("picture"):
+            lines += [f"{db_branch.PICTURE} {text}", ""]
         for title, address in pictures:
             lines += [f"**{title}**", "", f"![{title}]({address})", ""]
         lines.append("</details>")

@@ -13,6 +13,7 @@ from fixtures.fixture_011_digilent import Fixture011, fixture_011
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Read the USB supply and temperature of the Digilent device",
+    picture="Ten readings of the instrument itself. The line should be almost flat; the axis is enlarged, so small steps are normal. A falling voltage points to the USB cable or the hub.",
 )
 def test_digilent_monitor(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:
     samples = []

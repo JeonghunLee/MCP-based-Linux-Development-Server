@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import scope_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Capture both oscilloscope channels with open inputs",
+    picture="The noise of an input with nothing connected. It should stay close to 0 V. A large wave means that a wire is still connected and works as an antenna.",
 )
 def test_digilent_scope(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:
     capture = fixture_011.digilent.capture_scope()

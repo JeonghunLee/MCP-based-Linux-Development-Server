@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import logic_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Drive an 8-pin pattern on DIO 8 to 15 and check every pin",
+    picture="Eight pins. Each one changes half as often as the pin before, from 100 kHz on DIO 8 down to 0.8 kHz on DIO 15. Two lines that are equal: two pins touch each other.",
     outputs="DIO 8 to 15",
 )
 def test_digilent_pattern_bus(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:

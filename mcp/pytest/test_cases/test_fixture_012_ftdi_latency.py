@@ -15,6 +15,7 @@ from test_equipments.ftdi.mpsse import MAX_CLOCK_HZ
     fixture_id="FIXTURE-012",
     fixture_mode="mock",
     description="Measure the round trip time of one byte",
+    picture="The time for one byte to the chip and back, 100 times. Most points should be at the same height. Single peaks come from USB and the operating system, not from the chip.",
 )
 def test_ftdi_latency(fixture_012: Fixture012, ct_result: CTResultRecorder) -> None:
     count = 100

@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import logic_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Trigger the logic analyzer on a rising edge of DIO 0",
+    picture="A square wave of 1 kHz. The recording waits for a rising edge of DIO 0, so there must be one exactly in the middle, at 2000 µs. If it is somewhere else, the trigger did not work.",
     outputs="DIO 0",
 )
 def test_digilent_logic_trigger(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:

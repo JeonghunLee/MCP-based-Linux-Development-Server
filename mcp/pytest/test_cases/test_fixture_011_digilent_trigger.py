@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import scope_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Start the oscilloscope capture on a rising edge at 0.5 V",
+    picture="The recording starts where the signal rises through 0.5 V, so this point must be at the time 0 in the middle. If it is somewhere else, the trigger did not work.",
     outputs="W1",
     wiring="W1 to 1+, GND to 1-",
 )

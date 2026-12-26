@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import scope_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Measure DC, AC RMS, and true RMS of a known signal with the voltmeter",
+    picture="The known signal for the voltmeter: a sine wave of 1 V that is moved up by 0.5 V. So its middle must be at 0.5 V, not at 0 V.",
     outputs="W1",
     wiring="W1 to 1+, GND to 1-",
 )

@@ -32,6 +32,7 @@ def start(tmp_path, *arguments, ftdi="", devices=""):
 
 def test_all_tests_pass_with_mock(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(SOURCE)
+    from sub_mcp.boards.known_tests import read_tests
     from test_tools.fpga_simulation import missing_program
 
     code, output = start(tmp_path, "--test-id", "CT-*")
@@ -46,6 +47,9 @@ def test_all_tests_pass_with_mock(tmp_path, monkeypatch):
     assert (tmp_path / "test" / "CT-DIGILENT-002-1.svg").read_text().startswith("<svg")
     pattern = (tmp_path / "test" / "CT-DIGILENT-004-1.vcd").read_text()
     assert "$var wire 1 ! DIO_0 $end" in pattern and pattern.count("\n1!") > 30
+    known = {test["test_id"]: test for test in read_tests(SOURCE)}
+    with_picture = {result["test_id"] for result in results if any("capture" in entry for entry in result["sub_tests"])}
+    assert len(with_picture) > 30 and not [name for name in with_picture if not known[name].get("picture")]  # each is explained
     result = json.loads((tmp_path / "test" / "CT-DIGILENT-004.json").read_text())
     assert result["sub_tests"] == [
         {"name": "DIO 0", "status": "PASS", "capture": "CT-DIGILENT-004-1.svg", "waveform": "CT-DIGILENT-004-1.vcd"}

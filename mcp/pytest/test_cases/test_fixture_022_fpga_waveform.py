@@ -15,6 +15,7 @@ PERIODS = 5
     fixture_id="FIXTURE-022",
     fixture_mode="mock",
     description="Simulate a PWM in an FPGA, and check its period and three duties in the waveform",
+    picture="The output has five periods for each duty: high for 25, 50, and then 80 % of 2 µs. The distance between rising edges must always be the same. If not, look at the counter in pwm.v.",
 )
 def test_fpga_waveform(fixture_022: Fixture022, ct_result: CTResultRecorder) -> None:
     result = fixture_022.fpga.run("pwm", duties=DUTIES, periods=PERIODS)

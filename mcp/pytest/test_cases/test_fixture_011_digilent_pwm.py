@@ -11,6 +11,7 @@ from test_equipments.digilent.captures import logic_waves
     fixture_id="FIXTURE-011",
     fixture_mode="mock",
     description="Generate four duty cycles and measure them on the same pins",
+    picture="Four pins with the same period, but each is high for a different part of it. The edges must be sharp and repeat in every period.",
     outputs="DIO 0 to 3",
 )
 def test_digilent_pwm(fixture_011: Fixture011, ct_result: CTResultRecorder) -> None:

@@ -13,6 +13,7 @@ from fixtures.fixture_012_ftdi import Fixture012, fixture_012
     fixture_id="FIXTURE-012",
     fixture_mode="mock",
     description="Measure the MPSSE shift clock from the transfer time",
+    picture="The clock that was asked for, and the one that was measured. The two lines should lie on each other. The measured one is a little lower, because the time of USB is included.",
 )
 def test_ftdi_clock(fixture_012: Fixture012, ct_result: CTResultRecorder) -> None:
     data = bytes(range(256)) * 4

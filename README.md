@@ -5,6 +5,7 @@ Written by the development servers. Do not merge, edit, or delete this branch.
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
 | [20261226-190358-server-check](docs/tests/Server-JH/20261226-190358-server-check.md) | Server-JH | - | server-check | no board | **passed** | 0 of 10 |
+| [20261226-190337-board-test](docs/tests/Server-JH/20261226-190337-board-test.md) | Server-JH | CT-UART-002 | - | HIL ft2232 | **passed** | 0 of 20 |
 | [20261226-190200-board-test](docs/tests/Server-JH/20261226-190200-board-test.md) | Server-JH | CT-JTAG-001 | - | HIL ft2232 | **passed** | 0 of 20 |
 | [20261226-190200-Sim-ESP32](docs/tests/Server-JH/20261226-190200-Sim-ESP32.md) | Server-JH | - | Sim-ESP32 | MOCK Sim-ESP32 | **passed** | 0 of 3 |
 | [20261226-185844-hello](docs/tests/Server-JH/20261226-185844-hello.md) | Server-JH | - | hello | MOCK sim-1 | **passed** | 0 of 10 |

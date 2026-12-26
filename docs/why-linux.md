@@ -127,6 +127,17 @@ On a computer with only Linux, you plug in the cable and nothing else. In WSL, e
     usbipd attach --wsl --busid <id>
     ```
 
+!!! danger "WSL: the USB connection can break, even while flashing"
+    `lsusb` no longer shows the board, but Windows still does. This happened three times on 2026-12-26 with the FT2232H, once in the middle of flashing: the board then sent nothing.
+
+    | Step | What to do |
+    |---|---|
+    | 1 | `usbipd list` in Windows: the board is `Shared` instead of `Attached` |
+    | 2 | `usbipd attach --wsl --busid <id>`, and check it with `lsusb` |
+    | 3 | Flash again, if it broke while flashing. JTAG also works with damaged firmware |
+
+    A Linux computer uses the USB port directly, without this connection.
+
 !!! danger "WSL: a board with two USB ports is two devices"
     Each port has its own number, and needs both commands. An ESP32-S3 can also get a new USB ID after new firmware, and then counts as a new device.
 

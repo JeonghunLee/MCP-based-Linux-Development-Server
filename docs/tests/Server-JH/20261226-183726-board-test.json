@@ -1,0 +1,195 @@
+{
+  "job_id": "20261226-183726-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-FPGA-*",
+  "test_id": "CT-FPGA-*",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 3,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 56.2,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 17.9,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-FPGA-001": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "jtag_bytes": [
+          4,
+          4,
+          4
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "Program the FPGA and check the JTAG data path",
+      "category": "functional",
+      "fixture_id": "FIXTURE-004",
+      "picture": ""
+    },
+    "CT-FPGA-002": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.765,
+      "values": {
+        "periods": [
+          14,
+          14,
+          14
+        ],
+        "period_ns_min": [
+          2000.0,
+          2000.0,
+          2000.0
+        ],
+        "period_ns_max": [
+          2000.0,
+          2000.0,
+          2000.0
+        ],
+        "duty_25": [
+          25.0,
+          25.0,
+          25.0
+        ],
+        "duty_50": [
+          50.0,
+          50.0,
+          50.0
+        ],
+        "duty_80": [
+          80.0,
+          80.0,
+          80.0
+        ]
+      },
+      "description": "Simulate a PWM in an FPGA, and check its period and three duties in the waveform",
+      "category": "timing",
+      "fixture_id": "FIXTURE-022",
+      "picture": "The output has five periods for each duty: high for 25, 50, and then 80 % of 2 \u00b5s. The distance between rising edges must always be the same. If not, look at the counter in pwm.v."
+    },
+    "CT-FPGA-003": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 9.567,
+      "values": {
+        "megabytes_per_second_without_pauses": [
+          29.0,
+          29.0,
+          29.0
+        ],
+        "wrong_bytes": [
+          0,
+          0,
+          0
+        ],
+        "megabytes_per_second_with_pauses": [
+          17.3,
+          17.3,
+          17.3
+        ]
+      },
+      "description": "FIFO of an FT2232H and a simulated FPGA: 4096 random bytes come back, also with pauses",
+      "category": "communication",
+      "fixture_id": "FIXTURE-022",
+      "picture": "The pins between the adapter and the FPGA; low means active. The FPGA reads while oe_n and rd_n are low, and writes while wr_n is low. oe_n and wr_n must never be low together, because then two outputs would work against each other."
+    },
+    "CT-FPGA-004": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 3.901,
+      "values": {
+        "megabytes_per_second_without_pauses": [
+          60.0,
+          60.0,
+          60.0
+        ],
+        "megabytes_per_second_with_pauses": [
+          47.9,
+          47.9,
+          47.9
+        ]
+      },
+      "description": "FIFO of an FT2232H and a simulated FPGA: a counter arrives without lost bytes, also with pauses",
+      "category": "communication",
+      "fixture_id": "FIXTURE-022",
+      "picture": "The pins between the adapter and the FPGA; low means active. The FPGA reads while oe_n and rd_n are low, and writes while wr_n is low. oe_n and wr_n must never be low together, because then two outputs would work against each other."
+    },
+    "CT-FPGA-005": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.86,
+      "values": {
+        "megabytes_per_second_without_pauses": [
+          28.8,
+          28.8,
+          28.8
+        ],
+        "vectors": [
+          256,
+          256,
+          256
+        ]
+      },
+      "description": "FIFO of an FT2232H and a simulated FPGA: all 256 inputs of a multiplier give the right result",
+      "category": "functional",
+      "fixture_id": "FIXTURE-022",
+      "picture": "The pins between the adapter and the FPGA; low means active. The FPGA reads while oe_n and rd_n are low, and writes while wr_n is low. oe_n and wr_n must never be low together, because then two outputs would work against each other."
+    },
+    "CT-FPGA-006": {
+      "mode": "mock",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.877,
+      "values": {
+        "megabytes_per_second_without_pauses": [
+          49.2,
+          49.2,
+          49.2
+        ],
+        "samples": [
+          32,
+          32,
+          32
+        ]
+      },
+      "description": "FIFO of an FT2232H and a simulated FPGA: signals inside the FPGA are recorded and sent",
+      "category": "functional",
+      "fixture_id": "FIXTURE-022",
+      "picture": "The pins between the adapter and the FPGA; low means active. The FPGA reads while oe_n and rd_n are low, and writes while wr_n is low. oe_n and wr_n must never be low together, because then two outputs would work against each other."
+    }
+  },
+  "issue": 28
+}

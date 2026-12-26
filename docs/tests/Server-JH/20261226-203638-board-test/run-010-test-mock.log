@@ -1,0 +1,5 @@
+.                                                                        [100%]
+PASS CT-ESP32-004 MOCK
+  reset_reason 5
+  functions hang_here < run_test
+1 passed in 0.09s

@@ -29,6 +29,7 @@ flowchart LR
     | **Label** | A small colored mark on an issue. Here, labels are the settings of the test and show its state |
     | **Runner** | `lnxdev-mcp-issues` on your server: it looks for the label `test:repeat` and runs the test |
     | **Test ID** | The name of a test, such as `CT-UART-001` |
+    | **Pipeline ID** | The name of a pipeline, such as `Board-ESP32`. In the form, **Only tests** means none |
     | **Failure rate** | How many of the runs failed. The range behind it shows how sure this number is |
 
 !!! question "Why is this important"
@@ -47,7 +48,7 @@ flowchart LR
 | **`test:repeat`** | You | Run the tests at the next start of the runner |
 | **`server:Server-JH`** | GitHub, from the form | The [server](../tests/remote-server.md) that runs it. All others leave the issue alone. Without this label, the first server that sees it takes it |
 | **`id:CT-UART-001`**, `id:CT-FTDI-*` | GitHub, from the form | The [Test ID](../pytest_framework.md) or group to run |
-| `pipeline:hello` | GitHub, from the form | Only for a pipeline, which does several steps such as build, flash, and test. Without this label, only the test runs |
+| `pipeline:hello` | GitHub, from the form | The **Pipeline ID**. Only for a pipeline, which does several steps such as build, flash, and test. Without this label, only the test runs |
 | `mode:mock`, `mode:hil` | GitHub, from the form | Without or with real hardware. `mode:hil` also needs `hil = true` in `[issues]` |
 | `repeat:10` | GitHub, from the form | Number of runs, up to `most_repeats` in `[issues]`; without it, `repeat` |
 | `interval:5` | GitHub, from the form | Pause between two runs in seconds, up to 60; without it, as fast as possible |

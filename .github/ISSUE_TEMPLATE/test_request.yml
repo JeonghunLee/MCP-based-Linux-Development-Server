@@ -29,8 +29,8 @@ body:
   - type: dropdown
     id: pipeline
     attributes:
-      label: What to run
-      description: Only tests repeats the test below. The others are pipelines, which do several steps one after another; hello builds, flashes, and tests the example firmware, and server-check looks which programs are installed and has no Test ID.
+      label: Pipeline ID
+      description: A pipeline does several steps one after another, such as build, flash, and test. Choose "Only tests" to repeat only the test below, without a pipeline. The table below says what each one does.
       options:
         - Only tests
         - Board-ESP32
@@ -248,7 +248,28 @@ body:
   - type: markdown
     attributes:
       value: |
-        **What is supported?** All tests: [Pytest](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/blob/main/docs/pytest_framework.md)
+        **What is supported?** More about the [pipelines](https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/tools/pipeline.html) and the [tests](https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/pytest_framework.html)
+
+        | Pipeline ID | What it does | Board |
+        | --- | --- | --- |
+        | Board-ESP32 | Builds the test firmware with ESP-IDF, writes it to a real ESP32 through JTAG, and tests its UART and a breakpoint | **Board-ESP32** (real) |
+        | Board-ESP32-Check | Checks in less than a minute whether the real ESP32 is healthy: its firmware runs, USB-UART and USB-JTAG work, and the firmware goes on afterwards | **Board-ESP32** (real) |
+        | Board-ESP32-Crash | Lets the real ESP32 crash and hang on purpose, and checks that it names the cause and starts again | **Board-ESP32** (real) |
+        | Board-ESP32-Profile | Measures memory, tasks, and functions of the real ESP32, from the outside to the inside | **Board-ESP32** (real) |
+        | Board-ESP32-Radio | Checks the Wi-Fi of the real ESP32 with a second board, an ESP32-S3 with wifisniffer (Copyright (c) JeonghunLee, Apache-2.0) | **Board-ESP32** (real) |
+        | C-Check | Builds a small C library, a ring buffer as for a UART, and checks it with the tools of Linux: size, unit test, memory errors, thread errors, and coverage | None |
+        | C-Profile | Measures the program of `C-Check` with four profilers, one after another | None |
+        | Crash-Report | Runs a firmware that crashes on purpose on the virtual board, and finds with GDB where it is and which address was wrong | sim-1 (virtual) |
+        | FPGA-Check | Simulates an FPGA from the inside to the outside: first one part alone, then its connection, then all together | None |
+        | Firmware-Size | Builds the example firmware and fails when it needs more memory than allowed | None |
+        | Mock-Tests | Runs many Test IDs in a fixed order, without hardware: the connections, then the instruments, then the board | None |
+        | Network-Speed | Measures the network inside the server with iperf3, and shows its slow services | None |
+        | PCB-Check | Checks a circuit board in the order in which it is made: circuit diagram, layout, simulation, tracks, files for the factory | None |
+        | Sim-ESP32 | Builds the test firmware with ESP-IDF, runs it on a virtual ESP32 (QEMU), and tests its UART and a breakpoint | Sim-ESP32 (virtual) |
+        | Thermal-Check | Checks the temperatures of a circuit board, with images of an imitated camera | None |
+        | UART-Stress | Sends short and long texts to the virtual board, also after a pause, and waits for the echo | sim-1 (virtual) |
+        | hello | Builds the example firmware, flashes it onto the virtual board `sim-1`, and tests it (CI / CD / CT) | sim-1 (virtual) |
+        | server-check | Looks at the server and changes nothing: which programs are installed, and whether the Main MCP answers | None |
 
         | Test ID | What it checks | mock | hil |
         | --- | --- | --- | --- |

@@ -233,7 +233,7 @@ def public_page(data: dict, captures: list[tuple[str, str]]) -> str:
         "|---|---|",
         f"| Result | **{result}** |",
         f"| Runs | {describe_statistics(Statistics(**statistics))} |",
-        *([f"| Pipeline | {data['pipeline']} |"] if data["pipeline"] != data["test_id"] else []),
+        *([f"| Pipeline ID | {data['pipeline']} |"] if data["pipeline"] != data["test_id"] else []),
         *([f"| Test ID | {data['test_id']} |"] if data["test_id"] else []),
         *([f"| Fixture Mode | {data['fixture_mode']} |"] if data["fixture_mode"] else []),
         f"| **Target Board** | {data['target_board']} |",

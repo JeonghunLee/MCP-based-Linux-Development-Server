@@ -12,7 +12,7 @@ from pathlib import Path
 
 PREFIX = "[TEST-REQUEST]"
 FORM = Path(__file__).resolve().parents[1] / ".github" / "ISSUE_TEMPLATE" / "test_request.yml"
-QUESTIONS = ("Server", "What to run", "Test ID", "Fixture Mode", "Number of runs", "Pause between runs (seconds)")
+QUESTIONS = ("Server", "Pipeline ID", "Test ID", "Fixture Mode", "Number of runs", "Pause between runs (seconds)")
 ANY_SERVER = "Any server"
 ALL_TESTS = "All tests"
 ONLY_TESTS = "Only tests"  # a single job, not a pipeline

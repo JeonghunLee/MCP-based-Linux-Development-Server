@@ -225,7 +225,7 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
         "",
         "| Item | Value |",
         "|---|---|",
-        *([f"| Pipeline | `{pipeline.name}` |"] if pipeline.kind == "pipeline" else []),
+        f"| Pipeline ID | {f'`{pipeline.name}`' if pipeline.kind == 'pipeline' else '-'} |",
         *([f"| Test ID | {test} |"] if (test := pipeline.variables.get("TEST_ID")) else []),
         *([f"| Fixture Mode | {mode} |"] if (mode := pipeline.variables.get("FIXTURE_MODE")) else []),
         f"| **Target Board** | {target_board} |",

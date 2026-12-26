@@ -41,6 +41,18 @@ def form_table(tests: list[dict]) -> list[str]:
     return lines + [f"| {test['test_id']} | {test['description']} | **Yes** | {hil_text(test)} |" for test in others]
 
 
+def pipeline_table(folder: Path) -> list[str]:
+    """Return what each pipeline does: the first sentence of its README."""
+    lines = ["| Pipeline ID | What it does | Board |", "| --- | --- | --- |"]
+    for path in sorted(folder.glob("*/*.toml"), key=lambda path: path.parent.name):
+        text = (path.parent / "README.md").read_text(encoding="utf-8").split("\n\n")[1]
+        text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", " ".join(text.split()).replace("**", ""))
+        device = tomllib.loads(path.read_text(encoding="utf-8")).get("device")
+        board = "None" if not device else f"{device} (virtual)" if device.lower().startswith("sim-") else f"**{device}** (real)"
+        lines.append(f"| {path.parent.name} | {re.split(r'(?<=[.])(?: |$)', text)[0].rstrip('.')} | {board} |")
+    return lines
+
+
 def fixture_text(test: dict) -> str:
     return f"`{test['fixture_id']}`" if test.get("fixture_id") else "-"  # a single part
 
@@ -118,6 +130,8 @@ def updated(root: Path = ROOT) -> dict[Path, str]:
     form = replace_options(form, "test_id", ["All tests", *settings["test_groups"], *names])
     table = "".join(f"        {line}\n" for line in form_table(tests))
     form = re.sub(r"^        \| Test ID \|.*?(?=^\s*$)", lambda _: table, form, count=1, flags=re.MULTILINE | re.DOTALL)
+    table_of_pipelines = "".join(f"        {line}\n" for line in pipeline_table(root / "mcp" / "pipeline_runner"))
+    form = re.sub(r"^        \| Pipeline ID \|.*?(?=^\s*$)", lambda _: table_of_pipelines, form, count=1, flags=re.MULTILINE | re.DOTALL)
     texts = {FORM: form}
     for path in sorted(PAGES.glob("*.md")):
         page = path.read_text(encoding="utf-8")

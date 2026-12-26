@@ -19,10 +19,11 @@ def test_lists_have_exactly_what_exists():
     form = FORM.read_text(encoding="utf-8")
     for option in ("- Only tests", "- hello", "- CT-UART-001", "- CT-FTDI-*", "- CT-FTDI-016", "- CT-DIGILENT-028"):
         assert f"        {option}\n" in form
+    assert "label: Pipeline ID\n" in form and "| Board-ESP32 | Builds the test firmware" in form
 
 
 def title_of(title, pipeline="hello", test_id="CT-UART-001", mode="mock", runs="10", pause="0", server="Any server"):
-    body = f"### Server\r\n\r\n{server}\r\n\r\n### What to run\r\n\r\n{pipeline}\r\n\r\n### Test ID\r\n\r\n{test_id}\r\n\r\n### Fixture Mode\r\n\r\n{mode}\r\n\r\n### Number of runs\r\n\r\n{runs}\r\n\r\n### Pause between runs (seconds)\r\n\r\n{pause}\r\n"
+    body = f"### Server\r\n\r\n{server}\r\n\r\n### Pipeline ID\r\n\r\n{pipeline}\r\n\r\n### Test ID\r\n\r\n{test_id}\r\n\r\n### Fixture Mode\r\n\r\n{mode}\r\n\r\n### Number of runs\r\n\r\n{runs}\r\n\r\n### Pause between runs (seconds)\r\n\r\n{pause}\r\n"
     environment = {**os.environ, "TITLE": title, "BODY": body}
     command = [sys.executable, str(ROOT / "scripts" / "issue_title.py")]
     return subprocess.run(command, env=environment, capture_output=True, text=True, check=True).stdout.strip().split("\n")

@@ -18,9 +18,9 @@ class Backtrace:
         pass
 
     def functions(self, output: bytes) -> list[str]:
-        """Return the functions of the last backtrace in the output, the innermost one first."""
+        """Return the functions of the first backtrace, the innermost one first. The other processor comes second."""
         lines = re.findall(rb"Backtrace:((?: ?0x[0-9a-f]+:0x[0-9a-f]+)+)", output)
-        return [self.name_at(int(address, 16)) for address in re.findall(rb"(0x[0-9a-f]+):", lines[-1])] if lines else []
+        return [self.name_at(int(address, 16)) for address in re.findall(rb"(0x[0-9a-f]+):", lines[0])] if lines else []
 
     def name_at(self, address: int) -> str:
         return self._functions.name_at(address)

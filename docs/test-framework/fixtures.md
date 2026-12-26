@@ -53,6 +53,7 @@ flowchart LR
 | `FIXTURE-017` | UART + FT2232H | **Yes** | `CT-UART-002` to `003` |
 | `FIXTURE-018` | UART + JTAG + FT2232H + Firmware | **Yes** | `CT-PROFILE-001` to `004` |
 | `FIXTURE-019` | UART + FT2232H + strace + vmstat + perf | **Yes** | `CT-PROFILE-002` to `002` |
+| `FIXTURE-020` | UART + FT2232H + Backtrace | **Yes** | `CT-ESP32-001` to `004` |
 
 <!-- /fixtures -->
 
@@ -244,6 +245,7 @@ with connected(tcpdump, perf, network):
 | **Firmware profiler** | `FIXTURE-018` | In which functions the **target board** spends its time, through JTAG |
 | `strace` | `FIXTURE-019` | What the test asks the kernel for, such as each `write` to the UART |
 | `vmstat` | `FIXTURE-019` | How busy the server is meanwhile |
+| **Backtrace** | `FIXTURE-020` | The functions that led to a crash of an ESP32 |
 | `perf` | `FIXTURE-014`, `FIXTURE-019` | Which functions of the test need the CPU |
 | `tcpdump` | `FIXTURE-014` | The packets between the server and the board |
 | `usbmon`, `ftrace`, `gdb`, and the tools that start a program | - | **Planned** in a fixture; most work in a [pipeline step](../tools/pipeline.md#steps) |

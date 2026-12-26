@@ -12,7 +12,7 @@ from pathlib import Path
 from mkdocs.structure.files import File
 
 sys.path.insert(0, str(Path(__file__).parent))
-from add_results import MARKER, SERVER_PAGE, collect, server_menu  # noqa: E402
+from add_results import ISSUES, MARKER, SERVER_PAGE, collect, fill, server_menu  # noqa: E402
 
 folder: tempfile.TemporaryDirectory | None = None
 tables: dict[str, str] = {}
@@ -59,4 +59,5 @@ def on_page_markdown(markdown: str, page, **_) -> str:
     folder_name, _, name = page.file.src_uri.rpartition("/")
     if folder_name != "tests" or MARKER not in markdown:
         return markdown
-    return markdown.replace(MARKER, tables.get(name, "The results are shown on the website, and by `mkdocs serve` when GitHub can be reached."))
+    missing = "The results are shown on the website, and by `mkdocs serve` when GitHub can be reached."
+    return fill(markdown, name, tables) if name in tables else markdown.replace(MARKER, missing).replace(ISSUES, missing)

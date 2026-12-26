@@ -1,0 +1,116 @@
+{
+  "job_id": "20261226-181850-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-UART-*",
+  "test_id": "CT-UART-*",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 5,
+    "failed_runs": 2,
+    "failure_percent": 40.0,
+    "lowest_percent": 11.8,
+    "highest_percent": 76.9,
+    "failures_by_step": {
+      "test.tests": 2
+    }
+  },
+  "failed_steps": [
+    "test.tests"
+  ],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.8,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "failed",
+      "seconds": 2.0,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-UART-002": {
+      "mode": "hil",
+      "passed": 4,
+      "failed": 1,
+      "skipped": 0,
+      "seconds": 0.004,
+      "values": {
+        "bytes": [
+          1252,
+          1252,
+          1252
+        ],
+        "wrong_bytes": [
+          0,
+          0,
+          0
+        ],
+        "seconds": [
+          0.42,
+          0.42,
+          0.42
+        ]
+      },
+      "description": "Send patterns to the target board through its UART and get the same back",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-UART-003": {
+      "mode": "hil",
+      "passed": 3,
+      "failed": 2,
+      "skipped": 0,
+      "seconds": 0.003,
+      "values": {
+        "period_ms": [
+          1000.0,
+          1000.1,
+          1000.0
+        ],
+        "jitter_ms": [
+          0.2,
+          0.9,
+          0.2
+        ]
+      },
+      "description": "The target board sends its tick once a second, and none is missing",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-UART-004": {
+      "mode": "hil",
+      "passed": 3,
+      "failed": 2,
+      "skipped": 0,
+      "seconds": 0.006,
+      "values": {
+        "starts": [
+          3,
+          3,
+          3
+        ],
+        "slowest_start_ms": [
+          509,
+          512,
+          509
+        ]
+      },
+      "description": "Restart the target board through JTAG and wait for its first text on the UART, 3 times",
+      "category": "communication",
+      "fixture_id": "FIXTURE-018",
+      "picture": ""
+    }
+  },
+  "issue": 16
+}

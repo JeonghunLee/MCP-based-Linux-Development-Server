@@ -2,7 +2,7 @@
   "server": "Server-JH",
   "former_names": "server-a",
   "version": "v0.12.1 + 8 commits (2d837c4)",
-  "updated": "2026-12-26 18:17",
+  "updated": "2026-12-26 18:19",
   "system": [
     [
       "OS",
@@ -300,14 +300,14 @@
       "Board-ESP32",
       "ft2232",
       "115200 baud",
-      "Connected"
+      "Not connected"
     ],
     [
       "USB-JTAG or SWD",
       "Board-ESP32",
       "ft2232",
       "OpenOCD",
-      "Connected"
+      "Not connected"
     ],
     [
       "Virtual UART and GDB",
@@ -332,7 +332,7 @@
       "Board-ESP32",
       "0403:6010",
       "A: jtag, B: uart",
-      "Connected"
+      "Not connected"
     ],
     [
       "wifi-sniffer",
@@ -728,31 +728,31 @@
       "CT-ESP32-001",
       "Measure the free memory of the ESP32, and whether a test uses it up",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-ESP32-002",
       "The radio of the ESP32 receives Wi-Fi networks, without joining one or showing its name",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-ESP32-003",
       "Crash the firmware on purpose: the report names the function, and the board starts again",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-ESP32-004",
       "Let the firmware hang on purpose: the watchdog finds the function and restarts the board",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-ESP32-005",
       "FreeRTOS measures the time of each task: the task work needs a quarter of one processor",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FPGA-001",
@@ -794,109 +794,109 @@
       "CT-FTDI-001",
       "Check each MPSSE channel with the loopback inside the chip",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-002",
       "Check that the MPSSE engine of each channel answers invalid commands",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-003",
       "Loop back transfers around the USB packet limits",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-004",
       "Loop back fixed and random bit patterns",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-005",
       "Loop back 1 to 8 single bits",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-006",
       "Measure the MPSSE shift clock from the transfer time",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-007",
       "Loop back data from 10 kHz to the 30 MHz maximum clock",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-008",
       "Measure the loopback throughput at the maximum clock",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-009",
       "Measure the round trip time of one byte",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-010",
       "Use channels A and B at the same time with different data",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-011",
       "Open and close each channel 10 times",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-012",
       "Drive the free GPIO pins of each MPSSE channel and read them back",
       "Yes",
-      "Off: it drives pins, and allow_outputs is false"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-013",
       "Transfer SPI data at four clocks with the loopback inside the chip",
       "Yes",
-      "Off: it drives pins, and allow_outputs is false"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-014",
       "Check the I2C lines and scan the bus for devices",
       "Yes",
-      "Off: it drives pins, and allow_outputs is false"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-015",
       "Shift JTAG data through the TAP states with the loopback inside the chip",
       "Yes",
-      "Off: it drives pins, and allow_outputs is false"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-016",
       "Send UART data from TXD to RXD at five baud rates",
       "Yes",
-      "Off: it drives pins, and allow_outputs is false"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-017",
       "Keep SPI open on one channel while the other one sends UART data: neither changes the data of the other",
       "Yes",
-      "Off: it drives pins, and allow_outputs is false"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-FTDI-018",
       "Switch a pin on one channel, as if it enabled a chip, and scan the I2C bus on the other one each time",
       "Yes",
-      "Off: it drives pins, and allow_outputs is false"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-GATEWAY-001",
@@ -908,25 +908,25 @@
       "CT-JTAG-001",
       "Read the chip number of the target board 10 times through JTAG",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-JTAG-002",
       "Stop the processor of the target board and let it continue, 5 times",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-JTAG-003",
       "Restart the target board and stop it at its first instruction, 5 times",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-JTAG-004",
       "Write patterns to free RAM of the target board and read them back",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-NETWORK-001",
@@ -992,25 +992,25 @@
       "CT-PROFILE-001",
       "Measure through JTAG where the firmware spends its time: a quarter in the function busy",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-PROFILE-002",
       "Find with perf the functions of the test that need the most CPU time",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-PROFILE-003",
       "Measure with massif the memory of a C program that talks to the UART: one megabyte more is found",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-PROFILE-004",
       "Measure the time and the memory of a C program that talks to the UART",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-PROFILE-007",
@@ -1052,25 +1052,25 @@
       "CT-SNIFFER-001",
       "Receive Wi-Fi frames through USB: complete, in the order of time, and only of the chosen channel",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-SNIFFER-002",
       "Hear the target board, and measure how strong its signal is",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-SNIFFER-003",
       "The target board sends a frame again when nobody answers, and never one that is for everyone",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-SNIFFER-004",
       "A recording has only the frames of the target board, without content and without other addresses",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-SOFTCORE-001",
@@ -1118,37 +1118,37 @@
       "CT-TOOL-001",
       "Count with strace what the test asks the kernel for while it talks to the UART",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-TOOL-002",
       "Measure with vmstat how busy the server is while the test talks to the UART",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-TOOL-003",
       "A C program talks to the UART under memcheck: no memory error, and a leak made on purpose is found",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-TOOL-004",
       "A C program with two threads talks to the UART under helgrind: a race made on purpose is found",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-TOOL-005",
       "A C program crashes on purpose after it has used the UART, and gdb names the function",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-TOOL-006",
       "Count with ltrace the library functions that a C program calls while it talks to the UART",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-UART-001",
@@ -1160,19 +1160,19 @@
       "CT-UART-002",
       "Send patterns to the target board through its UART and get the same back",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-UART-003",
       "The target board sends its tick once a second, and none is missing",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-UART-004",
       "Restart the target board through JTAG and wait for its first text on the UART, 3 times",
       "Yes",
-      "Yes"
+      "No: ft2232 is not connected"
     ],
     [
       "CT-UART-005",
@@ -1191,13 +1191,13 @@
     [
       "Board-ESP32",
       "Board-ESP32",
-      "Yes, after approval",
+      "No: ft2232 is not connected",
       "No"
     ],
     [
       "Board-ESP32-Check",
       "Board-ESP32",
-      "Yes, after approval",
+      "No: ft2232 is not connected",
       "No"
     ],
     [

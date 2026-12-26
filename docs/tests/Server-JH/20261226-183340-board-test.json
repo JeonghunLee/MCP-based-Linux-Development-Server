@@ -1,0 +1,59 @@
+{
+  "job_id": "20261226-183340-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-THERMAL-001",
+  "test_id": "CT-THERMAL-001",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 2,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 65.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.8,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-THERMAL-001": {
+      "mode": "mock",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.127,
+      "values": {
+        "highest": [
+          25.2,
+          25.2,
+          25.2
+        ],
+        "mean": [
+          25.00006875,
+          25.00006875,
+          25.00006875
+        ],
+        "lowest": [
+          24.77,
+          24.77,
+          24.77
+        ]
+      },
+      "description": "Take a thermal image of the board and check its range",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "The temperatures of the board without a load: light is cold, dark is hot. The colors should be even. A dark spot already here is a part that gets warm without work."
+    }
+  }
+}

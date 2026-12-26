@@ -1,0 +1,4 @@
+.                                                                        [100%]
+PASS CT-FTDI-011 HIL
+  opens_per_channel 10
+1 passed in 1.41s

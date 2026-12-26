@@ -4,6 +4,7 @@ Written by the development servers. Do not merge, edit, or delete this branch.
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-185748-board-test](docs/tests/Server-JH/20261226-185748-board-test.md) | Server-JH | CT-DIGILENT-* | - | HIL digilent | **passed** | 0 of 3 |
 | [20261226-185713-board-test](docs/tests/Server-JH/20261226-185713-board-test.md) | Server-JH | CT-USB-001 | - | MOCK | **passed** | 0 of 10 |
 | [20261226-185523-board-test](docs/tests/Server-JH/20261226-185523-board-test.md) | Server-JH | CT-UART-* | - | MOCK | **passed** | 0 of 10 |
 | [20261226-185518-board-test](docs/tests/Server-JH/20261226-185518-board-test.md) | Server-JH | CT-SNIFFER-* | - | HIL ft2232 wifi-sniffer | **failed** | 2 of 3 |

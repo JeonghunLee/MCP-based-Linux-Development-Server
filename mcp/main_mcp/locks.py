@@ -61,7 +61,8 @@ def when_free[T](
     finally:
         _place.reset(token)
         if waiting:
-            main_client().leave(place["place"])
+            with contextlib.suppress(ToolError):  # the action has its result; the Main MCP forgets the place after a few seconds
+                main_client().leave(place["place"])
 
 
 @dataclass
@@ -179,7 +180,7 @@ class MainClient:
             self.request("wait", claim=self._entry(resource, holder, ()), place=place)
 
     def leave(self, place: str) -> None:
-        with self._mutex, contextlib.suppress(ToolError):  # otherwise the Main MCP forgets it after a few seconds
+        with self._mutex:
             self._ask({"action": "leave", "place": place}, 0)
 
     def waiting(self) -> list[Waiting]:

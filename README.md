@@ -4,6 +4,7 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-200926-board-test](docs/tests/Server-JH/20261226-200926-board-test.md) | Server-JH | CT-TOOL-* | - | HIL ft2232 | **passed** | 0 of 1 |
 | [20261226-200007-board-test](docs/tests/Server-JH/20261226-200007-board-test.md) | Server-JH | CT-SNIFFER-* | - | HIL ft2232 wifi-sniffer | **passed** | 0 of 10 |
 | [20261226-195145-board-test](docs/tests/Server-JH/20261226-195145-board-test.md) | Server-JH | CT-UART-* | - | HIL ft2232 | **passed** | 0 of 10 |
 | [20261226-193228-board-test](docs/tests/Server-JH/20261226-193228-board-test.md) | Server-JH | CT-ESP32-* | - | HIL ft2232 | **passed** | 0 of 10 |

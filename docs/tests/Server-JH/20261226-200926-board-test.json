@@ -1,0 +1,160 @@
+{
+  "job_id": "20261226-200926-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-TOOL-*",
+  "test_id": "CT-TOOL-*",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 79.3,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.3,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 15.5,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-TOOL-001": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 3.529,
+      "values": {
+        "wrong_answers": [
+          0,
+          0,
+          0
+        ],
+        "write_calls": [
+          100,
+          100,
+          100
+        ],
+        "read_calls": [
+          131,
+          131,
+          131
+        ]
+      },
+      "description": "Count with strace what the test asks the kernel for while it talks to the UART",
+      "category": "functional",
+      "fixture_id": "FIXTURE-019",
+      "picture": ""
+    },
+    "CT-TOOL-002": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 3.803,
+      "values": {
+        "wrong_answers": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Measure with vmstat how busy the server is while the test talks to the UART",
+      "category": "functional",
+      "fixture_id": "FIXTURE-019",
+      "picture": ""
+    },
+    "CT-TOOL-003": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 2.619,
+      "values": {
+        "errors_without_mistake": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "errors_with_mistake": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "description": "A C program talks to the UART under memcheck: no memory error, and a leak made on purpose is found",
+      "category": "functional",
+      "fixture_id": "FIXTURE-021",
+      "picture": ""
+    },
+    "CT-TOOL-004": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 2.175,
+      "values": {
+        "errors_without_mistake": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "errors_with_mistake": [
+          40.0,
+          40.0,
+          40.0
+        ]
+      },
+      "description": "A C program with two threads talks to the UART under helgrind: a race made on purpose is found",
+      "category": "functional",
+      "fixture_id": "FIXTURE-021",
+      "picture": ""
+    },
+    "CT-TOOL-005": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.832,
+      "values": {},
+      "description": "A C program crashes on purpose after it has used the UART, and gdb names the function",
+      "category": "functional",
+      "fixture_id": "FIXTURE-021",
+      "picture": ""
+    },
+    "CT-TOOL-006": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.763,
+      "values": {
+        "write_calls": [
+          20,
+          20,
+          20
+        ]
+      },
+      "description": "Count with ltrace the library functions that a C program calls while it talks to the UART",
+      "category": "functional",
+      "fixture_id": "FIXTURE-021",
+      "picture": ""
+    }
+  },
+  "issue": 19
+}

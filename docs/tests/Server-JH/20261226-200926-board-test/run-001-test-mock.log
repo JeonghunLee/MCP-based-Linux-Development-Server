@@ -1,0 +1,22 @@
+......                                                                   [100%]
+PASS CT-TOOL-001 MOCK
+  wrong_answers 0
+  write_calls 100
+  read_calls 100
+PASS CT-TOOL-002 MOCK
+  wrong_answers 0
+  load Processor: 5% busy, 0% waiting for disks; Longest queue for the processors: 1; Lowest free memory: 8000000 KiB; Swapped: 0 KiB/s in all, 3 seconds measured
+PASS CT-TOOL-003 MOCK
+  errors_without_mistake 0.0
+  errors_with_mistake 1.0
+  found 1,000 bytes in 1 blocks are definitely lost in loss record 1 of 1
+PASS CT-TOOL-004 MOCK
+  errors_without_mistake 0.0
+  errors_with_mistake 2.0
+  found Possible data race during read of size 8 by thread #1
+PASS CT-TOOL-005 MOCK
+  crash Thread 1 "board_client" received signal SIGSEGV, Segmentation fault.; #0  crash_client () at board_client.c:88; #1  main ()
+PASS CT-TOOL-006 MOCK
+  write_calls 20
+  most_time write
+6 passed in 0.10s

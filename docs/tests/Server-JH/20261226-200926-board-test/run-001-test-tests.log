@@ -1,0 +1,22 @@
+......                                                                   [100%]
+PASS CT-TOOL-001 HIL
+  wrong_answers 0
+  write_calls 100
+  read_calls 131
+PASS CT-TOOL-002 HIL
+  wrong_answers 0
+  load Processor: 0% busy, 0% waiting for disks; Longest queue for the processors: 0; Lowest free memory: 14605292 KiB; Swapped: 0 KiB/s in all, 3 seconds measured
+PASS CT-TOOL-003 HIL
+  errors_without_mistake 0.0
+  errors_with_mistake 1.0
+  found 1,000 bytes in 1 blocks are definitely lost in loss record 1 of 1
+PASS CT-TOOL-004 HIL
+  errors_without_mistake 0.0
+  errors_with_mistake 40.0
+  found Possible data race during read of size 8 at 0x404108 by thread #2
+PASS CT-TOOL-005 HIL
+  crash Thread 1 "board_client" received signal SIGSEGV, Segmentation fault.; #0  0x00000000004012c6 in crash_client () at ~/workspace/mcp/pytest/test_tools/program/board_client.c:82; #1  0x0000000000401763 in main (count=<optimized out>, arguments=<optimized out>) at ~/workspace/mcp/pytest/test_too
+PASS CT-TOOL-006 HIL
+  write_calls 20
+  most_time read, pthread_cond_timedwait, pthread_join, pthread_mutex_unlock, pthread_mutex_lock
+6 passed in 14.35s

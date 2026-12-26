@@ -246,6 +246,9 @@ Records the packets of the network while a step or a test runs.
 
 <br/>
 
+!!! warning "Not possible in WSL"
+    The kernel of WSL is built without `usbmon`. Use a computer with only Linux.
+
 Records the USB transfers. It belongs to the Linux kernel.
 
 | About | Details |

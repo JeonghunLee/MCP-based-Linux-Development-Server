@@ -1,0 +1,66 @@
+{
+  "job_id": "20261226-205836-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-FTDI-008",
+  "test_id": "CT-FTDI-008",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 3.2,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 3.2,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-FTDI-008": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.506,
+      "values": {
+        "FT2232H A_kib_per_s": [
+          270.22048921022355,
+          357.98115387214233,
+          339.2493530388461
+        ],
+        "FT2232H B_kib_per_s": [
+          251.92976089715356,
+          353.29082424469533,
+          339.59684928194207
+        ],
+        "bytes_per_channel": [
+          65536,
+          65536,
+          65536
+        ]
+      },
+      "description": "Measure the loopback throughput at the maximum clock",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "The speed of each block of 1 KiB. The line goes up and down, because USB shares its time with other devices. Single low points are normal; a low line as a whole points to the USB connection."
+    }
+  },
+  "issue": 82
+}

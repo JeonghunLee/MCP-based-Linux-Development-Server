@@ -1,0 +1,6 @@
+.                                                                        [100%]
+PASS CT-FTDI-008 MOCK
+  FT2232H A_kib_per_s 2644.8769949491384
+  FT2232H B_kib_per_s 2644.521007357516
+  bytes_per_channel 65536
+1 passed in 0.36s

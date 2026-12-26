@@ -1,0 +1,6 @@
+.                                                                        [100%]
+PASS CT-FTDI-008 HIL
+  FT2232H A_kib_per_s 339.2493530388461
+  FT2232H B_kib_per_s 339.59684928194207
+  bytes_per_channel 65536
+1 passed in 0.73s

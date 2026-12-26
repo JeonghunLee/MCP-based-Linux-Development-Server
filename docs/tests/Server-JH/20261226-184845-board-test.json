@@ -1,0 +1,54 @@
+{
+  "job_id": "20261226-184845-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-UART-003",
+  "test_id": "CT-UART-003",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 50,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 7.1,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.7,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-UART-003": {
+      "mode": "mock",
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "period_ms": [
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "jitter_ms": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "The target board sends its tick once a second, and none is missing",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": ""
+    }
+  }
+}

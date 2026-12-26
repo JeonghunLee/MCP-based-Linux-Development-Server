@@ -71,7 +71,7 @@ def test_hang(fixture_020: Fixture020, ct_result: CTResultRecorder) -> None:
 
 
 def check_restart(fixture: Fixture020, ct_result: CTResultRecorder, name: str, cause: bytes, reason: int) -> None:
-    output = fixture.uart.test(name, b"tick 1", 15)
+    output = fixture.uart.test(name, b"tick 1\r", 15)
     functions = fixture.backtrace.functions(output)
     ct_result.statistics["functions"] = " < ".join(functions[:5])
     ct_result.metrics["reset_reason"] = values(output, "reset")["reason"]

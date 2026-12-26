@@ -76,7 +76,7 @@ The page of each server has four sections for its settings, with the values that
 After a change, run `lnxdev-config --server --publish`, so that the page shows it.
 
 !!! danger "Never on the page"
-    Tokens, addresses, account names, serial numbers, ports, and folders. The page shows only settings from a fixed list, so a new setting is not published by accident.
+    Tokens, addresses, account names, serial numbers, and ports. The page shows only settings from a fixed list, so a new setting is not published by accident.
 
 ## Manage Servers
 
@@ -114,7 +114,7 @@ flowchart LR
     Two servers with the same name replace the description of each other. Without `former_names`, an old name stays in the list as a server of its own.
 
 !!! danger "These pages can be public"
-    Host names, IP addresses, account names, serial numbers, and ports are never sent. The names and descriptions of instruments in `mcp/configs` are, so do not write secrets there.
+    Host names, IP addresses, account names, serial numbers, and ports are never sent. The names and descriptions of boards and instruments in `mcp/configs` are, and the [saved settings](#saved-settings), so do not write secrets there.
 
 ## Saved Settings
 

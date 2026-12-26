@@ -308,10 +308,10 @@ flowchart LR
     end
     subgraph Native["Linux native tools"]
         N1["make, gcc, pytest"]
-        N2["perf, trace-cmd, tshark"]
+        N2["perf, valgrind, strace, tcpdump"]
         N3["ssh, openocd, pyserial, QEMU"]
         N4["gdb-multiarch, openocd"]
-        N5["PyVISA, sigrok-cli, SDKs"]
+        N5["SCPI, WaveForms SDK, Logic 2 API"]
         N6["git, gh"]
         N7["ollama"]
         N8["github-mcp-server"]
@@ -443,7 +443,7 @@ flowchart LR
         I1["UART / Ethernet"]
         I2["JTAG / SWD"]
         I3["SPI / I2C / GPIO <br/> FTDI"]
-        I4["SCPI / VISA <br/> Digilent, Saleae SDK"]
+        I4["SCPI <br/> Digilent, Saleae SDK"]
     end
     subgraph Mock["MOCK: virtual board"]
         T0["QEMU"]

@@ -48,7 +48,7 @@ You decide what a pipeline does and how many there are. Only these rules apply:
 | `step link --ssh "ethtool eth0" --expect "Link detected: yes"` | Runs a command on the board through SSH |
 | `step print --gdb "break print" --gdb "continue" --expect "print"` | Runs GDB commands |
 | `step speed --with perf ./app` | Runs a command with a Linux tool: `perf`, `memcheck`, `helgrind`, `massif`, `callgrind`, `gprof`, `uftrace`, `strace`, `ltrace`, `gdb`, `time`, `vmstat`, `tcpdump`, or `usbmon` |
-| `step hot-spots --profile 3` | Measures where the firmware spends its time, on a virtual board |
+| `step hot-spots --profile 3` | Measures where the firmware spends its time, on a virtual board or on a real one with `openocd` |
 
 Steps always run one after another. Each one can have `--timeout SECONDS`, and `--pause SECONDS` to wait before it
 starts, for example `step flash --pause 2` or `step echo --pause 5 --send "#" --expect "#"`. The script knows the folders of `server.toml`, such as `$PROJECT_DIR` and

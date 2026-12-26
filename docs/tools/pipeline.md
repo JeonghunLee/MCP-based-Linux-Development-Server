@@ -305,7 +305,7 @@ test = { boot = { expect = "tick" } }
 | **`power`**: `"cycle"`, `"on"`, `"off"`, `"measure"` | Test; check only `"measure"` | The power supply did it, the current is within the limit, and with `expect` the text appears on the UART |
 | **`ssh_command`**, optionally with `expect` | Test, check | The login works in time, the command on the board exits with 0, and its output contains the text |
 | `gdb`, optionally with `expect` | Test | GDB finishes and its output contains the text |
-| `profile_seconds` | Test | The firmware could be sampled (virtual boards only) |
+| `profile_seconds` | Test | The firmware could be sampled: on a virtual board, or on a real one with `openocd` |
 
 Only output that arrives **during the run** counts for `expect`. What the board printed before, for example in an earlier run, does not let a test pass.
 
@@ -393,13 +393,13 @@ supply = { power = "measure" }
 rail = { command = ["python3", "tests/measure_rail.py"], uses = ["digilent"], values = { rail = { min = 3.2, max = 3.4 } } }
 ```
 
-A real board is flashed by a `deploy` command, so leave out `firmware`.
+A real board with `openocd` is flashed with `firmware`, after the `deploy` steps. Without `openocd`, leave out `firmware` and flash it with a `deploy` command.
 
 !!! warning "Current limit"
     `max_current` in ampere is required. If two measurements in a row are above it, the run switches the output off and fails. This check is slow, so also set the limit on the power supply itself.
 
 !!! note "Digilent and Saleae"
-    There is no step of its own for them yet; for a single measurement with a Digilent device see [Equipment MCP](sub-mcp.md#equipment-mcp). `tests/measure_rail.py` is your script, for example with the Digilent WaveForms SDK. It prints lines such as `rail 3.31`, and `values` checks them.
+    There is no step of its own for them yet. The tests [`CT-BENCH-*`](../test-framework/test-equipment.md#bench) use both, in a step such as `step signals lnxdev-pytest "$MCP_DIR/pytest" --test-id "CT-BENCH-002" --fixture-mode hil`. For a single measurement with a Digilent device see [Equipment MCP](sub-mcp.md#equipment-mcp). `tests/measure_rail.py` is your script, for example with the Digilent WaveForms SDK. It prints lines such as `rail 3.31`, and `values` checks them.
 
 ## Run a Pipeline
 
@@ -421,6 +421,7 @@ In a terminal, or through an AI agent.
 | **Test for a time**, for example overnight | `lnxdev-pipeline run hello --minutes 480` |
 | **Same build: only test again** | Add `--continuous` |
 | Wait up to 10 minutes for a board in use | Add `--wait 600` |
+| Show the result on this site, which is public | Add `--publish`, see [Test Results](../tests/index.md) |
 | Get the result as JSON | Add `--json` |
 | **Read the result** | Open `report.md` in the result folder that is printed at the end; after `delegate_work` it also has the summary of the local LLM, marked as unverified |
 

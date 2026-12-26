@@ -192,7 +192,7 @@ Lists the Linux processes that use the most memory.
 
 <br/>
 
-`lnxdev-config --check` shows what is missing, and `lnxdev-config --check --install` installs it, see [Checklist](../mcp-server.md#checklist-of-the-tools). By hand:
+`lnxdev-config --check` shows what is missing, and `lnxdev-config --check --install` installs it, see [Install Tools](../install-tools.md). By hand:
 
 ```bash
 sudo apt install linux-tools-generic valgrind time procps

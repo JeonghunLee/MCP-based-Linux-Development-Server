@@ -86,6 +86,20 @@ def test_tasks(fixture_020: Fixture020, ct_result: CTResultRecorder) -> None:
         assert shares["IDLE0"] > 500 and shares["IDLE1"] > 500, shares
 
 
+@pytest.mark.ct(
+    test_id="CT-ESP32-006",
+    category="communication",
+    fixture_id="FIXTURE-020",
+    fixture_mode="mock",
+    description="Send a command letter by letter with pauses, as from a computer that is very busy: the ESP32 must still run it",
+)
+def test_slow_command(fixture_020: Fixture020, ct_result: CTResultRecorder) -> None:
+    for pause in (0.005, 0.03, 0.1):
+        found = values(fixture_020.uart.test("memory", b"memory free=", 3, pause=pause), "memory")
+        with ct_result.sub_test(f"{pause * 1000:g} ms between two letters"):
+            assert found["free"] > 0
+
+
 def check_restart(fixture: Fixture020, ct_result: CTResultRecorder, name: str, cause: bytes, reason: int) -> None:
     output = fixture.uart.test(name, b"tick 1\r", 15)
     functions = fixture.backtrace.functions(output)

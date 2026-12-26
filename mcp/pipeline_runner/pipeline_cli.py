@@ -59,7 +59,11 @@ def describe_step(step: PipelineStep) -> str:
 
 def describe_pipeline(config: PipelineConfig) -> str:
     stages = {"build": config.build, "deploy": config.deploy, "test": config.test, "check": config.check}
-    lines = [f"{config.name}: {board_label(config)}, in {config.directory}"]
+    try:
+        board = board_label(config)
+    except ToolError:  # every server has other boards
+        board = f"cannot run here, because the board {config.device} is not in devices.toml"
+    lines = [f"{config.name}: {board}, in {config.directory}"]
     lines += [f"  | {line}" for line in config.script.splitlines() if line.strip()]
     if config.report:
         lines.append(f"  also reports to: {', '.join(config.report)}")

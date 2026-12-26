@@ -24,15 +24,21 @@ echo "2. Compiler, OpenOCD, GDB, QEMU, and Python packages"
 python3 "$idf/tools/idf_tools.py" install qemu-xtensa cmake ninja >> "$tools/esp-idf-install.log" 2>&1
 
 echo "3. Commands in $tools"
-for program in idf.py qemu-system-xtensa xtensa-esp32-elf-gdb esptool.py; do
-    cat > "$tools/$program" <<END
-#!/bin/bash
-# Written by scripts/setup_esp_idf.sh: $program with the environment of ESP-IDF
-export IDF_TOOLS_PATH="$IDF_TOOLS_PATH"
-. "$idf/export.sh" > /dev/null 2>&1
-exec $program "\$@"
-END
-    chmod +x "$tools/$program"
-done
+write() {  # name, line that starts the program
+    printf '#!/bin/bash\n# Written by scripts/setup_esp_idf.sh\n%s\n' "$2" > "$tools/$1"
+    chmod +x "$tools/$1"
+}
+find_one() {  # the newest version of a program
+    local found
+    found="$(ls -d "$IDF_TOOLS_PATH"/tools/$1 2>/dev/null | sort -V | tail -1)"
+    [[ -n "$found" ]] || { echo "$1 was not installed." >&2; exit 1; }
+    echo "$found"
+}
+write idf.py "export IDF_TOOLS_PATH=\"$IDF_TOOLS_PATH\"; . \"$idf/export.sh\" > /dev/null 2>&1; exec idf.py \"\$@\""
+write qemu-system-xtensa "exec \"$(find_one 'qemu-xtensa/*/qemu/bin/qemu-system-xtensa')\" \"\$@\""
+write xtensa-esp32-elf-gdb "exec \"$(find_one 'xtensa-esp-elf-gdb/*/xtensa-esp-elf-gdb/bin/xtensa-esp32-elf-gdb')\" \"\$@\""
+write openocd-esp32 "exec \"$(find_one 'openocd-esp32/*/openocd-esp32/bin/openocd')\" \"\$@\""
 "$tools/idf.py" --version
-"$tools/qemu-system-xtensa" --version | head -1
+for program in qemu-system-xtensa xtensa-esp32-elf-gdb openocd-esp32; do
+    "$tools/$program" --version 2>&1 | head -1
+done

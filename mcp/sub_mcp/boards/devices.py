@@ -139,7 +139,7 @@ def _flash(device: str, firmware: str) -> None:
             return
         _stop_board(device)
         _begin[device] = 0  # the virtual board is new
-        boards[device] = QemuTarget(Path(firmware))
+        boards[device] = QemuTarget(Path(firmware), entry.target)
 
 
 def _new_log(device: str) -> None:
@@ -501,7 +501,10 @@ def _diagnose(device: str) -> tuple[str, str] | None:
             return (dump.summary, json.dumps(asdict(dump), indent=2)) if dump.crashed else None
         if device not in boards:
             return None
-        dump = boards[device].crash_dump()
+        try:
+            dump = boards[device].crash_dump()
+        except ToolError:
+            return None  # an ESP32: its report is in the UART log
     return (dump.summary, json.dumps(asdict(dump), indent=2)) if dump.crashed else None
 
 

@@ -1,4 +1,4 @@
-"""Virtual target board: a Cortex-M3 (mps2-an385) emulated by QEMU."""
+"""Virtual target boards emulated by QEMU: a Cortex-M3 (mps2-an385), and an ESP32."""
 
 import json
 import re
@@ -20,9 +20,10 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from sub_mcp.boards.uart import Uart
 from sub_mcp.debug.cortex_m import CrashDump, decode, to_hex
-from sub_mcp.debug.elf import Functions, read_arm_firmware
+from sub_mcp.debug.elf import Functions, read_arm_firmware, read_elf
+from sub_mcp.debug.esp32 import find_tool, flash_image
 
-QEMU = "qemu-system-arm"
+ARM, ESP32 = "qemu-mps2-an385", "qemu-esp32"  # target in devices.toml
 REGISTER_NAMES = {"R13": "sp", "R14": "lr", "R15": "pc"}
 
 # QEMU is killed when the thread that started it ends (setpriv --pdeathsig), so it
@@ -30,8 +31,18 @@ REGISTER_NAMES = {"R13": "sp", "R14": "lr", "R15": "pc"}
 _spawner = ThreadPoolExecutor(max_workers=1, thread_name_prefix="qemu-spawner")
 
 
+def find_qemu(target: str) -> str:
+    if target == ESP32:
+        return find_tool("qemu-system-xtensa")
+    if program := shutil.which("qemu-system-arm"):
+        return program
+    raise ToolError("qemu-system-arm is not installed. On Ubuntu: sudo apt install qemu-system-arm")
+
+
 def _parse_registers(text: str) -> dict[str, int]:
     """Parse the CPU state that QEMU prints for `info registers` and when it aborts."""
+    if xtensa := re.findall(r"\b(PC|A\d\d)=([0-9a-f]{8})", text):
+        return {name.lower() if name == "PC" else f"a{int(name[1:])}": int(value, 16) for name, value in xtensa}
     pairs = re.findall(r"\b(R\d\d|XPSR)=([0-9a-f]{8})", text)
     return {
         REGISTER_NAMES.get(name) or (name.lower() if name == "XPSR" else f"r{int(name[1:])}"): int(value, 16)
@@ -42,14 +53,23 @@ def _parse_registers(text: str) -> dict[str, int]:
 class QemuTarget:
     """A running virtual board."""
 
-    def __init__(self, firmware: Path) -> None:
-        self._functions = Functions(read_arm_firmware(firmware))
-        if not shutil.which(QEMU):
-            raise ToolError(f"{QEMU} is not installed. On Ubuntu: sudo apt install qemu-system-arm")
+    def __init__(self, firmware: Path, target: str = ARM) -> None:
+        self._target, program = target, find_qemu(target)
+        self._functions = Functions(read_elf(firmware) if target == ESP32 else read_arm_firmware(firmware))
+        image = flash_image(firmware) if target == ESP32 else b""
 
         self._stderr = tempfile.TemporaryFile()
         self._directory = tempfile.TemporaryDirectory(prefix="lnxdev-mcp-")  # only this user can enter it
         self.gdb_address = f"{self._directory.name}/gdb"
+        if target == ESP32:
+            flash = Path(self._directory.name, "flash.bin")
+            flash.write_bytes(image)
+            machine = [
+                "-machine", "esp32", "-drive", f"file={flash},if=mtd,format=raw",
+                "-global", "driver=timer.esp32.timg,property=wdt_disable,value=true",  # as idf.py does
+            ]  # fmt: skip
+        else:
+            machine = ["-machine", "mps2-an385", "-kernel", str(firmware)]
         self._uart_socket, uart = socket.socketpair()
         self._qmp, qmp = socket.socketpair()
         # QEMU aborts when the firmware locks up. Writing its core dump can take 10 seconds, and a
@@ -58,12 +78,11 @@ class QemuTarget:
         with uart, qmp:
             command = [
                 *no_core_dump,
-                "setpriv", "--pdeathsig", "KILL", QEMU,
-                "-machine", "mps2-an385", "-nodefaults", "-display", "none", "-nic", "none",
+                "setpriv", "--pdeathsig", "KILL", program, *machine,
+                "-nodefaults", "-display", "none", "-nic", "none",
                 "-chardev", f"socket,id=uart,fd={uart.fileno()}", "-serial", "chardev:uart",
                 "-chardev", f"socket,id=qmp,fd={qmp.fileno()}", "-mon", "chardev=qmp,mode=control",
                 "-chardev", f"socket,id=gdb,path={self.gdb_address},server=on,wait=off", "-gdb", "chardev:gdb",
-                "-kernel", str(firmware),
                 "-S",  # wait for "cont", because firmware that locks up at once ends QEMU
             ]  # fmt: skip
             self._process = _spawner.submit(
@@ -131,6 +150,8 @@ class QemuTarget:
         return words[0]
 
     def crash_dump(self) -> CrashDump:
+        if self._target == ESP32 and self.running:
+            raise ToolError("Only faults of a Cortex-M processor can be explained. The ESP32 prints its own report on the UART.")
         try:
             with self._paused():
                 return decode(self._read_registers(), self._read_words)

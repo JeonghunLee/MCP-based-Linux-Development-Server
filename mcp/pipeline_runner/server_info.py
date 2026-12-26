@@ -33,6 +33,7 @@ from main_mcp.config import (
 from main_mcp.mcp_status import is_board
 from pipeline_runner.results import redact
 from sub_mcp.boards.known_tests import read_tests
+from sub_mcp.boards.qemu import ESP32
 from sub_mcp.equipment.usb import digilent_error, usb_error
 
 INSTALLED, MISSING, BROKEN = "Installed", "Not installed", "Does not work"
@@ -41,8 +42,9 @@ PROGRAM_SECONDS = 5
 PROGRAMS = [  # used for, program, how to ask for its version
     ("Build", "gcc", "--version"), ("Build", "make", "--version"), ("Build", "cmake", "--version"),
     ("Build", "arm-none-eabi-as", "--version"), ("Build", "arm-none-eabi-gcc", "--version"),
-    ("Virtual board", "qemu-system-arm", "--version"),
-    ("Debug", "openocd", "--version"), ("Debug", "gdb", "--version"), ("Debug", "gdb-multiarch", "--version"),
+    ("Build", "idf.py", "--version"),
+    ("Virtual board", "qemu-system-arm", "--version"), ("Virtual board", "qemu-system-xtensa", "--version"),
+    ("Debug", "openocd", "--version"), ("Debug", "openocd-esp32", "--version"), ("Debug", "gdb", "--version"), ("Debug", "gdb-multiarch", "--version"),
     ("Profile", "perf", "--version"), ("Profile", "valgrind", "--version"), ("Profile", "strace", "-V"),
     ("Profile", "ltrace", "-V"), ("Profile", "trace-cmd", "version"),
     ("Network", "ssh", "-V"), ("Network", "ethtool", "--version"), ("Network", "tcpdump", "--version"), ("Network", "tshark", "--version"),
@@ -243,7 +245,8 @@ def pipeline_rows(entries: dict[str, DeviceEntry], states: dict[str, str], progr
         if not (entry := entries.get(device)):
             return f"No: {device} is not registered"
         if entry.target:
-            return "No: qemu-system-arm is missing" if "qemu-system-arm" in missing else "Yes"
+            qemu = "qemu-system-xtensa" if entry.target == ESP32 else "qemu-system-arm"
+            return f"No: {qemu} is missing" if qemu in missing else "Yes"
         unplugged = [name for name in entry.equipments if states.get(name) == UNPLUGGED]
         return f"No: {unplugged[0]} is not connected" if unplugged else "Yes, after approval"
 

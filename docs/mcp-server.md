@@ -33,6 +33,16 @@ A **VS Code Task** is a command of this repository that you start from a menu in
 | [Documentation Tasks](#documentation-tasks) | `Mkdocs: ...` | Read and check this site | When you read or write pages |
 | [Development Tasks](#development-tasks) | `Test: ...`, `Firmware: ...` | Change the source of this server | Only for developers |
 
+!!! info "Blog, in Korean: VS Code"
+    | Post | Topic |
+    |---|---|
+    | [Visual Studio Code](https://ahyuo79.blogspot.com/2020/02/visual-studio-code.html) | Basics and shortcuts |
+    | [VS Code Extension](https://ahyuo79.blogspot.com/2022/09/vs-code-extension.html) | Extensions |
+    | [VS Code 설정 및 Debug](https://ahyuo79.blogspot.com/2020/06/vs-code-debug.html) | Debug a C program |
+    | [VS Code Git 사용법 및 Merge](https://ahyuo79.blogspot.com/2022/03/vs-code-git-merge.html) | Git and merge in VS Code |
+
+    All posts: [IDE-VS Code](https://ahyuo79.blogspot.com/search/label/IDE-VS%20Code)
+
 ### Setup Tasks
 
 They install the server. The whole way, from the installation to the check:
@@ -101,6 +111,15 @@ Then open a second VS Code window **on the server**, with **Remote-SSH: Connect 
 
 !!! tip "More checks"
     The folders, the settings, and what to ask the agent are in [Check Workspace](workspace.md#check-after-the-installation).
+
+!!! info "Blog, in Korean: Services with systemd"
+    | Post | Topic |
+    |---|---|
+    | [systemctl 사용법 과 networkctl/timedatectl 설정 및 그외설정](https://ahyuo79.blogspot.com/2017/03/systemctl.html) | `systemctl`: start, stop, and check a service |
+    | [systemd 의 logrotate 분석 과 Timer 사용법](https://ahyuo79.blogspot.com/2020/08/systemd-logrotate-timer.html) | Timers of systemd, and `logrotate` |
+    | [dmesg 와 systemd-analyze 비교](https://ahyuo79.blogspot.com/2017/04/systemd-analyze.html) | How long each service needs at the start |
+
+    All posts: [Linux-init/systemd](https://ahyuo79.blogspot.com/search/label/Linux-init%2Fsystemd)
 
 ### Server Tasks
 

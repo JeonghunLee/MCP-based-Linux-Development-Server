@@ -97,6 +97,15 @@ WSL is Linux, but Windows still owns the hardware. The same installation works o
 !!! danger "The server cannot imitate a USB device, and has no SPI of its own"
     The kernel of WSL is built without USB gadgets and without SPI (`CONFIG_USB_GADGET`, `CONFIG_SPI`). For SPI, use an adapter with an [FTDI chip](test-framework/test-equipment.md#ftdi).
 
+!!! info "Blog, in Korean: WSL"
+    | Post | Topic |
+    |---|---|
+    | [Window 11 WSL1/2 설치 및 활용](https://ahyuo79.blogspot.com/2022/09/window-11-wsl.html) | Install and use WSL 1 and 2 on Windows 11 |
+    | [VS Code 와 Remote X11 연결](https://ahyuo79.blogspot.com/2020/06/remote-x11.html) | Show windows of WSL programs with an X server |
+    | [VS Code Extension](https://ahyuo79.blogspot.com/2020/04/vs-code-extension.html) | VS Code with WSL and Remote Development |
+
+    All posts: [Window-WSL](https://ahyuo79.blogspot.com/search/label/Window-WSL)
+
 ### Commands That Only WSL Needs
 
 On a computer with only Linux, you plug in the cable and nothing else. In WSL, each of these commands is typed on **Windows**, in PowerShell.

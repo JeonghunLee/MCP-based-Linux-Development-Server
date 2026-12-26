@@ -54,3 +54,12 @@ arm-none-eabi-addr2line -f -e ~/workspace/project-main/crash.elf 0x00000056
 
 !!! success "Next"
     See every tool in [MCP Overview](overview.md).
+
+!!! info "Blog, in Korean: Find the place of a crash"
+    | Post | Topic |
+    |---|---|
+    | [ESP32 Backtrace 와 addr2line](https://ahyuo79.blogspot.com/2021/05/esp32-backtrace-addr2line.html) | From a backtrace of an ESP32 to the line of the source |
+    | [GNU binutils 관련 정리](https://ahyuo79.blogspot.com/2014/12/readelf-s.html) | GNU binutils: `addr2line`, `readelf`, `objdump` |
+    | [Linker script](https://ahyuo79.blogspot.com/2018/04/link-script.html) | Linker script: which address belongs to what |
+
+    All posts: [Debug-Trace](https://ahyuo79.blogspot.com/search/label/Debug-Trace) · [Debug-Binutils](https://ahyuo79.blogspot.com/search/label/Debug-Binutils) · [Lang-LinkerScript](https://ahyuo79.blogspot.com/search/label/Lang-LinkerScript)

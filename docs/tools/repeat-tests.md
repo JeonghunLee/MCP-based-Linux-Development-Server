@@ -96,6 +96,14 @@ The title of a request is short: only the Test ID, or the name of the pipeline, 
 
 Do it once, step by step, in [Setup GitHub](../github-setup.md).
 
+!!! info "Blog, in Korean: Repeat with cron, and GitHub Actions"
+    | Post | Topic |
+    |---|---|
+    | [cron 과 anacron](https://ahyuo79.blogspot.com/2018/11/cron-anacron.html) | `cron` and `anacron` |
+    | [Github Action 기본사용법](https://ahyuo79.blogspot.com/2023/11/github-action.html) | GitHub Actions: basics |
+
+    All posts: [Linux-cron](https://ahyuo79.blogspot.com/search/label/Linux-cron) · [DevOps-CI/CD](https://ahyuo79.blogspot.com/search/label/DevOps-CI%2FCD)
+
 ## What Happens
 
 <br/>

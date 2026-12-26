@@ -57,6 +57,7 @@ nav:
           - All Servers: tests/remote-server.md
       - Pytest Results: tests/pytest-results.md
       - Pipeline Results: tests/pipeline-results.md
+  - Go To My Blog: https://ahyuo79.blogspot.com/
   - Go To My Profile Page: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
 
 plugins:
@@ -139,6 +140,9 @@ extra:
     - icon: fontawesome/solid/user
       link: https://jeonghunlee.github.io/project_ai.html#mcp-based-linux-development-server
       name: My Profile
+    - icon: fontawesome/brands/blogger
+      link: https://ahyuo79.blogspot.com/
+      name: My Blog
     - icon: fontawesome/brands/github
       link: https://github.com/JeonghunLee/MCP-based-Linux-Development-Server
       name: GitHub

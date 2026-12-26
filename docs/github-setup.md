@@ -182,6 +182,16 @@ read -rsp "Token: " token && printf '%s\n' "$token" > "$file"; unset token
 !!! danger "Keep the token secret"
     Never write it into `mcp/configs/`, a repository, a chat, or the settings of an agent. The file must be readable only by you, or it is refused.
 
+!!! info "Blog, in Korean: GitHub"
+    | Post | Topic |
+    |---|---|
+    | [VSCode Github 의 계정 2개 설정 (Window)](https://ahyuo79.blogspot.com/2025/09/vscode-github-2-window.html) | Two GitHub accounts with SSH keys on Windows |
+    | [Github 최근 변화사항 정리](https://ahyuo79.blogspot.com/2023/11/github.html) | Settings and functions of GitHub |
+    | [Github Action 기본사용법](https://ahyuo79.blogspot.com/2023/11/github-action.html) | GitHub Actions: basics |
+    | [Github Action 확장사용](https://ahyuo79.blogspot.com/2023/11/github-action_22.html) | GitHub Actions: advanced use |
+
+    All posts: [SCM-GITHUB](https://ahyuo79.blogspot.com/search/label/SCM-GITHUB) · [SCM-GIT](https://ahyuo79.blogspot.com/search/label/SCM-GIT) · [DevOps-CI/CD](https://ahyuo79.blogspot.com/search/label/DevOps-CI%2FCD)
+
 ### Labels
 
 Create these on the **Labels** page of the repository. The labels `id:`, `mode:`, and `repeat:` are created by GitHub from the form **Test Request**.
@@ -255,6 +265,14 @@ The server creates the [DB Branch](tests/index.md#db-branches) for the results b
 
 !!! danger "The results can be public"
     See [what is published](tests/index.md#setup) before you turn it on.
+
+!!! info "Blog, in Korean: GitHub Pages and MkDocs"
+    | Post | Topic |
+    |---|---|
+    | [Mkdoc 와 Github 문서정리](https://ahyuo79.blogspot.com/2023/08/mkdoc-github.html) | Documents with MkDocs and GitHub |
+    | [Github Pages/Mkdocs/ReadMe 정리2](https://ahyuo79.blogspot.com/2026/01/github-pagesmkdocsreadme-2.html) | Why MkDocs for GitHub Pages, and its limits |
+
+    All posts: [DevOps-Mkdocs](https://ahyuo79.blogspot.com/search/label/DevOps-Mkdocs)
 
 ## Check It
 

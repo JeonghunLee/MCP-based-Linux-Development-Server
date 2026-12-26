@@ -1,8 +1,8 @@
 {
   "server": "Server-JH",
   "former_names": "server-a",
-  "version": "v0.11.0 + 21 commits (db7d0b5)",
-  "updated": "2026-12-26 14:13",
+  "version": "v0.11.0 + 32 commits (1de9a05)",
+  "updated": "2026-12-26 14:52",
   "system": [
     [
       "OS",
@@ -26,13 +26,13 @@
     ],
     [
       "Disk",
-      "1007 GiB, 933 GiB free"
+      "1007 GiB, 932 GiB free"
     ]
   ],
   "software": [
     [
       "Version of this software",
-      "v0.11.0 + 21 commits (db7d0b5)"
+      "v0.11.0 + 32 commits (1de9a05)"
     ],
     [
       "Tests from GitHub issues",
@@ -309,6 +309,14 @@
       "0403:6010",
       "A: jtag, B: uart",
       "Connected"
+    ],
+    [
+      "wifi-sniffer",
+      "ESP32-S3 that listens to the Wi-Fi of the board on ESP32-S3-DevKitC-1",
+      "no board",
+      "303a:4001",
+      "-",
+      "Connected"
     ]
   ],
   "settings": [
@@ -467,6 +475,12 @@
       "input_only_pins",
       "ADBUS2",
       "Never driven, because it would damage something"
+    ],
+    [
+      "Equipment: wifi-sniffer",
+      "allow_outputs",
+      "off",
+      "Whether tests may drive its pins and supplies"
     ]
   ],
   "tests": [
@@ -967,6 +981,30 @@
       "Decode a UART of 115200 baud on channel 0 of a Saleae",
       "Yes",
       "No: saleae is not registered"
+    ],
+    [
+      "CT-SNIFFER-001",
+      "Receive Wi-Fi frames through USB: complete, in the order of time, and only of the chosen channel",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-SNIFFER-002",
+      "Hear the target board, and measure how strong its signal is",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-SNIFFER-003",
+      "The target board sends a frame again when nobody answers, and never one that is for everyone",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-SNIFFER-004",
+      "A recording has only the frames of the target board, without content and without other addresses",
+      "Yes",
+      "Yes"
     ],
     [
       "CT-SOFTCORE-001",

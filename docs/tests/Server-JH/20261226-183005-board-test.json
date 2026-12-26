@@ -1,0 +1,246 @@
+{
+  "job_id": "20261226-183005-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-DIGILENT-*",
+  "test_id": "CT-DIGILENT-*",
+  "fixture_mode": "hil",
+  "board": "HIL digilent",
+  "target_board": "none",
+  "equipment": "digilent",
+  "source": "",
+  "statistics": {
+    "runs": 5,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 43.4,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 3.8,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 10.2,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-DIGILENT-001": {
+      "mode": "hil",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.034,
+      "values": {
+        "usb_voltage": [
+          5.121880341880343,
+          5.126752136752137,
+          5.123504273504273
+        ],
+        "usb_current": [
+          0.30808615384615384,
+          0.3148061538461538,
+          0.3111876923076923
+        ],
+        "temperature": [
+          47.0,
+          47.25,
+          47.25
+        ],
+        "samples": [
+          20,
+          20,
+          20
+        ]
+      },
+      "description": "Read the USB supply and temperature of the Digilent device",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "Ten readings of the instrument itself. The line should be almost flat; the axis is enlarged, so small steps are normal. A falling voltage points to the USB cable or the hub."
+    },
+    "CT-DIGILENT-002": {
+      "mode": "hil",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.601,
+      "values": {
+        "ch1_offset_v": [
+          -0.005427095807740798,
+          0.0037126827350866987,
+          0.00256790874335817
+        ],
+        "ch1_noise_v": [
+          0.00479618255529472,
+          0.005843100449924696,
+          0.005826216300870551
+        ],
+        "ch2_offset_v": [
+          -0.008291214147697247,
+          0.003036222007908697,
+          0.003036222007908697
+        ],
+        "ch2_noise_v": [
+          0.006423274645621235,
+          0.008241196192420659,
+          0.00746794745272955
+        ],
+        "samples": [
+          8192,
+          8192,
+          8192
+        ],
+        "sample_rate": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ]
+      },
+      "description": "Capture both oscilloscope channels with open inputs",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "The noise of an input with nothing connected. It should stay close to 0 V. A large wave means that a wire is still connected and works as an antenna."
+    },
+    "CT-DIGILENT-003": {
+      "mode": "hil",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.022,
+      "values": {
+        "samples": [
+          4096,
+          4096,
+          4096
+        ],
+        "sample_rate": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ]
+      },
+      "description": "Capture the 16 digital inputs with the logic analyzer",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "All 16 digital inputs with nothing connected. Each line should stay on one level. A line that changes has a wire connected."
+    },
+    "CT-DIGILENT-019": {
+      "mode": "hil",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "scope_channels": [
+          2,
+          2,
+          2
+        ],
+        "wave_channels": [
+          2,
+          2,
+          2
+        ],
+        "digital_inputs": [
+          16,
+          16,
+          16
+        ],
+        "digital_outputs": [
+          16,
+          16,
+          16
+        ],
+        "scope_buffer": [
+          8192,
+          8192,
+          8192
+        ],
+        "logic_buffer": [
+          4096,
+          4096,
+          4096
+        ]
+      },
+      "description": "Read the channels and buffer sizes of the Digilent device",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-DIGILENT-027": {
+      "mode": "hil",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 2.204,
+      "values": {
+        "rate_100000": [
+          100000.0,
+          100000.0,
+          100000.0
+        ],
+        "rate_1000000": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ],
+        "rate_10000000": [
+          10000000.0,
+          10000000.0,
+          10000000.0
+        ],
+        "rate_100000000": [
+          100000000.0,
+          100000000.0,
+          100000000.0
+        ]
+      },
+      "description": "Capture both open oscilloscope channels at four sample rates",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "The noise of both open inputs at different sample rates. All pictures should be close to 0 V. A wave of 50 or 60 Hz comes from the mains and a wire that is still connected."
+    },
+    "CT-DIGILENT-028": {
+      "mode": "hil",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.126,
+      "values": {
+        "ch1_step_5v": [
+          0.0003347454382793807,
+          0.0003347454382793807,
+          0.0003347454382793807
+        ],
+        "ch2_step_5v": [
+          0.00033852238778473917,
+          0.00033852238778473917,
+          0.00033852238778473917
+        ],
+        "ch1_step_50v": [
+          0.003679085343366067,
+          0.003679085343366067,
+          0.003679085343366067
+        ],
+        "ch2_step_50v": [
+          0.0037215993016252447,
+          0.0037215993016252447,
+          0.0037215993016252447
+        ]
+      },
+      "description": "Compare the resolution of the 5 V and 50 V oscilloscope ranges",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "The noise of the open inputs in two ranges. The steps are larger in the 50 V range, because it divides a larger range into the same number of steps. So use the small range for small signals."
+    }
+  },
+  "issue": 21
+}

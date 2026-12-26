@@ -1,0 +1,640 @@
+{
+  "server": "Server-JH",
+  "version": "v0.7.0 + 44 commits (506ebdc)",
+  "updated": "2026-12-26 09:29",
+  "system": [
+    [
+      "OS",
+      "Ubuntu 24.04.3 LTS, x86_64"
+    ],
+    [
+      "Kernel",
+      "6.6.87.2-microsoft-standard-WSL2"
+    ],
+    [
+      "Runs in",
+      "WSL on a Windows PC"
+    ],
+    [
+      "Processor",
+      "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz, 12 threads"
+    ],
+    [
+      "Memory",
+      "16 GiB"
+    ],
+    [
+      "Disk",
+      "1007 GiB, 938 GiB free"
+    ]
+  ],
+  "software": [
+    [
+      "Version of this software",
+      "v0.7.0 + 44 commits (506ebdc)"
+    ],
+    [
+      "Tests from GitHub issues",
+      "mock and hil"
+    ],
+    [
+      "Model of the local LLM",
+      "qwen3.5:4b"
+    ],
+    [
+      "Python package mcp",
+      "2.4.1"
+    ],
+    [
+      "Python package pytest",
+      "9.2.0"
+    ],
+    [
+      "Python package pyserial",
+      "3.5"
+    ],
+    [
+      "Python package pyusb",
+      "1.3.1"
+    ]
+  ],
+  "programs": [
+    [
+      "Build",
+      "gcc",
+      "13.3.0",
+      "Installed"
+    ],
+    [
+      "Build",
+      "make",
+      "4.3",
+      "Installed"
+    ],
+    [
+      "Build",
+      "cmake",
+      "3.28.3",
+      "Installed"
+    ],
+    [
+      "Build",
+      "arm-none-eabi-as",
+      "2.42",
+      "Installed"
+    ],
+    [
+      "Build",
+      "arm-none-eabi-gcc",
+      "-",
+      "Not installed"
+    ],
+    [
+      "Virtual board",
+      "qemu-system-arm",
+      "8.2.2",
+      "Installed"
+    ],
+    [
+      "Debug",
+      "openocd",
+      "0.12.0",
+      "Installed"
+    ],
+    [
+      "Debug",
+      "gdb",
+      "15.1",
+      "Installed"
+    ],
+    [
+      "Debug",
+      "gdb-multiarch",
+      "15.1",
+      "Installed"
+    ],
+    [
+      "Profile",
+      "perf",
+      "-",
+      "Does not work"
+    ],
+    [
+      "Profile",
+      "valgrind",
+      "3.22.0",
+      "Installed"
+    ],
+    [
+      "Profile",
+      "strace",
+      "6.8",
+      "Installed"
+    ],
+    [
+      "Profile",
+      "ltrace",
+      "-",
+      "Not installed"
+    ],
+    [
+      "Profile",
+      "trace-cmd",
+      "-",
+      "Not installed"
+    ],
+    [
+      "Network",
+      "ssh",
+      "9.6p1",
+      "Installed"
+    ],
+    [
+      "Network",
+      "ethtool",
+      "6.7",
+      "Installed"
+    ],
+    [
+      "Network",
+      "tcpdump",
+      "-",
+      "Not installed"
+    ],
+    [
+      "Network",
+      "tshark",
+      "-",
+      "Not installed"
+    ],
+    [
+      "Signals",
+      "sigrok-cli",
+      "-",
+      "Not installed"
+    ],
+    [
+      "Signals",
+      "gtkwave",
+      "-",
+      "Not installed"
+    ],
+    [
+      "Local LLM",
+      "ollama",
+      "0.40.26",
+      "Installed"
+    ],
+    [
+      "Base",
+      "python3",
+      "3.12.3",
+      "Installed"
+    ],
+    [
+      "Base",
+      "git",
+      "2.43.0",
+      "Installed"
+    ],
+    [
+      "Signals",
+      "WaveForms SDK",
+      "-",
+      "Not installed"
+    ]
+  ],
+  "interfaces": [
+    [
+      "Virtual UART and GDB",
+      "sim-1",
+      "QEMU",
+      "qemu-mps2-an385",
+      "No hardware needed"
+    ],
+    [
+      "UART",
+      "esp32",
+      "ft2232",
+      "115200 baud",
+      "Connected"
+    ],
+    [
+      "JTAG or SWD",
+      "esp32",
+      "ft2232",
+      "OpenOCD",
+      "Connected"
+    ]
+  ],
+  "equipment": [
+    [
+      "digilent",
+      "Analog Discovery 2",
+      "0403:6014",
+      "oscilloscope, logic analyzer, generators, supplies",
+      "Connected, but cannot measure without the WaveForms SDK"
+    ],
+    [
+      "ft2232",
+      "FT2232H on ESP-Prog",
+      "0403:6010",
+      "A: jtag, B: uart",
+      "Connected"
+    ]
+  ],
+  "tests": [
+    [
+      "CT-BENCH-001",
+      "Voltage and current of the board after power on, and none after power off",
+      "Yes",
+      "No: board-a is not registered"
+    ],
+    [
+      "CT-BENCH-002",
+      "Edges and frequency of the digital signals of the board",
+      "Yes",
+      "No: board-a is not registered"
+    ],
+    [
+      "CT-BENCH-003",
+      "Time from power on to the first edge, in five starts",
+      "Yes",
+      "No: board-a is not registered"
+    ],
+    [
+      "CT-BENCH-004",
+      "Lowest and highest voltage of the analog signals",
+      "Yes",
+      "No: board-a is not registered"
+    ],
+    [
+      "CT-BENCH-005",
+      "Values of other instruments, such as a multimeter",
+      "Yes",
+      "No: board-a is not registered"
+    ],
+    [
+      "CT-BRIDGE-001",
+      "Forward USB data to UART and measure both links",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-DIGILENT-001",
+      "Read the USB supply and temperature of the Digilent device",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-002",
+      "Capture both oscilloscope channels with open inputs",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-003",
+      "Capture the 16 digital inputs with the logic analyzer",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-004",
+      "Drive DIO 0 with the pattern generator and read it with the logic analyzer",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-005",
+      "Generate a sine wave on W1 and measure it on oscilloscope channel 1",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-006",
+      "Set the V+ supply and measure it on oscilloscope channel 2",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-007",
+      "Measure DC, AC RMS, and true RMS of a known signal with the voltmeter",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-008",
+      "Check the level and distortion of a sine wave with the spectrum analyzer",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-009",
+      "Start the oscilloscope capture on a rising edge at 0.5 V",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-010",
+      "Send UART data from DIO 1 and receive it on DIO 2",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-011",
+      "Measure a 1 kOhm resistor with the impedance analyzer",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-012",
+      "Drive an 8-pin pattern on DIO 8 to 15 and check every pin",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-013",
+      "Generate sine, square, and triangle waves on W1 and check their RMS values",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-014",
+      "Generate two sine waves with a 90 degree phase and measure both channels",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-015",
+      "Sweep W1 from 100 Hz to 100 kHz and check a flat response with the network analyzer",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-016",
+      "Send SPI data at 1 MHz and read it back on MISO",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-017",
+      "Check that the I2C bus is idle and scan it for devices",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-018",
+      "Set the V- supply to -3.3 V and measure it on oscilloscope channel 2",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-019",
+      "Read the channels and buffer sizes of the Digilent device",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-020",
+      "Drive each digital pin and read the level of all pins back",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-021",
+      "Generate four duty cycles and measure them on the same pins",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-022",
+      "Generate two signals with a 90 degree phase and measure the shift",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-023",
+      "Generate 1 MHz and sample it at 100 MHz",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-024",
+      "Generate 100 Hz and sample it at 50 kHz",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-025",
+      "Measure one 100 kHz pattern at four logic sample rates",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-026",
+      "Trigger the logic analyzer on a rising edge of DIO 0",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-027",
+      "Capture both open oscilloscope channels at four sample rates",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-DIGILENT-028",
+      "Compare the resolution of the 5 V and 50 V oscilloscope ranges",
+      "Yes",
+      "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-FPGA-001",
+      "Program the FPGA and check the JTAG data path",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-FTDI-001",
+      "Check both FT2232H channels with the loopback inside the chip",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-002",
+      "Check that the MPSSE engine of both channels answers invalid commands",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-003",
+      "Loop back transfers around the USB packet limits",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-004",
+      "Loop back fixed and random bit patterns",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-005",
+      "Loop back 1 to 8 single bits",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-006",
+      "Measure the MPSSE shift clock from the transfer time",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-007",
+      "Loop back data from 10 kHz to the 30 MHz maximum clock",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-008",
+      "Measure the loopback throughput at the maximum clock",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-009",
+      "Measure the round trip time of one byte",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-010",
+      "Use channels A and B at the same time with different data",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-011",
+      "Open and close each channel 10 times",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-FTDI-012",
+      "Drive the free GPIO pins of both channels and read them back",
+      "Yes",
+      "Off: it drives pins, and allow_outputs is false"
+    ],
+    [
+      "CT-FTDI-013",
+      "Transfer SPI data at four clocks with the loopback inside the chip",
+      "Yes",
+      "Off: it drives pins, and allow_outputs is false"
+    ],
+    [
+      "CT-FTDI-014",
+      "Check the I2C lines and scan the bus for devices",
+      "Yes",
+      "Off: it drives pins, and allow_outputs is false"
+    ],
+    [
+      "CT-FTDI-015",
+      "Shift JTAG data through the TAP states with the loopback inside the chip",
+      "Yes",
+      "Off: it drives pins, and allow_outputs is false"
+    ],
+    [
+      "CT-FTDI-016",
+      "Send UART data from TXD to RXD at five baud rates",
+      "Yes",
+      "Off: it drives pins, and allow_outputs is false"
+    ],
+    [
+      "CT-GATEWAY-001",
+      "Forward USB data to the network and check every packet",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-JTAG-001",
+      "Read the chip number of the target board 10 times through JTAG",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-NETWORK-001",
+      "Send a network packet and read it back",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-SOFTCORE-001",
+      "Program the FPGA soft core and measure its UART console",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-SYSTEM-001",
+      "Check every interface and instrument in one system test",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-THERMAL-001",
+      "Take a thermal image of the board and check its range",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-THERMAL-002",
+      "Check the temperature of each part of the board under load",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-THERMAL-003",
+      "Find the places that are much warmer than the board",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-THERMAL-004",
+      "Compare the board before and under load, and find what warms up",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-THERMAL-005",
+      "Predict the final temperature of the processor from its warm-up",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-UART-001",
+      "Data and bit timing of a UART",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-USB-001",
+      "Send USB data and read it back",
+      "Yes",
+      "Not implemented yet"
+    ]
+  ],
+  "pipelines": [
+    [
+      "hello",
+      "sim-1",
+      "Yes",
+      "No"
+    ],
+    [
+      "server-check",
+      "none",
+      "Yes",
+      "Yes"
+    ]
+  ]
+}

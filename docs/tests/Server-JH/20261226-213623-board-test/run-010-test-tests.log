@@ -1,0 +1,6 @@
+.                                                                        [100%]
+PASS CT-TOOL-001 HIL
+  wrong_answers 0
+  write_calls 100
+  read_calls 374
+1 passed in 3.63s

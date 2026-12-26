@@ -1,0 +1,66 @@
+{
+  "job_id": "20261226-213623-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-TOOL-001",
+  "test_id": "CT-TOOL-001",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.4,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 4.9,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-TOOL-001": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 3.526,
+      "values": {
+        "wrong_answers": [
+          0,
+          0,
+          0
+        ],
+        "write_calls": [
+          100,
+          100,
+          100
+        ],
+        "read_calls": [
+          369,
+          385,
+          374
+        ]
+      },
+      "description": "Count with strace what the test asks the kernel for while it talks to the UART",
+      "category": "functional",
+      "fixture_id": "FIXTURE-019",
+      "picture": ""
+    }
+  },
+  "issue": 96
+}

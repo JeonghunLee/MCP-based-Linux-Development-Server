@@ -4,6 +4,7 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-213623-board-test](docs/tests/Server-JH/20261226-213623-board-test.md) | Server-JH | CT-TOOL-001 | - | HIL ft2232 | **passed** | 0 of 10 |
 | [20261226-213426-board-test](docs/tests/Server-JH/20261226-213426-board-test.md) | Server-JH | CT-PROFILE-004 | - | HIL ft2232 | **passed** | 0 of 10 |
 | [20261226-213108-board-test](docs/tests/Server-JH/20261226-213108-board-test.md) | Server-JH | CT-SNIFFER-004 | - | HIL ft2232 wifi-sniffer | **passed** | 0 of 10 |
 | [20261226-212935-board-test](docs/tests/Server-JH/20261226-212935-board-test.md) | Server-JH | CT-PROFILE-001 | - | HIL ft2232 | **passed** | 0 of 1 |
@@ -103,6 +104,5 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 | [20261226-183325-board-test](docs/tests/Server-JH/20261226-183325-board-test.md) | Server-JH | CT-UART-001 | - | MOCK | **passed** | 0 of 3 |
 | [20261226-183242-Mock-Tests](docs/tests/Server-JH/20261226-183242-Mock-Tests.md) | Server-JH | - | Mock-Tests | no board | **passed** | 0 of 1 |
 | [20261226-183230-board-test](docs/tests/Server-JH/20261226-183230-board-test.md) | Server-JH | CT-BENCH-* | - | MOCK | **passed** | 0 of 10 |
-| [20261226-183005-board-test](docs/tests/Server-JH/20261226-183005-board-test.md) | Server-JH | CT-DIGILENT-* | - | HIL digilent | **passed** | 0 of 5 |
 
-The latest 100 of 110 reports. All are in `docs/tests`.
+The latest 100 of 111 reports. All are in `docs/tests`.

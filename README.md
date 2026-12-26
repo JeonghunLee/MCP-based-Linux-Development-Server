@@ -4,6 +4,7 @@ Written by the development servers. Do not merge, edit, or delete this branch.
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-141330-board-test](docs/tests/Server-JH/20261226-141330-board-test.md) | Server-JH | CT-PCB-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-133004-board-test](docs/tests/Server-JH/20261226-133004-board-test.md) | Server-JH | CT-DIGILENT-* | - | HIL digilent | **passed** | 0 of 1 |
 | [20261226-131434-board-test](docs/tests/Server-JH/20261226-131434-board-test.md) | Server-JH | CT-FTDI-* | - | HIL ft2232 | **passed** | 0 of 1 |
 | [20261226-130508-board-test](docs/tests/Server-JH/20261226-130508-board-test.md) | Server-JH | CT-DIGILENT-* | - | MOCK | **passed** | 0 of 1 |

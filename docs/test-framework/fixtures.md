@@ -249,7 +249,9 @@ with connected(tcpdump, perf, network):
 | **Backtrace** | `FIXTURE-020` | The functions that led to a crash of an ESP32 |
 | `perf` | `FIXTURE-014`, `FIXTURE-019` | Which functions of the test need the CPU |
 | `tcpdump` | `FIXTURE-014` | The packets between the server and the board |
-| `usbmon`, `ftrace`, `gdb`, and the tools that start a program | - | **Planned** in a fixture; most work in a [pipeline step](../tools/pipeline.md#steps) |
+| **`memcheck`, `helgrind`, `gdb`, `ltrace`** | `FIXTURE-021` | Mistakes of a C program that talks to the board: a leak, a race, and a crash are made on purpose and found |
+| **`massif`, `time`** | `FIXTURE-021` | Memory and time of the same program |
+| `usbmon`, `ftrace` | - | **Planned**: they need an administrator |
 
 !!! tip "One tool at a time"
     Tools also measure each other. So in `FIXTURE-019`, each test starts only the one that it needs.

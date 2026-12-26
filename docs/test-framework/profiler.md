@@ -91,6 +91,8 @@ The most important lines are in the report. The whole output is in `run-001/prof
 
 <br/>
 
+`lnxdev-config --check` shows what is missing, and `lnxdev-config --check --install` installs it, see [Checklist](../mcp-server.md#checklist-of-the-tools). By hand:
+
 ```bash
 sudo apt install linux-tools-generic valgrind time procps
 ```

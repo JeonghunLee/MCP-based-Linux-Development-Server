@@ -117,6 +117,9 @@ else
     "$bin/lnxdev-main_mcp" status | sed 's/^/   /'
 fi
 
+echo "5. Checklist"
+"$bin/lnxdev-config" --check | sed 's/^/   /'
+
 cat <<MSG
 
 Ready. Connect the agents, replacing dev-server with your SSH host:

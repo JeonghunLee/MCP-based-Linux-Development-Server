@@ -22,10 +22,10 @@
 # A0_max = { min = 3.2, max = 3.4 }        # analog channel 0
 
 # An ESP32 at an ESP-Prog: JTAG on channel A, UART on channel B. "lnxdev-config" shows the name of the port.
-# [devices.esp32]
+# [devices.Board-ESP32]
 # description = "ESP32 at the ESP-Prog"
 # serial = "/dev/serial/by-id/usb-FTDI_...-if01-port0"
-# openocd = "esp32.cfg"
+# openocd = "Board-ESP32.cfg"
 # equipments = ["ft2232"]
 
 # A virtual board that needs no hardware. Requires qemu-system-arm.

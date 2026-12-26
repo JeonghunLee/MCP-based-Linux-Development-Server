@@ -57,7 +57,14 @@ def describe_server(name: str) -> dict:
     """Return everything that the page shows, as rows of tables."""
     entries = load_config().devices
     programs = read_programs()
-    instruments = [equipment_row(device, entry) for device, entry in entries.items() if not is_board(entry)]
+    connected: dict[str, list[str]] = {}  # the boards of each instrument
+    for device, entry in entries.items():
+        for used in [*entry.equipments, *([entry.power.supply] if entry.power else [])]:
+            connected.setdefault(used, []).append(device)
+    instruments = [
+        equipment_row(device, entry, ", ".join(connected.get(device, [])) or "no board")
+        for device, entry in entries.items() if not is_board(entry)
+    ]
     states = {row[0]: row[-1] for row in instruments}
     interfaces = [row for device, entry in entries.items() if is_board(entry) for row in interface_rows(device, entry, states)]
     data = {
@@ -154,8 +161,8 @@ def read_programs() -> list[list[str]]:
     return [*rows, ["Signals", WAVEFORMS, "-", INSTALLED if ctypes.util.find_library("dwf") else MISSING]]
 
 
-def equipment_row(name: str, entry: DeviceEntry) -> list[str]:
-    """Return name, what it is, USB ID, what it can do, and its state."""
+def equipment_row(name: str, entry: DeviceEntry, boards: str) -> list[str]:
+    """Return name, what it is, the boards that are connected to it, USB ID, what it can do, and its state."""
     what = " on ".join(part for part in (entry.description, entry.board) if part) or "-"
     channels = ", ".join(f"{channel}: {' '.join(functions)}" for channel, functions in entry.channels.items())
     can = channels or ("oscilloscope, logic analyzer, generators, supplies" if entry.digilent else "logic analyzer" if entry.logic2 else "SCPI" if entry.scpi else "-")
@@ -167,7 +174,7 @@ def equipment_row(name: str, entry: DeviceEntry) -> list[str]:
         state = UNPLUGGED if usb_error(entry.usb_id, entry.serial_number) else CONNECTED
     else:
         state = UNKNOWN
-    return [name, what, entry.usb_id or "-", can, state]
+    return [name, what, boards, entry.usb_id or "-", can, state]
 
 
 def interface_rows(board: str, entry: DeviceEntry, states: dict[str, str]) -> list[list[str]]:

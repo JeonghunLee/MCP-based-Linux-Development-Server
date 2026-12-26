@@ -123,7 +123,7 @@ SERVER_TABLES = [  # title, key in server.json, columns
     ("Operating System", "system", ("Item", "Value")),
     ("MCP Server", "software", ("Item", "Value")),
     ("Installed Interfaces", "interfaces", ("Interface", "Target Board", "Through", "Settings", "State")),
-    ("Installed Equipment", "equipment", ("Name", "Equipment", "USB ID", "Can do", "State")),
+    ("Installed Equipment", "equipment", ("Name", "Equipment", "Connected board", "USB ID", "Can do", "State")),
     ("Supported Test IDs", "tests", ("Test ID", "What it checks", "mock", "hil")),
     ("Supported Pipelines", "pipelines", ("Pipeline", "Target Board", "Can run", "From GitHub issues")),
     ("Installed Programs", "programs", ("Used for", "Program", "Version", "State")),
@@ -143,6 +143,8 @@ def server_page(data: dict, results: list[dict]) -> str:
     lines = [f"# {data['server']}", "", "Go Back to all [Remote Servers](../remote-server.md)", "", f"Software version **{data['version']}**, described on {data['updated']}."]
     for title, key, columns in SERVER_TABLES:
         rows = [_row(row) for row in data[key]]
+        if key == "equipment" and data[key] and len(data[key][0]) == 5:  # from version 0.8.0, without the board
+            columns = ("Name", "Equipment", "USB ID", "Can do", "State")
         table = [_row(list(columns)), "|" + "---|" * len(columns), *rows] if rows else ["None."]
         lines += ["", f"## {title}", "", *table]
     lines += ["", "## Latest Results", ""]

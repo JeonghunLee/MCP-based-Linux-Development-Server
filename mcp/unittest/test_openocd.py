@@ -178,7 +178,7 @@ needs_openocd = pytest.mark.skipif(not shutil.which("openocd") and "CI" not in o
 
 @needs_openocd
 def test_esp32_cfg_never_opens_an_analog_discovery():
-    config = Path(__file__).parents[1] / "configs" / "esp32.cfg"
+    config = Path(__file__).parents[1] / "configs" / "Board-ESP32.cfg"
     # Without "init", OpenOCD only reads the file and opens nothing.
     command = ["openocd", "-c", "gdb_port disabled", "-f", str(config), "-c", "echo [target names]", "-c", "shutdown"]
     result = subprocess.run(command, capture_output=True, text=True, timeout=20)

@@ -145,6 +145,7 @@ ITEMS = [
     Item("Profilers", "vmstat", "Load of the server", "procps"),
     Item("Profilers", "gprof", "Time and calls of each function", "binutils"),
     Item("Profilers", "uftrace", "Exact time of each call of a function", "uftrace"),
+    Item("Profilers", "systemd-analyze", "What was slow when the server started", "systemd"),
     Item("Profilers", "iperf3", "Speed of the network", "iperf3"),
     Item("Equipment", "Adept Runtime", "USB connection to a Digilent device", file="digilent.adept.runtime_*amd64.deb",
          download="https://digilent.com/reference/software/adept/runtime-previous-versions",

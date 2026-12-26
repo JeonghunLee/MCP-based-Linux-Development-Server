@@ -1,0 +1,12 @@
+.                                                                        [100%]
+PASS CT-ESP32-005 HIL
+  echo_percent 0.0
+  IDLE1_percent 74.5
+  IDLE0_percent 99.9
+  work_percent 25.0
+  ipc1_percent 0.0
+  Tmr_Svc_percent 0.0
+  main_percent 0.0
+  ipc0_percent 0.0
+  esp_timer_percent 0.0
+1 passed in 2.65s

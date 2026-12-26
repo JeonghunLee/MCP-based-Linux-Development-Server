@@ -1,0 +1,8 @@
+.                                                                        [100%]
+PASS CT-ESP32-005 MOCK
+  main_percent 0.1
+  echo_percent 0.2
+  work_percent 25.0
+  IDLE0_percent 99.0
+  IDLE1_percent 74.8
+1 passed in 0.09s

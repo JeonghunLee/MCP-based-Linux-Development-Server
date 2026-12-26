@@ -144,19 +144,29 @@ def test_logs_are_files_on_the_branch(remote, tmp_path, monkeypatch):
     assert '"job_id": "' in page and '"db_branch"' not in page
 
 
-def test_servers_push_at_the_same_time(remote, tmp_path, monkeypatch):
+def test_each_server_has_its_own_branch(remote, tmp_path, monkeypatch):
     configs = []
     for number in range(4):
         configure(tmp_path, monkeypatch, f'server = "server-{number}"')
         configs.append((load_pipeline("hello"), db_branch.load_db_branch_config(), *job(tmp_path)))
     names = iter(configs)
     monkeypatch.setattr(db_branch, "load_db_branch_config", lambda: next(names)[1])
-    with ThreadPoolExecutor() as pool:
+    with ThreadPoolExecutor() as pool:  # all of them want the first free number
         links = list(pool.map(lambda item: db_branch.publish(item[0], item[2], item[3]).address, configs))
-    assert len(set(links)) == 4 and branches(remote) == ["db_result_00"]
-    assert len([name for name in files(remote, "db_result_00") if name.endswith(".md")]) == 5
-    overview = show(remote, "db_result_00:README.md")
-    assert all(f"| server-{number} |" in overview for number in range(4))
+    assert len(set(links)) == 4 and branches(remote) == [f"db_result_0{number}" for number in range(4)]
+    owners = {}
+    for branch in branches(remote):
+        [server] = {name.split("/")[2] for name in files(remote, branch) if name.startswith("docs/tests/")}
+        owners[server] = branch
+        assert f"This branch belongs to {server}" in show(remote, f"{branch}:README.md")
+    assert sorted(owners) == [f"server-{number}" for number in range(4)]
+
+    monkeypatch.undo()
+    for name, former, owner in (("server-1", "[]", "server-1"), ("Server-New", '["server-2"]', "server-2")):
+        configure(tmp_path, monkeypatch, f'server = "{name}"\nformer_names = {former}')
+        monkeypatch.setattr(db_branch, "remote_url", lambda _: str(remote))
+        assert f"/{owners[owner]}/" in db_branch.publish(load_pipeline("hello"), *job(tmp_path)).address
+    assert len(branches(remote)) == 4
 
 
 def test_next_branch(remote, tmp_path, monkeypatch):
@@ -261,7 +271,7 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     menu = "          - All Servers: tests/remote-server.md\n          - server-a: tests/server-a/server.md\n      - Next: a.md\n"
     assert (clone / "mkdocs.yml").read_text().endswith(menu)
     page = (clone / "docs/tests/index.md").read_text()
-    assert page.index('=== "db_result_01"') < page.index('=== "db_result_00"')
+    assert page.index('=== "db_result_01: server-a"') < page.index('=== "db_result_00: server-a"')
     assert f"](server-a/{names[1]}.md) | - | hello | [server-a](server-a/server.md) | none | - | **failed** | 1 of 1 |" in page
     page = (clone / "docs/tests/pipeline-results.md").read_text()
     issues, local = page.split("## Local")
@@ -403,7 +413,8 @@ channels = { A = ["jtag"], B = ["uart"] }
         assert not branches(remote) or name not in "".join(files(remote, "db_result_00"))
         monkeypatch.setattr(sys, "argv", ["lnxdev-config", "--server", "--publish"])
         assert make_config.main() == 0
-    assert files(remote, "db_result_00") == ["docs/tests/Server-JH/server.json", "docs/tests/server-b/server.json"]
+    assert files(remote, "db_result_00") == ["docs/tests/Server-JH/server.json"]
+    assert files(remote, "db_result_01") == ["docs/tests/server-b/server.json"]
     text = show(remote, "db_result_00:docs/tests/Server-JH/server.json")
     data = json.loads(text)
     assert "SECRET" not in text and getpass.getuser() not in text.replace("root", "")

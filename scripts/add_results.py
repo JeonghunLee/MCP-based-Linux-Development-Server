@@ -501,7 +501,8 @@ def tab(branch: str, own: list[dict], known: dict[str, str]) -> str:
     count = f"Latest {ROWS} of {len(rows)} jobs." if len(rows) > ROWS else f"{len(rows)} jobs."
     lines = [count, "", RESULT_HEAD, "|" + "---|" * (RESULT_HEAD.count("|") - 1)]
     lines += rows[:ROWS]
-    return f'=== "{branch}"\n\n' + "\n".join(f"    {line}" if line else "" for line in lines)
+    servers = ", ".join(sorted({known.get(data["server"], data["server"]) for data in own}))
+    return f'=== "{branch}{servers and f": {servers}"}"\n\n' + "\n".join(f"    {line}" if line else "" for line in lines)
 
 
 def server_menu(root: Path) -> list[tuple[str, str]]:

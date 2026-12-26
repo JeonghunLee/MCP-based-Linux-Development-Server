@@ -3,7 +3,7 @@
 <br/>
 
 !!! abstract "Test Results"
-    The results of the development servers, each on a **DB Branch**: a Git branch that stores only test results, like a database.
+    The results of the development servers. Each server has its own **DB Branch**: a Git branch that stores only test results, like a database.
     [Pipeline reports](../tools/pipeline.md#reports) · [Repeat tests with GitHub issues](../tools/repeat-tests.md)
 
 ## Result Pages
@@ -30,7 +30,7 @@ Each result names its **Target Board**, the equipment, the mode (`mock` or `hil`
 
 | | DB Branch | `scp` |
 |---|---|---|
-| **What** | Report and SVG captures | Everything: logs, CSV, MAT |
+| **What** | Report, JSON, SVG captures, and the end of the logs | Everything: whole logs of all runs, CSV, MAT |
 | Who moves it | The server pushes it to GitHub | You copy it |
 | Use it to | Keep a history, and compare several servers | Analyze one job in detail |
 
@@ -40,9 +40,10 @@ scp -r dev-server:workspace/result/<job_id> .
 
 ```mermaid
 flowchart LR
-    A["Server A"] -->|git push| DB[("DB Branch <br/> db_result_00")]
-    B["Server B"] -->|git push| DB
-    DB --> SITE["Result page <br/> on this site"]
+    A["Server-JH"] -->|git push| DA[("DB Branch <br/> db_result_00")]
+    B["Next server"] -->|git push| DB[("DB Branch <br/> db_result_01")]
+    DA --> SITE["Result page <br/> on this site"]
+    DB --> SITE
     SITE --> ISSUE["Comment in the <br/> GitHub issue"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
@@ -50,19 +51,34 @@ flowchart LR
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
     class A,B entry
     class SITE,ISSUE result
-    class DB focus
+    class DA,DB focus
 ```
 
 ## DB Branches
 
 <br/>
 
-| DB Branch | State |
-|---|---|
-| **The highest number** | Active: new results go here |
-| Lower numbers | Archived: the site still shows them |
+**Each server has its own DB Branch**, and no other server writes there. You set nothing: a new server takes the next free number with its first result.
 
-After 1000 jobs, the next number starts by itself. Every server has its own folder, `docs/tests/<server>/`, so servers never change the same report.
+| DB Branch | Belongs to |
+|---|---|
+| `db_result_00` | **Server-JH**, also with the results of its former name `server-a` |
+| `db_result_01` | The next server that publishes a result |
+
+After 1000 jobs, a server takes another free number and goes on there. The site still shows its older branch.
+
+What a job stores on the branch, in `docs/tests/<server>/`:
+
+| File | Content |
+|---|---|
+| `<job_id>.md` | **Report**: the result page |
+| `<job_id>.json` | **JSON**: the summary of the report, for programs |
+| `<job_id>/*.svg` | **Captures**: the pictures of the last run |
+| `<job_id>/*.log` | **Log**: the related logs of the last run and of the first failed run, the last 300 lines of each. Only with `publish_details = true` |
+| `server.json` | What the server says about itself, see [Remote Server](remote-server.md) |
+
+!!! info "Log and JSON on a result page"
+    A **log** is what a step has written, such as the output of pytest or the text of the USB-UART. It shows why a run has failed. The **JSON** has the same numbers as the page, in a form that a program can read. Both are closed boxes at the end of each result page: click one to open it.
 
 | Reason for a branch of its own | Otherwise |
 |---|---|

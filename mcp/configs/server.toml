@@ -51,7 +51,8 @@ toolsets = ["issues"]   # add "pull_requests" to use pull requests as well
 # hil = false               # true also starts tests with real hardware, for the label mode:hil
 
 # Publish reports on GitHub, on a branch that has only test results: of pipelines with report = ["db-branch"], and of
-# all jobs for GitHub issues, which then link to them. The branches are db_result_00, then db_result_01, ... The token needs the permission Contents: Read and write.
+# all jobs for GitHub issues, which then link to them. Each server has its own branch: it takes
+# the next free one of db_result_00, db_result_01, ... by itself. The token needs the permission Contents: Read and write.
 # [db_branch]
 # repository = "owner/name"
 # server = "Server-JH"      # your own name for this server, shown in the results; no real host name if the repository is public

@@ -38,6 +38,7 @@ nav:
   - Target Board:
       - Boards: target-board.md
       - Virtual Board: tools/virtual-board.md
+      - ESP32 with ESP-IDF: tools/esp32.md
   - Test Framework:
       - Pytest:
           - Overview: pytest_framework.md

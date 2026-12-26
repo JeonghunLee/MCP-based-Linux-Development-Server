@@ -1,0 +1,115 @@
+{
+  "job_id": "20261226-183351-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-BRIDGE-001",
+  "test_id": "CT-BRIDGE-001",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.8,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-BRIDGE-001": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "uart_expected_baudrate": [
+          921600,
+          921600,
+          921600
+        ],
+        "uart_measured_baudrate": [
+          921596.667,
+          921596.667,
+          921596.667
+        ],
+        "uart_error": [
+          3.6168981481902543e-06,
+          3.6168981481902543e-06,
+          3.6168981481902543e-06
+        ],
+        "uart_jitter": [
+          0.00021701388888888888,
+          0.00021701388888888888,
+          0.00021701388888888888
+        ],
+        "usb_bytes_transferred": [
+          128,
+          128,
+          128
+        ],
+        "usb_packet_count": [
+          2,
+          2,
+          2
+        ],
+        "usb_max_packet_size": [
+          64,
+          64,
+          64
+        ],
+        "usb_bus_voltage": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "usb_integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "uart_mean": [
+          921596.6666666666,
+          921596.6666666666,
+          921596.6666666666
+        ],
+        "uart_median": [
+          921602.5,
+          921602.5,
+          921602.5
+        ],
+        "uart_min": [
+          921490.0,
+          921490.0,
+          921490.0
+        ],
+        "uart_max": [
+          921690.0,
+          921690.0,
+          921690.0
+        ],
+        "uart_stddev": [
+          67.55656066503748,
+          67.55656066503748,
+          67.55656066503748
+        ]
+      },
+      "description": "Forward USB data to UART and measure both links",
+      "category": "communication",
+      "fixture_id": "FIXTURE-007",
+      "picture": ""
+    }
+  },
+  "issue": 26
+}

@@ -1,0 +1,61 @@
+{
+  "job_id": "20261226-181457-server-check",
+  "server": "Server-JH",
+  "kind": "pipeline",
+  "pipeline": "server-check",
+  "test_id": "",
+  "fixture_mode": "",
+  "board": "no board",
+  "target_board": "none",
+  "equipment": "none",
+  "source": "",
+  "statistics": {
+    "runs": 3,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 56.2,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.python",
+      "status": "passed",
+      "seconds": 0.2,
+      "values": {}
+    },
+    {
+      "step": "test.main-mcp",
+      "status": "passed",
+      "seconds": 1.2,
+      "values": {}
+    },
+    {
+      "step": "test.board",
+      "status": "passed",
+      "seconds": 0.0,
+      "values": {}
+    },
+    {
+      "step": "test.profilers",
+      "status": "passed",
+      "seconds": 0.0,
+      "values": {}
+    },
+    {
+      "step": "test.reports",
+      "status": "passed",
+      "seconds": 0.0,
+      "values": {}
+    },
+    {
+      "step": "test.instruments",
+      "status": "passed",
+      "seconds": 0.1,
+      "values": {}
+    }
+  ],
+  "tests": {},
+  "issue": 41
+}

@@ -1,8 +1,8 @@
 {
   "server": "Server-JH",
   "former_names": "server-a",
-  "version": "v0.12.0 + 7 commits (19c7f6a)",
-  "updated": "2026-12-26 17:46",
+  "version": "v0.12.1 + 8 commits (2d837c4)",
+  "updated": "2026-12-26 18:15",
   "system": [
     [
       "OS",
@@ -32,7 +32,7 @@
   "software": [
     [
       "Version of this software",
-      "v0.12.0 + 7 commits (19c7f6a)"
+      "v0.12.1 + 8 commits (2d837c4)"
     ],
     [
       "Tests from GitHub issues",
@@ -1190,6 +1190,12 @@
   "pipelines": [
     [
       "Board-ESP32",
+      "Board-ESP32",
+      "Yes, after approval",
+      "No"
+    ],
+    [
+      "Board-ESP32-Check",
       "Board-ESP32",
       "Yes, after approval",
       "No"

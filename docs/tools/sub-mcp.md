@@ -386,12 +386,17 @@ Digilent lets only people download them, so this step is not automatic. Get **bo
 | **Adept Runtime** | Talks to the device over USB | [Adept](https://digilent.com/reference/software/adept/start) | `digilent.adept.runtime_2.27.9-amd64.deb` |
 | **WaveForms** | Contains the SDK that the tests use | [WaveForms](https://digilent.com/reference/software/waveforms/waveforms-3/previous-versions) | `digilent.waveforms_3.25.1_amd64.deb` |
 
-- Take the files that contain `amd64` and end with `.deb`. A newer release is fine too.
+- In the list of WaveForms, take **WaveForms 3.25.1 - Linux (64-bit .deb)**. Not `.rpm`, and not **ARM 64-bit**, which is for boards such as a Raspberry Pi.
+- The list of WaveForms does not contain the Adept Runtime. Get it from its own page.
+- The right files contain `amd64` and end with `.deb`. A newer release is fine too.
 - From Adept, take the **Runtime**. The **Utilities** are not needed.
 - From WaveForms, take the normal release, not **Beta** or **Qt5**.
 
 !!! warning "WaveForms alone is not enough"
     WaveForms 3.25.1 requires `digilent.adept.runtime` 2.27.9 or later, and Ubuntu 22.04 or later. Without the Adept Runtime, `apt` refuses to install it.
+
+!!! warning "Do not publish these files"
+    They belong to Digilent. Link to the download page instead of passing the files on. Git ignores `*.deb` in this repository.
 
 Copy both files to the server, and install them together:
 

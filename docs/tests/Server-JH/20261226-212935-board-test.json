@@ -1,0 +1,61 @@
+{
+  "job_id": "20261226-212935-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-PROFILE-001",
+  "test_id": "CT-PROFILE-001",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 79.3,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.8,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 26.9,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-PROFILE-001": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 25.256,
+      "values": {
+        "samples": [
+          215,
+          215,
+          215
+        ],
+        "busy_percent": [
+          23.7,
+          23.7,
+          23.7
+        ]
+      },
+      "description": "Measure through JTAG where the firmware spends its time: a quarter in the function busy",
+      "category": "timing",
+      "fixture_id": "FIXTURE-018",
+      "picture": ""
+    }
+  },
+  "issue": 93
+}

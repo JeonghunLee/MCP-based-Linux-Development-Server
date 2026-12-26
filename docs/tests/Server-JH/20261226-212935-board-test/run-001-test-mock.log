@@ -1,0 +1,7 @@
+.                                                                        [100%]
+PASS CT-PROFILE-001 MOCK
+  samples 100
+  busy_percent 25.0
+  cpu0 esp_cpu_wait_for_intr 99%, tick 1%
+  cpu1 esp_cpu_wait_for_intr 75%, busy 25%
+1 passed in 0.11s

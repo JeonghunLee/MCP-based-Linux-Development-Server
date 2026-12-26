@@ -1,0 +1,71 @@
+{
+  "job_id": "20261226-211639-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-DIGILENT-027",
+  "test_id": "CT-DIGILENT-027",
+  "fixture_mode": "hil",
+  "board": "HIL digilent",
+  "target_board": "none",
+  "equipment": "digilent",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 3.6,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 6.4,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-DIGILENT-027": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 2.247,
+      "values": {
+        "rate_100000": [
+          100000.0,
+          100000.0,
+          100000.0
+        ],
+        "rate_1000000": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ],
+        "rate_10000000": [
+          10000000.0,
+          10000000.0,
+          10000000.0
+        ],
+        "rate_100000000": [
+          100000000.0,
+          100000000.0,
+          100000000.0
+        ]
+      },
+      "description": "Capture both open oscilloscope channels at four sample rates",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "The noise of both open inputs at different sample rates. All pictures should be close to 0 V. A wave of 50 or 60 Hz comes from the mains and a wire that is still connected."
+    }
+  },
+  "issue": 89
+}

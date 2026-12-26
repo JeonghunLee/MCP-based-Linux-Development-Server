@@ -1,0 +1,61 @@
+{
+  "job_id": "20261226-204240-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-UART-004",
+  "test_id": "CT-UART-004",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.7,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 4.6,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-UART-004": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 2.698,
+      "values": {
+        "starts": [
+          3,
+          3,
+          3
+        ],
+        "slowest_start_ms": [
+          478,
+          516,
+          510
+        ]
+      },
+      "description": "Restart the target board through JTAG and wait for its first text on the UART, 3 times",
+      "category": "communication",
+      "fixture_id": "FIXTURE-018",
+      "picture": ""
+    }
+  },
+  "issue": 75
+}

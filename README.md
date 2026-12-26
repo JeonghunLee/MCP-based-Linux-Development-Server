@@ -4,6 +4,7 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-204240-board-test](docs/tests/Server-JH/20261226-204240-board-test.md) | Server-JH | CT-UART-004 | - | HIL ft2232 | **passed** | 0 of 10 |
 | [20261226-204025-board-test](docs/tests/Server-JH/20261226-204025-board-test.md) | Server-JH | CT-JTAG-003 | - | HIL ft2232 | **passed** | 0 of 10 |
 | [20261226-203835-board-test](docs/tests/Server-JH/20261226-203835-board-test.md) | Server-JH | CT-JTAG-002 | - | HIL ft2232 | **passed** | 0 of 10 |
 | [20261226-203638-board-test](docs/tests/Server-JH/20261226-203638-board-test.md) | Server-JH | CT-ESP32-004 | - | HIL ft2232 | **passed** | 0 of 10 |

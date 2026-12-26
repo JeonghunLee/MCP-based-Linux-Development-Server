@@ -1,0 +1,5 @@
+.                                                                        [100%]
+PASS CT-UART-004 HIL
+  starts 3
+  slowest_start_ms 510
+1 passed in 2.84s

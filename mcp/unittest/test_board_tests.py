@@ -79,6 +79,7 @@ def test_all_tests_pass_with_mock(tmp_path, monkeypatch):
     known = {test["test_id"]: test for test in read_tests(SOURCE)}
     with_picture = {result["test_id"] for result in results if any("capture" in entry for entry in result["sub_tests"])}
     assert len(with_picture) > 30 and not [name for name in with_picture if not known[name].get("picture")]  # each is explained
+    assert not [name for name, test in known.items() if name.startswith("CT-PCB-") and not (test["terms"] and test.get("why") and test.get("measured"))]
     result = json.loads((tmp_path / "test" / "CT-DIGILENT-004.json").read_text())
     assert result["sub_tests"] == [
         {"name": "DIO 0", "status": "PASS", "capture": "CT-DIGILENT-004-1.svg", "waveform": "CT-DIGILENT-004-1.vcd"}

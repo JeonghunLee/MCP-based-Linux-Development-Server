@@ -22,6 +22,9 @@ def change(file: Path, pattern: str, new: str) -> Path:
     fixture_mode="mock",
     description="ERC with KiCad: the circuit diagram has no mistake, and a pin without a connection is found",
     picture="The circuit diagram that is checked: a connector, a resistor, and a capacitor. Every pin should end at a line. A pin without a line is often forgotten, and the board then does not work.",
+    terms=["ERC", "Circuit diagram"],
+    why="A forgotten line in the diagram is also missing on the board, because the layout is made from the diagram. It is the cheapest moment to find it. The test removes a line on purpose, to show that the check really works.",
+    measured="`mistakes` is the number that KiCad has found in the good diagram: it must be 0.",
 )
 def test_kicad_circuit_rules(fixture_025: Fixture025, ct_result: CTResultRecorder) -> None:
     kicad = fixture_025.kicad
@@ -41,6 +44,9 @@ def test_kicad_circuit_rules(fixture_025: Fixture025, ct_result: CTResultRecorde
     fixture_id="FIXTURE-025",
     fixture_mode="mock",
     description="DRC with KiCad: the layout has no mistake; two tracks that are too close and a missing track are found",
+    terms=["DRC", "Layout", "Clearance"],
+    why="Tracks that are too close can touch after production, and a missing track makes the board useless. Nobody finds this reliably by eye. The test makes both mistakes on purpose, and KiCad must find them.",
+    measured="`mistakes` is the number that KiCad has found in the good layout: it must be 0.",
 )
 def test_kicad_board_rules(fixture_025: Fixture025, ct_result: CTResultRecorder) -> None:
     kicad = fixture_025.kicad

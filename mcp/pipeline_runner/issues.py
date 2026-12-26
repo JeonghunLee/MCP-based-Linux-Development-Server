@@ -244,6 +244,8 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
         groups.setdefault(name or part, []).append((part, address))
     for name, pictures in groups.items():
         lines += [f"<details><summary>{name}</summary>", ""]
+        if text := known.get(name, {}).get("why"):
+            lines += [f"{db_branch.WHY} {text}", ""]
         if text := known.get(name, {}).get("picture"):
             lines += [f"{db_branch.PICTURE} {text}", ""]
         if text := known.get(name, {}).get("sources"):

@@ -35,6 +35,12 @@ def read_single_parts(folder: Path) -> dict[str, dict]:
     return _constants(path, "PARTS")[0] if path.is_file() else {}
 
 
+def read_terms(folder: Path) -> dict[str, str]:
+    """Return TERMS: the meaning of the words that the results explain."""
+    path = folder / "terms.py"
+    return next(iter(_constants(path, "TERMS")), {}) if path.is_file() else {}
+
+
 def parts_of(marker: dict, fixtures: dict[str, dict], single: dict[str, dict]) -> dict:
     """Return FIXTURE_META of a test. A test with a single part has no fixture, and names the part in its marker."""
     if fixture := marker.get("fixture_id"):
@@ -48,11 +54,12 @@ def parts_of(marker: dict, fixtures: dict[str, dict], single: dict[str, dict]) -
 def read_tests(folder: Path) -> list[dict]:
     """Return the ct markers of the tests, and whether they have a hil mode, without running anything."""
     fixtures = {meta["fixture_id"]: meta for meta in read_fixtures(folder)}
-    single, tests = read_single_parts(folder), []
+    single, terms, tests = read_single_parts(folder), read_terms(folder), []
     for path in folder.glob("test_cases/test_*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "ct":
                 values = {word.arg: ast.literal_eval(word.value) for word in node.keywords}
+                values["terms"] = {word: terms[word] for word in values.get("terms", []) if word in terms}
                 fixture = parts_of(values, fixtures, single)
                 tests.append(values | {"hil": fixture["modes"]["hil"]["enabled"], "instrument": fixture.get("instrument", ""), "board": fixture.get("board", [])})
     return sorted(tests, key=lambda test: test["test_id"])

@@ -18,6 +18,9 @@ VOLT = 3.3
     fixture_mode="mock",
     description="Calculate the impedance of tracks from their inductance with FastHenry and their capacitance with FastCap",
     picture="The impedance of a track in air for three widths: calculated from its shape, and with a formula. Both lines should lie on each other and fall to the right, because a wider track has a lower impedance.",
+    terms=["Impedance", "Inductance and capacitance", "Cross section"],
+    why="Fast signals such as USB need a track with the right impedance, and the width of the track decides about it. FastHenry and FastCap calculate it from the shape. The values are compared with a formula for a case where the formula is known to be right.",
+    measured="`ohm_...mm` is the impedance of a track with this width, in air.",
 )
 def test_track_impedance(fixture_035: Fixture035, ct_result: CTResultRecorder) -> None:
     tracks = {width: fixture_035.copper.track(width, HEIGHT) for width in WIDTHS}
@@ -40,6 +43,9 @@ def test_track_impedance(fixture_035: Fixture035, ct_result: CTResultRecorder) -
     fixture_mode="mock",
     description="Give the calculated track to ngspice: a fast edge overshoots, and a resistor that fits the track stops it",
     picture="The voltage at the end of a track after a fast edge. Without a fitting resistor the line jumps far above 3.3 V and swings; with it, the line rises once and stays. A large peak disturbs or damages the chip at the end.",
+    terms=["Impedance", "Edge", "Reflection", "Overshoot", "Matching resistor"],
+    why="At a fast edge, a track is no longer a simple wire: the signal comes back from its end, and the voltage jumps too high. The cure is one small resistor. The test shows the mistake and the cure, with the track that was calculated from its shape.",
+    measured="`impedance_ohm` belongs to the track. `peak_v_10ohm` is the highest voltage with a resistor that is too small, and `peak_v_fitting` with the right one; the signal has 3.3 V. `resistance_mohm` is the normal resistance of a thin track.",
 )
 def test_fast_edge(fixture_035: Fixture035, ct_result: CTResultRecorder) -> None:
     copper, pcb = fixture_035.copper, fixture_035.pcb

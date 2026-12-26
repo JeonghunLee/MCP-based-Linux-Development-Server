@@ -26,6 +26,9 @@ def expected(number: int, edge: float) -> float:
     fixture_mode="mock",
     description="Simulate a clock with ngspice, and show with GNU Radio which frequencies it sends out with fast and slow edges",
     picture="The frequencies inside a clock of 10 MHz, up to 210 MHz. Slower edges have less at high frequencies, so the board disturbs radios less. If both lines are the same, the edges are not really slower.",
+    terms=["Edge", "Harmonics", "dB"],
+    why="A clock of 10 MHz also sends at much higher frequencies and can disturb radio and Wi-Fi. Then a product is not allowed to be sold. Slower edges help without a slower clock, and the simulation shows how much.",
+    measured="`less_at_90mhz_db` tells how much smaller the signal at 90 MHz becomes with slow edges.",
 )
 def test_clock_spectrum(fixture_036: Fixture036, ct_result: CTResultRecorder) -> None:
     harmonics, sizes = range(1, 22, 2), {}

@@ -21,6 +21,9 @@ FR4 = 4.4  # permittivity of the usual material
     fixture_mode="mock",
     description="Calculate the impedance of a track with openEMS from 1 to 5 GHz, in air and on FR4, and compare it with FastHenry and FastCap",
     picture="The impedance of a track of 3 mm for each frequency. The lines should be nearly flat. On the board material (FR4) it is about 50 ohm, much lower than in air. A line that goes up and down means reflections: the track then disturbs its own signal.",
+    terms=["Impedance", "FR4", "Effective permittivity", "Reflection"],
+    why="FastHenry and FastCap look at a slow signal. openEMS calculates the fields around the track up to 5 GHz, as they are with USB 3 or Wi-Fi. Two ways that agree show that neither is used wrongly.",
+    measured="`air_ohm` and `fr4_ohm` are the impedance in air and on the board. `effective_permittivity` tells how much FR4 slows the signal down. `air_ohm_fasthenry_fastcap` is the result of the other way.",
 )
 def test_track_field(fixture_038: Fixture038, ct_result: CTResultRecorder) -> None:
     with ThreadPoolExecutor(2) as pool:

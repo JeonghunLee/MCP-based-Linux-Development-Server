@@ -270,9 +270,20 @@ def add_ways_back(results: list[dict], root: Path, known: dict[str, str]) -> Non
             link = f"**{date}, this page**" if other is data else f"[{date}](../{other['server']}/{other['job_id']}.md)"
             result = "failed" if statistics["failed_runs"] else "passed"
             lines.append(f"| {link} | {server_link(other['server'], known, '../')} | **{result}** | {statistics['failed_runs']} of {statistics['runs']} |")
-        text = re.sub(r"^\*\*What the picture shows:\*\* (.+)$", r'!!! info "What the picture shows"\n    \1', "\n".join(lines), flags=re.MULTILINE)
+        text = make_boxes("\n".join(lines))
         text = LOG.sub(lambda match: show_log(match, page.parent), text)
         page.write_text(f"{text}\n\n{back}\n", encoding="utf-8")
+
+
+BOXES = {"Why this test": "question", "What the values mean": "note", "What the picture shows": "info"}  # GitHub does not know boxes
+
+
+def make_boxes(text: str) -> str:
+    """Make a box of each explanation in a result page."""
+    text = re.sub(r"^\*\*Terms:\*\*\n\n((?:- .+(?:\n|$))+)", lambda found: '!!! abstract "Terms"\n' + re.sub(r"^(?=.)", "    ", found[1], flags=re.MULTILINE), text, flags=re.MULTILINE)
+    for title, kind in BOXES.items():
+        text = re.sub(rf"^\*\*{title}:\*\* (.+)$", lambda found: f'!!! {kind} "{title}"\n    {found[1]}', text, flags=re.MULTILINE)
+    return text
 
 
 BOARD_USB = "303a:"  # Espressif: the USB port of the processor itself, so this instrument is a board with our firmware

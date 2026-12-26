@@ -86,7 +86,7 @@ Two more Setup Tasks are only for special cases:
 
 ### Tools for the Tests
 
-The installation ends with a checklist of the programs for the tests, such as KiCad or `gdb`. To install the missing ones, see [Install Tools](install-tools.md).
+The installation ends with a checklist of the programs for the tests, such as KiCad or `gdb`. To install the missing ones, see [Install Tools](install-tools.md). It has two tasks of its own: `Setup: Checklist` and `Setup: Install Missing Tools`.
 
 ### Check the Installation
 

@@ -151,7 +151,7 @@ Do it once, step by step, in [Setup GitHub](../github-setup.md).
 | Times | How long the request waited for the server, and how long the runs and the report took |
 | **Links** | The Test IDs link to the page of this job on this site, and the first line to the index of all [Test Results](../tests/index.md). Each result page leads back to this index. It needs `[db_branch]` in `server.toml` |
 | Full report | `result/reports`, with the failures and the summary, if `result_dir` is set; the logs of each run are in `result/<job_id>` |
-| Device in use | The issue keeps its label and waits for the next start |
+| Device in use | A board of a pipeline: the issue keeps its label and waits for the next start. An instrument of a test: the runner waits up to 10 minutes; if it is still in use, the label is `test:repeat` again |
 
 !!! danger "Labels start programs on your server"
     Tests in `mock` mode, and pipelines listed in `pipelines`, run without further approval, so list a real board only if that is acceptable.

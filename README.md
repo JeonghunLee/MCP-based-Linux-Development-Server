@@ -287,10 +287,10 @@ This is the whole plan. What already works is listed in "Available Now" of [Main
 | **Monitor MCP** | Slave, monitor | Checks every other Sub MCP and its devices, reports to the Main MCP, and **restarts a Sub MCP that is dead** | **Planned**; the Main MCP does it today |
 | **Watchdog** (`systemd`, not an MCP server) | Watchdog | Restarts the Main MCP when it crashes or hangs; later also the Monitor MCP | `systemd` |
 | Build MCP | Slave | **CI**: build and unit test. RTL simulation runs as the tests `CT-FPGA-*`; tools of its own are **planned** | What the pipeline calls, such as `make`, `cmake`, `ninja`, `gcc`, `pytest`; `iverilog` with cocotb |
-| Profiling MCP | Slave | **Evaluate profile**: CPU, functions, memory, calls of the kernel, packets. `ftrace` and Wireshark are **planned** | `perf`, `valgrind`, `strace`, `ltrace`, `gprof`, `uftrace`, `vmstat`, `tcpdump` |
+| Profiling MCP | Slave | **Evaluate profile**: CPU, functions, memory, calls of the kernel, packets. `ftrace` and Wireshark are **planned** | Its MCP tools: `perf`, `/proc`. In a pipeline or a test also `valgrind`, `strace`, `ltrace`, `gprof`, `uftrace`, `vmstat`, `tcpdump` |
 | Target Board MCP, one for each board | Slave | **CD**: deploy, flash, reset. **CT**: target test. **Collect logs of the board**: UART log, commands on the UART console and through SSH, `/proc`, `/sys` | `ssh`, `openocd`, `cat` for `/proc` and `/sys`, `qemu-system-arm` and `qemu-system-xtensa` for virtual boards; Python: pyserial |
 | Debug MCP | Slave | GDB, registers, crash dump. Its jobs run in the Target Board MCP; a process of its own is **planned** | `gdb-multiarch`, `openocd` |
-| Equipment MCP, one for each instrument | Slave | **CT**: equipment test with oscilloscope, logic analyzer, power supply, multimeter | SCPI over the network or a serial port, built in; Digilent WaveForms SDK; Saleae Logic 2 Automation API |
+| Equipment MCP, one for each instrument | Slave | **CT**: equipment test with oscilloscope, logic analyzer, power supply, multimeter | SCPI over the network or a serial port, built in; Digilent WaveForms SDK. A Saleae is used only by the tests; MCP tools for it are **planned** |
 | Git MCP | Slave | Commit, push, pull request. **Planned**; the local LLM does it today | `git`, `gh` |
 | GitHub MCP, the official one of GitHub | Slave; the agent uses it directly, without the Main MCP and its queues | Issues, and pull requests if allowed | `github-mcp-server` |
 | Local LLM MCP | Slave | Jobs of the local LLM, the pipelines that it registers, and its reports | `ollama` |
@@ -543,7 +543,7 @@ flowchart LR
 - **Its steps run strictly one after another**, in the defined order, with a pause before a step where it is needed (`--pause`). So the order is the same in every run, and no two steps use the board at the same time.
 - Runs on the same board also follow one after another. Runs on different boards can go in parallel.
 - **It needs no MCP.** The order is fixed, so no AI has to choose a tool in between. The runner is a command that an AI agent, a person, `cron`, or GitHub Actions can start. It only registers with the Main MCP and reports its status; the steps do not go through MCP.
-- The MCP tools `run_pipeline`, `stop_pipeline`, and `get_pipeline_result` only start and stop this command and read its result, for example for an agent that has no shell.
+- The MCP tools `run_pipeline`, `stop_pipeline`, and `get_pipeline_result` do the same with the same code, for example for an agent that has no shell. Such a run ends when the agent disconnects; a run of the command does not.
 - It uses only the board and the tools of its own steps. The other Sub MCPs stay free.
 - The Sub MCPs are for single jobs, for example when an agent looks deeper into a failure.
 <!-- --8<-- [end:pipeline-macro] -->
@@ -739,7 +739,7 @@ flowchart LR
 
 **The time estimates come from statistics of earlier runs**, not from the local LLM:
 
-- The Main MCP measures the time of every step and saves it in the report. It calculates the statistics from the reports, so they survive a restart of the server.
+- The Pipeline Runner measures the time of every step and saves it in the report. The statistics are calculated from these reports, so they survive a restart of the server.
 - Only passed runs of the same work on the same device count, for example the same pipeline step on the same board, and only the latest ones, because the build time changes with the code. Failed runs count only for the success rate.
 - An estimate is a range from the usual time to the slow time, with the number of runs behind it. With too few runs, the status says `unknown` instead of a guess.
 - The start of a waiting job is estimated from the rest of the running job and the usual times of the jobs before it, also those in other queues that need the same device.
@@ -773,11 +773,11 @@ Jobs in one request queue run one after another, and different queues run in par
 <!-- --8<-- [end:no-deadlock] -->
 
 <!-- --8<-- [start:result-folder] -->
-Every job has its own folder `result/<job_id>/`, outside Git. The Pipeline Runner saves its runs there itself, and the Main MCP saves the reports of single jobs. Each folder has three separate parts:
+Every pipeline, test, and build has its own folder `result/<job_id>/`, outside Git. The Pipeline Runner saves its runs there itself. A single tool such as `read_register` only returns its answer; waveforms are in `result/captures/`, and reports of the local LLM in `result/reports/`. Each folder has three separate parts:
 
 | Part | Folder | Content |
 | :--- | :--- | :--- |
-| Report | `report.json`, `run-001/reports/` | `MOCK` or `HIL`, who asked, when, the request, and each result with its time |
+| Report | `report.json`, `run-001/reports/` | The board with `MOCK` or `HIL`, the pipeline, the failure rate, and each step with its result and time. Who asked is only in the reports of the local LLM |
 | Log | `run-001/build/`, `test/`, `logs/`, `profiling/` | Output of each step, UART, and profiles, unchanged |
 | Analysis summary | At the end of `report.md` | What the local LLM found, marked as unverified. Only with `report = ["local-llm"]` or `delegate_work` |
 <!-- --8<-- [end:result-folder] -->
@@ -835,6 +835,8 @@ A summary never replaces its log: it can be wrong, so AI agents check important 
 <!-- --8<-- [end:transport] -->
 
 ### 3.1 Remote AI Agent and STDIO
+
+This is the plan. Today each connection starts its own server `lnxdev-agent_mcp` with all tools, which registers what it uses with the Main MCP. The connector and the two queues at the entry are not there yet.
 
 ```text
 Remote AI Agent (MCP Client)
@@ -986,16 +988,7 @@ Embedded Target / Test Equipment
 
 ## 8. AI Agent Configuration
 
-```text
-project/
-├── AGENTS.md
-├── CLAUDE.md
-├── src/
-├── include/
-├── tests/
-├── configs/
-└── docs/
-```
+The rules for all agents are in `AGENTS.md`. Claude Code loads it through `CLAUDE.md`.
 
 ### CLAUDE.md
 
@@ -1070,14 +1063,16 @@ The local LLM works on command of Claude Code or Codex: it runs the pipelines, c
 
 ## 9. Security & Resource Management
 
-- SSH Key Authentication
-- MCP Tool Permission
-- Hardware Access Permission
-- Hardware Reservation by the Main MCP
-- Resource Timeout
-- Agent Workspace Isolation
-- Command Execution Logging
-- Test Result Logging
+| Part | Today |
+| :--- | :--- |
+| Login | SSH key. The server opens no port of its own |
+| Hardware reservation | The Main MCP gives each device to one process at a time |
+| Time limits | Every lock and every step has one |
+| Outputs of instruments | Tests drive pins only with `allow_outputs = true` |
+| Approval for real hardware | `--approved` in a terminal, `hil = true` for issues. An AI agent has to ask the user: the server marks the tools that change something, but does not refuse them |
+| Commands | Started with an argument list, never as a shell command string. GDB allows only a fixed list |
+| Logs | Pipelines and tests keep the output of each step, and the local LLM keeps its jobs. Single MCP calls are not logged |
+| One agent for each project | A rule for the agents; a check by the Main MCP is **planned** |
 
 ## 10. Project Structure
 
@@ -1094,11 +1089,11 @@ The local LLM works on command of Claude Code or Codex: it runs the pipelines, c
 | AI Agent (Codex / Claude Code) | Command / Analysis / Difficult development / Review |
 | Sub Agent (Local LLM, Ollama) | Takes jobs from its queue, registers pipelines, sorts failures, and reports to the AI agent: repeated tests, CI / CD / CT, Git, logs, and profiles |
 | Linux Native Tools | Execution |
-| Main MCP (Master) | Single entry point / Request queue that prevents duplicate runs / Only one AI agent at a time for each project / Job status of each Sub MCP in real time / Status of every job and Sub MCP through the response queue / Statistics and time estimates / Scheduler that knows the status, all queues, duplicates, and devices in use / A request and a response queue for each Sub MCP / Storage of reports, logs, and summaries, Mock and HIL apart / Publishing to MkDocs, GitHub Issues, and reports |
-| Pipeline Runner | A command without MCP that does most of the work: runs a defined pipeline directly with the Linux native tools, repeats it fast, and reports to the Main MCP |
-| Monitor MCP | Checks every other Sub MCP and its devices, reports to the Main MCP, and restarts a Sub MCP that is dead |
-| Watchdog (`systemd`) | Restarts the Main MCP and the Monitor MCP when they crash or hang |
-| Sub MCP (Slave) | Keeps its own status, reports it to the Main MCP at every change and at an interval, and runs the single jobs of one area: build, profiling, target board (one Sub MCP for each board), debug, equipment (one for each instrument), Git, local LLM |
+| Main MCP (Master) | **Today:** knows who uses which board, instrument, and pipeline / Status of each Sub MCP / Latest results / Request and response queues of the Sub MCPs that are processes of their own, which it starts again when they are dead. **Planned:** single entry point with a request queue for all agents / Only one AI agent at a time for each project / Status through a response queue / Scheduler |
+| Pipeline Runner | A command without MCP that does most of the work: runs a defined pipeline directly with the Linux native tools, repeats it fast, saves the reports and logs with Mock and HIL apart, publishes them if asked, and reports to the Main MCP |
+| Monitor MCP | **Planned**; the Main MCP does a part of it today. Checks every other Sub MCP and its devices, reports to the Main MCP, and restarts a Sub MCP that is dead |
+| Watchdog (`systemd`) | Restarts the Main MCP when it crashes or hangs, later also the Monitor MCP |
+| Sub MCP (Slave) | Runs the single jobs of one area: build, profiling, target board (one Sub MCP for each board), debug, equipment (one for each instrument), Git, local LLM. A status that each one reports itself is **planned** |
 | Test Framework | Test / Validation |
 | Test Interface | Connection to targets and equipment |
 | Embedded Target | Device under test |

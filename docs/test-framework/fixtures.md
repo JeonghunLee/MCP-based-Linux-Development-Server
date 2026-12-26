@@ -309,6 +309,8 @@ with connected(tcpdump, perf, network):
 | **`cocotb`, Icarus Verilog** | `FIXTURE-022` | Every signal inside the logic of an FPGA, without a board |
 | **`ngspice`, `gerbv`** | `FIXTURE-024` | The circuit and the factory files of a board that does not exist yet |
 | **KiCad** | `FIXTURE-025` | The same from the circuit diagram to the files for the factory |
+| **FastHenry, FastCap, openEMS** | `FIXTURE-035`, `FIXTURE-038` | What the tracks themselves do: impedance and overshoot |
+| **GNU Radio, Xyce** | `FIXTURE-036`, `FIXTURE-037` | Frequencies of a signal, and very large circuits |
 | `usbmon`, `ftrace` | - | **Planned**: they need an administrator, and WSL has no `usbmon` |
 
 !!! tip "One tool at a time"

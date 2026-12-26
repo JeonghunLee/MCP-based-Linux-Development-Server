@@ -48,7 +48,7 @@ Not every part is needed, but one step alone is not a pipeline: the runner refus
 | **Several steps in order**, such as build, flash, and test | Pipeline | `lnxdev-pipeline run hello` |
 | The same, many times | Pipeline with the option `--repeat` | `lnxdev-pipeline run hello --repeat 10` |
 | **One test, also many times** | [Board test](../pytest_framework.md) of the Target Board MCP | `lnxdev-board-test run CT-UART-001 --repeat 100` |
-| Only a build | `build_project` of the Build MCP | |
+| Only a build | A pipeline that only builds, such as `Firmware-Size`; or `build_project` of the Build MCP, but [not with a script](sub-mcp.md#build-mcp) | |
 
 ### Why Use a Pipeline
 

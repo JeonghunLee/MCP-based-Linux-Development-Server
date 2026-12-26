@@ -72,7 +72,7 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
 | **Main MCP** | `get_usb_adapters` | FTDI chips, Digilent devices, and UART adapters on the USB, with id and serial number; opens nothing | No |
 | **Main MCP** | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
 | **Main MCP** | `unlock_device` | Release a device; a virtual board stops | Yes |
-| Build MCP | `build_project` | Run only the build steps of a pipeline, in the background | No |
+| Build MCP | `build_project` | Run only the build steps of a pipeline, in the background; [not for one with a script](sub-mcp.md#build-mcp) | No |
 | Build MCP | `get_build_status` | Result of a build, with the errors and warnings of each step | No |
 | Target Board MCP | `flash_firmware` | Load an ELF file onto a device and start it | Yes |
 | Target Board MCP | `reset_target` | Reset a device and restart its firmware | Yes |
@@ -141,7 +141,7 @@ The MCP tools use Linux native tools as well. They only add the lock, the queue,
 | Sub MCP | Starts these Linux native tools |
 |---|---|
 | Build MCP | `make`, `cmake`, `ninja`, `gcc` |
-| Target Board MCP | `openocd`, `ssh`, `qemu-system-arm`; pyserial for the UART |
+| Target Board MCP | `openocd`, `ssh`, `qemu-system-arm`, `qemu-system-xtensa`; pyserial for the UART |
 | Debug MCP | `gdb-multiarch`, `openocd` |
 | Profiling MCP | `perf`, and files in `/proc` |
 | Equipment MCP | Digilent WaveForms SDK; SCPI commands for power supplies |

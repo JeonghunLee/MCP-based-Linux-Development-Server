@@ -54,6 +54,7 @@ flowchart LR
     | **A test only tells that something is wrong** | "No answer from the board" can be the cable, the firmware, or the program on the server |
     | **Some mistakes do not fail a test** | A write behind the end of an array can work for months, and then crash |
     | **A rare failure is hard to repeat** | If the tool already runs during the test, the cause is recorded when it happens |
+
 ### Overview
 
 <br/>

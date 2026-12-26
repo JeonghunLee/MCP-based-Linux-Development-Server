@@ -93,7 +93,7 @@ The pause is in the report of the job, so that results of different speeds are n
     A failure in 1 of 60 runs needs about 180 runs at each speed before a difference means something.
 
 !!! warning "The instrument is free in the pause"
-    A test locks its instruments for each run. If another job takes one in the pause, the repetition ends and tells who uses it.
+    A test locks its instruments for each run. If another job takes one in the pause, the repetition ends and tells who uses it. In a terminal, `--wait 600` waits up to 600 seconds for it instead.
 
 ### Mock and HIL
 
@@ -189,7 +189,7 @@ def test_uart_timing(fixture_001, ct_result): ...
 | Field | Needed | Meaning |
 |---|---|---|
 | **`test_id`** | Yes | Unique. It selects the test, and is its name in the results |
-| `category` | Yes | `communication`, `timing`, or `functional` |
+| `category` | Yes | `communication`, `timing`, `functional`, or `debug` |
 | `fixture_id` | If it combines two or more parts | The same number as in the names of the file and of the fixture |
 | `interface`, `equipment`, `tool`, or `profiler` | If it has a single part | The name of this part, [instead of a fixture](test-framework/fixtures.md#a-test-without-a-fixture) |
 | `fixture_mode` | Yes | The mode without `--fixture-mode` |

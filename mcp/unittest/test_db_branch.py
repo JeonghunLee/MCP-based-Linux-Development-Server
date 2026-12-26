@@ -320,6 +320,11 @@ def test_continuous_tests_count_all_runs(tmp_path, monkeypatch):
     table = continuous_table([result(2, 9, 1), inside], "test", {})
     assert "| timing | **CT-A-001** | all-of-it | mock | **failed**, [2026-01-02 10:00](s/20260102-100000-t.md#ct-a-001) | 15 | s | db_result_00 |" in table
     assert "CT-A-002" not in table
+    named = result(3, 1, 0)
+    named["tests"]["CT-A-001"]["sources"] = "[Board](https://example.com/b) of | Example"
+    assert "| **CT-A-001**<br/>[Board](https://example.com/b) of Example | all-of-it |" in continuous_table([named, inside], "test", {})
+    [row] = result_rows([named | {"statistics": {"runs": 1, "failed_runs": 0}, "test_id": "CT-A-*"}], "test", {})
+    assert row.startswith("| [CT-A-*](s/20260103-100000-t.md)<br/>[Board](https://example.com/b) of Example | - |")
 
 
 def test_instrument_that_is_a_board_is_in_the_table_of_boards(monkeypatch):

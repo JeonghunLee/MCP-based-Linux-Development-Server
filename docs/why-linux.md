@@ -73,6 +73,9 @@ WSL is Linux, but Windows still owns the hardware. The same installation works o
 !!! danger "USB cannot be recorded: `usbmon` is not possible"
     The kernel of WSL is built without it (`CONFIG_USB_MON is not set`). The checklist shows `not possible`.
 
+!!! danger "No Wi-Fi: the wireless card stays with Windows"
+    WSL sees only a virtual network card, so programs such as `iw` and `airmon-ng` find nothing, and Wi-Fi cannot be recorded. Use a separate device through USB, such as the [Wi-Fi sniffer](test-framework/test-equipment.md#wi-fi-sniffer).
+
 !!! danger "USB is slower"
     Every transfer goes through `usbipd`. With an FT2232H, `CT-FTDI-008` reached about 300 KiB/s in WSL, and about 2000 KiB/s on Windows with another driver. Never compare the speed of different servers.
 

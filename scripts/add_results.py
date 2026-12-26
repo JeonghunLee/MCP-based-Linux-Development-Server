@@ -172,7 +172,7 @@ TEST_KINDS = [  # title, what they check, and the groups: the middle of the Test
         "UART": "Serial connection", "JTAG": "Debug connection to the processor", "USB": "USB connection", "NETWORK": "Network connection"}),
     ("Target Board", "The board itself and its firmware.", {"ESP32": "ESP32 with our test firmware", "BENCH": "Voltage, current, and signals of a board"}),
     ("Test Equipment", "The instruments, so that you can trust what they measure.", {
-        "FTDI": "FTDI adapter", "DIGILENT": "Digilent Analog Discovery 2", "SALEAE": "Saleae logic analyzer", "FPGA": "FPGA, also its logic in a simulation"}),
+        "FTDI": "FTDI adapter", "DIGILENT": "Digilent Analog Discovery 2", "SALEAE": "Saleae logic analyzer", "SNIFFER": "Wi-Fi sniffer that hears the board", "FPGA": "FPGA, also its logic in a simulation"}),
     ("PCB Tools", "The circuit board: its design, and its heat.", {"PCB": "Circuit and factory files, before the board is made", "THERMAL": "Thermal camera"}),
     ("Test Tools and Profilers", "Linux tools that watch a test while it runs.", {"TOOL": "Test tools, such as strace and gdb", "PROFILE": "Profilers: where the time is spent"}),
     ("Several Parts Together", "Data goes through more than one connection.", {

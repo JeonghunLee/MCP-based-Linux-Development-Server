@@ -16,6 +16,7 @@ timeout_seconds = 600
 "CT-NETWORK-*" = ["board-linux"]   # your board with ssh
 "CT-DIGILENT-*" = ["digilent"]
 "CT-SALEAE-*" = ["saleae"]
+"CT-SNIFFER-*" = ["ft2232", "wifi-sniffer"]   # the board that sends, and the ESP32-S3 that listens
 "CT-BENCH-*" = ["board-a"]   # your board with limits; its power supply and equipments are locked with it
 
 # Your own names for several tests, for example: lnxdev-board-test run smoke

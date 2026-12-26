@@ -39,6 +39,7 @@ body:
         - CT-FTDI-*
         - CT-DIGILENT-*
         - CT-SALEAE-*
+        - CT-SNIFFER-*
         - CT-FPGA-*
         - CT-BENCH-*
         - CT-PCB-*
@@ -126,6 +127,10 @@ body:
         - CT-SALEAE-001
         - CT-SALEAE-002
         - CT-SALEAE-003
+        - CT-SNIFFER-001
+        - CT-SNIFFER-002
+        - CT-SNIFFER-003
+        - CT-SNIFFER-004
         - CT-SOFTCORE-001
         - CT-SYSTEM-001
         - CT-THERMAL-001
@@ -199,6 +204,7 @@ body:
         | CT-FTDI-* | 16 tests. Adapters with an FT2232H, FT4232H, or FT232H, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART | **Yes** | **Yes** |
         | CT-DIGILENT-* | 28 tests. Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies | **Yes** | **Yes** |
         | CT-SALEAE-* | 3 tests. Saleae logic analyzer: digital and analog recording, and decoding | **Yes** | **Yes** |
+        | CT-SNIFFER-* | 4 tests. Wi-Fi sniffer: frames, signal, and repeated frames of the target board, heard by an ESP32-S3 | **Yes** | **Yes** |
         | CT-FPGA-* | 6 tests. FPGA: loading, and simulation of its logic with waveforms and the FIFO of an FT2232H | **Yes** | Not yet |
         | CT-BENCH-* | 6 tests. Bench of a board: power supply, start time, digital and analog signals with a Saleae, pins with a Digilent, and multimeters | **Yes** | **Yes** |
         | CT-PCB-* | 8 tests. Circuit board that is still a file: rules of the design with KiCad, circuits with ngspice, and the files for the factory with Gerbv | **Yes** | Not yet |

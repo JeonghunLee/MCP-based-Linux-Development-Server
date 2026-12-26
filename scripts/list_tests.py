@@ -22,6 +22,7 @@ GROUPS = {
     "FTDI": "Adapters with an FT2232H, FT4232H, or FT232H, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART",
     "DIGILENT": "Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies",
     "SALEAE": "Saleae logic analyzer: digital and analog recording, and decoding",
+    "SNIFFER": "Wi-Fi sniffer: frames, signal, and repeated frames of the target board, heard by an ESP32-S3",
     "FPGA": "FPGA: loading, and simulation of its logic with waveforms and the FIFO of an FT2232H",
     "BENCH": "Bench of a board: power supply, start time, digital and analog signals with a Saleae, pins with a Digilent, and multimeters",
     "PCB": "Circuit board that is still a file: rules of the design with KiCad, circuits with ngspice, and the files for the factory with Gerbv",

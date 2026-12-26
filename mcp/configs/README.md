@@ -14,6 +14,7 @@ All settings of the server are in **two places**:
 | `devices.toml` | Boards: `[devices.board-a]` with UART, GDB, SSH, and power | connect a board |
 | `<board>.cfg`, such as `Board-ESP32.cfg` | OpenOCD: the debug probe and the processor of a board, for `openocd = "Board-ESP32.cfg"` in `devices.toml` | connect a board with JTAG or SWD |
 | `pytest.test_equipments.saleae.toml` | Saleae logic analyzers: `[equipment.saleae]` | connect one |
+| `pytest.test_equipments.wifi_sniffer.toml` | Wi-Fi sniffer, an ESP32-S3: `[equipment.wifi-sniffer]` | connect one |
 | `pytest.test_equipments.digilent.toml` | Digilent instruments, such as the Analog Discovery 2: `[equipment.digilent]` | connect one |
 | `pytest.test_equipments.ftdi.toml` | FTDI adapters that are used as an instrument: `[equipment.ft2232]` | connect one |
 | `pytest.test_equipments.power_supply.toml` | Power supplies: `[equipment.psu-1]` | connect one |

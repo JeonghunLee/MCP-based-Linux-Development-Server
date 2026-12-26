@@ -117,6 +117,7 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 | **Profiler and test tools**, `CT-PROFILE-*`, `CT-TOOL-*` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
 | **Wi-Fi, memory, crash, and watchdog of an ESP32**, `CT-ESP32-001` to `004` | **Yes** | **Passed** on 2026-12-26 |
 | Network of the target board, `CT-NETWORK-002` | **Yes** | Not yet: needs a board with Linux, and the permission of `tcpdump` |
+| Wi-Fi sniffer, `CT-SNIFFER-*` | **Yes** | Not yet: only receiving with an ESP32-S3 |
 | USB of the target board, FPGA, and thermal camera | Not yet: only `mock` | The hardware is missing |
 | Start from a [GitHub issue](tools/repeat-tests.md) | **Yes**, with `hil = true` in `[issues]` | **Works**: [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) and [issue 10](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/10) |
 
@@ -163,6 +164,7 @@ These tests need the [test firmware](tools/esp32.md) of the pipeline `Board-ESP3
 | `CT-FTDI-*` | Adapters with an FT2232H, FT4232H, or FT232H | [FTDI](test-framework/test-equipment.md#ftdi) |
 | `CT-DIGILENT-*` | Analog Discovery 2 | [Digilent](test-framework/test-equipment.md#digilent) |
 | `CT-SALEAE-*` | Saleae logic analyzer | [Saleae](test-framework/test-equipment.md#saleae) |
+| `CT-SNIFFER-*` | Wi-Fi of the target board, heard by a second device | [Wi-Fi Sniffer](test-framework/test-equipment.md#wi-fi-sniffer) |
 | `CT-FPGA-*` | Logic of an FPGA, in a simulation | [cocotb and Icarus Verilog](test-framework/test-tools.md#cocotb-and-icarus-verilog) |
 | `CT-PCB-*` | Circuit board that is still a file | [PCB Tools](test-framework/test-tools.md#pcb-tools) |
 | `CT-THERMAL-*` | Heat inspection of the PCB | [Thermal Camera](test-framework/test-tools.md#thermal-camera) |

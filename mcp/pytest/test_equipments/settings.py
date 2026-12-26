@@ -5,17 +5,18 @@ import os
 from main_mcp.config import DeviceEntry, load_config
 from sub_mcp.equipment.usb import CHIPS, FTDI
 
+SNIFFER = "303a:4001"  # an ESP32-S3 that sends the frames through its own USB port
 MPSSE = {f"{FTDI}:{product}" for product, (_, spi_i2c) in CHIPS.items() if spi_i2c}  # FT2232H, FT4232H, and FT232H
 
 
 def instrument(kind: str) -> tuple[str, DeviceEntry]:
-    """Return the name and the settings of an instrument: "ftdi" for a chip with MPSSE, "digilent", or "saleae".
+    """Return the name and the settings of an instrument: "ftdi" for a chip with MPSSE, "digilent", "saleae", or "wifi_sniffer".
 
     If there are several, it is the one that [uses_hil] in tests.toml names for this test, which is also locked.
     """
     found = {
         name: entry for name, entry in load_config().devices.items()
-        if (entry.digilent if kind == "digilent" else entry.logic2 if kind == "saleae" else entry.usb_id in MPSSE and not entry.digilent)
+        if (entry.digilent if kind == "digilent" else entry.logic2 if kind == "saleae" else entry.usb_id == SNIFFER if kind == "wifi_sniffer" else entry.usb_id in MPSSE and not entry.digilent)
     }  # fmt: skip
     if len(found) > 1:
         used = os.environ.get("EQUIPMENTS", "").split(",")

@@ -1,0 +1,13 @@
+* A fast output drives a track; rs is the resistor at the output, which should fit the track
+.param rs=10 z0=50 td=1n
+V1 source 0 PULSE(0 3.3 1n 0.1n 0.1n 40n 80n)
+R1 source start {rs}
+T1 start 0 end 0 Z0={z0} TD={td}
+C1 end 0 1p
+R2 end 0 1meg
+.control
+tran 10p 30n
+linearize v(end)
+wrdata result.txt v(end)
+.endc
+.end

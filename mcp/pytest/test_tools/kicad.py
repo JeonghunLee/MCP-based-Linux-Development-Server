@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import re
@@ -69,12 +70,36 @@ class KiCad:
         report = self._check(("pcb", "drc"), file)
         return [_mistake(entry) for entry in report["violations"] + report["unconnected_items"]]
 
+    def compare(self, circuit: Path) -> list[Mistake]:
+        """Return where the layout beside a circuit diagram differs from it: parts, values, and connections."""
+        report = self._new_folder() / "report.json"
+        self._cli("pcb", "drc", "--schematic-parity", "--severity-all", "--format", "json", "-o", str(report), str(circuit.with_suffix(".kicad_pcb")), folder=circuit.parent)  # fmt: skip
+        return [_mistake(entry) for entry in json.loads(report.read_text(encoding="utf-8"))["schematic_parity"]]
+
+    def bill(self, circuit: Path) -> dict[str, list[str]]:
+        """Return the bill of materials: the parts to buy, such as {"100n": ["C1", "C2"]}."""
+        target = self._new_folder() / "parts.csv"
+        self._cli("sch", "export", "bom", "--fields", "Value,Reference", "--labels", "Value,Reference", "--group-by", "Value", "--ref-range-delimiter", "", "-o", str(target), str(circuit), folder=circuit.parent)  # fmt: skip
+        with target.open(encoding="utf-8", newline="") as file:
+            return {row["Value"]: row["Reference"].split(",") for row in csv.DictReader(file)}
+
+    def set_value(self, circuit: Path, part: str, value: str) -> None:
+        """Change the value of one part in a circuit diagram, as a person does it in the window of KiCad."""
+        pattern = rf'(\(property "Reference" "{re.escape(part)}"(?:(?!\(property ).)*\(property "Value" ")[^"]*'
+        text, count = re.subn(pattern, lambda found: found[1] + value, circuit.read_text(encoding="utf-8"), flags=re.DOTALL)
+        if count != 1:
+            raise ValueError(f"{circuit.name} has {count} parts with the name {part}")
+        circuit.write_text(text, encoding="utf-8")
+
+    def netlist(self, circuit: Path) -> str:
+        """Return a circuit diagram with its sources and its commands, such as .ac, as the text for ngspice."""
+        target = self._new_folder() / "circuit.cir"
+        self._cli("sch", "export", "netlist", "--format", "spice", "-o", str(target), str(circuit), folder=circuit.parent)
+        return target.read_text(encoding="utf-8").replace("/", "")
+
     def parts(self, file: Path) -> list[str]:
         """Return the resistors, capacitors, and so on of a circuit diagram as lines for ngspice, without the connectors."""
-        target = self._new_folder() / "circuit.cir"
-        self._cli("sch", "export", "netlist", "--format", "spice", "-o", str(target), str(file), folder=file.parent)
-        lines = target.read_text(encoding="utf-8").splitlines()
-        return [line.replace("/", "") for line in lines if line[:1].isalpha() and not line.startswith("J")]
+        return [line for line in self.netlist(file).splitlines() if line[:1].isalpha() and not line.startswith("J")]
 
     def drawing(self, file: Path) -> str:
         """Return the circuit diagram as an SVG picture, cut to the circuit."""

@@ -157,6 +157,15 @@ body:
         - CT-PCB-006
         - CT-PCB-007
         - CT-PCB-008
+        - CT-PCB-009
+        - CT-PCB-010
+        - CT-PCB-011
+        - CT-PCB-012
+        - CT-PCB-013
+        - CT-PCB-014
+        - CT-PCB-015
+        - CT-PCB-016
+        - CT-PCB-017
         - CT-PROFILE-001
         - CT-PROFILE-002
         - CT-PROFILE-003
@@ -248,7 +257,7 @@ body:
         | CT-SNIFFER-* | 4 tests. Wi-Fi sniffer: frames, signal, and repeated frames of the target board, heard by an ESP32-S3 | **Yes** | **Yes** |
         | CT-FPGA-* | 6 tests. FPGA: loading, and simulation of its logic with waveforms and the FIFO of an FT2232H | **Yes** | Not yet |
         | CT-BENCH-* | 6 tests. Bench of a board: power supply, start time, digital and analog signals with a Saleae, pins with a Digilent, and multimeters | **Yes** | **Yes** |
-        | CT-PCB-* | 8 tests. Circuit board that is still a file: rules of the design with KiCad, circuits with ngspice, and the files for the factory with Gerbv | **Yes** | Not yet |
+        | CT-PCB-* | 17 tests. Circuit board that is still a file: rules of the design with KiCad, circuits with ngspice, tracks with FastHenry and FastCap, and the files for the factory with Gerbv | **Yes** | Not yet |
         | CT-THERMAL-* | 5 tests. Thermal camera on the target board: parts, hot spots, rise, and final temperature | **Yes** | Not yet |
         | CT-BRIDGE-001 | Forward USB data to UART and measure both links | **Yes** | Not yet |
         | CT-ESP32-001 | Measure the free memory of the ESP32, and whether a test uses it up | **Yes** | **Yes** |

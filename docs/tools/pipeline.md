@@ -126,7 +126,7 @@ These pipelines are ready; the installation adds them:
 | `Firmware-Size` | Only CI: builds the example firmware and fails when it grows too much | None |
 | `Crash-Report` | A firmware crashes on purpose on `sim-1`, and GDB finds the place and the wrong address | None |
 | `UART-Stress` | Short and long texts to `sim-1`, also after a pause; made for many runs | None |
-| `PCB-Check` | Circuit diagram, layout, simulation, and files for the factory, in this order | None |
+| `PCB-Check` | Circuit diagram, layout, simulation, tracks, and files for the factory, in this order | None |
 | `FPGA-Check` | Simulates an FPGA: one part, its connection, then all together | None |
 | `Thermal-Check` | Temperatures of a circuit board, with images of an imitated camera | None |
 | `Network-Speed` | TCP and UDP inside the server, and its slow services | None |

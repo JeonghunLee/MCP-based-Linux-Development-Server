@@ -2,8 +2,10 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -35,12 +37,23 @@ def test_all_tests_pass_with_mock(tmp_path, monkeypatch):
     from profilers.boot_chart import missing_program as missing_systemd
     from profilers.iperf import missing_program as missing_iperf
     from sub_mcp.boards.known_tests import read_tests
+    from test_tools import boards, copper, fields, radio, stackup, xyce
     from test_tools.fpga_simulation import missing_program
     from test_tools.kicad import missing_program as missing_kicad
     from test_tools.pcb_tools import missing_program as missing_pcb
 
-    code, output = start(tmp_path, "--test-id", "CT-*")
-    assert code == 0, output
+    no_circuits = missing_pcb()
+    large_tools = {  # fixture: what is missing, how many tests, also in CI
+        "035": (copper.missing_program() or no_circuits, 2, False),
+        "036": (radio.missing_program() or no_circuits, 1, True),
+        "037": (xyce.missing_program() or no_circuits, 1, True),
+        "038": (fields.missing_program() or copper.missing_program(), 1, True),
+        "039": (stackup.missing_program() or not boards.folder_of("AM62A7"), 2, True),
+    }
+    groups = {test["test_id"].rpartition("-")[0] + "-*" for test in read_tests(SOURCE)}
+    with ThreadPoolExecutor(2) as pool:  # those of the PCB tools calculate for a long time
+        runs = list(pool.map(lambda wanted: start(tmp_path, "--test-id", wanted), ("CT-PCB-*", ",".join(groups - {"CT-PCB-*"}))))
+    assert [code for code, _ in runs] == [0, 0], "\n".join(output for _, output in runs)
     results = [json.loads(path.read_text()) for path in (tmp_path / "test").glob("*.json")]
     count = sum(path.read_text(encoding="utf-8").count("test_id=") for path in SOURCE.glob("test_cases/test_*.py"))
     skipped = 0
@@ -49,13 +62,16 @@ def test_all_tests_pass_with_mock(tmp_path, monkeypatch):
     if missing_pcb() and "CI" not in os.environ:
         skipped, results = skipped + 4, [result for result in results if result["fixture_id"] != "FIXTURE-024"]
     if (missing_kicad() or missing_pcb()) and "CI" not in os.environ:
-        skipped, results = skipped + 4, [result for result in results if result["fixture_id"] != "FIXTURE-025"]
+        skipped, results = skipped + 6, [result for result in results if result["fixture_id"] != "FIXTURE-025"]
+    for number, (missing, tests, everywhere) in large_tools.items():  # CI has only the small ones
+        if missing and (everywhere or "CI" not in os.environ):
+            skipped, results = skipped + tests, [result for result in results if result["fixture_id"] != f"FIXTURE-{number}"]
     if missing_iperf() and "CI" not in os.environ:
         skipped, results = skipped + 2, [result for result in results if result["test_id"] not in ("CT-PROFILE-007", "CT-PROFILE-008")]
     if missing_systemd() and "CI" not in os.environ:
         skipped, results = skipped + 1, [result for result in results if result["test_id"] != "CT-PROFILE-009"]
     count -= skipped
-    assert not skipped or f"{skipped} skipped" in output
+    assert skipped == sum(int(found) for _, output in runs for found in re.findall(r"(\d+) skipped", output))
     assert len(results) == count >= 52 and {(result["status"], result["mode"]) for result in results} == {("PASS", "mock")}
     assert (tmp_path / "test" / "CT-DIGILENT-002-1.svg").read_text().startswith("<svg")
     pattern = (tmp_path / "test" / "CT-DIGILENT-004-1.vcd").read_text()

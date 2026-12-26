@@ -10,7 +10,7 @@
 |---|---|---|---|
 | **[Linux Tools](#linux-tools)** | Why does a test fail? | GDB, OpenOCD, strace, memcheck, tcpdump, and others | **Works** |
 | **[FPGA Tools](#fpga-tools)** | Is the logic of an FPGA right? | cocotb, Icarus Verilog, GTKWave | **Works** |
-| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | KiCad, ngspice, Gerbv, thermal camera, and others | KiCad, ngspice, and Gerbv **work**; the thermal camera with `mock`; the others are **Planned** |
+| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | KiCad, ngspice, Gerbv, thermal camera, and others | All **work** on files, only Xyce is not finished; the thermal camera with `mock` |
 
 ## Linux Tools
 
@@ -491,7 +491,8 @@ Without Icarus Verilog, the tests from `CT-FPGA-002` on are skipped.
 <br/>
 
 !!! note "What works"
-    [KiCad](#kicad), [ngspice](#ngspice), and [Gerbv](#gerbv) have tests, and the [thermal camera](#thermal-camera) has some with an imitated camera. The others are **Planned**: they are not installed, and no test uses them yet.
+    [KiCad](#kicad), [ngspice](#ngspice), [FastHenry and FastCap](#fasthenry-and-fastcap), [openEMS](#openems), [GNU Radio](#gnu-radio), and [Gerbv](#gerbv) have tests, and the [thermal camera](#thermal-camera) has some with an imitated camera. For [Xyce](#xyce) there is a test, but it has not run yet.
+    Everything here works on **files**. No finished board was measured, because this needs instruments that are not here.
 
 Tools that check a circuit board **before** it is made, and compare the finished board with its design.
 
@@ -505,6 +506,8 @@ Tools that check a circuit board **before** it is made, and compare the finished
     | **Gerber** | The files that the factory gets, one for each layer |
     | **SPICE** | The usual way to describe and calculate an analog circuit |
     | **Parasitics** | Resistance, inductance, and capacitance that nobody has drawn, but every track has |
+    | **Impedance** | How much a track resists a fast signal, in ohm. 50 ohm is usual. Where it changes, a part of the signal comes back |
+    | **FR4** | The usual material of a board. Signals are slower on it than in air |
     | **Signal integrity** | Whether a fast signal still has the right shape at the end of its track |
 
 !!! question "Why is this important"
@@ -512,14 +515,16 @@ Tools that check a circuit board **before** it is made, and compare the finished
 
 ```mermaid
 flowchart LR
-    DES["Design <br/> KiCad"] --> CHECK["RULES <br/> ERC, DRC"]
+    DES["Design <br/> KiCad, EasyEDA"] --> CHECK["RULES <br/> ERC, DRC, same design"]
     DES --> SIM["Simulation <br/> ngspice, Xyce"]
     DES --> FIELD["Copper <br/> openEMS, FastHenry, FastCap"]
     CHECK & SIM & FIELD --> GER["Files for the factory <br/> Gerbv"]
     GER --> BOARD["Finished board"]
-    BOARD --> MEAS["Measure <br/> Digilent, thermal camera, GNU Radio"]
+    BOARD --> MEAS["Measure <br/> Digilent, thermal camera"]
     MEAS --> CMP["Compare with Python"]
     SIM --> CMP
+    FIELD -->|real tracks| SIM
+    SIM -->|wrong: change a value| DES
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
@@ -536,19 +541,26 @@ flowchart LR
 | **Works** | [KiCad](#kicad) | Does the design keep the rules? | That of Ubuntu is version 7, and the tests need **8 or later**: use the repository of KiCad |
 | **Works** | [ngspice](#ngspice) | Does the analog circuit do what it should? | Package `ngspice` |
 | **Works** | [Gerbv](#gerbv) | Do the files for the factory show the right board? | Package `gerbv` |
+| **Works** | [FastHenry and FastCap](#fasthenry-and-fastcap) | How much do the tracks themselves disturb? | No package: `scripts/setup_pcb_tools.sh copper` |
+| **Works** | [openEMS](#openems) | Does a fast signal arrive in the right shape? | No package: `scripts/setup_pcb_tools.sh openems` |
+| **Works**, without a receiver | [GNU Radio](#gnu-radio) | Which frequencies does a signal contain? | `scripts/setup_pcb_tools.sh gnuradio`, without `sudo` |
+| Test written, not run yet | [Xyce](#xyce) | The same as ngspice, for very large circuits | No package: `scripts/setup_pcb_tools.sh xyce` |
 | Only `mock` | [Thermal Camera](#thermal-camera) | Does a part of the finished board get too hot? | `lnxdev-thermal` belongs to this server; a real camera is missing |
-| **Planned** | [FastHenry and FastCap](#fasthenry-and-fastcap) | How much do the tracks themselves disturb? | No package: build from source |
-| **Planned** | [openEMS](#openems) | Does a fast signal arrive in the right shape? | No package: build from source |
-| **Planned**, later | [Xyce](#xyce) | The same as ngspice, for very large circuits | No package: build from source |
-| **Planned**, later | [GNU Radio](#gnu-radio) | What does the board really transmit? | Package `gnuradio`; also needs a **radio receiver (SDR)** |
 
 [Python](#python-for-pcb-data) connects them and is already there.
 
 ```bash
 sudo add-apt-repository ppa:kicad/kicad-10.0-releases
 sudo apt install --no-install-recommends kicad ngspice gerbv
+bash scripts/setup_pcb_tools.sh                     # FastHenry, FastCap, and the symbols of KiCad; one minute
+bash scripts/setup_pcb_tools.sh boards              # the reference board of TI, 180 MB
+bash scripts/setup_pcb_tools.sh gnuradio openems    # large: 2.3 GB and 2.6 GB
 lnxdev-board-test run "CT-PCB-*"
 ```
+
+!!! info "Nothing changes in the system"
+    `scripts/setup_pcb_tools.sh` needs no `sudo`. It puts everything into `mcp/tools`, and you remove a program by deleting its folder there.
+    These programs are not part of this project and keep their own licenses: openEMS, GNU Radio, and Xyce have the GPL-3.0, FastHenry and FastCap that of the MIT.
 
 ### PCB Tests
 
@@ -564,6 +576,15 @@ lnxdev-board-test run "CT-PCB-*"
 | `CT-PCB-006` | DRC with KiCad: the layout has no mistake; two tracks that are too close and a missing track are found | `FIXTURE-025` | **Yes** | Not yet |
 | `CT-PCB-007` | Make the files for the factory with KiCad, and check them with Gerbv: all layers, size, and holes | `FIXTURE-025` | **Yes** | Not yet |
 | `CT-PCB-008` | Simulate the circuit diagram of KiCad itself with ngspice, and check its cutoff frequency | `FIXTURE-025` | **Yes** | Not yet |
+| `CT-PCB-009` | Change a resistor in the circuit diagram of KiCad, and simulate it again with ngspice after each change | `FIXTURE-025` | **Yes** | Not yet |
+| `CT-PCB-010` | Compare the layout with the circuit diagram: a changed value, a forgotten part, and a wrong connection are found; list the parts to buy | `FIXTURE-025` | **Yes** | Not yet |
+| `CT-PCB-011` | Calculate the impedance of tracks from their inductance with FastHenry and their capacitance with FastCap | `FIXTURE-035` | **Yes** | Not yet |
+| `CT-PCB-012` | Give the calculated track to ngspice: a fast edge overshoots, and a resistor that fits the track stops it | `FIXTURE-035` | **Yes** | Not yet |
+| `CT-PCB-013` | Simulate a clock with ngspice, and show with GNU Radio which frequencies it sends out with fast and slow edges | `FIXTURE-036` | **Yes** | Not yet |
+| `CT-PCB-014` | Calculate a line of 600 parts with ngspice and with Xyce: both must give the same delay | `FIXTURE-037` | **Yes** | Not yet |
+| `CT-PCB-015` | Calculate the impedance of a track with openEMS from 1 to 5 GHz, in air and on FR4, and compare it with FastHenry and FastCap | `FIXTURE-038` | **Yes** | Not yet |
+| `CT-PCB-016` | Check our impedance calculation with the reference board of TI for the AM62A7: USB, HDMI, camera, and LPDDR4 tracks | `FIXTURE-039` | **Yes** | Not yet |
+| `CT-PCB-017` | Check the import of KiCad with the reference board of TI for the AM62A7: every connection is the same as in the list of TI | `FIXTURE-039` | **Yes** | Not yet |
 
 <!-- /tests:PCB -->
 
@@ -601,15 +622,108 @@ With `--exit-code-violations`, a broken rule fails the step.
 | `CT-PCB-006` | **DRC**. Then two tracks are too close and one is missing, and both must be found |
 | `CT-PCB-007` | Makes the files for the factory and one `.zip`, and checks them with [Gerbv](#gerbv) |
 | `CT-PCB-008` | Gives the circuit diagram itself to [ngspice](#ngspice). So a wrong value in the drawing is found, and nobody types the circuit again |
+| `CT-PCB-009` | [Changes a value](#change-and-simulate-again) in the diagram and simulates again, three times |
+| `CT-PCB-010` | **Compares** the layout with the diagram, and lists the parts to buy. Then a value, a part, and a connection are wrong, and all three must be found |
 
 To check your own design, copy its folder to `mcp/pytest/test_tools/pcb/<name>/`, and use `fixture_025.kicad.project("<name>")` in a test.
 
 !!! warning "Only errors fail a test"
     KiCad also gives warnings, for example that a library is not known on this server. The tests leave them out.
 
+#### EasyEDA
+
+EasyEDA is a program in the browser for circuit diagrams and layouts. You can draw there, but it has **no command line**, so a pipeline cannot check its files. Take the design into KiCad once; from then on, everything of this page works with it.
+
+1. In EasyEDA, save the project as a file (backup).
+2. In the window of KiCad: **File → Import Non-KiCad Project → EasyEDA**.
+3. Look at the result, run ERC and DRC, and save it. Copy the folder to `mcp/pytest/test_tools/pcb/<name>/`.
+
+!!! danger "Do not import without a window"
+    `kicad-cli` cannot read EasyEDA. The Python module of KiCad 10 can, but it was tried with a public example and is not reliable: the program crashed, and the check then showed hundreds of mistakes. So look at an imported design yourself before you order it. The way through the window has not been tried on this server yet.
+
+If you only need the check of the files for the factory, export **Gerber** from EasyEDA and look at them with [Gerbv](#gerbv).
+
+#### Reference Board of TI
+
+The small examples show how a tool works. Whether its result is **right for a real board** shows a board that already works: **SK-AM62A-LP**, the starter kit of TI for the **AM62A7**, with 12 layers and LPDDR4. TI publishes its layout, its layers, and the impedance of its tracks. The board itself is not checked, because it is known to be good: it checks **our tools**.
+
+!!! example "Screen: our calculation and the values of TI"
+    The picture of `CT-PCB-016`.
+
+    ![Calculated points beside the line of the values that TI has ordered, from 40 to 100 ohm](../imgs/pcb_reference_impedance.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Straight line** | What TI has ordered from its factory: 40 ohm for LPDDR4 data, 90 ohm for USB, 100 ohm for HDMI and cameras |
+    | **Other line** | What our calculation says for the same width, distance, and layers. The largest difference is 3.6 % |
+
+    A track is not exactly a rectangle but a little narrower at its upper side. This is why the calculation is mostly 2 to 3 % too low.
+
+| Test | What it shows |
+|---|---|
+| `CT-PCB-016` | The impedance is calculated correctly: 9 kinds of tracks, all within the tolerance of the factory |
+| `CT-PCB-017` | KiCad reads the layout of another program (Allegro) without a mistake: all 5576 pins are connected as in the list of TI |
+
+So you can start with a board that works, and change it for your own project. These designs were opened with `kicad-cli pcb import` or with KiCad on this server:
+
+| Processor of TI | Board | Where the design comes from | Format | License |
+|---|---|---|---|---|
+| **AM62A7** | SK-AM62A-LP | [Page of the board](https://www.ti.com/tool/SK-AM62A-LP), [design files SPRR491](https://www.ti.com/lit/zip/SPRR491) | Allegro | Terms of TI |
+| **TDA4VM** | BeagleBone AI-64 | [beagleboard/beaglebone-ai-64](https://github.com/beagleboard/beaglebone-ai-64) | Allegro | CC-BY-4.0 |
+| **AM625** | BeaglePlay | [beagleboard/beagleplay](https://github.com/beagleboard/beagleplay) | Altium | CC-BY-4.0 |
+| **AM6232** | PocketBeagle 2, moved to KiCad | [mwelling/pocketbeagle2-kicad](https://github.com/mwelling/pocketbeagle2-kicad); [original](https://openbeagle.org/pocketbeagle/pocketbeagle-2) | KiCad, also the circuit diagram | Not stated in this repository |
+
+!!! warning "Do not publish the files of TI"
+    `scripts/setup_pcb_tools.sh boards` downloads the design of the AM62A7 from TI to your server, with its source in `SOURCE.txt`. The files belong to TI and are not in this repository.
+
 ### Circuit Simulation
 
 Calculate the circuit before it is built.
+
+#### Change and Simulate Again
+
+Change a value, look at the result, and change it again: this is how a circuit is developed. It works on Linux in two ways, with the **same file**.
+
+!!! example "Screen: the circuit that you can change"
+    The picture of `CT-PCB-009`: the example in `mcp/pytest/test_tools/pcb/simulation/`.
+
+    ![A source V1, a resistor R1 of 1 kOhm, and a capacitor C1 of 100 nF in a circle](../imgs/pcb_simulation_circuit.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **`V1`** | The source of the signal. A simulation needs one; on the real board it is another device |
+    | **`GND`** | The zero point of all voltages. Without it, ngspice calculates nothing |
+    | **`IN`**, **`OUT`** | Names of the lines, to find them in the result |
+
+=== "By hand, with a window"
+
+    ```bash
+    cp -r ~/workspace/mcp/pytest/test_tools/pcb/simulation ~/my-circuit
+    kicad ~/my-circuit/simulation.kicad_pro
+    ```
+
+    1. Open the circuit diagram, then **Inspect → Simulator**.
+    2. Press **Run**, and choose the line `OUT`.
+    3. Double-click `R1` in the diagram, change its value, and press **Run** again.
+
+    WSL shows the window on Windows by itself. On a server without a screen, open the folder with KiCad on your own computer.
+
+=== "Without a window"
+
+    An AI agent or a pipeline does the same with the functions of `fixture_025`:
+
+    ```python
+    circuit = fixture_025.kicad.project("simulation") / "simulation.kicad_sch"
+    fixture_025.kicad.set_value(circuit, "R1", "2k")
+    curve = fixture_025.pcb.sweep(fixture_025.kicad.netlist(circuit))
+    ```
+
+!!! example "Screen: three values of the same resistor"
+    The second picture of `CT-PCB-009`.
+
+    ![Three curves that are flat on the left and fall on the right, the one of 10 kOhm first](../imgs/pcb_simulation_change.svg)
+
+    With 1 kOhm the line falls at 1592 Hz, with 2 kOhm at 796 Hz, and with 10 kOhm at 159 Hz. If all lines were the same, the change would not have reached the simulation.
 
 #### ngspice
 
@@ -639,7 +753,9 @@ To calculate your own circuit, put `<name>.cir` into `mcp/pytest/test_tools/pcb/
 
 #### Xyce
 
-**Planned.** Also calculates SPICE circuits, but spreads very large ones over many processor cores. Start with ngspice, and use Xyce only if that takes too long.
+Also calculates SPICE circuits, and is made for very large ones. Start with ngspice, and use Xyce only if that takes too long.
+
+`CT-PCB-014` gives a line of 600 parts to both programs, and both must find the same delay. **It is written, but has not run yet**: Xyce has to be built from its source, which takes long.
 
 ### Copper and Fields
 
@@ -647,21 +763,49 @@ Calculate what the tracks themselves do.
 
 #### openEMS
 
-**Planned.** Calculates the electromagnetic field around the copper in three dimensions. It answers questions about fast signals such as USB or Ethernet: impedance, reflections, and crosstalk. A calculation can take hours.
+Calculates the electromagnetic field around the copper in three dimensions. It answers questions about fast signals such as USB or Ethernet: impedance, reflections, and crosstalk. One straight track takes half a minute, a whole board can take hours.
+
+!!! example "Screen: the impedance of a track"
+    The picture of `CT-PCB-015`: a track of 3 mm on a usual board of 1.6 mm.
+
+    ![Two nearly flat lines: about 92 ohm in air and about 52 ohm on FR4](../imgs/pcb_field.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Upper line** | The track in air: 92 ohm. The formula says 93 ohm, FastHenry with FastCap 95 ohm |
+    | **Lower line** | The same track on FR4: 52 ohm. So 3 mm is a good width for 50 ohm |
+    | **Nearly flat** | Good: all frequencies see the same track |
+
+    A line that goes up and down shows reflections, or a calculation with too little space around the track.
 
 !!! note "No cable and no instrument needed"
-    It is only a calculation on the server. To **measure** a real board, you would need a 50 ohm cable and a network analyzer (VNA), which most people do not have at home. The Analog Discovery 2 is too slow for this. So the planned test compares the calculation with a known formula.
+    It is only a calculation on the server. To **measure** a real board, you would need a 50 ohm cable and a network analyzer (VNA), which most people do not have at home. The Analog Discovery 2 is too slow for this. So the test compares the calculation with a known formula.
 
 #### FastHenry and FastCap
-
-**Planned.**
 
 | Tool | Calculates | Useful for |
 |---|---|---|
 | **FastHenry** | Resistance and inductance of tracks | Voltage drop and noise of a supply |
 | **FastCap** | Capacitance between conductors | Slow edges, and signals that disturb each other |
 
-The results go into the circuit of ngspice, which then also contains the real tracks.
+The impedance of a track follows from both together. `CT-PCB-011` compares it with a formula for three widths. It also checks the speed of the signal, which must be that of light: a good proof, because the two programs know nothing of each other.
+
+!!! example "Screen: a fast signal at the end of a track"
+    The picture of `CT-PCB-012`: the calculated track is part of the circuit of ngspice.
+
+    ![One line jumps to almost 6 V and swings, the other rises to 3.3 V and stays](../imgs/pcb_fast_edge.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Line that swings** | The output has 10 ohm, the track 50 ohm. The signal comes back from the end and adds up to 5.8 V |
+    | **Line that stays at 3.3 V** | A resistor that fits the track. This is why fast lines often have a small resistor near the output |
+
+    A chip for 3.3 V can be damaged by 5.8 V. Look at this for every fast line that is longer than a few centimeters.
+
+!!! note "Which program for which track?"
+    FastCap is right for a track **on the outside** of a board. For a thin track **between** two layers it was tried with the board of TI and gave wrong values. There, use the calculation of the cross section of `CT-PCB-016`: put the width, the distance, and the layers of your board into `mcp/pytest/test_tools/stackup.py`.
+
+To calculate your own track, call `fixture_035.copper.track(width, height)` in a test, in mm. It is in air; on FR4 the impedance is lower, see [openEMS](#openems).
 
 ### Files for the Factory
 
@@ -823,7 +967,22 @@ The camera shows **where** it is hot, not why. Measure the voltage and current t
 
 #### GNU Radio
 
-**Planned.** Receives and analyzes real radio signals, for example whether the board disturbs a frequency. It needs a receiver, called SDR, which this server does not have.
+Shows which frequencies a signal contains. A clock of 10 MHz also sends at 30, 50, 70 MHz, and so on, and can disturb a radio there.
+
+!!! example "Screen: the frequencies of a clock"
+    The picture of `CT-PCB-013`: ngspice makes the clock, GNU Radio takes it apart.
+
+    ![Two falling lines; the one with slow edges is much lower at high frequencies](../imgs/pcb_clock_spectrum.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Upper line** | Edges of 1 ns: much is left at high frequencies |
+    | **Lower line** | Edges of 10 ns: 19 dB less at 90 MHz, which is only a ninth |
+
+    If a board disturbs radios, make the edges slower first. Many chips have a setting for it.
+
+!!! note "No receiver here"
+    GNU Radio can also receive **real** radio signals of a board. This needs a receiver, called SDR, which this server does not have. So the test uses only a calculated signal.
 
 #### Python for PCB Data
 

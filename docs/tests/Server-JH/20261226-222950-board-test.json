@@ -1,0 +1,479 @@
+{
+  "job_id": "20261226-222950-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-PCB-*",
+  "test_id": "CT-PCB-*",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 79.3,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 53.0,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-PCB-001": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.02,
+      "values": {
+        "cutoff_hz_100nF": [
+          1591.6,
+          1591.6,
+          1591.6
+        ],
+        "cutoff_hz_220nF": [
+          723.4,
+          723.4,
+          723.4
+        ]
+      },
+      "description": "Simulate a low-pass filter with ngspice, and check its cutoff frequency with two capacitors",
+      "category": "functional",
+      "fixture_id": "FIXTURE-024",
+      "picture": "How much of a signal passes the filter: 0 dB is all of it. Each line should be flat on the left and fall on the right. The filter with the larger capacitor falls earlier. If a line falls at the wrong place, a resistor or capacitor has the wrong value.",
+      "sources": ""
+    },
+    "CT-PCB-002": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.05,
+      "values": {
+        "ready_ms": [
+          0.956,
+          0.956,
+          0.956
+        ],
+        "highest_v": [
+          3.3717,
+          3.3717,
+          3.3717
+        ],
+        "final_v": [
+          3.2901,
+          3.2901,
+          3.2901
+        ]
+      },
+      "description": "Simulate the start of a 3.3 V supply with ngspice: time, overshoot, and final voltage",
+      "category": "timing",
+      "fixture_id": "FIXTURE-024",
+      "picture": "The voltage of a supply after it is switched on. The line should rise without a step back, and then stay at 3.3 V. A peak above 3.3 V can damage a chip; then use a slower start or another capacitor.",
+      "sources": ""
+    },
+    "CT-PCB-003": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.002,
+      "values": {
+        "width_mm": [
+          50.1,
+          50.1,
+          50.1
+        ],
+        "height_mm": [
+          30.1,
+          30.1,
+          30.1
+        ],
+        "front_to_edge_mm": [
+          1.55,
+          1.55,
+          1.55
+        ],
+        "back_to_edge_mm": [
+          1.55,
+          1.55,
+          1.55
+        ]
+      },
+      "description": "Read the files for the factory with Gerbv: every layer, the size of the board, and copper near the edge",
+      "category": "functional",
+      "fixture_id": "FIXTURE-024",
+      "picture": "The board as the factory gets it: blue is the copper on the front, orange on the back, and white are the holes. All layers must lie inside the black frame and fit on each other. A layer that is moved or missing means that the files were exported wrongly.",
+      "sources": ""
+    },
+    "CT-PCB-004": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.801,
+      "values": {
+        "holes": [
+          7,
+          7,
+          7
+        ],
+        "front_ring_mm": [
+          0.35,
+          0.35,
+          0.35
+        ],
+        "back_ring_mm": [
+          0.35,
+          0.35,
+          0.35
+        ]
+      },
+      "description": "Compare the holes with the copper on both sides, and find a drill file that is moved by 0.5 mm",
+      "category": "functional",
+      "fixture_id": "FIXTURE-024",
+      "picture": "The holes, in white, on the copper of both sides. Each hole should be in the middle of its round pad. If all are moved in the same direction, the drill file has another origin than the layers.",
+      "sources": ""
+    },
+    "CT-PCB-005": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 4.138,
+      "values": {
+        "mistakes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "ERC with KiCad: the circuit diagram has no mistake, and a pin without a connection is found",
+      "category": "functional",
+      "fixture_id": "FIXTURE-025",
+      "picture": "The circuit diagram that is checked: a connector, a resistor, and a capacitor. Every pin should end at a line. A pin without a line is often forgotten, and the board then does not work.",
+      "sources": ""
+    },
+    "CT-PCB-006": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 3.777,
+      "values": {
+        "mistakes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "DRC with KiCad: the layout has no mistake; two tracks that are too close and a missing track are found",
+      "category": "functional",
+      "fixture_id": "FIXTURE-025",
+      "picture": "",
+      "sources": ""
+    },
+    "CT-PCB-007": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 2.634,
+      "values": {
+        "files": [
+          11,
+          11,
+          11
+        ],
+        "width_mm": [
+          30.1,
+          30.1,
+          30.1
+        ],
+        "height_mm": [
+          20.1,
+          20.1,
+          20.1
+        ],
+        "holes": [
+          3,
+          3,
+          3
+        ],
+        "ring_mm": [
+          0.35,
+          0.35,
+          0.35
+        ]
+      },
+      "description": "Make the files for the factory with KiCad, and check them with Gerbv: all layers, size, and holes",
+      "category": "functional",
+      "fixture_id": "FIXTURE-025",
+      "picture": "The board that KiCad has exported: blue is the copper on the front, and white are the holes. The holes must be in the middle of their pads, and everything must lie inside the black frame. This is what the manufacturer would get.",
+      "sources": ""
+    },
+    "CT-PCB-008": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.994,
+      "values": {
+        "parts": [
+          2,
+          2,
+          2
+        ],
+        "cutoff_hz": [
+          1591.6,
+          1591.6,
+          1591.6
+        ]
+      },
+      "description": "Simulate the circuit diagram of KiCad itself with ngspice, and check its cutoff frequency",
+      "category": "functional",
+      "fixture_id": "FIXTURE-025",
+      "picture": "How much of a signal passes the circuit that is drawn in KiCad. The line should be flat on the left and be 3 dB lower at 1592 Hz. If not, the diagram has a wrong value or connection.",
+      "sources": ""
+    },
+    "CT-PCB-009": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 5.376,
+      "values": {
+        "cutoff_hz_1k": [
+          1591.6,
+          1591.6,
+          1591.6
+        ],
+        "cutoff_hz_2k": [
+          795.8,
+          795.8,
+          795.8
+        ],
+        "cutoff_hz_10k": [
+          159.2,
+          159.2,
+          159.2
+        ]
+      },
+      "description": "Change a resistor in the circuit diagram of KiCad, and simulate it again with ngspice after each change",
+      "category": "functional",
+      "fixture_id": "FIXTURE-025",
+      "picture": "The same circuit with three resistors. Each line should be flat on the left and fall on the right. A larger resistor makes it fall earlier. If all lines are the same, the change did not reach the simulation.",
+      "sources": ""
+    },
+    "CT-PCB-010": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 8.358,
+      "values": {
+        "parts": [
+          3,
+          3,
+          3
+        ]
+      },
+      "description": "Compare the layout with the circuit diagram: a changed value, a forgotten part, and a wrong connection are found; list the parts to buy",
+      "category": "functional",
+      "fixture_id": "FIXTURE-025",
+      "picture": "",
+      "sources": ""
+    },
+    "CT-PCB-011": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 2.726,
+      "values": {
+        "ohm_0.4mm": [
+          88.5,
+          88.5,
+          88.5
+        ],
+        "ohm_1.0mm": [
+          49.5,
+          49.5,
+          49.5
+        ],
+        "ohm_2.0mm": [
+          29.4,
+          29.4,
+          29.4
+        ]
+      },
+      "description": "Calculate the impedance of tracks from their inductance with FastHenry and their capacitance with FastCap",
+      "category": "functional",
+      "fixture_id": "FIXTURE-035",
+      "picture": "The impedance of a track in air for three widths: calculated from its shape, and with a formula. Both lines should lie on each other and fall to the right, because a wider track has a lower impedance.",
+      "sources": ""
+    },
+    "CT-PCB-012": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.739,
+      "values": {
+        "resistance_mohm": [
+          246.3,
+          246.3,
+          246.3
+        ],
+        "impedance_ohm": [
+          49.5,
+          49.5,
+          49.5
+        ],
+        "peak_v_10ohm": [
+          5.8,
+          5.8,
+          5.8
+        ],
+        "peak_v_fitting": [
+          3.3,
+          3.3,
+          3.3
+        ]
+      },
+      "description": "Give the calculated track to ngspice: a fast edge overshoots, and a resistor that fits the track stops it",
+      "category": "functional",
+      "fixture_id": "FIXTURE-035",
+      "picture": "The voltage at the end of a track after a fast edge. Without a fitting resistor the line jumps far above 3.3 V and swings; with it, the line rises once and stays. A large peak disturbs or damages the chip at the end.",
+      "sources": ""
+    },
+    "CT-PCB-013": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.547,
+      "values": {
+        "less_at_90mhz_db": [
+          19.1,
+          19.1,
+          19.1
+        ]
+      },
+      "description": "Simulate a clock with ngspice, and show with GNU Radio which frequencies it sends out with fast and slow edges",
+      "category": "functional",
+      "fixture_id": "FIXTURE-036",
+      "picture": "The frequencies inside a clock of 10 MHz, up to 210 MHz. Slower edges have less at high frequencies, so the board disturbs radios less. If both lines are the same, the edges are not really slower.",
+      "sources": ""
+    },
+    "CT-PCB-014": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.154,
+      "values": {
+        "delay_ns_ngspice": [
+          380.5,
+          380.5,
+          380.5
+        ],
+        "delay_ns_xyce": [
+          380.5,
+          380.5,
+          380.5
+        ]
+      },
+      "description": "Calculate a line of 600 parts with ngspice and with Xyce: both must give the same delay",
+      "category": "functional",
+      "fixture_id": "FIXTURE-037",
+      "picture": "The voltage at the end of a long line after a step at its start. Both lines should lie on each other. If they differ, one of the simulators has a wrong setting, and neither result should be trusted.",
+      "sources": ""
+    },
+    "CT-PCB-015": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 18.339,
+      "values": {
+        "air_ohm": [
+          92.5,
+          92.5,
+          92.5
+        ],
+        "fr4_ohm": [
+          51.9,
+          51.9,
+          51.9
+        ],
+        "effective_permittivity": [
+          3.36,
+          3.36,
+          3.36
+        ],
+        "air_ohm_fasthenry_fastcap": [
+          94.6,
+          94.6,
+          94.6
+        ]
+      },
+      "description": "Calculate the impedance of a track with openEMS from 1 to 5 GHz, in air and on FR4, and compare it with FastHenry and FastCap",
+      "category": "functional",
+      "fixture_id": "FIXTURE-038",
+      "picture": "The impedance of a track of 3 mm for each frequency. The lines should be nearly flat. On the board material (FR4) it is about 50 ohm, much lower than in air. A line that goes up and down means reflections: the track then disturbs its own signal.",
+      "sources": ""
+    },
+    "CT-PCB-016": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.57,
+      "values": {
+        "largest_difference_percent": [
+          3.6,
+          3.6,
+          3.6
+        ]
+      },
+      "description": "Check our impedance calculation with the reference board of TI for the AM62A7: USB, HDMI, camera, and LPDDR4 tracks",
+      "category": "functional",
+      "fixture_id": "FIXTURE-039",
+      "picture": "Each point is one kind of track of the reference board. The calculated impedance should lie on the line of the value that TI has ordered. The board works, so a point far away means that our calculation is wrong.",
+      "sources": "[Processor AM62A7](https://www.ti.com/product/AM62A7), [board SK-AM62A-LP](https://www.ti.com/tool/SK-AM62A-LP), [design files SPRR491](https://www.ti.com/lit/zip/SPRR491) of Texas Instruments"
+    },
+    "CT-PCB-017": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.169,
+      "values": {
+        "pins": [
+          5576,
+          5576,
+          5576
+        ],
+        "connections": [
+          1054,
+          1054,
+          1054
+        ]
+      },
+      "description": "Check the import of KiCad with the reference board of TI for the AM62A7: every connection is the same as in the list of TI",
+      "category": "functional",
+      "fixture_id": "FIXTURE-039",
+      "picture": "",
+      "sources": "[Processor AM62A7](https://www.ti.com/product/AM62A7), [board SK-AM62A-LP](https://www.ti.com/tool/SK-AM62A-LP), [design files SPRR491](https://www.ti.com/lit/zip/SPRR491) of Texas Instruments"
+    }
+  }
+}

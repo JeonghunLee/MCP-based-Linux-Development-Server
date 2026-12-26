@@ -1,5 +1,0 @@
-# Settings of the pipeline "Board-ESP32-Radio". Its steps are in Board-ESP32-Radio.sh.
-device = "Board-ESP32"
-directory = "{mcp}/pytest"
-uses = ["wifi-sniffer"]
-timeout_seconds = 600

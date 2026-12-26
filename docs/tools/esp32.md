@@ -171,6 +171,7 @@ lnxdev-board-test run "CT-ESP32-*" --fixture-mode hil --approved
 |---|---|---|
 | `CT-ESP32-001` | Free memory, and that nothing is lost in 10 requests | 266 kB free, 0 lost |
 | **`CT-ESP32-002`** | The radio receives Wi-Fi networks | 5 to 7 networks |
+| [`CT-SNIFFER-*`](../test-framework/test-equipment.md#wi-fi-sniffer) | `!test radio`: the board sends 200 frames, and a second device listens | All 200 were sent |
 | **`CT-ESP32-003`** | After a crash, the report names the function | `crash_here`, called by `run_test` |
 | `CT-ESP32-004` | When the firmware hangs, the watchdog restarts the board and the report names the function | `hang_here`, called by `run_test` |
 

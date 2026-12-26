@@ -73,6 +73,9 @@ WSL is Linux, but Windows still owns the hardware. The same installation works o
 !!! danger "USB cannot be recorded: `usbmon` is not possible"
     The kernel of WSL is built without it (`CONFIG_USB_MON is not set`). The checklist shows `not possible`.
 
+!!! danger "No Wi-Fi: the wireless card stays with Windows"
+    WSL sees only a virtual network card, so programs such as `iw` and `airmon-ng` find nothing, and Wi-Fi cannot be recorded. Use a separate device through USB, such as the [Wi-Fi sniffer](test-framework/test-equipment.md#wi-fi-sniffer).
+
 !!! danger "USB is slower"
     Every transfer goes through `usbipd`. With an FT2232H, `CT-FTDI-008` reached about 300 KiB/s in WSL, and about 2000 KiB/s on Windows with another driver. Never compare the speed of different servers.
 
@@ -93,6 +96,36 @@ WSL is Linux, but Windows still owns the hardware. The same installation works o
 
 !!! danger "The server cannot imitate a USB device, and has no SPI of its own"
     The kernel of WSL is built without USB gadgets and without SPI (`CONFIG_USB_GADGET`, `CONFIG_SPI`). For SPI, use an adapter with an [FTDI chip](test-framework/test-equipment.md#ftdi).
+
+### Commands That Only WSL Needs
+
+On a computer with only Linux, you plug in the cable and nothing else. In WSL, each of these commands is typed on **Windows**, in PowerShell.
+
+!!! danger "WSL: every new USB device needs an administrator once"
+    Windows gives no device to WSL by itself. Open PowerShell **as administrator**, find the number of the device, and share it:
+
+    ```powershell
+    usbipd list
+    usbipd bind --busid <id>
+    ```
+
+    If USBPcap is installed, `usbipd` asks for `bind --force` instead. An AI agent or a script without these rights cannot do this step.
+
+!!! danger "WSL: attach the device again after each restart"
+    This needs no administrator. It is also needed after you unplug the cable, or use **another USB port**:
+
+    ```powershell
+    usbipd attach --wsl --busid <id>
+    ```
+
+!!! danger "WSL: a board with two USB ports is two devices"
+    Each port has its own number, and needs both commands. An ESP32-S3 can also get a new USB ID after new firmware, and then counts as a new device.
+
+!!! danger "WSL: save your work before `usbipd detach`"
+    With USBPcap on the same PC, a **blue screen** has happened around this command. Restart WSL or unplug the cable only when no test is running.
+
+!!! danger "WSL: `wsl --shutdown` is needed after a change of `.wslconfig`"
+    For example for the network of the [local LLM](tools/local-llm.md). It stops every test and server in WSL.
 
 ## Problems of Single Programs
 

@@ -59,6 +59,7 @@ flowchart LR
 | `FIXTURE-023` | Saleae | **Yes** | `CT-SALEAE-001` to `003` |
 | `FIXTURE-024` | ngspice + Gerbv | Not yet | `CT-PCB-001` to `004` |
 | `FIXTURE-025` | KiCad + ngspice + Gerbv | Not yet | `CT-PCB-005` to `008` |
+| `FIXTURE-026` | UART + Wi-Fi Sniffer | **Yes** | `CT-SNIFFER-001` to `004` |
 
 <!-- /fixtures -->
 

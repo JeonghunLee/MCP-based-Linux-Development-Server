@@ -9,7 +9,7 @@ pytest/
 ├── conftest.py          # loads the fixtures, selects mock or hil, records the results
 ├── fixtures/            # combinations: fixture_001_uart_saleae.py, fixture_012_ftdi.py
 ├── test_interfaces/     # communication with the board: uart/, usb/, jtag/, and network/, each with {mock,hil}/
-├── test_equipments/     # instruments: ftdi/, digilent/, saleae/, fpga/, and thermal_camera/, with mock/ and hil/
+├── test_equipments/     # instruments: ftdi/, digilent/, saleae/, fpga/, thermal_camera/, and wifi_sniffer/, with mock/ and hil/
 └── test_cases/          # tests: test_fixture_001_uart_timing.py
 ```
 

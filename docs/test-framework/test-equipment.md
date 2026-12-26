@@ -55,9 +55,13 @@ flowchart LR
 | **[Multimeter](#multimeter)** | One exact value | `CT-BENCH-005` | **Yes** | **Yes**, not tried with a real one yet |
 | **[Bench](#bench)** | A board with several of these instruments | `CT-BENCH-*` | **Yes** | **Yes**, not tried with real ones yet |
 | **[Thermal Camera](test-tools.md#thermal-camera)** | **Heat inspection of the PCB**: hot spots and parts that get too warm | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `lnxdev-thermal` |
+| **[Wi-Fi Sniffer](#wi-fi-sniffer)** | What the board really sends by radio, how strong, and how often again | `CT-SNIFFER-*` | **Yes** | **Yes**: passed with an ESP32 and an ESP32-S3 |
 | **[FPGA](#fpga)** | Logic that you program yourself | `CT-FPGA-*` | **Yes** | Not yet |
 
 Programs, such as GTKWave and the simulation of an FPGA, are [Test Tools](test-tools.md).
+
+!!! danger "Only in WSL: give the device to the server first"
+    Windows keeps every USB device until you type `usbipd bind` once as administrator, and `usbipd attach` after each restart. See [Commands That Only WSL Needs](../why-linux.md#commands-that-only-wsl-needs).
 
 ### Protect the Hardware
 
@@ -385,6 +389,124 @@ flowchart LR
 | `CT-BENCH-006` | Drive inputs of the board with a Digilent, and check the levels that it answers | `FIXTURE-005` | **Yes** | Drives the power supply of the board, and the pins in drive |
 
 <!-- /tests:BENCH -->
+
+## Wi-Fi Sniffer
+
+<br/>
+
+!!! abstract "Wi-Fi Sniffer"
+    An ESP32-S3 that **listens to the Wi-Fi of the target board** and sends what it hears to the server through USB. Its firmware is the project [wifisniffer](https://github.com/JeonghunLee/wifisniffer).
+
+```mermaid
+flowchart LR
+    DUT["TARGET BOARD <br/> ESP32"] -. "Wi-Fi" .-> R["Router"]
+    DUT -. "is heard as well" .-> SN["WI-FI SNIFFER <br/> ESP32-S3"]
+    SN -->|"USB: frame, time, <br/> channel, signal"| T["Test"]
+    T --> RES["Values, picture, <br/> and recording"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef target fill:#e6498033,stroke:#e64980,stroke-width:2px
+    class R,T entry
+    class DUT target
+    class SN focus
+    class RES result
+```
+
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **Frame** | One message in the air, with the addresses of its sender and receiver |
+    | **Channel** | One of 13 parts of the 2.4 GHz band. The sniffer hears only one at a time |
+    | **dBm** | Strength of a signal. Closer to 0 is stronger: -50 is good, -80 is weak |
+    | **Repeated frame** | The sender got no answer and sends it again |
+    | **ACK** | The short answer "received" |
+    | **pcap** | File of a recording, for `tcpdump` and Wireshark |
+
+!!! question "Why is this important"
+    | Reason | Example |
+    |---|---|
+    | **The log of the board shows only its own view** | It says "sent", but nothing was in the air |
+    | **A slow connection has several causes** | Many repeated frames point to the radio, not to the program |
+    | **The server cannot do this itself** | In WSL there is no Wi-Fi card at all; see [Why Linux](../why-linux.md#limits-of-wsl) |
+
+| Part | State |
+|---|---|
+| Read the frames, and the tests with an imitated sniffer | **Works** with `mock` |
+| Build the firmware on the server | **Works** with ESP-IDF 6.1.1, although it was written for 5.4 |
+| The tests with `hil`: a real ESP32 sends, and a real ESP32-S3 hears it | **Passed** on 2026-12-26: all 4 |
+| Look at a recording with Wireshark | **Planned** |
+
+### How the Test Works
+
+Two boards take part. The test needs no router, no network name, and no password.
+
+| Step | Board | What happens |
+|---|---|---|
+| 1 | **ESP32**, the target board | The test sends `!test radio` through the UART. The [test firmware](../tools/esp32.md) sends 100 frames to everyone, and 100 to an address that nobody has |
+| 2 | **ESP32-S3**, the sniffer | Hears them on channel 1, and sends them to the server |
+| 3 | The server | Picks out the frames of the board, and checks signal and repeats |
+
+| Sent on 2026-12-26 | Heard | Meaning |
+|---|---|---|
+| **100 frames to everyone** | 98 to 100, none repeated | Nobody answers such a frame, so a lost one stays lost |
+| **100 frames to an address that nobody has** | About 3190, of which 97 % were repeated | Without an answer, the ESP32 sends each frame about 32 times |
+
+!!! tip "What this tells about a real connection"
+    Many repeated frames mean that the other side does not hear the board, or that the board does not hear the answer. The program on the board sees only a slow connection.
+
+The board sends with the made-up address `02:00:00:00:00:01`, so its real one is in no recording. A run locks both boards.
+
+```toml title="pytest.test_equipments.wifi_sniffer.toml"
+[equipment.wifi-sniffer]
+usb_id = "303a:4001"
+```
+
+### USB Ports of the ESP32-S3
+
+The board (DevKitC-1) has two ports, and they do different things.
+
+| Port | USB ID | Use |
+|---|---|---|
+| **UART** (left) | `10c4:ea60` | Write the firmware, read the log, and choose the channel: `wifi ch 6` |
+| **USB** (right) | `303a:4001` | The frames. Nothing comes out of the other port |
+
+!!! danger "The first second is incomplete"
+    While nobody reads, the sniffer keeps old frames and loses some. The tests throw away the first 2 seconds. A program of your own must do that as well.
+
+!!! tip "Only one cable"
+    Write the firmware through **UART**, then move the cable to **USB**. The sniffer starts by itself on channel 1; another channel needs the UART port again.
+
+### Privacy
+
+!!! danger "A sniffer hears the neighbours as well"
+    A recording of everything has the names of networks and the addresses of phones nearby. **Never publish one.** The tests keep only what the target board has sent: its header, without content, and with zeros instead of the address of any other device. Of all other frames, only the number is kept.
+
+### Wi-Fi Sniffer Tests
+
+<!-- tests:SNIFFER -->
+
+| Test ID | What it checks | Fixture | mock | hil |
+|---|---|---|---|---|
+| `CT-SNIFFER-001` | Receive Wi-Fi frames through USB: complete, in the order of time, and only of the chosen channel | `FIXTURE-026` | **Yes** | **Yes** |
+| `CT-SNIFFER-002` | Hear the target board, and measure how strong its signal is | `FIXTURE-026` | **Yes** | **Yes** |
+| `CT-SNIFFER-003` | The target board sends a frame again when nobody answers, and never one that is for everyone | `FIXTURE-026` | **Yes** | **Yes** |
+| `CT-SNIFFER-004` | A recording has only the frames of the target board, without content and without other addresses | `FIXTURE-026` | **Yes** | **Yes** |
+
+<!-- /tests:SNIFFER -->
+
+!!! example "Screen: the signal of the board"
+    The picture of `CT-SNIFFER-002` with the **real** boards, lying next to each other. The average is -39 dBm.
+
+    ![The signal of the board over four seconds, always between -41 and -37 dBm](../imgs/wifi_sniffer_signal.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Height of the line** | Strength of the signal; higher is better |
+    | Small, fast changes | Normal: people and reflections change the signal |
+    | A sudden step | The board, its antenna, or something between them has moved |
+    | A gap | The board sent nothing, or it was not heard |
 
 ## FPGA
 

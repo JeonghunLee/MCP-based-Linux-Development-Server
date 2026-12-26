@@ -1,5 +1,5 @@
 // Test firmware for an ESP32: prints "boot" and then "tick <number>" every second, and sends back what it receives.
-// "!test <name>" starts one of the tests below: memory, wifi, crash, or hang.
+// "!test <name>" starts one of the tests below: memory, wifi, radio, crash, or hang.
 // The function "busy" works for a quarter of the time of the second processor, so that a profiler can be checked with it.
 #include <stdint.h>
 #include <stdio.h>
@@ -9,6 +9,7 @@
 #include "esp_cpu.h"
 #include "esp_event.h"
 #include "esp_heap_caps.h"
+#include "esp_now.h"
 #include "esp_system.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
@@ -59,6 +60,38 @@ static void scan_wifi(void)
     printf("wifi error=%d networks=%u strongest=%d\n", error, count, strongest.rssi);
 }
 
+// Sends 100 frames to everyone and 100 to an address that nobody has, on channel 1, for a Wi-Fi sniffer.
+// The own address is made up as well, so a recording does not show the real one.
+static void send_by_radio(void)
+{
+    static const uint8_t own[6] = {2, 0, 0, 0, 0, 1};
+    static const uint8_t receivers[2][6] = {{0xff, 0xff, 0xff, 0xff, 0xff, 0xff}, {2, 0, 0, 0, 0, 2}};
+    wifi_init_config_t config = WIFI_INIT_CONFIG_DEFAULT();
+    config.nvs_enable = 0;
+    int sent = 0;
+    esp_err_t error = esp_event_loop_create_default();
+    if (!error) error = esp_wifi_init(&config);
+    if (!error) error = esp_wifi_set_mode(WIFI_MODE_STA);
+    if (!error) error = esp_wifi_set_mac(WIFI_IF_STA, own);
+    if (!error) error = esp_wifi_start();
+    if (!error) error = esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE);
+    if (!error) error = esp_now_init();
+    for (int index = 0; index < 2 && !error; index++) {
+        esp_now_peer_info_t peer = {.channel = 1, .ifidx = WIFI_IF_STA};
+        memcpy(peer.peer_addr, receivers[index], 6);
+        error = esp_now_add_peer(&peer);
+    }
+    for (; sent < 200 && !error; sent++) {
+        error = esp_now_send(receivers[sent % 2], (const uint8_t *)"test", 4);
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    esp_now_deinit();
+    esp_wifi_stop();
+    esp_wifi_deinit();
+    esp_event_loop_delete_default();
+    printf("radio error=%d sent=%d\n", error, sent);
+}
+
 static volatile uint32_t *volatile nowhere;  // the compiler would remove a write to a fixed address 0
 
 void __attribute__((noinline)) crash_here(void)
@@ -77,6 +110,7 @@ static void run_test(const char *name)
 {
     if (!strcmp(name, "memory")) show_memory();
     if (!strcmp(name, "wifi")) scan_wifi();
+    if (!strcmp(name, "radio")) send_by_radio();
     if (!strcmp(name, "crash")) crash_here();
     if (!strcmp(name, "hang")) hang_here();
     fflush(stdout);

@@ -1,5 +1,7 @@
 """Reads what the firmware wifisniffer of an ESP32-S3 sends over USB, and keeps nothing about the devices of other people.
 
+The firmware wifisniffer: Copyright (c) JeonghunLee, https://github.com/JeonghunLee/wifisniffer
+
     <0xDEADBEEF> <length of the rest> <0xA5A5A5A5, seconds, microseconds, channel, signal, length of the frame> <frame>
 """
 

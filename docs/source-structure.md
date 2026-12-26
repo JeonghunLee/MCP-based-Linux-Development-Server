@@ -111,6 +111,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | `lnxdev-config` | `make_config.py`, `checklist.py` | A person, to write the settings of connected devices, and to check the installed tools |
 | `lnxdev-board-test` | `sub_mcp/boards/board_test.py` | A person or an AI agent, for one test or a group, also repeated |
 | `lnxdev-thermal` | `sub_mcp/equipment/thermal.py` | A step of a pipeline or a person, to analyze thermal images |
+| `lnxdev-pcb-order` | `pipeline_runner/pcb_order.py` | You, to get the price of a PCB and to fill the shopping cart |
 | `lnxdev-report` | `documents.py` | You, to get the report of a job as HTML or Word, see [Reports](tools/pipeline.md#reports) |
 | `lnxdev-github-mcp` | `github.py` | An agent, and the issue runner, see [GitHub MCP](tools/github-mcp.md) |
 | `lnxdev-mcp-issues` | `issues.py` | cron, see [Repeat with GitHub Issues](tools/repeat-tests.md) |

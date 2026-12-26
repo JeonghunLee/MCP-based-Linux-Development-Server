@@ -1,0 +1,61 @@
+{
+  "job_id": "20261226-190200-Sim-ESP32",
+  "server": "Server-JH",
+  "kind": "pipeline",
+  "pipeline": "Sim-ESP32",
+  "test_id": "",
+  "fixture_mode": "",
+  "board": "MOCK Sim-ESP32",
+  "target_board": "Sim-ESP32 (virtual)",
+  "equipment": "none",
+  "source": "",
+  "statistics": {
+    "runs": 3,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 56.2,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "build.build",
+      "status": "passed",
+      "seconds": 3.4,
+      "values": {}
+    },
+    {
+      "step": "deploy.flash",
+      "status": "passed",
+      "seconds": 0.1,
+      "values": {}
+    },
+    {
+      "step": "test.boot",
+      "status": "passed",
+      "seconds": 0.3,
+      "values": {}
+    },
+    {
+      "step": "test.tick",
+      "status": "passed",
+      "seconds": 3.1,
+      "values": {}
+    },
+    {
+      "step": "test.echo",
+      "status": "passed",
+      "seconds": 0.0,
+      "values": {}
+    },
+    {
+      "step": "test.breakpoint",
+      "status": "passed",
+      "seconds": 1.0,
+      "values": {}
+    }
+  ],
+  "tests": {},
+  "issue": 43
+}

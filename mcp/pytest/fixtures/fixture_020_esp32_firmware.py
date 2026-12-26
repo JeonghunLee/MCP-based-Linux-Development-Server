@@ -37,4 +37,5 @@ def fixture_020(request: pytest.FixtureRequest) -> Iterator[Fixture020]:
     uart = HILBoardUART() if mode == "hil" else MockBoardUART()
     backtrace = Backtrace() if mode == "hil" else MockBacktrace()
     with connected(uart, backtrace):
+        uart.restart()
         yield Fixture020(uart=uart, backtrace=backtrace, mode=mode)

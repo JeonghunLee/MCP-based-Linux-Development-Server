@@ -71,6 +71,18 @@ class HILBoardUART(TestInterface):
                 self._received.clear()
         return found
 
+    def restart(self) -> None:
+        """Restart an ESP32 with the reset line of its adapter: DTR off while RTS is on.
+
+        Unlike a reset by OpenOCD, this also switches the watchdogs on again, which OpenOCD switches off.
+        """
+        self._port.dtr = False
+        time.sleep(0.1)
+        self._port.reset_input_buffer()
+        self._received.clear()
+        self._port.dtr = True
+        self.wait_for(b"tick 1\r\n", 5)
+
     def test(self, name: str, until: bytes, timeout_seconds: float) -> bytes:
         """Start one of the tests inside the firmware, and return what it prints up to the line with a text."""
         self._received.clear()

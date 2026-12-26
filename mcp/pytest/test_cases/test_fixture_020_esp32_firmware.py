@@ -52,7 +52,7 @@ def test_wifi(fixture_020: Fixture020, ct_result: CTResultRecorder) -> None:
     fixture_id="FIXTURE-020",
     fixture_mode="mock",
     description="Crash the firmware on purpose: the report names the function, and the board starts again",
-    outputs="nothing, but it crashes and restarts the board",
+    outputs="the reset line, and crashes the firmware",
 )
 def test_crash(fixture_020: Fixture020, ct_result: CTResultRecorder) -> None:
     check_restart(fixture_020, ct_result, "crash", b"StoreProhibited", PANIC)
@@ -64,7 +64,7 @@ def test_crash(fixture_020: Fixture020, ct_result: CTResultRecorder) -> None:
     fixture_id="FIXTURE-020",
     fixture_mode="mock",
     description="Let the firmware hang on purpose: the watchdog finds the function and restarts the board",
-    outputs="nothing, but it hangs and restarts the board",
+    outputs="the reset line, and stops the firmware",
 )
 def test_hang(fixture_020: Fixture020, ct_result: CTResultRecorder) -> None:
     check_restart(fixture_020, ct_result, "hang", b"Interrupt wdt timeout", INTERRUPT_WATCHDOG)

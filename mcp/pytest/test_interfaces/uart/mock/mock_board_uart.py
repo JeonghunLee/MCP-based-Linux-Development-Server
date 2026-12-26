@@ -16,6 +16,9 @@ class MockBoardUART(MockUARTInterface):
     def wait_for(self, text: bytes, timeout_seconds: float) -> bytes:
         return text
 
+    def restart(self) -> None:
+        self._rx.clear()
+
     def test(self, name: str, until: bytes, timeout_seconds: float) -> bytes:
         return {
             "memory": b"memory free=280000 lowest=270000 largest=110000 stack=4000\r\n",

@@ -59,9 +59,11 @@ static void scan_wifi(void)
     printf("wifi error=%d networks=%u strongest=%d\n", error, count, strongest.rssi);
 }
 
+static volatile uint32_t *volatile nowhere;  // the compiler would remove a write to a fixed address 0
+
 void __attribute__((noinline)) crash_here(void)
 {
-    *(volatile uint32_t *)0 = 1;
+    *nowhere = 1;
 }
 
 void __attribute__((noinline)) hang_here(void)

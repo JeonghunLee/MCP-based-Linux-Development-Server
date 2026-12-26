@@ -79,6 +79,7 @@ body:
         - CT-DIGILENT-026
         - CT-DIGILENT-027
         - CT-DIGILENT-028
+        - CT-DIGILENT-029
         - CT-ESP32-001
         - CT-ESP32-002
         - CT-ESP32-003
@@ -152,6 +153,7 @@ body:
         - CT-UART-002
         - CT-UART-003
         - CT-UART-004
+        - CT-UART-005
         - CT-USB-001
       default: 0
     validations:
@@ -206,7 +208,7 @@ body:
         | Test ID | What it checks | mock | hil |
         | --- | --- | --- | --- |
         | CT-FTDI-* | 16 tests. Adapters with an FT2232H, FT4232H, or FT232H, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART | **Yes** | **Yes** |
-        | CT-DIGILENT-* | 28 tests. Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies | **Yes** | **Yes** |
+        | CT-DIGILENT-* | 29 tests. Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies | **Yes** | **Yes** |
         | CT-SALEAE-* | 3 tests. Saleae logic analyzer: digital and analog recording, and decoding | **Yes** | **Yes** |
         | CT-SNIFFER-* | 4 tests. Wi-Fi sniffer: frames, signal, and repeated frames of the target board, heard by an ESP32-S3 | **Yes** | **Yes** |
         | CT-FPGA-* | 6 tests. FPGA: loading, and simulation of its logic with waveforms and the FIFO of an FT2232H | **Yes** | Not yet |
@@ -245,6 +247,7 @@ body:
         | CT-UART-002 | Send patterns to the target board through its UART and get the same back | **Yes** | **Yes** |
         | CT-UART-003 | The target board sends its tick once a second, and none is missing | **Yes** | **Yes** |
         | CT-UART-004 | Restart the target board through JTAG and wait for its first text on the UART, 3 times | **Yes** | Drives the JTAG channel, and restarts the board |
+        | CT-UART-005 | Send text through the UART, and check its bits and their time with the logic analyzer of a Digilent | **Yes** | Not yet |
         | CT-USB-001 | Send USB data and read it back | **Yes** | Not yet |
 
   - type: input

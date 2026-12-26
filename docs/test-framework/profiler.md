@@ -52,7 +52,8 @@ flowchart LR
 | **[Firmware Profilers](#firmware-profilers)** | **Which function of the firmware needs the time?** | [profile_firmware](#profile_firmware) |
 |  | **How much time does each task need?** | [FreeRTOS](#freertos) |
 | **[Program Profilers](#program-profilers)** | **Which function of a program needs the time?** | [perf](#perf) |
-|  | **How often is each function called, and what does it cost exactly?** | [callgrind](#callgrind) |
+|  | **How often is each function called, and how long does it take?** | [gprof](#gprof), [uftrace](#uftrace) |
+|  | **How many instructions does each function need?** | [callgrind](#callgrind) |
 |  | **How long does it take, and how much memory does it need?** | [time](#time) |
 |  | **Who asks for the memory?** | [massif](#massif) |
 | **[Server Monitors](#server-monitors)** | **Is the whole server busy?** | [vmstat](#vmstat) |
@@ -160,6 +161,16 @@ Shows how much time each **task** of the firmware needs. FreeRTOS measures it it
 
 They look into **one program** of the server: its time and its memory.
 
+Five profilers show **each function**. Choose by what you need:
+
+| Profiler | Shows for each function | How | Program meanwhile | Needs |
+|---|---|---|---|---|
+| **[perf](#perf)** | Share of the time | Looks 199 times a second | Almost full speed | Nothing. **Begin with it** |
+| **[gprof](#gprof)** | Time, and number of calls | Counts calls, and looks 100 times a second | A little slower | `gcc -pg` |
+| **[uftrace](#uftrace)** | Exact time, and number of calls | Records begin and end of each call | Slower with many short functions | `gcc -pg` |
+| **[callgrind](#callgrind)** | Number of instructions | Runs the program in a simulated processor | Many times slower | Nothing |
+| **[profile_firmware](#profile_firmware)** | Share of the time on the **board** | Looks through JTAG | Is stopped again and again | JTAG and the ELF file |
+
 ### perf
 
 Shows in which functions a program of the server spends the time of the processor.
@@ -180,6 +191,39 @@ Shows in which functions a program of the server spends the time of the processo
 
 !!! warning "Permission"
     `perf` can usually profile only your own processes. If it is refused, check `/proc/sys/kernel/perf_event_paranoid`.
+
+### gprof
+
+Counts how often each function is called, and estimates its time. It comes with the compiler.
+
+| About | Details |
+|---|---|
+| **Prepare** | Build **and** link the program with `gcc -pg` |
+| **Pipeline** | `step functions --with gprof ./app` |
+| **Report shows** | Share, seconds, and calls of each function, the slowest first |
+| Use it when | A function is perhaps not slow, but called too often |
+| Limits | It does not see libraries, and nothing is written when the program crashes |
+
+### uftrace
+
+Records the begin and the end of **every call**, so its times are exact also for a function that runs only once.
+
+| About | Details |
+|---|---|
+| **Prepare** | Build the program with `gcc -pg` |
+| **Pipeline** | `step functions --with uftrace ./app` |
+| **Report shows** | Own time and calls of each function, and its time with the functions that it calls |
+| Look at everything | `uftrace graph -d <folder>` shows who calls whom, `uftrace replay -d <folder>` every call in its order |
+
+```text
+195.100 ms big, 1 calls, 195.100 ms with the functions that it calls
+44.670 ms small, 20 calls, 44.670 ms with the functions that it calls
+```
+
+This is from Server-JH: `small` needs only 2 ms, but it is called 20 times.
+
+!!! note "`Nothing was measured`"
+    The program was built without `-pg`. Clean the project first: old object files are not compiled again by themselves.
 
 ### callgrind
 
@@ -278,7 +322,8 @@ Sends data as fast as possible, and measures how much arrives.
 
     | On the picture | Meaning |
     |---|---|
-    | **Even line** | Good: the speed stays the same |
+    | **Left axis** | It does not begin at 0, so the line looks less even than it is |
+    | **Between 6 and 8.5 Gbit/s** | Normal inside a computer: other programs need the processor too |
     | **Deep notch** | The sender had to wait: the processor was busy, or packets were lost |
 
 !!! question "Why measure inside the server first"

@@ -162,10 +162,9 @@ An adapter of Espressif for the ESP32, with an FT2232H. A buffer between the chi
 
 ### Use It in Your Own Test
 
-The fixture gives you the buses, with the same calls for `mock` and `hil`:
+Name `equipment="FT2232H"` in the marker, and the argument `ftdi` gives you the buses, with the same calls for `mock` and `hil`:
 
 ```python
-ftdi = fixture_012.ftdi
 channel = ftdi.channels[0]
 with ftdi.gpio(channel) as gpio:
     gpio.write(0x0001, outputs=0x0001)           # only ADBUS0 is an output
@@ -195,22 +194,22 @@ All pins are inputs again after each block, also when a test fails.
 
 | Test ID | What it checks | Fixture | mock | hil |
 |---|---|---|---|---|
-| `CT-FTDI-001` | Check each MPSSE channel with the loopback inside the chip | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-002` | Check that the MPSSE engine of each channel answers invalid commands | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-003` | Loop back transfers around the USB packet limits | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-004` | Loop back fixed and random bit patterns | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-005` | Loop back 1 to 8 single bits | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-006` | Measure the MPSSE shift clock from the transfer time | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-007` | Loop back data from 10 kHz to the 30 MHz maximum clock | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-008` | Measure the loopback throughput at the maximum clock | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-009` | Measure the round trip time of one byte | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-010` | Use channels A and B at the same time with different data | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-011` | Open and close each channel 10 times | `FIXTURE-012` | **Yes** | **Yes** |
-| `CT-FTDI-012` | Drive the free GPIO pins of each MPSSE channel and read them back | `FIXTURE-012` | **Yes** | Drives All pins of each MPSSE channel, except those in input_only_pins |
-| `CT-FTDI-013` | Transfer SPI data at four clocks with the loopback inside the chip | `FIXTURE-012` | **Yes** | Drives ADBUS0, 1, and 3, and BDBUS0, 1, and 3 |
-| `CT-FTDI-014` | Check the I2C lines and scan the bus for devices | `FIXTURE-012` | **Yes** | Drives ADBUS0 and ADBUS1 |
-| `CT-FTDI-015` | Shift JTAG data through the TAP states with the loopback inside the chip | `FIXTURE-012` | **Yes** | Drives ADBUS0, 1, and 3, and BDBUS0, 1, and 3 |
-| `CT-FTDI-016` | Send UART data from TXD to RXD at five baud rates | `FIXTURE-012` | **Yes** | Needs wires: BDBUS0 (TXD) to BDBUS1 (RXD) |
+| `CT-FTDI-001` | Check each MPSSE channel with the loopback inside the chip | - | **Yes** | **Yes** |
+| `CT-FTDI-002` | Check that the MPSSE engine of each channel answers invalid commands | - | **Yes** | **Yes** |
+| `CT-FTDI-003` | Loop back transfers around the USB packet limits | - | **Yes** | **Yes** |
+| `CT-FTDI-004` | Loop back fixed and random bit patterns | - | **Yes** | **Yes** |
+| `CT-FTDI-005` | Loop back 1 to 8 single bits | - | **Yes** | **Yes** |
+| `CT-FTDI-006` | Measure the MPSSE shift clock from the transfer time | - | **Yes** | **Yes** |
+| `CT-FTDI-007` | Loop back data from 10 kHz to the 30 MHz maximum clock | - | **Yes** | **Yes** |
+| `CT-FTDI-008` | Measure the loopback throughput at the maximum clock | - | **Yes** | **Yes** |
+| `CT-FTDI-009` | Measure the round trip time of one byte | - | **Yes** | **Yes** |
+| `CT-FTDI-010` | Use channels A and B at the same time with different data | - | **Yes** | **Yes** |
+| `CT-FTDI-011` | Open and close each channel 10 times | - | **Yes** | **Yes** |
+| `CT-FTDI-012` | Drive the free GPIO pins of each MPSSE channel and read them back | - | **Yes** | Drives All pins of each MPSSE channel, except those in input_only_pins |
+| `CT-FTDI-013` | Transfer SPI data at four clocks with the loopback inside the chip | - | **Yes** | Drives ADBUS0, 1, and 3, and BDBUS0, 1, and 3 |
+| `CT-FTDI-014` | Check the I2C lines and scan the bus for devices | - | **Yes** | Drives ADBUS0 and ADBUS1 |
+| `CT-FTDI-015` | Shift JTAG data through the TAP states with the loopback inside the chip | - | **Yes** | Drives ADBUS0, 1, and 3, and BDBUS0, 1, and 3 |
+| `CT-FTDI-016` | Send UART data from TXD to RXD at five baud rates | - | **Yes** | Needs wires: BDBUS0 (TXD) to BDBUS1 (RXD) |
 
 <!-- /tests:FTDI -->
 
@@ -261,34 +260,35 @@ The Analog Discovery 2: several instruments in one box. Its real tests need Adep
 
 | Test ID | What it checks | Fixture | mock | hil |
 |---|---|---|---|---|
-| `CT-DIGILENT-001` | Read the USB supply and temperature of the Digilent device | `FIXTURE-011` | **Yes** | **Yes** |
-| `CT-DIGILENT-002` | Capture both oscilloscope channels with open inputs | `FIXTURE-011` | **Yes** | **Yes** |
-| `CT-DIGILENT-003` | Capture the 16 digital inputs with the logic analyzer | `FIXTURE-011` | **Yes** | **Yes** |
-| `CT-DIGILENT-004` | Drive DIO 0 with the pattern generator and read it with the logic analyzer | `FIXTURE-011` | **Yes** | Drives DIO 0 |
-| `CT-DIGILENT-005` | Generate a sine wave on W1 and measure it on oscilloscope channel 1 | `FIXTURE-011` | **Yes** | Needs wires: W1 to 1+, GND to 1- |
-| `CT-DIGILENT-006` | Set the V+ supply and measure it on oscilloscope channel 2 | `FIXTURE-011` | **Yes** | Needs wires: V+ to 2+, GND to 2- |
-| `CT-DIGILENT-007` | Measure DC, AC RMS, and true RMS of a known signal with the voltmeter | `FIXTURE-011` | **Yes** | Needs wires: W1 to 1+, GND to 1- |
-| `CT-DIGILENT-008` | Check the level and distortion of a sine wave with the spectrum analyzer | `FIXTURE-011` | **Yes** | Needs wires: W1 to 1+, GND to 1- |
-| `CT-DIGILENT-009` | Start the oscilloscope capture on a rising edge at 0.5 V | `FIXTURE-011` | **Yes** | Needs wires: W1 to 1+, GND to 1- |
-| `CT-DIGILENT-010` | Send UART data from DIO 1 and receive it on DIO 2 | `FIXTURE-011` | **Yes** | Needs wires: DIO 1 to DIO 2 |
-| `CT-DIGILENT-011` | Measure a 1 kOhm resistor with the impedance analyzer | `FIXTURE-011` | **Yes** | Needs wires: 1 kOhm resistors on W1, 1+, and 2+ |
-| `CT-DIGILENT-012` | Drive an 8-pin pattern on DIO 8 to 15 and check every pin | `FIXTURE-011` | **Yes** | Drives DIO 8 to 15 |
-| `CT-DIGILENT-013` | Generate sine, square, and triangle waves on W1 and check their RMS values | `FIXTURE-011` | **Yes** | Needs wires: W1 to 1+, GND to 1- |
-| `CT-DIGILENT-014` | Generate two sine waves with a 90 degree phase and measure both channels | `FIXTURE-011` | **Yes** | Needs wires: W1 to 1+, W2 to 2+, GND to 1- and 2- |
-| `CT-DIGILENT-015` | Sweep W1 from 100 Hz to 100 kHz and check a flat response with the network analyzer | `FIXTURE-011` | **Yes** | Needs wires: W1 to 1+ and 2+, GND to 1- and 2- |
-| `CT-DIGILENT-016` | Send SPI data at 1 MHz and read it back on MISO | `FIXTURE-011` | **Yes** | Needs wires: DIO 1 to DIO 2 |
-| `CT-DIGILENT-017` | Check that the I2C bus is idle and scan it for devices | `FIXTURE-011` | **Yes** | Needs wires: DIO 5 and 6 with pull-up resistors |
-| `CT-DIGILENT-018` | Set the V- supply to -3.3 V and measure it on oscilloscope channel 2 | `FIXTURE-011` | **Yes** | Needs wires: V- to 2+, GND to 2- |
-| `CT-DIGILENT-019` | Read the channels and buffer sizes of the Digilent device | `FIXTURE-011` | **Yes** | **Yes** |
-| `CT-DIGILENT-020` | Drive each digital pin and read the level of all pins back | `FIXTURE-011` | **Yes** | Drives DIO 0 to 15 |
-| `CT-DIGILENT-021` | Generate four duty cycles and measure them on the same pins | `FIXTURE-011` | **Yes** | Drives DIO 0 to 3 |
-| `CT-DIGILENT-022` | Generate two signals with a 90 degree phase and measure the shift | `FIXTURE-011` | **Yes** | Drives DIO 0 and 1 |
-| `CT-DIGILENT-023` | Generate 1 MHz and sample it at 100 MHz | `FIXTURE-011` | **Yes** | Drives DIO 0 |
-| `CT-DIGILENT-024` | Generate 100 Hz and sample it at 50 kHz | `FIXTURE-011` | **Yes** | Drives DIO 0 |
-| `CT-DIGILENT-025` | Measure one 100 kHz pattern at four logic sample rates | `FIXTURE-011` | **Yes** | Drives DIO 0 |
-| `CT-DIGILENT-026` | Trigger the logic analyzer on a rising edge of DIO 0 | `FIXTURE-011` | **Yes** | Drives DIO 0 |
-| `CT-DIGILENT-027` | Capture both open oscilloscope channels at four sample rates | `FIXTURE-011` | **Yes** | **Yes** |
-| `CT-DIGILENT-028` | Compare the resolution of the 5 V and 50 V oscilloscope ranges | `FIXTURE-011` | **Yes** | **Yes** |
+| `CT-DIGILENT-001` | Read the USB supply and temperature of the Digilent device | - | **Yes** | **Yes** |
+| `CT-DIGILENT-002` | Capture both oscilloscope channels with open inputs | - | **Yes** | **Yes** |
+| `CT-DIGILENT-003` | Capture the 16 digital inputs with the logic analyzer | - | **Yes** | **Yes** |
+| `CT-DIGILENT-004` | Drive DIO 0 with the pattern generator and read it with the logic analyzer | `FIXTURE-028` | **Yes** | Drives DIO 0 |
+| `CT-DIGILENT-005` | Generate a sine wave on W1 and measure it on oscilloscope channel 1 | `FIXTURE-027` | **Yes** | Needs wires: W1 to 1+, GND to 1- |
+| `CT-DIGILENT-006` | Set the V+ supply and measure it on oscilloscope channel 2 | `FIXTURE-029` | **Yes** | Needs wires: V+ to 2+, GND to 2- |
+| `CT-DIGILENT-007` | Measure DC, AC RMS, and true RMS of a known signal with the voltmeter | `FIXTURE-027` | **Yes** | Needs wires: W1 to 1+, GND to 1- |
+| `CT-DIGILENT-008` | Check the level and distortion of a sine wave with the spectrum analyzer | `FIXTURE-027` | **Yes** | Needs wires: W1 to 1+, GND to 1- |
+| `CT-DIGILENT-009` | Start the oscilloscope capture on a rising edge at 0.5 V | `FIXTURE-027` | **Yes** | Needs wires: W1 to 1+, GND to 1- |
+| `CT-DIGILENT-010` | Send UART data from DIO 1 and receive it on DIO 2 | - | **Yes** | Needs wires: DIO 1 to DIO 2 |
+| `CT-DIGILENT-011` | Measure a 1 kOhm resistor with the impedance analyzer | - | **Yes** | Needs wires: 1 kOhm resistors on W1, 1+, and 2+ |
+| `CT-DIGILENT-012` | Drive an 8-pin pattern on DIO 8 to 15 and check every pin | `FIXTURE-028` | **Yes** | Drives DIO 8 to 15 |
+| `CT-DIGILENT-013` | Generate sine, square, and triangle waves on W1 and check their RMS values | `FIXTURE-027` | **Yes** | Needs wires: W1 to 1+, GND to 1- |
+| `CT-DIGILENT-014` | Generate two sine waves with a 90 degree phase and measure both channels | `FIXTURE-027` | **Yes** | Needs wires: W1 to 1+, W2 to 2+, GND to 1- and 2- |
+| `CT-DIGILENT-015` | Sweep W1 from 100 Hz to 100 kHz and check a flat response with the network analyzer | `FIXTURE-027` | **Yes** | Needs wires: W1 to 1+ and 2+, GND to 1- and 2- |
+| `CT-DIGILENT-016` | Send SPI data at 1 MHz and read it back on MISO | - | **Yes** | Needs wires: DIO 1 to DIO 2 |
+| `CT-DIGILENT-017` | Check that the I2C bus is idle and scan it for devices | `FIXTURE-030` | **Yes** | Needs wires: DIO 5 and 6 with pull-up resistors |
+| `CT-DIGILENT-018` | Set the V- supply to -3.3 V and measure it on oscilloscope channel 2 | `FIXTURE-029` | **Yes** | Needs wires: V- to 2+, GND to 2- |
+| `CT-DIGILENT-019` | Read the channels and buffer sizes of the Digilent device | - | **Yes** | **Yes** |
+| `CT-DIGILENT-020` | Drive each digital pin and read the level of all pins back | - | **Yes** | Drives DIO 0 to 15 |
+| `CT-DIGILENT-021` | Generate four duty cycles and measure them on the same pins | `FIXTURE-028` | **Yes** | Drives DIO 0 to 3 |
+| `CT-DIGILENT-022` | Generate two signals with a 90 degree phase and measure the shift | `FIXTURE-028` | **Yes** | Drives DIO 0 and 1 |
+| `CT-DIGILENT-023` | Generate 1 MHz and sample it at 100 MHz | `FIXTURE-028` | **Yes** | Drives DIO 0 |
+| `CT-DIGILENT-024` | Generate 100 Hz and sample it at 50 kHz | `FIXTURE-028` | **Yes** | Drives DIO 0 |
+| `CT-DIGILENT-025` | Measure one 100 kHz pattern at four logic sample rates | `FIXTURE-028` | **Yes** | Drives DIO 0 |
+| `CT-DIGILENT-026` | Trigger the logic analyzer on a rising edge of DIO 0 | `FIXTURE-028` | **Yes** | Drives DIO 0 |
+| `CT-DIGILENT-027` | Capture both open oscilloscope channels at four sample rates | - | **Yes** | **Yes** |
+| `CT-DIGILENT-028` | Compare the resolution of the 5 V and 50 V oscilloscope ranges | - | **Yes** | **Yes** |
+| `CT-DIGILENT-029` | Supply 3.3 V, switch eight pins, and check that the pins are right and the supply stays stable | `FIXTURE-032` | **Yes** | Needs wires: V+ to 2+, GND to 2- |
 
 <!-- /tests:DIGILENT -->
 
@@ -337,9 +337,9 @@ logic2 = "127.0.0.1:10430"
 
 | Test ID | What it checks | Fixture | mock | hil |
 |---|---|---|---|---|
-| `CT-SALEAE-001` | Record four digital channels of a Saleae with open inputs | `FIXTURE-023` | **Yes** | **Yes** |
-| `CT-SALEAE-002` | Record two analog channels of a Saleae with open inputs, and measure their noise | `FIXTURE-023` | **Yes** | **Yes** |
-| `CT-SALEAE-003` | Decode a UART of 115200 baud on channel 0 of a Saleae | `FIXTURE-023` | **Yes** | Needs wires: a UART that sends text to channel 0, and GND |
+| `CT-SALEAE-001` | Record four digital channels of a Saleae with open inputs | - | **Yes** | **Yes** |
+| `CT-SALEAE-002` | Record two analog channels of a Saleae with open inputs, and measure their noise | - | **Yes** | **Yes** |
+| `CT-SALEAE-003` | Decode a UART of 115200 baud on channel 0 of a Saleae | - | **Yes** | Needs wires: a UART that sends text to channel 0, and GND |
 
 <!-- /tests:SALEAE -->
 

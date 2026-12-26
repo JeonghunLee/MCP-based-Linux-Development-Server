@@ -1,24 +1,11 @@
 """The speed of the network with iperf3. The real program runs, but only inside this computer. One part needs no fixture."""
 
-from collections.abc import Iterator
-
 import pytest
 
 from sub_mcp.equipment.capture_svg import line_chart
 
 from conftest import CTResultRecorder
-from fixtures.compose import connected
 from profilers import Iperf
-from profilers.iperf import missing_program
-
-
-@pytest.fixture
-def iperf() -> Iterator[Iperf]:
-    if missing := missing_program():
-        pytest.skip(missing)
-    part = Iperf()
-    with connected(part):
-        yield part
 
 
 @pytest.mark.ct(

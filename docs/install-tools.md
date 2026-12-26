@@ -130,6 +130,8 @@ Run them in the VS Code window **on the server**:
 | **Profilers** | `perf` | Functions that need the CPU | `linux-tools-generic` |
 |  | `time` | Time and memory of a program | `time` |
 |  | `vmstat` | Load of the server | `procps` |
+|  | `gprof` | Time and calls of each function | `binutils` |
+|  | `uftrace` | Exact time of each call of a function | `uftrace` |
 |  | `iperf3` | Speed of the network | `iperf3` |
 
 <!-- /tools:automatic -->

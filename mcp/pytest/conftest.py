@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from sub_mcp.boards.known_tests import SINGLE, parts_of
+from sub_mcp.boards.known_tests import SINGLE, names_of, parts_of
 from sub_mcp.equipment.capture_vcd import Waves
 from test_equipments.bench import missing_limit
 from test_equipments.settings import instrument
@@ -27,6 +27,7 @@ RESULT = pytest.StashKey["CTResultRecorder"]()
 RESULTS = pytest.StashKey[list]()
 LEFT_OUT = pytest.StashKey[list]()  # tests of a group that cannot run now, and why
 registry: dict[str, dict] = {}  # FIXTURE_META of each file in fixtures/
+single_parts: dict[str, dict] = {}  # PARTS of single_parts.py: what a test can use without a fixture
 
 
 @dataclass
@@ -60,8 +61,13 @@ def pytest_configure(config):
         number = path.stem.split("_")[1]
         if meta.get("fixture_id") != f"FIXTURE-{number}" or set(meta.get("modes", {})) != set(MODES):
             raise pytest.UsageError(f"{path.name} needs FIXTURE_META with FIXTURE-{number} and the modes mock and hil.")
+        if len(names_of(meta)) < 2:
+            raise pytest.UsageError(f"{path.name} combines nothing: a fixture needs two or more functions. Use single_parts.py for one.")
         registry[meta["fixture_id"]] = meta
         config.pluginmanager.register(module, f"fixtures.{path.stem}")
+    module = importlib.import_module("single_parts")
+    single_parts.update(module.PARTS)
+    config.pluginmanager.register(module, "single_parts")
 
 
 def _mode(item) -> str:
@@ -81,6 +87,9 @@ def _problem(item, known: set[str]) -> str:
     if len([name for name in ("fixture_id", *SINGLE) if marker.get(name)]) != 1:
         return f"the ct marker needs either fixture_id, or one of {', '.join(SINGLE)}"
     if not fixture:
+        field = next(name for name in SINGLE if marker.get(name))
+        if single_parts.get(marker[field], {}).get("field") != field:
+            return f"{field} {marker[field]} is not in single_parts.py"
         return f"{item.path.name} has no fixture, so its name must not begin with test_fixture_" if item.path.name.startswith("test_fixture_") else ""
     if fixture not in registry:
         return f"{fixture} is not in fixtures/"
@@ -110,7 +119,7 @@ def pytest_collection_modifyitems(config, items):
             raise pytest.UsageError(f"Nothing to run: {why}." if why else f"There is no test with the TEST ID {wanted}.")
     for item in items:  # never use mock instead of hil without saying so
         if marker := item.get_closest_marker("ct"):
-            meta, mode = parts_of(marker.kwargs, registry), _mode(item)
+            meta, mode = parts_of(marker.kwargs, registry, single_parts), _mode(item)
             if not meta["modes"][mode].get("enabled"):
                 raise pytest.UsageError(f"{item.nodeid}: {meta['fixture_id'] or marker.kwargs['test_id']} has no {mode} mode.")
 
@@ -120,7 +129,7 @@ def _leave_out(config, items):
     keep = []
     for item in items:
         marker = item.get_closest_marker("ct").kwargs
-        meta = parts_of(marker, registry)
+        meta = parts_of(marker, registry, single_parts)
         kind = meta.get("instrument")
         if not meta["modes"]["hil"].get("enabled"):
             config.stash[LEFT_OUT].append(f"{marker['test_id']} has no hil mode yet")
@@ -151,7 +160,7 @@ def pytest_runtest_makereport(item, call):
     marker = item.get_closest_marker("ct")
     if not marker or report.when == "teardown" and report.passed or report.when == "setup" and report.passed:
         return
-    result, meta = item.stash.get(RESULT, CTResultRecorder()), parts_of(marker.kwargs, registry)
+    result, meta = item.stash.get(RESULT, CTResultRecorder()), parts_of(marker.kwargs, registry, single_parts)
     item.config.stash[RESULTS].append(
         {
             "test_id": marker.kwargs["test_id"],

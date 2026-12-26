@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "mcp"))
 
 from main_mcp.checklist import ITEMS  # noqa: E402
-from sub_mcp.boards.known_tests import SINGLE, group_of, hil_text, read_fixtures, read_tests  # noqa: E402
+from sub_mcp.boards.known_tests import group_of, hil_text, names_of, read_fixtures, read_tests  # noqa: E402
 
 FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "test_request.yml"
 PAGES = ROOT / "docs" / "test-framework"
@@ -41,7 +41,7 @@ def form_table(tests: list[dict]) -> list[str]:
 
 
 def fixture_text(test: dict) -> str:
-    return f"`{test['fixture_id']}`" if test.get("fixture_id") else "None, only " + ", ".join(f"`{test[name]}`" for name in SINGLE if name in test)
+    return f"`{test['fixture_id']}`" if test.get("fixture_id") else "-"  # a single part
 
 
 def page_table(tests: list[dict], group: str) -> str:
@@ -69,12 +69,30 @@ def tool_table(kind: str) -> str:
     return "\n".join(lines)
 
 
+def short_list(names: list[str]) -> str:
+    """Return sorted Test IDs, with "to" only between numbers that follow each other."""
+    runs: list[list[str]] = []
+    for name in names:
+        group, number = name.rsplit("-", 1)
+        if runs and runs[-1][-1] == f"{group}-{int(number) - 1:03}":
+            runs[-1].append(name)
+        else:
+            runs.append([name])
+    texts, before = [], ""
+    for run in runs:
+        group = run[0].rsplit("-", 1)[0]
+        ends = [run[0] if group != before else run[0].rsplit("-", 1)[1]] + ([run[-1].rsplit("-", 1)[1]] if len(run) > 1 else [])
+        texts.append((" to " if len(run) > 2 else ", ").join(f"`{end}`" for end in ends))
+        before = group
+    return ", ".join(texts)
+
+
 def fixture_table(tests: list[dict], root: Path) -> str:
     lines = ["| Fixture | Combines | hil | Tests |", "|---|---|---|---|"]
     for meta in read_fixtures(root / "mcp" / "pytest"):
         names = [test["test_id"] for test in tests if test.get("fixture_id") == meta["fixture_id"]]
-        shown = f"`{names[0]}`" + (f" to `{names[-1].split('-')[-1]}`" if len(names) > 1 else "") if names else "-"
-        parts = " + ".join(meta["interfaces"] + meta["equipments"] + meta.get("tools", []) + meta.get("profilers", []))
+        shown = short_list(names) or "-"
+        parts = " + ".join(names_of(meta))
         lines.append(f"| `{meta['fixture_id']}` | {parts} | {'**Yes**' if meta['modes']['hil']['enabled'] else 'Not yet'} | {shown} |")
     return "\n".join(lines)
 

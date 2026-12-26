@@ -813,11 +813,11 @@ The camera shows **where** it is hot, not why. Measure the voltage and current t
 
 | Test ID | What it checks | Fixture | mock | hil |
 |---|---|---|---|---|
-| `CT-THERMAL-001` | Take a thermal image of the board and check its range | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-002` | Check the temperature of each part of the board under load | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-003` | Find the places that are much warmer than the board | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-004` | Compare the board before and under load, and find what warms up | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-005` | Predict the final temperature of the processor from its warm-up | `FIXTURE-013` | **Yes** | Not yet |
+| `CT-THERMAL-001` | Take a thermal image of the board and check its range | - | **Yes** | Not yet |
+| `CT-THERMAL-002` | Check the temperature of each part of the board under load | - | **Yes** | Not yet |
+| `CT-THERMAL-003` | Find the places that are much warmer than the board | - | **Yes** | Not yet |
+| `CT-THERMAL-004` | Compare the board before and under load, and find what warms up | - | **Yes** | Not yet |
+| `CT-THERMAL-005` | Predict the final temperature of the processor from its warm-up | - | **Yes** | Not yet |
 
 <!-- /tests:THERMAL -->
 

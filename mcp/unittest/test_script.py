@@ -261,6 +261,32 @@ int main(void) { pthread_t a, b; kept = malloc(50000);
     assert int(step["profile"][0].removesuffix(" instructions")) > 10000 and all("%" in line for line in step["profile"][1:]) and len(step["profile"]) > 3
 
 
+FUNCTIONS = """
+volatile long sum;
+__attribute__((noinline)) void small(void) { for (int i = 0; i < 1000000; i++) sum += i; }
+__attribute__((noinline)) void big(void) { for (int i = 0; i < 90000000; i++) sum += i; }
+int main(void) { for (int i = 0; i < 20; i++) small(); big(); return 0; }
+"""
+
+
+@pytest.mark.parametrize("profiler", ["gprof", "uftrace"])
+@pytest.mark.skipif(not shutil.which("gcc"), reason="gcc is needed")
+def test_time_and_calls_of_each_function(pipeline, tmp_path, profiler):
+    if not shutil.which(profiler):
+        pytest.skip(f"{profiler} is needed")
+    compiled(tmp_path, FUNCTIONS, "-pg")
+    lines = only_step(run(pipeline(f"step functions --with {profiler} ./app"), 0))["profile"]
+    assert "big, " in lines[0] and "1 calls" in lines[0] and any("small, " in line and "20 calls" in line for line in lines), lines
+    compiled(tmp_path, "int main(void) { return 3; }", "-pg")
+    assert only_step(run(pipeline(f"step code --with {profiler} ./app"), 1))["status"] == "failed"
+
+
+@pytest.mark.skipif(not shutil.which("gprof") or not shutil.which("gcc"), reason="gprof and gcc are needed")
+def test_a_program_that_is_not_prepared_for_gprof(pipeline, tmp_path):
+    compiled(tmp_path, "int main(void) { return 0; }")
+    assert "gcc -pg" in only_step(run(pipeline("step functions --with gprof ./app"), 0))["profile"][0]
+
+
 @pytest.mark.skipif(not shutil.which("gdb") or not shutil.which("gcc"), reason="gdb and gcc are needed")
 def test_gdb_shows_where_a_program_crashed(pipeline, tmp_path):
     script = pipeline("step crash --with gdb ./app now")

@@ -143,6 +143,8 @@ ITEMS = [
          permission="sudo sysctl kernel.perf_event_paranoid=2     # until the next restart"),
     Item("Profilers", "time", "Time and memory of a program", "time", find=lambda: bool(find("time"))),
     Item("Profilers", "vmstat", "Load of the server", "procps"),
+    Item("Profilers", "gprof", "Time and calls of each function", "binutils"),
+    Item("Profilers", "uftrace", "Exact time of each call of a function", "uftrace"),
     Item("Profilers", "iperf3", "Speed of the network", "iperf3"),
     Item("Equipment", "Adept Runtime", "USB connection to a Digilent device", file="digilent.adept.runtime_*amd64.deb",
          download="https://digilent.com/reference/software/adept/runtime-previous-versions",

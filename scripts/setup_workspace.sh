@@ -92,6 +92,20 @@ while IFS= read -r -d '' file; do
     cp "$file" "$before"
 done < <(find "$root"/mcp/{configs,pipeline_runner,tools,pytest} -type f -not -path '*/__pycache__/*' \
     \( -not -path '*/pipeline_runner/*.py' -o -path '*/pipeline_runner/*/*.py' \) -print0 | sort -z)
+# Tests that are no longer in the repository would use a Test ID twice. A changed one is kept.
+if [[ -d "$installed/files/pytest" ]]; then
+    while IFS= read -r -d '' before; do
+        name="${before#"$installed/files/"}"
+        target="$workspace/mcp/$name"
+        [[ ! -e "$root/mcp/$name" ]] || continue
+        if [[ ! -e "$target" ]] || cmp -s "$before" "$target"; then
+            rm -f "$target" "$before"
+            echo "   mcp/$name is removed, because it is no longer in the repository."
+        else
+            echo "   mcp/$name is kept, because it was changed on the server. The repository no longer has it."
+        fi
+    done < <(find "$installed/files/pytest" -type f -print0 | sort -z)
+fi
 # The pipeline "hello" builds an example until there is a project.
 if [[ -d "$workspace/project-main" && -z "$(ls -A "$workspace/project-main")" ]]; then
     cp "$root"/examples/firmware/{Makefile,hello.s} "$workspace/project-main/"

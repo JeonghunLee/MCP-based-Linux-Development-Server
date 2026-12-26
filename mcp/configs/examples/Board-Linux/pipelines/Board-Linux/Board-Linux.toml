@@ -1,0 +1,3 @@
+# Settings of the pipeline "Board-Linux". Its steps are in Board-Linux.sh.
+device = "Board-Linux"
+timeout_seconds = 600

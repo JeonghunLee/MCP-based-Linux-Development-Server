@@ -8,6 +8,7 @@ import base64
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,7 @@ from pathlib import Path
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import DbBranchConfig, PipelineConfig, load_db_branch_config, tests_folder
+from main_mcp.saved_settings import FILE, own_pipelines, public_files
 from pipeline_runner.github import read_token
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.results import ResultFolder, Statistics, describe_statistics, failed_steps, measure, redact
@@ -33,6 +35,7 @@ PLACE = "db-branch"  # in "report" of a pipeline
 API = "https://api.github.com"
 FOLDER = "docs/tests"  # as in AI-driven-CI-CT
 SERVER_FILE = "server.json"  # in the folder of each server: what the page Remote Server shows
+SETTINGS = "settings"  # next to it: the settings files, without private values
 MOST_REPORTS = 1000  # on one branch; then the server takes the next free number, so that no branch grows without end
 MOST_ROWS = 100  # in the overview of a branch
 MOST_IMAGES, IMAGE_BYTES = 60, 1_000_000
@@ -72,7 +75,7 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
         if logs:  # scripts/add_results.py shows the text of each file here
             page += "\n## Log\n\n" + "".join(f"- [{title}]({data['job_id']}/{name})\n" for name, (title, _) in logs.items())
     try:
-        server = describe_server(settings.server, settings.former_names)
+        server, saved = describe_server(settings.server, settings.former_names), _saved_files(settings)
     except Exception as exc:  # the result is more important
         print(f"The server is not described: {exc}", file=sys.stderr)
         server = None
@@ -81,7 +84,7 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
             branch = _open(Path(folder), settings)
             _add(Path(folder), data, page, files, {f"{data['job_id']}/{name}": text for name, (_, text) in logs.items()})
             if server:
-                _add_server(Path(folder), server)
+                _add_server(Path(folder), server, saved)
             if _push(Path(folder), settings, branch, f"result: {settings.server} {data['job_id']}", attempt == ATTEMPTS):
                 published = Published(
                     f"https://github.com/{settings.repository}/blob/{branch}/{FOLDER}/{settings.server}/{data['job_id']}.md"
@@ -98,20 +101,45 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
 def publish_server() -> str:
     """Push only the description of this server. Return why the site is not built again, or ""."""
     settings = load_db_branch_config()
-    server = describe_server(settings.server, settings.former_names)
+    server, saved = describe_server(settings.server, settings.former_names), _saved_files(settings)
     for attempt in range(1, ATTEMPTS + 1):
         with tempfile.TemporaryDirectory(prefix="db-branch-") as folder:
             branch = _open(Path(folder), settings)
-            _add_server(Path(folder), server)
+            _add_server(Path(folder), server, saved)
             if _push(Path(folder), settings, branch, f"server: {settings.server}", attempt == ATTEMPTS):
                 return _build_site(settings.repository) if settings.site else ""
     raise AssertionError  # the last attempt returns or raises
 
 
-def _add_server(folder: Path, server: dict) -> None:
+def _saved_files(settings: DbBranchConfig) -> dict[str, str]:
+    """Return the settings files. Scripts of pipelines are texts, so they are published only like logs, with publish_details."""
+    return public_files() | (own_pipelines()[0] if settings.publish_details else {})
+
+
+def read_saved_settings(repository: str, server: str) -> dict[str, str]:
+    """Return the settings files that a server has saved. A public repository needs no token."""
+    url = remote_url(repository)
+    with tempfile.TemporaryDirectory(prefix="db-branch-") as folder:
+        place = Path(folder)
+        heads = _run(place, "ls-remote", "--heads", url, "refs/heads/db_result_*")
+        _run(place, "init", "--quiet")
+        for number in sorted(re.findall(r"refs/heads/db_result_(\d{2,})$", heads, re.MULTILINE), key=int, reverse=True):
+            _run(place, "fetch", "--quiet", "--depth=1", url, f"refs/heads/db_result_{number}")
+            start = f"{FOLDER}/{server}/{SETTINGS}/"
+            names = [name for name in _run(place, "ls-tree", "-r", "--name-only", "FETCH_HEAD", start).splitlines() if FILE.fullmatch(name.removeprefix(start))]
+            if names:
+                return {name.removeprefix(start): _run(place, "show", f"FETCH_HEAD:{name}") for name in names}
+    raise ToolError(f"{repository} has no saved settings of {server}.")
+
+
+def _add_server(folder: Path, server: dict, saved: dict[str, str]) -> None:
     target = folder / FOLDER / server["server"]
     target.mkdir(parents=True, exist_ok=True)
     (target / SERVER_FILE).write_text(json.dumps(server, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    shutil.rmtree(target / SETTINGS, ignore_errors=True)  # a file that the server no longer has
+    for name, text in saved.items():
+        (target / SETTINGS / name).parent.mkdir(parents=True, exist_ok=True)
+        (target / SETTINGS / name).write_text(text, encoding="utf-8")
 
 
 def _build_site(repository: str) -> str:

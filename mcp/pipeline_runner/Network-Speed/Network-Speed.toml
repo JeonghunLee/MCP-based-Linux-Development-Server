@@ -1,0 +1,3 @@
+# Settings of the pipeline "Network-Speed". Its steps are in Network-Speed.sh.
+directory = "{mcp}/pytest"
+timeout_seconds = 300

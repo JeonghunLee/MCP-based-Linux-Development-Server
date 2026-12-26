@@ -73,7 +73,7 @@ done
 # later whether somebody has changed the file on the server. Such a file is never replaced.
 while IFS= read -r -d '' file; do
     name="${file#"$root"/mcp/}"
-    [[ "$name" != configs/*.toml ]] || continue  # copied above
+    [[ "$name" != configs/*.toml || "$name" == configs/examples/* ]] || continue  # copied above
     target="$workspace/mcp/$name"
     before="$installed/files/$name"
     mkdir -p "$(dirname "$target")" "$(dirname "$before")"

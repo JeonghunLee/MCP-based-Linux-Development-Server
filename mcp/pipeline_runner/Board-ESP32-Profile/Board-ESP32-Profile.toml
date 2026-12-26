@@ -1,0 +1,4 @@
+# Settings of the pipeline "Board-ESP32-Profile". Its steps are in Board-ESP32-Profile.sh.
+device = "Board-ESP32"
+directory = "{mcp}/pytest"
+timeout_seconds = 300

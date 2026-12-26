@@ -31,7 +31,7 @@ You decide what a pipeline does and how many there are. Only these rules apply:
 
 | Purpose | Steps |
 |---|---|
-| CI: only build | `step build make`, and for example `step size --max text=30000 size hello.elf` |
+| CI: only build | `step build make`, and for example `step size --max .text=30000 size -A hello.elf` |
 | CI / CD | `step build make` and `step flash` |
 | CI / CD / CT | and tests, such as `step boot --expect "login:"` |
 | CT: only test | two or more tests |

@@ -75,6 +75,7 @@ What a job stores on the branch, in `docs/tests/<server>/`:
 | `<job_id>.json` | **JSON**: the summary of the report, for programs |
 | `<job_id>/*.svg` | **Captures**: the pictures of the last run |
 | `<job_id>/*.log` | **Log**: the related logs of the last run and of the first failed run, the last 300 lines of each. Only with `publish_details = true` |
+| `settings/` | The [settings files](remote-server.md#saved-settings) and own pipelines of the server, without private values |
 | `server.json` | What the server says about itself, see [Remote Server](remote-server.md) |
 
 !!! info "Log and JSON on a result page"

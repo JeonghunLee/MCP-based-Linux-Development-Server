@@ -185,6 +185,35 @@ The repository has the same `mcp/` folder as the server:
 !!! note "Two kinds of tests"
     `mcp/pytest/` tests your **boards** and runs in pipelines on the server. `mcp/unittest/` tests the **MCPs** and runs only here, before an installation.
 
+### Example Settings
+
+The repository has complete settings for typical servers, so a new server does not start with empty files. The installation copies them to `mcp/configs/examples/`.
+
+| Example | Boards | Instruments | Pipelines | Tried with real hardware |
+|---|---|---|---|---|
+| `Sim-Boards` | `sim-1`, `Sim-ESP32` | - | `hello`, `Sim-ESP32` | Needs none |
+| **`Board-ESP32`** | ESP32 with USB-UART and USB-JTAG | ESP-Prog (FT2232H) | `Board-ESP32` and `Board-ESP32-Check` | Yes |
+| `Server-JH` | Both of them | ESP-Prog, Analog Discovery 2, Wi-Fi sniffer | All of the repository; also a `server.toml` | Yes |
+| `Board-STM32` | STM32F4 with an ST-Link | - | `Board-STM32`: build, flash, GDB | No |
+| `Board-Linux` | Board with Linux: USB-UART, SSH, power | Power supply | `Board-Linux`: power on, login, memory, network, errors | No |
+| `Board-Bench` | A board that is measured | Power supply, multimeter, Digilent, Saleae | `Board-Bench`: voltage, start, signals | No |
+
+```bash
+lnxdev-config --example                        # list
+lnxdev-config --example Board-ESP32            # only show
+lnxdev-config --example Board-ESP32 --write    # add to your settings
+lnxdev-config --check                          # is it connected?
+```
+
+!!! note "It only adds"
+    An entry that exists is never changed, also if you take several examples. When the adapter is connected, its serial port is filled in. The command names the values that you still have to set, such as `psu.example:5025`. It does not take `server.toml`: copy from there what you need.
+
+!!! warning "Not tried"
+    The examples with **No** are correct settings, but nobody has run them with a real board yet. Check the voltage limits and the texts of your firmware first.
+
+!!! abstract "Example or saved settings?"
+    An example is for a **new** kind of server. To bring back a server that you had before, take its [saved settings](tests/remote-server.md#saved-settings).
+
 ### Automate a Board
 
 Everything that belongs to a board has **the same name**, here `board-a`. So you see at once what belongs together, and a new board is a copy with another name.

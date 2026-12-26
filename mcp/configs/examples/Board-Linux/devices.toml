@@ -1,0 +1,9 @@
+# Example "Board-Linux": a board with Linux: USB-UART, SSH, and a power supply
+# Take it with: lnxdev-config --example Board-Linux --write
+
+[devices.Board-Linux]
+# The login of ssh must work without a password
+description = "Board with Linux"
+serial = "/dev/ttyUSB0"
+ssh = "root@board.example"
+power = { supply = "psu-1", channel = 1, max_current = 1.5 }

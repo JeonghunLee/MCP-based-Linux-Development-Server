@@ -15,6 +15,7 @@ CLAUDE.local.md
 # Build
 /build/
 /mcp/pipeline_runner/*/firmware/build*/
+/mcp/pipeline_runner/*/src/build/
 /site/
 *.o
 *.elf

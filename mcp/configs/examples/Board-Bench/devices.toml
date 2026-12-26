@@ -1,0 +1,17 @@
+# Example "Board-Bench": a board that several instruments measure, for the tests CT-BENCH-*
+# Take it with: lnxdev-config --example Board-Bench --write
+
+[devices.Board-Bench]
+description = "Board on the bench"
+serial = "/dev/ttyUSB0"
+equipments = ["digilent", "saleae"]
+power = { supply = "psu-1", channel = 1, max_current = 0.5 }
+
+[devices.Board-Bench.limits]
+# A test without a limit is left out
+voltage = { min = 3.2, max = 3.4 }
+current = { max = 0.3 }
+D0_hertz = { min = 990, max = 1010 }
+D0_first_edge = { max = 0.3 }
+A0_max = { min = 3.2, max = 3.4 }
+dmm-1 = { min = 3.2, max = 3.4 }

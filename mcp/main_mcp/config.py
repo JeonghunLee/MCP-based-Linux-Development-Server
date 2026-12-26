@@ -288,6 +288,11 @@ def _directory(key: str, path: Path, data: dict) -> Path | None:
     return Path(value).expanduser()
 
 
+def load_pipelines_dir() -> Path | None:
+    """Return the folder with one folder for each pipeline."""
+    return _directory("pipelines_dir", *_read_config())
+
+
 def select_worktree(config: PipelineConfig, worktree: str | None) -> PipelineConfig:
     """Return the pipeline for one Git worktree."""
     template = str(config.directory)

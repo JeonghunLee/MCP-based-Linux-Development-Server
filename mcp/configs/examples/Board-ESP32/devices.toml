@@ -1,0 +1,9 @@
+# Example "Board-ESP32": a real ESP32 with USB-UART and USB-JTAG
+# Take it with: lnxdev-config --example Board-ESP32 --write
+
+[devices.Board-ESP32]
+# JTAG on channel A of the ESP-Prog, UART on channel B. Board-ESP32.cfg is already in mcp/configs
+description = "ESP32 at the ESP-Prog"
+serial = "/dev/ttyUSB1"
+openocd = "Board-ESP32.cfg"
+equipments = ["ft2232"]

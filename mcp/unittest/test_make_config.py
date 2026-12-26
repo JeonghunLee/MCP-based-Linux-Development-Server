@@ -1,5 +1,6 @@
 """lnxdev-config, with a copy of the files in which Linux describes USB devices."""
 
+import shutil
 import sys
 import tomllib
 from pathlib import Path
@@ -7,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from main_mcp import make_config
-from main_mcp.config import load_config
+from main_mcp.config import load_config, load_pipelines
 from sub_mcp.equipment import usb
 from test_usb import plug  # noqa: F401, a fixture
 
@@ -131,3 +132,51 @@ def test_supported_list_fits_the_code(make):
     text = (Path(__file__).parents[1] / "configs" / "supported_list.txt").read_text(encoding="utf-8")
     assert make[1]("--supported") == (0, text), "write it again with: lnxdev-config --supported"
     assert all(name in text for name in [*usb.FTDI_CHIPS, *make_config.PRODUCTS])
+
+
+EXAMPLES = Path(__file__).parents[1] / "configs/examples"
+
+
+@pytest.mark.parametrize("name", [path.name for path in sorted(EXAMPLES.iterdir()) if path.is_dir()])
+def test_examples(make, plug, tmp_path, name):  # noqa: F811
+    """Every example fits to a new installation, keeps what is there, and adds nothing twice."""
+    folder, run = make
+    shutil.copytree(EXAMPLES, folder / "examples")
+    shutil.copy(EXAMPLES.parent / "Board-ESP32.cfg", folder)
+    pipelines = tmp_path / "pipelines"
+    (folder / "server.toml").write_text(f'pipelines_dir = "{pipelines}"\n[folders]\nmcp = "{tmp_path}"\nproject = "{tmp_path}"\n')
+    pipelines.mkdir()
+    (pipelines / "pipeline_runner.toml").write_text('directory = "{project}"\n')
+    before = load_config().devices["sim-1"]
+    assert name in run("--example")[1]
+    code, output = run("--example", name)
+    assert code == 0 and "Nothing was written" in output and len(load_config().devices) == 1
+
+    code, output = run("--example", name, "--write")
+    assert code == 0, output
+    devices = load_config().devices
+    assert devices["sim-1"] == before and len(devices) > 1
+    good, bad = load_pipelines()
+    assert not bad and set(good) == {path.stem for path in (EXAMPLES / name).glob("pipelines/*/*.toml")}
+    assert not any(entry.allow_outputs for entry in devices.values())
+    assert ("psu.example" in output.split("Set these")[-1]) == (name in ("Board-Linux", "Board-Bench"))
+    code, output = run("--example", name, "--write")
+    assert code == 0 and "Nothing to add" in output and load_config().devices == devices
+
+
+def test_example_with_the_connected_adapter(make, plug, tmp_path):  # noqa: F811
+    folder, run = make
+    shutil.copytree(EXAMPLES, folder / "examples")
+    shutil.copy(EXAMPLES.parent / "Board-ESP32.cfg", folder)
+    (folder / "server.toml").write_text(f'[folders]\nmcp = "{tmp_path}"\n')
+    plug("1-2", "0403:6010", ["ttyUSB7"], manufacturer="FTDI", product="Dual RS232-HS", bcdDevice="0700")
+    assert run("--example", "Board-ESP32", "--write")[0] == 0
+    assert "ttyUSB1" not in load_config().devices["Board-ESP32"].serial
+    assert run("--example", "nothing")[0] == 1
+
+
+def test_example_of_the_server():
+    """server.toml of the example is complete, so that it can also be used as it is."""
+    values = tomllib.loads((EXAMPLES / "Server-JH/server.toml").read_text(encoding="utf-8"))
+    assert values["issues"]["hil"] is False and values["issues"]["repository"] == values["db_branch"]["repository"] == "owner/name"
+    assert tomllib.loads((EXAMPLES.parent / "server.toml").read_text(encoding="utf-8")).items() <= values.items()

@@ -1,0 +1,7 @@
+# Example "Board-STM32": an STM32F4 with an ST-Link, which has the debug probe and a UART
+# Take it with: lnxdev-config --example Board-STM32 --write
+
+[devices.Board-STM32]
+description = "STM32F4 with ST-Link"
+serial = "/dev/ttyACM0"
+openocd = "Board-STM32.cfg"

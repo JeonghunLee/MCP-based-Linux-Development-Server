@@ -29,7 +29,7 @@ flowchart LR
 ```text
 MCP-based-Linux-Development-Server/
 ├── mcp/                   # the same folders as on a server
-│   ├── configs/  tools/  pytest/   # default files
+│   ├── configs/  tools/  pytest/   # default files; configs/examples/ has complete settings for typical servers
 │   ├── main_mcp/          # source of the Main MCP, with the tools
 │   ├── pipeline_runner/   # the pipelines, and the source that runs them without MCP
 │   ├── sub_mcp/           # source of the Sub MCPs, one folder each
@@ -59,6 +59,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `sub_mcp.py` | Both ends of the queues: the loop of a Sub MCP, and how a client asks it |
 | | `process_name.py` | The names of our processes in `ps` and `htop` |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
+| | `saved_settings.py` | Which settings may be public, and how a new installation gets them back |
 | | `make_config.py` | `lnxdev-config`: writes the settings of the connected devices |
 | | `checklist.py`, `check_settings.py` | `lnxdev-config --check`: which programs are installed, and whether the settings match the connected devices |
 | **`pipeline_runner/`** | `pipeline.py` | Runs build, deploy, flash, and test, and finds errors and warnings |

@@ -1,0 +1,11 @@
+# Example "Board-Bench": supply and multimeter with SCPI
+# Take it with: lnxdev-config --example Board-Bench --write
+
+[equipment.psu-1]
+description = "Power supply"
+scpi = "psu.example:5025"
+
+[equipment.dmm-1]
+description = "Multimeter"
+scpi = "dmm.example:5025"
+query = "MEAS:VOLT:DC?"

@@ -1,0 +1,3 @@
+# Settings of the pipeline "C-Profile". Its steps are in C-Profile.sh.
+directory = "{mcp}/pipeline_runner/C-Check/src"   # the same program as in C-Check
+timeout_seconds = 300

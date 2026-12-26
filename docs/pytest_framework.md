@@ -117,7 +117,7 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 | **USB-UART of the target board**, `CT-UART-002` to `004` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
 | **Processor and RAM of the target board**, `CT-JTAG-002` to `004` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
 | **Profiler and test tools**, `CT-PROFILE-*`, `CT-TOOL-*` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
-| **Wi-Fi, memory, crash, watchdog, and FreeRTOS of an ESP32**, `CT-ESP32-001` to `005` | **Yes** | **Passed** on 2026-12-26 |
+| **Wi-Fi, memory, crash, watchdog, and FreeRTOS of an ESP32**, `CT-ESP32-001` to `006` | **Yes** | **Passed** on 2026-12-26 |
 | Network of the target board, `CT-NETWORK-002` | **Yes** | Not yet: needs a board with Linux, and the permission of `tcpdump` |
 | Wi-Fi sniffer, `CT-SNIFFER-*` | **Yes** | **Passed** on 2026-12-26: all 4, with an ESP32 that sends and an ESP32-S3 that listens |
 | USB of the target board, FPGA, and thermal camera | Not yet: only `mock` | The hardware is missing |

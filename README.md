@@ -588,10 +588,9 @@ flowchart LR
     - A virtual board with Linux does not exist. Test applications for Linux on a real board through SSH.
     - **The Main MCP sets the type from the settings of the board:** one with `target = "qemu-..."` in `devices.toml` is Mock, every other one is HIL. Neither an agent nor the local LLM can choose or change it.
     - Every job, status, log, report, summary, and GitHub issue shows `MOCK` or `HIL`. Pass rates, statistics, and time estimates are calculated for each type and **never added together**.
-    - A report always has both parts. A part that did not run says `not run`, never `passed`. **A Mock that passed does not mean that the hardware was tested.**
-    - When a job asks for both, Mock runs first. If it fails, HIL does not start, so a real board is not used for an error that is already known. An agent can ask for HIL alone.
-    - Both parts use the same commit and the same uncommitted changes. If the board needs another build, the report names both firmware files.
-    - Comparing both parts gives a first hint, not a proof:
+    - **A test with `hil` first runs once with `mock`.** If that fails, the hardware is not touched, so a real board is not used for an error that is already known. A pipeline runs only on the board in its settings, for example `Sim-ESP32` on the virtual one and `Board-ESP32` on the real one.
+    - **A Mock that passed does not mean that the hardware was tested.**
+    - Comparing the results of both gives a first hint, not a proof:
 
         | Mock | HIL | Look first at |
         | :--- | :--- | :--- |

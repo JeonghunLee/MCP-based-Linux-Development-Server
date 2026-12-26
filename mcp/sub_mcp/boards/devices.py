@@ -12,7 +12,8 @@ import tempfile
 import time
 import uuid
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -27,7 +28,7 @@ from main_mcp.sub_mcp import ask
 from pipeline_runner.pipeline import NotAvailable, PipelineRuns
 from sub_mcp.boards.qemu import QemuTarget
 from sub_mcp.boards.ssh import run_ssh_command
-from sub_mcp.boards.uart import Uart, open_serial
+from sub_mcp.boards.uart import LOG_LIMIT, Uart, open_serial
 from sub_mcp.debug.cortex_m import to_hex
 from sub_mcp.debug import openocd
 from sub_mcp.debug.gdb import run_gdb
@@ -42,6 +43,7 @@ boards: dict[str, QemuTarget] = {}
 ports: dict[str, Uart] = {}
 scopes: dict[str, Digilent] = {}
 _begin: dict[str, int] = {}  # where the UART output of the current run begins
+_earlier: dict[str, str] = {}  # UART output of the current run from before the port was given to a test
 _in_sub_mcp: set[str] = set()  # boards that a Target Board MCP works on for this process
 
 
@@ -58,6 +60,7 @@ def _close_port(device: str) -> None:
 def disconnect(device: str) -> None:
     _in_sub_mcp.discard(device)
     _begin.pop(device, None)
+    _earlier.pop(device, None)
     _stop_board(device)
     _close_port(device)
     if scope := scopes.pop(device, None):
@@ -128,6 +131,15 @@ def _connect(device: str) -> None:
             _close_port(device)  # it was unplugged
         if device not in ports:
             ports[device] = open_serial(entry.serial, entry.baudrate)
+
+
+def _free_uart(device: str) -> None:
+    """Close the serial port, so that a test can open it. The next action opens it again."""
+    with locks.holding(device):
+        if port := ports.get(device):
+            _earlier[device] = (_earlier.get(device, "") + port.text(_begin.get(device, 0)))[-LOG_LIMIT:]
+            _close_port(device)
+            _begin[device] = 0  # the next port starts to count again
 
 
 def _flash(device: str, firmware: str) -> None:
@@ -425,7 +437,7 @@ def board_label(config: PipelineConfig) -> str:
     if config.device is None and (mode := config.variables.get("FIXTURE_MODE")):
         return " ".join([mode.upper(), *(config.uses if mode == "hil" else [])])
     if config.device is None:
-        return NO_BOARD
+        return " ".join(["HIL", *others]) if (others := _other_devices(config)) else NO_BOARD
     return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"
 
 
@@ -444,6 +456,7 @@ def tested_hardware(config: PipelineConfig) -> tuple[str, str]:
 def _begin_run(device: str) -> None:
     """Output of an earlier run must not let a test of this run pass."""
     with locks.holding(device):
+        _earlier.pop(device, None)
         has_uart = device in ports or device in boards
         _begin[device] = connected_uart(device).position if has_uart else 0
 
@@ -452,8 +465,8 @@ def _uart_of_run(device: str) -> str:
     """Return the output of the current run, or "" without a UART."""
     with locks.holding(device):
         if device not in ports and device not in boards:
-            return ""
-        return connected_uart(device).text(_begin.get(device, 0))
+            return _earlier.get(device, "")
+        return _earlier.get(device, "") + connected_uart(device).text(_begin.get(device, 0))
 
 
 def _test(device: str, firmware: str | None, step: dict) -> tuple[str, str]:
@@ -517,6 +530,7 @@ def _diagnose(device: str) -> tuple[str, str] | None:
 
 BOARD_ACTIONS: dict[str, Callable] = {
     "connect": _connect,
+    "free_uart": _free_uart,
     "flash": _flash,
     "reset": _reset,
     "read_uart": _read_uart,
@@ -578,6 +592,18 @@ class PipelineActions:
         """Start the firmware again that is already on a virtual board. A real board goes on as it is."""
         if find_device(device).target:
             board_job(device, "reset")
+
+    @contextmanager
+    def uart_for_tests(self, device: str) -> Iterator[None]:
+        """Leave the USB-UART of a real board to the tests of one step."""
+        if not find_device(device).serial:
+            yield
+            return
+        board_job(device, "free_uart")
+        try:
+            yield
+        finally:
+            board_job(device, "connect")
 
     def uart_log(self, device: str) -> str:
         return board_job(device, "uart_of_run")

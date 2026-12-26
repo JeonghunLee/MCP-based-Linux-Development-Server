@@ -251,7 +251,7 @@ def test_runner_without_a_token(tools, tmp_path):
 
 def test_report_names_the_target_board(tmp_path, monkeypatch):
     from main_mcp.config import PipelineConfig
-    from sub_mcp.boards.devices import tested_hardware
+    from sub_mcp.boards.devices import board_label, tested_hardware
 
     config = tmp_path / "devices.toml"
     config.write_text(f"""
@@ -271,3 +271,15 @@ target = "qemu-mps2-an385"
     assert hardware("board-a", ["ft2232"], "hil") == ("board-a", "ft2232")
     assert hardware("sim-1", [], "mock") == ("sim-1 (virtual)", "imitated (mock)")
     assert hardware(None, [], "mock") == ("imitated (mock)", "imitated (mock)")
+
+    def label(uses, **variables):
+        return board_label(PipelineConfig("a", tmp_path, None, None, [], [], [], [], uses=uses, variables=variables))
+
+    assert label(["ft2232"]) == "HIL ft2232"  # a pipeline whose tests open the board themselves
+    assert label([]) == "no board"
+
+    from pipeline_runner.pipeline_cli import describe_pipeline
+
+    other = PipelineConfig("a", tmp_path, None, None, [], [], [], [], uses=["ft2232", "psu-9"])
+    assert describe_pipeline(other).startswith("a: cannot run here, because psu-9 is not in the settings")  # listing it is no error
+    assert label([], FIXTURE_MODE="mock") == "MOCK"

@@ -29,6 +29,7 @@ from main_mcp.config import (
     select_test,
     select_worktree,
 )
+from main_mcp.locks import DeviceBusy, when_free
 from main_mcp.process_name import show_command
 from pipeline_runner import db_branch, github
 from pipeline_runner.pipeline import PipelineReport
@@ -45,6 +46,7 @@ SERVER_PREFIX = "server:"  # without it, any server can take the issue
 INTERVAL_PREFIX, MOST_INTERVAL = "interval:", 60  # seconds; the runner does nothing else meanwhile
 LOCAL_LLM = "local-llm"
 LOCK_SECONDS = 3600
+WAIT_SECONDS = 600  # for a device that is in use; then the issue waits for the next start
 MOST_LINES = 200  # of the table of tests in a comment; the result page has all
 
 
@@ -169,7 +171,7 @@ def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str, interval
             time.sleep(interval)
         if pipeline.device:
             lock_for(pipeline.device, AGENT, purpose, LOCK_SECONDS)  # extends the lock
-        run_id = pipeline_runs.start(pipeline, results)
+        run_id = when_free(lambda: pipeline_runs.start(pipeline, results), WAIT_SECONDS)
         while not (report := pipeline_runs.report(run_id, 60)).finished:
             pass
         reports.append(report)
@@ -321,6 +323,9 @@ def handle(config: IssuesConfig, number: int, labels: set[str], received: dateti
                 text += redact(details)[:50_000]
             if all(report.passed for report in reports):
                 result = PASSED
+        except DeviceBusy as exc:
+            change_labels(config, number, RUNNING, REPEAT)
+            return f"waiting: {exc}"
         except (ToolError, OSError) as exc:
             text = "The runs were interrupted. See the output of the issue runner on the development server.\n"
             print(f"#{number}: {exc}", file=sys.stderr)

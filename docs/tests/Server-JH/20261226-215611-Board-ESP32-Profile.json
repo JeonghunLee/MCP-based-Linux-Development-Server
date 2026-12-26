@@ -1,0 +1,53 @@
+{
+  "job_id": "20261226-215611-Board-ESP32-Profile",
+  "server": "Server-JH",
+  "kind": "pipeline",
+  "pipeline": "Board-ESP32-Profile",
+  "test_id": "",
+  "fixture_mode": "",
+  "board": "HIL Board-ESP32",
+  "target_board": "Board-ESP32",
+  "equipment": "none",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 1,
+    "failure_percent": 100.0,
+    "lowest_percent": 20.7,
+    "highest_percent": 100,
+    "failures_by_step": {
+      "test.memory": 1
+    }
+  },
+  "failed_steps": [
+    "test.memory"
+  ],
+  "last_run": [
+    {
+      "step": "test.alive",
+      "status": "passed",
+      "seconds": 0.3,
+      "values": {}
+    },
+    {
+      "step": "test.memory",
+      "status": "failed",
+      "seconds": 1.5,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-ESP32-001": {
+      "mode": "hil",
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "seconds": 0.004,
+      "values": {},
+      "description": "Measure the free memory of the ESP32, and whether a test uses it up",
+      "category": "functional",
+      "fixture_id": "FIXTURE-020",
+      "picture": ""
+    }
+  }
+}

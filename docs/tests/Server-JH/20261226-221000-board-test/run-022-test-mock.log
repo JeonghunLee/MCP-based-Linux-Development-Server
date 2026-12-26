@@ -1,0 +1,8 @@
+.                                                                        [100%]
+PASS CT-DIGILENT-001 MOCK
+  usb_voltage 5.0
+  usb_current 0.3
+  temperature 35.0
+  device Analog Discovery 2 (Mock)
+  samples 20
+1 passed in 1.11s

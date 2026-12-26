@@ -1,0 +1,40 @@
+E                                                                        [100%]
+==================================== ERRORS ====================================
+___________________ ERROR at setup of test_digilent_monitor ____________________
+
+request = <SubRequest 'digilent' for <Function test_digilent_monitor>>
+
+    @​pytest.fixture
+    def digilent(request: pytest.FixtureRequest) -> Iterator[Digilent]:
+        part = HILWaveFormsController() if effective_fixture_mode(request) == "hil" else MockWaveFormsController()
+>       with connected(part):
+
+single_parts.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+fixtures/compose.py:19: in connected
+    part.connect()
+test_equipments/digilent/hil/hil_waveforms.py:56: in connect
+    self._call("FDwfDeviceOpen", found[0], ctypes.byref(self._handle))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_equipments.digilent.hil.hil_waveforms.HILWaveFormsController object at 0x793790c0b260>
+name = 'FDwfDeviceOpen', arguments = (0, <cparam 'P' (0x793790c6d4a0)>)
+
+    def _call(self, name: str, *arguments: object) -> None:
+        if not getattr(self._library, name)(*arguments):
+            message = ctypes.create_string_buffer(512)
+            self._library.FDwfGetLastErrorMsg(message)
+>           raise RuntimeError(f"{name}: {message.value.decode(errors='replace').strip() or 'failed'}")
+E           RuntimeError: FDwfDeviceOpen: DptiEnableEx failed ERC: 4
+E           Device opening failed.
+E           Device:AD2 rev:3 cfg:1 WF:3.25.1
+E           FDwfDeviceOpenEx
+
+test_equipments/digilent/hil/hil_waveforms.py:38: RuntimeError
+FAIL CT-DIGILENT-001 HIL
+=========================== short test summary info ============================
+ERROR test_cases/test_digilent_monitor.py::test_digilent_monitor - RuntimeErr...
+1 error in 0.62s

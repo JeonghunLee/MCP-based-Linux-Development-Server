@@ -1,7 +1,7 @@
 import pytest
 
 from conftest import CTResultRecorder
-from fixtures.fixture_015_jtag_ftdi import Fixture015, fixture_015
+from single_parts import JtagChain
 
 READS = 10
 NO_ANSWER = (0, 0xFFFFFFFF)  # TDO stays low or high
@@ -10,13 +10,13 @@ NO_ANSWER = (0, 0xFFFFFFFF)  # TDO stays low or high
 @pytest.mark.ct(
     test_id="CT-JTAG-001",
     category="communication",
-    fixture_id="FIXTURE-015",
+    interface="JTAG chain",
     fixture_mode="mock",
     description="Read the chip number of the target board 10 times through JTAG",
     outputs="TCK, TDI, and TMS of the JTAG channel",
 )
-def test_jtag_chip_number(fixture_015: Fixture015, ct_result: CTResultRecorder) -> None:
-    numbers = fixture_015.chip.read_idcodes(READS)
+def test_jtag_chip_number(chip: JtagChain, ct_result: CTResultRecorder) -> None:
+    numbers = chip.read_idcodes(READS)
     # Which reads failed tells more than that one failed: only the first, or any of them.
     silent = [position for position, number in enumerate(numbers, 1) if number in NO_ANSWER]
     answers = [number for number in numbers if number not in NO_ANSWER]

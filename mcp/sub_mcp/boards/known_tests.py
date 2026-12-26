@@ -42,7 +42,7 @@ def parts_of(marker: dict, fixtures: dict[str, dict], single: dict[str, dict]) -
     parts = {kind: [marker[field]] if field in marker else [] for field, kind in SINGLE.items()}
     part = single[next(marker[field] for field in SINGLE if field in marker)]
     modes = {"mock": {"enabled": True}, "hil": {"enabled": part["hil"]}}
-    return parts | {"fixture_id": "", "modes": modes, "instrument": part.get("instrument", "")}
+    return parts | {"fixture_id": "", "modes": modes, "instrument": part.get("instrument", ""), "board": part.get("board", [])}
 
 
 def read_tests(folder: Path) -> list[dict]:

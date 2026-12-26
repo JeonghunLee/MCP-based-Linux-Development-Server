@@ -130,7 +130,7 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 | Part | Name | Job |
 |---|---|---|
 | Interface | `test_interfaces/jtag/hil/hil_chip_number.py` | Reads the chip number (IDCODE) through the FT2232H |
-| Fixture | `FIXTURE-015`: JTAG + FT2232H | Connects and releases it. The run locks the adapter, and with it the board |
+| Fixture | None: only JTAG is used | The run locks the adapter, and with it the board |
 | Test | `CT-JTAG-001` | The chip number is valid, and the same in each of 10 reads. If a read has no answer, the result tells which one |
 
 | Rule | Reason |

@@ -14,7 +14,8 @@ from test_tools import MockRecorder, Recorder
 FIXTURE_META = {
     "fixture_id": "FIXTURE-019",
     "interfaces": ["UART"],
-    "equipments": ["FT2232H"],
+    "equipments": [],
+    "functions": {"UART": ["(FT2232H channel B)"]},
     "tools": ["strace", "vmstat"],
     "profilers": ["perf"],
     "board": ["serial"],

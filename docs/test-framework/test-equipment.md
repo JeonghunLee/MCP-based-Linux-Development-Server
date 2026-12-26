@@ -210,6 +210,8 @@ All pins are inputs again after each block, also when a test fails.
 | `CT-FTDI-014` | Check the I2C lines and scan the bus for devices | - | **Yes** | Drives ADBUS0 and ADBUS1 |
 | `CT-FTDI-015` | Shift JTAG data through the TAP states with the loopback inside the chip | - | **Yes** | Drives ADBUS0, 1, and 3, and BDBUS0, 1, and 3 |
 | `CT-FTDI-016` | Send UART data from TXD to RXD at five baud rates | - | **Yes** | Needs wires: BDBUS0 (TXD) to BDBUS1 (RXD) |
+| `CT-FTDI-017` | Keep SPI open on one channel while the other one sends UART data: neither changes the data of the other | `FIXTURE-033` | **Yes** | Needs wires: BDBUS0 (TXD) to BDBUS1 (RXD) |
+| `CT-FTDI-018` | Switch a pin on one channel, as if it enabled a chip, and scan the I2C bus on the other one each time | `FIXTURE-034` | **Yes** | Drives ADBUS0 and ADBUS1, and one free pin of BDBUS |
 
 <!-- /tests:FTDI -->
 

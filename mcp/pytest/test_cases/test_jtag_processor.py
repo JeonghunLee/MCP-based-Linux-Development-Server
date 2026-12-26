@@ -3,8 +3,8 @@ import time
 
 import pytest
 
-from conftest import CTResultRecorder
-from fixtures.fixture_016_jtag_processor import Fixture016, fixture_016
+from conftest import CTResultRecorder, effective_fixture_mode
+from single_parts import Processor
 
 TIMES = 5
 WORDS = 256
@@ -13,13 +13,13 @@ WORDS = 256
 @pytest.mark.ct(
     test_id="CT-JTAG-002",
     category="debug",
-    fixture_id="FIXTURE-016",
+    interface="JTAG",
     fixture_mode="mock",
     description="Stop the processor of the target board and let it continue, 5 times",
     outputs="the JTAG channel, and stops the processor",
 )
-def test_halt_and_resume(fixture_016: Fixture016, ct_result: CTResultRecorder) -> None:
-    processor, places, seconds = fixture_016.processor, [], []
+def test_halt_and_resume(processor: Processor, ct_result: CTResultRecorder) -> None:
+    places, seconds = [], []
     for number in range(1, TIMES + 1):
         begin = time.monotonic()
         processor.halt()
@@ -38,13 +38,13 @@ def test_halt_and_resume(fixture_016: Fixture016, ct_result: CTResultRecorder) -
 @pytest.mark.ct(
     test_id="CT-JTAG-003",
     category="debug",
-    fixture_id="FIXTURE-016",
+    interface="JTAG",
     fixture_mode="mock",
     description="Restart the target board and stop it at its first instruction, 5 times",
     outputs="the JTAG channel, and restarts the board",
 )
-def test_reset(fixture_016: Fixture016, ct_result: CTResultRecorder) -> None:
-    processor, places = fixture_016.processor, []
+def test_reset(processor: Processor, ct_result: CTResultRecorder) -> None:
+    places = []
     for _ in range(TIMES):
         processor.reset_and_halt()
         places.append(processor.program_counter())
@@ -59,13 +59,13 @@ def test_reset(fixture_016: Fixture016, ct_result: CTResultRecorder) -> None:
 @pytest.mark.ct(
     test_id="CT-JTAG-004",
     category="debug",
-    fixture_id="FIXTURE-016",
+    interface="JTAG",
     fixture_mode="mock",
     description="Write patterns to free RAM of the target board and read them back",
     outputs="the JTAG channel, and writes free RAM",
 )
-def test_ram(fixture_016: Fixture016, ct_result: CTResultRecorder) -> None:
-    processor, wrong, seconds = fixture_016.processor, 0, 0.0
+def test_ram(request: pytest.FixtureRequest, processor: Processor, ct_result: CTResultRecorder) -> None:
+    wrong, seconds = 0, 0.0
     patterns = {
         "zeros": [0] * WORDS,
         "ones": [0xFFFFFFFF] * WORDS,
@@ -88,5 +88,5 @@ def test_ram(fixture_016: Fixture016, ct_result: CTResultRecorder) -> None:
         processor.write_words(processor.free_ram, before)
         processor.resume()
     ct_result.metrics.update({"words": WORDS * len(patterns), "wrong_words": wrong})
-    if fixture_016.mode == "hil":
+    if effective_fixture_mode(request) == "hil":
         ct_result.metrics["kbyte_per_s"] = round(2 * 4 * WORDS * len(patterns) / 1000 / seconds, 1)

@@ -3,8 +3,8 @@ import time
 
 import pytest
 
-from conftest import CTResultRecorder
-from fixtures.fixture_017_board_uart import Fixture017, fixture_017
+from conftest import CTResultRecorder, effective_fixture_mode
+from single_parts import BoardUart
 
 CHUNK = 64  # the test firmware has a small buffer
 PATTERNS = {
@@ -19,12 +19,12 @@ TICKS = 6
 @pytest.mark.ct(
     test_id="CT-UART-002",
     category="communication",
-    fixture_id="FIXTURE-017",
+    interface="UART",
     fixture_mode="mock",
     description="Send patterns to the target board through its UART and get the same back",
 )
-def test_echo(fixture_017: Fixture017, ct_result: CTResultRecorder) -> None:
-    uart, wrong, begin = fixture_017.uart, 0, time.monotonic()
+def test_echo(request: pytest.FixtureRequest, uart: BoardUart, ct_result: CTResultRecorder) -> None:
+    wrong, begin = 0, time.monotonic()
     for name, data in PATTERNS.items():
         answer = b""
         for start in range(0, len(data), CHUNK):
@@ -37,19 +37,19 @@ def test_echo(fixture_017: Fixture017, ct_result: CTResultRecorder) -> None:
         with ct_result.sub_test(f"Pattern {name}"):
             assert len(answer) == len(data), f"{len(answer)} of {len(data)} bytes came back"
             assert not different, f"{len(different)} bytes differ, the first is number {different[0]}"
-    if fixture_017.mode == "hil":
+    if effective_fixture_mode(request) == "hil":
         ct_result.metrics["seconds"] = round(time.monotonic() - begin, 2)
 
 
 @pytest.mark.ct(
     test_id="CT-UART-003",
     category="timing",
-    fixture_id="FIXTURE-017",
+    interface="UART",
     fixture_mode="mock",
     description="The target board sends its tick once a second, and none is missing",
 )
-def test_ticks(fixture_017: Fixture017, ct_result: CTResultRecorder) -> None:
-    ticks = fixture_017.uart.ticks(TICKS)
+def test_ticks(uart: BoardUart, ct_result: CTResultRecorder) -> None:
+    ticks = uart.ticks(TICKS)
     with ct_result.sub_test("Every tick arrives"):
         assert len(ticks) == TICKS, f"{len(ticks)} of {TICKS} ticks arrived. Is the test firmware of Board-ESP32 on the board?"
     numbers = [number for number, _ in ticks]

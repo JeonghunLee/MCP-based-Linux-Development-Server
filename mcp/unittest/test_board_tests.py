@@ -133,12 +133,12 @@ sys.path.insert(0, {str(SOURCE)!r})
 import pytest
 from types import SimpleNamespace
 from conftest import CTResultRecorder
-from test_cases.test_fixture_015_jtag_chip_number import test_jtag_chip_number as check
+from test_cases.test_jtag_chip_number import test_jtag_chip_number as check
 
 def run(numbers):
     result = CTResultRecorder()
     try:
-        check(SimpleNamespace(chip=SimpleNamespace(read_idcodes=lambda count: numbers)), result)
+        check(SimpleNamespace(read_idcodes=lambda count: numbers), result)
     except AssertionError as exc:
         return str(exc), result.metrics
     return "", result.metrics

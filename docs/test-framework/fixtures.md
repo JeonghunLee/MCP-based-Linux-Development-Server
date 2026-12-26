@@ -13,9 +13,11 @@
     | Where | Functions, for example |
     |---|---|
     | **[Test Interface](test-interface.md)** | UART, USB, JTAG, network |
-    | **[Test Equipment](test-equipment.md)** | Wave generator, oscilloscope, logic analyzer, and power supply of the Analog Discovery 2 |
+    | **[Test Equipment](test-equipment.md)** | Wave generator, oscilloscope, logic analyzer, and power supply of the Analog Discovery 2; SPI, I2C, and GPIO of the FT2232H |
     | **[Test Tools](test-tools.md)** | `tcpdump`, `strace`, `gdb`, `ngspice` |
     | **[Profiler](profiler.md)** | `perf`, `massif`, `iperf3` |
+
+    The FT2232H also has several: JTAG, UART, SPI, I2C, and GPIO. Only its UART is **one** function. JTAG on channel A and the UART on channel B are **two**, as in `FIXTURE-018`.
 
     A fixture combines **two or more functions**, from the same place or from different ones:
 
@@ -23,7 +25,7 @@
     |---|---|---|
     | **An interface and an instrument** | UART + logic analyzer | **Yes** |
     | **Several interfaces** | USB + UART | **Yes** |
-    | **Several functions of one instrument** | Analog Discovery 2: wave generator + oscilloscope | **Yes** |
+    | **Several functions of one instrument** | Analog Discovery 2: wave generator + oscilloscope <br/> FT2232H: SPI + UART | **Yes** |
     | **Test tools or a profiler beside them** | Network + `tcpdump` + `perf` | **Yes** |
     | A single function | Only `iperf3`, or only the oscilloscope | **No**: the test names the part itself, see [A Test Without a Fixture](#a-test-without-a-fixture) |
 
@@ -79,13 +81,10 @@ flowchart LR
 | `FIXTURE-009` | UART + FPGA + Saleae | Not yet | `CT-SOFTCORE-001` |
 | `FIXTURE-010` | UART + USB + Network + JTAG + FPGA + Saleae + Digilent | Not yet | `CT-SYSTEM-001` |
 | `FIXTURE-014` | Network + tcpdump + perf | **Yes** | `CT-NETWORK-002` |
-| `FIXTURE-015` | JTAG + FT2232H | **Yes** | `CT-JTAG-001` |
-| `FIXTURE-016` | JTAG + FT2232H | **Yes** | `CT-JTAG-002` to `004` |
-| `FIXTURE-017` | UART + FT2232H | **Yes** | `CT-UART-002`, `003` |
-| `FIXTURE-018` | UART + JTAG + FT2232H + Firmware | **Yes** | `CT-PROFILE-001`, `CT-UART-004` |
-| `FIXTURE-019` | UART + FT2232H + strace + vmstat + perf | **Yes** | `CT-PROFILE-002`, `CT-TOOL-001`, `002` |
-| `FIXTURE-020` | UART + FT2232H + Backtrace | **Yes** | `CT-ESP32-001` to `005` |
-| `FIXTURE-021` | UART + FT2232H + memcheck + helgrind + gdb + ltrace + massif + time | **Yes** | `CT-PROFILE-003`, `004`, `CT-TOOL-003` to `006` |
+| `FIXTURE-018` | UART (FT2232H channel B) + JTAG (FT2232H channel A) + Firmware | **Yes** | `CT-PROFILE-001`, `CT-UART-004` |
+| `FIXTURE-019` | UART (FT2232H channel B) + strace + vmstat + perf | **Yes** | `CT-PROFILE-002`, `CT-TOOL-001`, `002` |
+| `FIXTURE-020` | UART (FT2232H channel B) + Backtrace | **Yes** | `CT-ESP32-001` to `005` |
+| `FIXTURE-021` | UART (FT2232H channel B) + memcheck + helgrind + gdb + ltrace + massif + time | **Yes** | `CT-PROFILE-003`, `004`, `CT-TOOL-003` to `006` |
 | `FIXTURE-022` | cocotb + Icarus Verilog | Not yet | `CT-FPGA-002` to `006` |
 | `FIXTURE-024` | ngspice + Gerbv | Not yet | `CT-PCB-001` to `004` |
 | `FIXTURE-025` | KiCad + ngspice + Gerbv | Not yet | `CT-PCB-005` to `008` |
@@ -96,6 +95,8 @@ flowchart LR
 | `FIXTURE-030` | Digilent Power Supply + Digilent I2C | **Yes** | `CT-DIGILENT-017` |
 | `FIXTURE-031` | UART + Digilent Logic Analyzer | Not yet | `CT-UART-005` |
 | `FIXTURE-032` | Digilent Power Supply + Digilent Pattern Generator + Digilent Logic Analyzer + Digilent Oscilloscope | **Yes** | `CT-DIGILENT-029` |
+| `FIXTURE-033` | FT2232H SPI + FT2232H UART | **Yes** | `CT-FTDI-017` |
+| `FIXTURE-034` | FT2232H I2C + FT2232H GPIO | **Yes** | `CT-FTDI-018` |
 
 <!-- /fixtures -->
 
@@ -335,6 +336,9 @@ The name of the argument gives you the part, already connected. These are ready 
 
 | Marker | Argument | hil |
 |---|---|---|
+| `interface="UART"` | `uart` | **Yes** |
+| `interface="JTAG"` | `processor` | **Yes** |
+| `interface="JTAG chain"` | `chip` | **Yes** |
 | `equipment="Digilent"` | `digilent` | **Yes** |
 | `equipment="FT2232H"` | `ftdi` | **Yes** |
 | `equipment="Saleae"` | `saleae` | **Yes** |

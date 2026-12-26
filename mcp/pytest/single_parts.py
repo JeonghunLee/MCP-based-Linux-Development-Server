@@ -18,9 +18,19 @@ from test_equipments.saleae.hil import HILLogic2Controller
 from test_equipments.saleae.mock.mock_logic2 import MockLogic2
 from test_equipments.settings import instrument
 from test_equipments.thermal_camera.mock import MockThermalCamera
+from test_interfaces.jtag.hil import HILChipNumber, HILProcessor
+from test_interfaces.jtag.mock import MockChipNumber, MockProcessor
 from test_interfaces.network.mock import MockNetworkInterface
+from test_interfaces.uart.hil import HILBoardUART
+from test_interfaces.uart.mock import MockBoardUART
 
-PARTS = {  # it is read without starting a test; hil tells whether real hardware works
+# It is read without starting a test. hil tells whether real hardware works, and board what devices.toml has to describe.
+# JTAG has no "instrument": allow_outputs = true would also allow every other test to drive pins. Its permission is a channel
+# with only "jtag" in pytest.test_equipments.ftdi.toml, or a board with openocd.
+PARTS = {
+    "UART": {"field": "interface", "hil": True, "board": ["serial"]},
+    "JTAG": {"field": "interface", "hil": True, "board": ["openocd"]},
+    "JTAG chain": {"field": "interface", "hil": True},
     "Network": {"field": "interface", "hil": False},
     "Digilent": {"field": "equipment", "hil": True, "instrument": "digilent"},
     "FT2232H": {"field": "equipment", "hil": True, "instrument": "ftdi"},
@@ -33,6 +43,30 @@ PARTS = {  # it is read without starting a test; hil tells whether real hardware
 Digilent = MockWaveFormsController | HILWaveFormsController
 Ftdi = MockFTDIController | HILFTDIController
 Saleae = MockLogic2 | HILLogic2Controller
+BoardUart = MockBoardUART | HILBoardUART
+Processor = MockProcessor | HILProcessor
+JtagChain = MockChipNumber | HILChipNumber
+
+
+@pytest.fixture
+def uart(request: pytest.FixtureRequest) -> Iterator[BoardUart]:
+    part = HILBoardUART() if effective_fixture_mode(request) == "hil" else MockBoardUART()
+    with connected(part):
+        yield part
+
+
+@pytest.fixture
+def processor(request: pytest.FixtureRequest) -> Iterator[Processor]:
+    part = HILProcessor() if effective_fixture_mode(request) == "hil" else MockProcessor()
+    with connected(part):
+        yield part
+
+
+@pytest.fixture
+def chip(request: pytest.FixtureRequest) -> Iterator[JtagChain]:
+    part = HILChipNumber() if effective_fixture_mode(request) == "hil" else MockChipNumber()
+    with connected(part):
+        yield part
 
 
 @pytest.fixture

@@ -1,0 +1,156 @@
+{
+  "job_id": "20261226-183911-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-THERMAL-*",
+  "test_id": "CT-THERMAL-*",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 5,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 43.4,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 3.5,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-THERMAL-001": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.119,
+      "values": {
+        "highest": [
+          25.2,
+          25.2,
+          25.2
+        ],
+        "mean": [
+          25.00006875,
+          25.00006875,
+          25.00006875
+        ],
+        "lowest": [
+          24.77,
+          24.77,
+          24.77
+        ]
+      },
+      "description": "Take a thermal image of the board and check its range",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "The temperatures of the board without a load: light is cold, dark is hot. The colors should be even. A dark spot already here is a part that gets warm without work."
+    },
+    "CT-THERMAL-002": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.133,
+      "values": {
+        "cpu": [
+          70.2,
+          70.2,
+          70.2
+        ],
+        "power": [
+          53.17,
+          53.17,
+          53.17
+        ],
+        "memory": [
+          40.52,
+          40.52,
+          40.52
+        ]
+      },
+      "description": "Check the temperature of each part of the board under load",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "The board under load, with a frame around each part that is checked. The processor may be the darkest one. A dark place outside of the frames is a part that nobody checks yet."
+    },
+    "CT-THERMAL-003": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.046,
+      "values": {
+        "hot_spots": [
+          2,
+          2,
+          2
+        ]
+      },
+      "description": "Find the places that are much warmer than the board",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-THERMAL-004": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.309,
+      "values": {
+        "highest_rise": [
+          45.16,
+          45.16,
+          45.16
+        ],
+        "x": [
+          62,
+          62,
+          62
+        ],
+        "y": [
+          52,
+          52,
+          52
+        ]
+      },
+      "description": "Compare the board before and under load, and find what warms up",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "Only the difference between before and under load. Light places have not changed. The dark ones have become warmer, and so belong to the work that was started."
+    },
+    "CT-THERMAL-005": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.202,
+      "values": {
+        "final": [
+          60.4225561836235,
+          60.4225561836235,
+          60.4225561836235
+        ],
+        "time_constant_s": [
+          40.000236116264404,
+          40.000236116264404,
+          40.000236116264404
+        ]
+      },
+      "description": "Predict the final temperature of the processor from its warm-up",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "The temperature of the processor while it warms up. It rises fast at first, and then more and more slowly to its final value. A line that keeps rising straight has no sufficient cooling."
+    }
+  }
+}

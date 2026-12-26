@@ -16,7 +16,7 @@ import tarfile
 from pathlib import Path
 
 RESULTS = "docs/tests"
-MARKER = "<!-- result-tabs -->"
+MARKER, ISSUES = "<!-- result-tabs -->", "<!-- issue-table -->"
 ROWS = 50  # in each tab
 ALL_ROWS = 200  # on the pages of one kind
 PAGES = {"test": ("pytest-results.md", "Pytest Results"), "pipeline": ("pipeline-results.md", "Pipeline Results")}
@@ -92,6 +92,41 @@ def kind_page(results: list[dict], kind: str, known: dict[str, str]) -> str:
     return "\n".join([*lines, "### All Results", "", count, "", *head, *(line(data) for data in results[:ALL_ROWS])])
 
 
+def repository(config: Path = Path("mkdocs.yml")) -> str:
+    """Return the address of the project on GitHub, or ""."""
+    address = re.search(r"^repo_url: (https://\S+?)/?$", config.read_text(encoding="utf-8"), re.MULTILINE) if config.is_file() else None
+    return address[1] if address else ""
+
+
+def issue_link(data: dict) -> str:
+    """Link the GitHub issue that asked for a result. Results without one were started on the server."""
+    number = data.get("issue")
+    return (f"[#{number}]({url}/issues/{number})" if (url := repository()) else f"#{number}") if type(number) is int else ""
+
+
+def issue_page(results: list[dict], kind: str, known: dict[str, str]) -> str:
+    """Return the table of the results that were asked for with a GitHub issue."""
+    found = sorted((data for data in results if kind_of(data) == kind and issue_link(data)), key=lambda data: data["job_id"], reverse=True)
+    if not found:
+        return "There are no results of GitHub issues yet."
+    failed = sum(bool(data["statistics"]["failed_runs"]) for data in found)
+    lines = [f"**Jobs of GitHub issues: {len(found)}**, {len(found) - failed} passed, {failed} failed.", ""]
+    lines += [f"| Issue | {'Test ID' if kind == 'test' else 'Pipeline'} | Target Board | Mode | Result | Failed runs | Date | Server |", "|" + "---|" * 8]
+    for data in found[:ALL_ROWS]:
+        statistics = data["statistics"]
+        name = data.get("test_id") or data["pipeline"] if kind == "test" else data["pipeline"]
+        lines.append(
+            f"| **{issue_link(data)}** | [{name}]({data['server']}/{data['job_id']}.md) | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} "
+            f"| **{'failed' if statistics['failed_runs'] else 'passed'}** | {statistics['failed_runs']} of {statistics['runs']} | {date_of(data)} | {server_link(data['server'], known)} |"
+        )
+    return "\n".join(lines)
+
+
+def fill(text: str, name: str, tables: dict[str, str]) -> str:
+    """Put the tables of a page in the place of their markers."""
+    return text.replace(MARKER, tables[name]).replace(ISSUES, tables.get(f"{name} issues", ""))
+
+
 def names_of(data: dict) -> tuple[str, str]:
     """Return the Test ID and the pipeline, for two columns. A single test has no pipeline, and a pipeline can have no Test ID."""
     test_id, pipeline = data.get("test_id") or "", data["pipeline"]
@@ -123,6 +158,10 @@ def add_ways_back(results: list[dict], root: Path, known: dict[str, str]) -> Non
         lines = page.read_text(encoding="utf-8").rstrip().split("\n")
         same = [other for other in results if test_of(other) == test_of(data)]
         lines = [f"| Server | {server_link(data['server'], known, '../')} |" if line == f"| Server | {data['server']} |" else line for line in lines]
+        if issue := issue_link(data):
+            place = next((number for number, line in enumerate(lines) if line.startswith("| Server | ")), None)
+            if place is not None:
+                lines.insert(place + 1, f"| GitHub Issue | {issue} |")
         lines[1:1] = ["", f"{back} · See the [other results of this test](#other-results)"]
         lines += ["", "## Other Results", "", f"The latest results of {test_of(data)[0]}, {data['board']}:", ""]
         lines += ["| Date | Server | Result | Failed runs |", "|---|---|---|---|"]
@@ -137,10 +176,10 @@ def add_ways_back(results: list[dict], root: Path, known: dict[str, str]) -> Non
 
 SERVER_TABLES = [  # title, key in server.json, columns
     ("Operating System", "system", ("Item", "Value")),
-    ("MCP Server", "software", ("Item", "Value")),
-    ("Installed Interfaces", "interfaces", ("Interface", "Target Board", "Through", "Settings", "State")),
-    ("Installed Equipment", "equipment", ("Name", "Equipment", "Connected board", "USB ID", "Can do", "State")),
-    ("Settings", "settings", ("Setting", "Value", "Meaning")),
+    ("Settings", "software", ("Item", "Value")),  # this software and its settings
+    ("Setup Target Board", "boards", ("Setting", "Value", "Meaning")),  # from the settings
+    ("Setup Equipment", "equipment", ("Name", "Equipment", "Connected board", "USB ID", "Can do", "State")),  # with their settings
+    ("Setup Interface", "interfaces", ("Interface", "Target Board", "Through", "Settings", "State")),
     ("Supported Test IDs", "tests", ("Test ID", "What it checks", "mock", "hil")),
     ("Supported Pipelines", "pipelines", ("Pipeline", "Target Board", "Can run", "From GitHub issues")),
     ("Installed Programs", "programs", ("Used for", "Program", "Version", "State")),
@@ -204,13 +243,35 @@ def test_tables(rows: list[list[str]]) -> list[str]:
     return [*overview, *lines]
 
 
-def setting_tables(rows: list[list[str]]) -> list[str]:
-    """Return one table for each part of the settings. The server sends only those that everyone may see."""
+BOARD, EQUIPMENT = "Board: ", "Equipment: "  # how a server names these parts of its settings
+
+
+def setting_tables(rows: list[list[str]], prefix: str = "") -> list[str]:
+    """Return one table for each part of the settings that starts with prefix; without it, those of this software.
+
+    The server sends only the settings that everyone may see.
+    """
     lines = []
     for part in dict.fromkeys(row[0] for row in rows):
-        lines += ["", f"### {_row([part])[2:-2]}", "", "| Setting | Value | Meaning |", "|---|---|---|"]
+        if not (part.startswith(prefix) if prefix else not part.startswith((BOARD, EQUIPMENT))):
+            continue
+        lines += ["", f"### {_row([part.removeprefix(prefix)])[2:-2]}", "", "| Setting | Value | Meaning |", "|---|---|---|"]
         lines += [_row([f"**{name}**", value, meaning]) for kind, name, value, meaning in rows if kind == part]
-    return lines or ["", "None."]
+    return lines
+
+
+def board_tables(rows: list[list[str]], interfaces: list[list[str]]) -> list[str]:
+    """Return an overview of the boards with their connections, and the settings of each one."""
+    names = [*dict.fromkeys([row[0].removeprefix(BOARD) for row in rows if row[0].startswith(BOARD)] + [row[1] for row in interfaces])]
+    if not names:
+        return ["", "None."]
+    lines = ["", "| Target Board | Real or virtual | Interfaces | State |", "|---|---|---|---|"]
+    for name in names:
+        own = [row for row in interfaces if row[1] == name]
+        virtual = any(row[2] == "QEMU" for row in own)
+        states = ", ".join(dict.fromkeys(row[4] for row in own)) or "-"
+        lines.append(_row([f"**{name}**", "Virtual, with QEMU" if virtual else "Real", ", ".join(row[0] for row in own) or "none", states]))
+    return lines + setting_tables(rows, BOARD)
 
 
 def program_tables(rows: list[list[str]]) -> list[str]:
@@ -239,10 +300,9 @@ def _names(rows: list[list[str]], column: int) -> str:
 def version_links(text: str, config: Path = Path("mkdocs.yml")) -> str:
     """Link a version such as "v0.7.0 + 44 commits (506ebdc)" to its release, its changes, and its commit on GitHub."""
     found = re.fullmatch(r"(v\d+(?:\.\d+)+)(?: \+ (\d+) commits \(([0-9a-f]{7,40})\))?", text)
-    address = re.search(r"^repo_url: (https://\S+?)/?$", config.read_text(encoding="utf-8"), re.MULTILINE) if config.is_file() else None
-    if not found or not address:
+    if not found or not (url := repository(config)):
         return text
-    (tag, count, commit), url = found.groups(), address[1]
+    tag, count, commit = found.groups()
     release = f"[{tag}]({url}/releases/tag/{tag})"
     return f"{release} + [{count} commits]({url}/compare/{tag}...{commit}) ([{commit}]({url}/commit/{commit}))" if commit else release
 
@@ -253,12 +313,11 @@ def server_page(data: dict, results: list[dict], known: dict[str, str]) -> str:
     if former := [old for old, name in known.items() if name == data["server"] != old]:
         lines += ["", f"Its name was {', '.join(former)} before. Older results are in the folder with this name."]
     for title, key, columns in SERVER_TABLES:
-        if key == "settings" and key not in data:
-            continue  # from version 0.9.0
-        rows = data[key]
-        if key == "settings":
-            lines += ["", f"## {title}", *setting_tables(rows)]
+        settings = data.get("settings", [])  # from version 0.9.0
+        if key == "boards":
+            lines += ["", f"## {title}", *board_tables(settings, data["interfaces"])]
             continue
+        rows = data[key]
         if key in ("programs", "tests"):
             lines += ["", f"## {title}", *(program_tables(rows) if key == "programs" else test_tables(rows))]
             continue
@@ -268,7 +327,9 @@ def server_page(data: dict, results: list[dict], known: dict[str, str]) -> str:
         if key == "equipment" and data[key] and len(data[key][0]) == 5:  # from version 0.8.0, without the board
             columns = ("Name", "Equipment", "USB ID", "Can do", "State")
         table = [_row(list(columns)), "|" + "---|" * len(columns), *rows] if rows else ["None."]
-        lines += ["", f"## {title}", "", *table]
+        lines += ["", f"## {title}", *(["", "### This Software"] if key == "software" else []), "", *table]
+        if key in ("software", "equipment"):
+            lines += setting_tables(settings, EQUIPMENT if key == "equipment" else "")
     lines += ["", "## Latest Results", ""]
     own = [result for result in results if known.get(result["server"], result["server"]) == data["server"]][:SAME]
     if own:
@@ -352,7 +413,8 @@ def collect(root: Path) -> dict[str, str]:
     known = known_servers(servers)
     tabs = "\n\n".join(tab(branch, own, known) for branch, own in branches.items()) or "There are no results yet."
     add_ways_back(results, root, known)
-    return {"index.md": tabs, SERVER_PAGE: server_table(servers, results, root, known)} | {name: kind_page(results, kind, known) for kind, (name, _) in PAGES.items()}
+    issues = {f"{name} issues": issue_page(results, kind, known) for kind, (name, _) in PAGES.items()}
+    return issues | {"index.md": tabs, SERVER_PAGE: server_table(servers, results, root, known)} | {name: kind_page(results, kind, known) for kind, (name, _) in PAGES.items()}
 
 
 def main() -> None:
@@ -360,9 +422,10 @@ def main() -> None:
     parser.add_argument("--index", type=Path, default=Path(RESULTS) / "index.md", help="the page that gets the tabs; the pages for tests and pipelines are next to it")
     index = parser.parse_args().index
     Path(RESULTS).mkdir(parents=True, exist_ok=True)
-    for name, tables in collect(Path()).items():
+    tables = collect(Path())
+    for name in ("index.md", SERVER_PAGE, *(name for name, _ in PAGES.values())):
         page = (index if name == "index.md" else index.with_name(name)).read_text(encoding="utf-8")
-        (Path(RESULTS) / name).write_text(page.replace(MARKER, tables), encoding="utf-8")
+        (Path(RESULTS) / name).write_text(fill(page, name, tables), encoding="utf-8")
     if (config := Path("mkdocs.yml")).is_file():
         add_to_menu(config, server_menu(Path()))
 

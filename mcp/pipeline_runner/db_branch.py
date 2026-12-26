@@ -49,12 +49,14 @@ class Published:
     captures: list[tuple[str, str]] = field(default_factory=list)  # "<Test ID>: <name>", and the address of the picture
 
 
-def publish(config: PipelineConfig, results: ResultFolder, reports: list[PipelineReport], summary: str = "") -> Published:
-    """Push the report, and let GitHub build the site again."""
+def publish(config: PipelineConfig, results: ResultFolder, reports: list[PipelineReport], summary: str = "", issue: int | None = None) -> Published:
+    """Push the report, and let GitHub build the site again. issue is the number of the GitHub issue that asked for it."""
     if results.path is None or not (reports := [report for report in reports if not report.stopped]):
         raise ToolError("There is no finished run.")
     settings = load_db_branch_config()
     data = public_data(config, results, reports, settings.server)
+    if issue:
+        data["issue"] = issue
     images = [(title, path) for title, path in results.captures if path.stat().st_size <= IMAGE_BYTES][:MOST_IMAGES]
     files = {f"{data['job_id']}/{_image_name(path, results.path)}": path for _, path in images}
     captures = [(_title(title), name) for (title, _), name in zip(images, files)]

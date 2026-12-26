@@ -21,6 +21,7 @@ body:
       options:
         - Only tests
         - Board-ESP32
+        - Board-ESP32-Check
         - Sim-ESP32
         - hello
         - server-check

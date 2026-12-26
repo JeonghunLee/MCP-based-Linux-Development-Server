@@ -202,9 +202,9 @@ def test_page_on_the_site(remote, tmp_path, monkeypatch, site):
 def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     monkeypatch.setattr(db_branch, "MOST_REPORTS", 1)
     names = []
-    for failure in ("", "broken"):
+    for issue, failure in ((None, ""), (12, "broken")):
         results, reports = job(tmp_path, failure, image=True)
-        db_branch.publish(load_pipeline("hello"), results, reports)
+        db_branch.publish(load_pipeline("hello"), results, reports, issue=issue)
         names.append(results.path.name)
     clone = tmp_path / "clone"
     clone.mkdir()
@@ -212,9 +212,9 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     git("remote", "add", "origin", str(remote), folder=clone)
     index = tmp_path / "index.md"
     for name in ("index.md", "pytest-results.md", "pipeline-results.md", "remote-server.md"):
-        (tmp_path / name).write_text("# Test Results\n\n<!-- result-tabs -->\n")
+        (tmp_path / name).write_text("# Test Results\n\n<!-- result-tabs -->\n\n## GitHub Remote\n\n<!-- issue-table -->\n")
     script = Path(__file__).parents[2] / "scripts" / "add_results.py"
-    (clone / "mkdocs.yml").write_text("nav:\n      - Remote Server:\n          - All Servers: tests/remote-server.md\n      - Next: a.md\n")
+    (clone / "mkdocs.yml").write_text("repo_url: https://github.com/owner/name\nnav:\n      - Remote Server:\n          - All Servers: tests/remote-server.md\n      - Next: a.md\n")
     subprocess.run([sys.executable, str(script), "--index", str(index)], cwd=clone, check=True)
     menu = "          - All Servers: tests/remote-server.md\n          - server-a: tests/server-a/server.md\n      - Next: a.md\n"
     assert (clone / "mkdocs.yml").read_text().endswith(menu)
@@ -222,11 +222,18 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     assert page.index('=== "db_result_01"') < page.index('=== "db_result_00"')
     assert f"](server-a/{names[1]}.md) | - | hello | [server-a](server-a/server.md) | none | - | **failed** | 1 of 1 |" in page
     page = (clone / "docs/tests/pipeline-results.md").read_text()
+    page, remote_page = page.split("## GitHub Remote")
     assert page.count(f"[hello](server-a/{names[1]}.md)") == 2 and page.count(f"[hello](server-a/{names[0]}.md)") == 1
+    assert "**Jobs of GitHub issues: 1**, 0 passed, 1 failed." in remote_page and f"{names[0]}.md" not in remote_page
+    assert f"| **[#12](https://github.com/owner/name/issues/12)** | [hello](server-a/{names[1]}.md) |" in remote_page
+    assert "| GitHub Issue | [#12](" in (clone / f"docs/tests/server-a/{names[1]}.md").read_text()
+    assert "no results of GitHub issues yet" in (clone / "docs/tests/pytest-results.md").read_text()
     assert "no results yet" in (clone / "docs/tests/pytest-results.md").read_text()
     page = (clone / "docs/tests/remote-server.md").read_text()
     assert page.count("**[server-a](server-a/server.md)**") == 1  # one row, although both branches describe it
     page = (clone / "docs/tests/server-a/server.md").read_text()
+    titles = ["Operating System", "Settings", "Setup Target Board", "Setup Equipment", "Setup Interface", "Supported Test IDs"]
+    assert re.findall(r"^## (.+)$", page, re.MULTILINE)[:6] == titles
     assert "## Installed Programs" in page and f"](../server-a/{names[1]}.md) | - | hello |" in page
     for name, other in (names, names[::-1]):
         text = (clone / f"docs/tests/server-a/{name}.md").read_text()

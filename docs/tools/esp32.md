@@ -148,6 +148,26 @@ They are in `~/workspace/mcp/tools/`, so nothing is installed into the system.
 
     `0` seconds means that the text was already there. The first step that fails is where you look for the cause.
 
+### Quick Check
+
+`Board-ESP32-Check` is only CT: it tests the board without building and **without writing the flash**. One run takes about 10 seconds, so it can repeat often.
+
+```bash
+lnxdev-pipeline run Board-ESP32-Check --approved                             # once
+lnxdev-pipeline run Board-ESP32-Check --approved --repeat 20 --interval 5    # to find a rare failure
+```
+
+| Step | Pause before | What it proves |
+|---|---|---|
+| **`test.alive`** | - | The firmware runs |
+| `test.echo` | 1 s | USB-UART works in both directions |
+| `test.memory` | 1 s | The firmware answers a command with its free memory |
+| `test.jtag` | 2 s | USB-JTAG reads the chip number |
+| **`test.after-jtag`** | 2 s | The firmware goes on afterwards |
+
+!!! note "Before the first run"
+    The board needs our test firmware. Run the pipeline `Board-ESP32` once.
+
 ## JTAG Tests
 
 <br/>

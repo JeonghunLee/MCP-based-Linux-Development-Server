@@ -242,7 +242,7 @@ def link_result(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pipel
         return Links()
     try:
         settings = load_db_branch_config()
-        published = db_branch.publish(pipeline, job, reports)
+        published = db_branch.publish(pipeline, job, reports, issue=number)
     except Exception as exc:  # the result of the runs is more important
         print(f"#{number}: No report on GitHub: {exc}", file=sys.stderr)
         return Links(result="not published, see the output of the issue runner on the server")

@@ -27,6 +27,18 @@
 
 <!-- result-tabs -->
 
+## GitHub Remote
+
+<br/>
+
+!!! abstract "GitHub Remote"
+    Tests that somebody asked for with a [GitHub Issue](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues), from anywhere and without a login on the server. The server reads the issue, runs it, and answers there. See [Repeat with GitHub Issues](../tools/repeat-tests.md).
+
+<!-- issue-table -->
+
+!!! note "Issue"
+    Select the **number** to see the request and the answer of the server, and the **Test ID** to see the measurements and pictures. These results are also in **All Results** above.
+
 ## Read a Result
 
 <br/>

@@ -377,7 +377,23 @@ A Digilent device needs the [Adept Runtime and WaveForms](https://digilent.com/r
 !!! danger "usbipd and Wireshark on the same PC"
     Wireshark can install **USBPcap**, and `usbipd` reports that the two do not work together. One PC stopped with a blue screen (`0x139`) around a `usbipd detach`. If `usbipd list` shows this warning, save your work before you attach or detach a device, or remove USBPcap first.
 
-Digilent lets only people download them, so this step is not automatic. Get both `.deb` files for Linux 64-bit from [Adept](https://digilent.com/reference/software/adept/start) and [WaveForms](https://digilent.com/reference/software/waveforms/waveforms-3/start) in a browser, then install them on the server:
+#### Download the Digilent packages
+
+Digilent lets only people download them, so this step is not automatic. Get **both** files in a browser. The pages below lead to the download site of Digilent, <https://cloud.digilent.com/>:
+
+| Package | What it does | Download page | File |
+| :--- | :--- | :--- | :--- |
+| **Adept Runtime** | Talks to the device over USB | [Adept](https://digilent.com/reference/software/adept/start) | `digilent.adept.runtime_2.27.9-amd64.deb` |
+| **WaveForms** | Contains the SDK that the tests use | [WaveForms](https://digilent.com/reference/software/waveforms/waveforms-3/previous-versions) | `digilent.waveforms_3.25.1_amd64.deb` |
+
+- Take the files that contain `amd64` and end with `.deb`. A newer release is fine too.
+- From Adept, take the **Runtime**. The **Utilities** are not needed.
+- From WaveForms, take the normal release, not **Beta** or **Qt5**.
+
+!!! warning "WaveForms alone is not enough"
+    WaveForms 3.25.1 requires `digilent.adept.runtime` 2.27.9 or later, and Ubuntu 22.04 or later. Without the Adept Runtime, `apt` refuses to install it.
+
+Copy both files to the server, and install them together:
 
 ```bash
 sudo apt install ./digilent.adept.runtime_*.deb ./digilent.waveforms_*.deb

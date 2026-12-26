@@ -207,7 +207,7 @@ All pins are inputs again after each block, also when a test fails.
 
 <br/>
 
-The Analog Discovery 2: several instruments in one box. Its real tests need Adept and WaveForms of Digilent on the server, see [Equipment MCP](../tools/sub-mcp.md#equipment-mcp).
+The Analog Discovery 2: several instruments in one box. Its real tests need Adept and WaveForms of Digilent on the server, see [Download the Digilent packages](../tools/sub-mcp.md#download-the-digilent-packages).
 
 ### Start Without Wires
 

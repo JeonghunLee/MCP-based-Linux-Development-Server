@@ -162,7 +162,7 @@ lnxdev-pipeline run Board-ESP32-Check --approved --repeat 20 --interval 5    # t
 | **`test.alive`** | - | The firmware runs |
 | `test.echo` | 1 s | USB-UART works in both directions |
 | `test.memory` | 1 s | The firmware answers a command with its free memory |
-| `test.jtag` | 2 s | USB-JTAG reads the chip number |
+| `test.jtag` | 2 s | USB-JTAG reads the chip number, stops and continues the processor, and writes the RAM: `CT-JTAG-001`, `002`, and `004` |
 | **`test.after-jtag`** | 2 s | The firmware goes on afterwards |
 
 !!! note "Before the first run"

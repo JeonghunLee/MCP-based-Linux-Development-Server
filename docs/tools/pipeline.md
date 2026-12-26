@@ -175,6 +175,7 @@ The report goes to these places after a run. A report that fails never changes t
 | One file for people | `report = ["html"]`, `["docx"]` | `report.html` or `report.docx` for Word, with the pictures in it, see below |
 | Local LLM | `report = ["local-llm"]` | A summary of the errors and warnings in `report.md`, once after the last run |
 | **DB Branch on GitHub** | `report = ["db-branch"]` | The report and SVG captures, on this site as well, see [Test Results](../tests/index.md) |
+| DB Branch, only for this run | `--publish` of `lnxdev-pipeline run` and `lnxdev-board-test run` | The same, without a change of the settings |
 | GitHub issue | Label `test:repeat` | See [Repeat with GitHub Issues](repeat-tests.md); not in `report` yet |
 
 `report.md` has one row for **each test** of all runs: how often it passed and failed, and between which limits its values were. The tests of `mcp/pytest/` do this by themselves. For other test programs, let them write a **JUnit** file into `$RUN_DIR/test/`:
@@ -206,6 +207,22 @@ A step has a name and does one thing. A name can tell its stage, such as `build.
 | `--min NAME=NUMBER`, `--max NAME=NUMBER` | `values` |
 
 Scripts know the folders of `server.toml` as variables, such as `$PROJECT_DIR` and `$MCP_DIR`, and also `$DEVICE`, `$FIRMWARE`, and `$RUN_DIR`.
+
+### Test IDs in a Pipeline
+
+**One pipeline can run many Test IDs**, in the order that you choose. A step runs one Test ID, several with commas, or a group:
+
+```bash
+step interface lnxdev-pytest "$MCP_DIR/pytest/test_cases" --test-id "CT-UART-*,CT-JTAG-*"
+step board     lnxdev-pytest "$MCP_DIR/pytest/test_cases" --test-id "CT-ESP32-001"
+```
+
+| Name | What it is | Where its results are |
+|---|---|---|
+| **Pipeline ID** | The name of the pipeline, for example `Mock-Tests` | [Pipeline Results](../tests/pipeline-results.md), with the Test IDs inside it |
+| **Test ID** | One test, for example `CT-UART-001`; it can run alone or in several pipelines | [Pytest Results](../tests/pytest-results.md), with the Pipeline ID that ran it |
+
+`Mock-Tests` is an example that needs no hardware: connections, then instruments, then the board.
 
 ### Order and Pauses
 

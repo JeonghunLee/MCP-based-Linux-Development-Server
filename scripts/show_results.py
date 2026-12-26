@@ -12,10 +12,10 @@ from pathlib import Path
 from mkdocs.structure.files import File
 
 sys.path.insert(0, str(Path(__file__).parent))
-from add_results import ISSUES, MARKER, SERVER_PAGE, collect, fill, server_menu  # noqa: E402
+from add_results import MARKER, PARTS, SERVER_PAGE, collect, fill, server_menu  # noqa: E402
 
 folder: tempfile.TemporaryDirectory | None = None
-tables: dict[str, str] = {}
+tables: dict[str, str | dict[str, str]] = {}
 
 
 def on_startup(command: str, dirty: bool) -> None:
@@ -57,7 +57,7 @@ def on_files(files, config):
 
 def on_page_markdown(markdown: str, page, **_) -> str:
     folder_name, _, name = page.file.src_uri.rpartition("/")
-    if folder_name != "tests" or MARKER not in markdown:
+    if folder_name != "tests" or not any(marker in markdown for marker in (MARKER, *(f"<!-- {part} -->" for part in PARTS))):
         return markdown
     missing = "The results are shown on the website, and by `mkdocs serve` when GitHub can be reached."
-    return fill(markdown, name, tables) if name in tables else markdown.replace(MARKER, missing).replace(ISSUES, missing)
+    return fill(markdown, tables[name]) if name in tables else fill(fill(markdown, missing), dict.fromkeys(PARTS, missing))

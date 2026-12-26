@@ -1,0 +1,64 @@
+{
+  "job_id": "20261226-191237-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-SNIFFER-001",
+  "test_id": "CT-SNIFFER-001",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232 wifi-sniffer",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232, wifi-sniffer",
+  "source": "",
+  "statistics": {
+    "runs": 15,
+    "failed_runs": 6,
+    "failure_percent": 40.0,
+    "lowest_percent": 19.8,
+    "highest_percent": 64.3,
+    "failures_by_step": {
+      "test.tests": 6
+    }
+  },
+  "failed_steps": [
+    "test.tests"
+  ],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 2.0,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "failed",
+      "seconds": 18.4,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-SNIFFER-001": {
+      "mode": "hil",
+      "passed": 9,
+      "failed": 6,
+      "skipped": 0,
+      "seconds": 14.04,
+      "values": {
+        "frames": [
+          6769,
+          7202,
+          7202
+        ],
+        "skipped_at_the_start_bytes": [
+          0,
+          540,
+          66
+        ]
+      },
+      "description": "Receive Wi-Fi frames through USB: complete, in the order of time, and only of the chosen channel",
+      "category": "communication",
+      "fixture_id": "FIXTURE-026",
+      "picture": ""
+    }
+  }
+}

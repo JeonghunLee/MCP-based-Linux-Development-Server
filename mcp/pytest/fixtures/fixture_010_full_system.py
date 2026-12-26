@@ -19,6 +19,7 @@ FIXTURE_META = {
     "fixture_id": "FIXTURE-010",
     "interfaces": ["UART", "USB", "Network", "JTAG"],
     "equipments": ["FPGA", "Saleae", "Digilent"],
+    "functions": {"USB": ["(bulk transfer)"]},
     "modes": {
         "mock": {"enabled": True},
         "hil": {"enabled": False},

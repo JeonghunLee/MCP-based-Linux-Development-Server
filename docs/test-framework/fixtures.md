@@ -12,19 +12,27 @@
 
     | Where | Functions, for example |
     |---|---|
-    | **[Test Interface](test-interface.md)** | UART, USB, JTAG, network |
+    | **[Test Interface](test-interface.md)** | UART, JTAG, network, bulk transfer of USB |
     | **[Test Equipment](test-equipment.md)** | Wave generator, oscilloscope, logic analyzer, and power supply of the Analog Discovery 2; SPI, I2C, and GPIO of the FT2232H |
     | **[Test Tools](test-tools.md)** | `tcpdump`, `strace`, `gdb`, `ngspice` |
     | **[Profiler](profiler.md)** | `perf`, `massif`, `iperf3` |
 
     The FT2232H also has several: JTAG, UART, SPI, I2C, and GPIO. Only its UART is **one** function. JTAG on channel A and the UART on channel B are **two**, as in `FIXTURE-018`.
 
+    **USB is not a function, but a way to many of them.** So name the function behind it:
+
+    | Connected through USB | Function | Counts as |
+    |---|---|---|
+    | A USB-UART adapter, such as a CP210x | UART | **One** |
+    | FT2232H with JTAG and UART | JTAG, UART | **Two** |
+    | A board that is a USB device itself | Bulk transfer, serial port (CDC), keyboard (HID), or storage | One for each that the test uses |
+
     A fixture combines **two or more functions**, from the same place or from different ones:
 
     | The test needs | Example | Fixture |
     |---|---|---|
     | **An interface and an instrument** | UART + logic analyzer | **Yes** |
-    | **Several interfaces** | USB + UART | **Yes** |
+    | **Several interfaces** | UART + JTAG, as in `FIXTURE-018` | **Yes** |
     | **Several functions of one instrument** | Analog Discovery 2: wave generator + oscilloscope <br/> FT2232H: SPI + UART | **Yes** |
     | **Test tools or a profiler beside them** | Network + `tcpdump` + `perf` | **Yes** |
     | A single function | Only `iperf3`, or only the oscilloscope | **No**: the test names the part itself, see [A Test Without a Fixture](#a-test-without-a-fixture) |
@@ -73,13 +81,13 @@ flowchart LR
 | Fixture | Combines | hil | Tests |
 |---|---|---|---|
 | `FIXTURE-001` | UART + Saleae | Not yet | `CT-UART-001` |
-| `FIXTURE-002` | USB + Digilent | Not yet | `CT-USB-001` |
+| `FIXTURE-002` | USB (bulk transfer) + Digilent | Not yet | `CT-USB-001` |
 | `FIXTURE-004` | JTAG + FPGA | Not yet | `CT-FPGA-001` |
 | `FIXTURE-005` | Power Supply + Saleae + Digilent + SCPI | **Yes** | `CT-BENCH-001` to `006` |
-| `FIXTURE-007` | UART + USB + Saleae + Digilent | Not yet | `CT-BRIDGE-001` |
-| `FIXTURE-008` | USB + Network + Digilent | Not yet | `CT-GATEWAY-001` |
+| `FIXTURE-007` | UART + USB (bulk transfer) + Saleae + Digilent | Not yet | `CT-BRIDGE-001` |
+| `FIXTURE-008` | USB (bulk transfer) + Network + Digilent | Not yet | `CT-GATEWAY-001` |
 | `FIXTURE-009` | UART + FPGA + Saleae | Not yet | `CT-SOFTCORE-001` |
-| `FIXTURE-010` | UART + USB + Network + JTAG + FPGA + Saleae + Digilent | Not yet | `CT-SYSTEM-001` |
+| `FIXTURE-010` | UART + USB (bulk transfer) + Network + JTAG + FPGA + Saleae + Digilent | Not yet | `CT-SYSTEM-001` |
 | `FIXTURE-014` | Network + tcpdump + perf | **Yes** | `CT-NETWORK-002` |
 | `FIXTURE-018` | UART (FT2232H channel B) + JTAG (FT2232H channel A) + Firmware | **Yes** | `CT-PROFILE-001`, `CT-UART-004` |
 | `FIXTURE-019` | UART (FT2232H channel B) + strace + vmstat + perf | **Yes** | `CT-PROFILE-002`, `CT-TOOL-001`, `002` |

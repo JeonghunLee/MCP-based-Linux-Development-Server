@@ -16,6 +16,7 @@ FIXTURE_META = {
     "fixture_id": "FIXTURE-007",
     "interfaces": ["UART", "USB"],
     "equipments": ["Saleae", "Digilent"],
+    "functions": {"USB": ["(bulk transfer)"]},
     "modes": {
         "mock": {"enabled": True},
         "hil": {"enabled": False},

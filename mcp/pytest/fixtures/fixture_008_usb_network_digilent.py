@@ -15,6 +15,7 @@ FIXTURE_META = {
     "fixture_id": "FIXTURE-008",
     "interfaces": ["USB", "Network"],
     "equipments": ["Digilent"],
+    "functions": {"USB": ["(bulk transfer)"]},
     "modes": {
         "mock": {"enabled": True},
         "hil": {"enabled": False},

@@ -88,12 +88,18 @@ class HILBoardUART(TestInterface):
         self._port.dtr = True
         self.wait_for(b"tick 1\r\n", 5)
 
-    def test(self, name: str, until: bytes, timeout_seconds: float) -> bytes:
-        """Start one of the tests inside the firmware, and return what it prints up to the line with a text."""
+    def test(self, name: str, until: bytes, timeout_seconds: float, pause: float = 0) -> bytes:
+        """Start one of the tests inside the firmware, and return what it prints up to the line with a text.
+
+        With a pause, the command arrives letter by letter, as from a computer that is very busy.
+        """
         self._received.clear()
         command = f"!test {name}\n".encode()
-        self.write(command)
-        self.wait_for(command, 3)
+        for piece in [bytes([letter]) for letter in command] if pause else [command]:
+            self.write(piece)
+            time.sleep(pause)
+        if not pause:  # a tick can come between two letters
+            self.wait_for(command, 3)
         return b"\n" + self.wait_for(until, timeout_seconds) + self.wait_for(b"\n", 1)
 
     def wait_for(self, text: bytes, timeout_seconds: float) -> bytes:

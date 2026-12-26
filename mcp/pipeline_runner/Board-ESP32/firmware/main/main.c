@@ -146,23 +146,24 @@ static void run_test(const char *name)
 
 static void echo(void *unused)
 {
-    static uint8_t data[65];
+    static uint8_t data[64];
+    static char line[65];  // a command can come in pieces, when the computer is busy
+    int length = 0;
     while (true) {
-        int count = uart_read_bytes(CONSOLE, data, 64, pdMS_TO_TICKS(20));
-        if (count > 0 && count < 64 && data[0] == '!') {  // the rest of a command can come a little later
-            count += uart_read_bytes(CONSOLE, data + count, 64 - count, pdMS_TO_TICKS(20));
+        int count = uart_read_bytes(CONSOLE, data, sizeof(data), pdMS_TO_TICKS(20));
+        if (count <= 0) continue;
+        xSemaphoreTake(output, portMAX_DELAY);
+        uart_write_bytes(CONSOLE, data, count);
+        uart_wait_tx_done(CONSOLE, portMAX_DELAY);
+        for (int index = 0; index < count; index++) {
+            if (data[index] == '!') length = 0;  // a command begins, whatever came before
+            if (length < (int)sizeof(line) - 1) line[length++] = data[index];
+            if (data[index] != '\n') continue;
+            line[length - 1] = 0;
+            if (length > 7 && !memcmp(line, "!test ", 6)) run_test(line + 6);
+            length = 0;
         }
-        if (count > 0) {
-            xSemaphoreTake(output, portMAX_DELAY);
-            uart_write_bytes(CONSOLE, data, count);
-            uart_wait_tx_done(CONSOLE, portMAX_DELAY);
-            data[count] = 0;
-            if (count > 7 && !memcmp(data, "!test ", 6) && data[count - 1] == '\n') {
-                data[count - 1] = 0;
-                run_test((char *)data + 6);
-            }
-            xSemaphoreGive(output);
-        }
+        xSemaphoreGive(output);
     }
 }
 

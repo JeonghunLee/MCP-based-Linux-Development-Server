@@ -63,6 +63,7 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | `CT-ESP32-003` | Crash the firmware on purpose: the report names the function, and the board starts again | `FIXTURE-020` | **Yes** | Drives the reset line, and crashes the firmware |
 | `CT-ESP32-004` | Let the firmware hang on purpose: the watchdog finds the function and restarts the board | `FIXTURE-020` | **Yes** | Drives the reset line, and stops the firmware |
 | `CT-ESP32-005` | FreeRTOS measures the time of each task: the task work needs a quarter of one processor | `FIXTURE-020` | **Yes** | **Yes** |
+| `CT-ESP32-006` | Send a command letter by letter with pauses, as from a computer that is very busy: the ESP32 must still run it | `FIXTURE-020` | **Yes** | **Yes** |
 | `CT-GATEWAY-001` | Forward USB data to the network and check every packet | `FIXTURE-008` | **Yes** | Not yet |
 | `CT-JTAG-001` | Read the chip number of the target board 10 times through JTAG | - | **Yes** | Drives TCK, TDI, and TMS of the JTAG channel |
 | `CT-JTAG-002` | Stop the processor of the target board and let it continue, 5 times | - | **Yes** | Drives the JTAG channel, and stops the processor |

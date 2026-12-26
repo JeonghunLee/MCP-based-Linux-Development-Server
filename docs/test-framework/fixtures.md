@@ -91,7 +91,7 @@ flowchart LR
 | `FIXTURE-014` | Network + tcpdump + perf | **Yes** | `CT-NETWORK-002` |
 | `FIXTURE-018` | USB-UART (FT2232H channel B) + USB-JTAG (FT2232H channel A) + Firmware | **Yes** | `CT-PROFILE-001`, `CT-UART-004` |
 | `FIXTURE-019` | USB-UART (FT2232H channel B) + strace + vmstat + perf | **Yes** | `CT-PROFILE-002`, `CT-TOOL-001`, `002` |
-| `FIXTURE-020` | USB-UART (FT2232H channel B) + Backtrace | **Yes** | `CT-ESP32-001` to `005` |
+| `FIXTURE-020` | USB-UART (FT2232H channel B) + Backtrace | **Yes** | `CT-ESP32-001` to `006` |
 | `FIXTURE-021` | USB-UART (FT2232H channel B) + memcheck + helgrind + gdb + ltrace + massif + time | **Yes** | `CT-PROFILE-003`, `004`, `CT-TOOL-003` to `006` |
 | `FIXTURE-022` | cocotb + Icarus Verilog | Not yet | `CT-FPGA-002` to `006` |
 | `FIXTURE-024` | ngspice + Gerbv | Not yet | `CT-PCB-001` to `004` |

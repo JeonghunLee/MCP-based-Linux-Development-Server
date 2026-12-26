@@ -819,7 +819,7 @@ A summary never replaces its log: it can be wrong, so AI agents check important 
 | Debug | GDB / OpenOCD |
 | Profiling | perf / Valgrind / strace / gprof / uftrace, see [Profiler](https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/test-framework/profiler.html) |
 | Simulation | QEMU / Icarus Verilog / ngspice |
-| Circuit Board | KiCad / Gerbv / FastHenry / FastCap / openEMS / GNU Radio |
+| Circuit Board | KiCad / Gerbv / FastHenry / FastCap / openEMS / GNU Radio / Xyce |
 | Test Framework | pytest / cocotb |
 | Waveform Analysis | GTKWave / Python / Digilent WaveForms / Saleae Logic 2 |
 | Packets | tcpdump; Wireshark is **planned** |

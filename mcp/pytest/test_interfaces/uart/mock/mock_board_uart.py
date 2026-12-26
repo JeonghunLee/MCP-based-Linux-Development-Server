@@ -19,7 +19,7 @@ class MockBoardUART(MockUARTInterface):
     def restart(self) -> None:
         self._rx.clear()
 
-    def test(self, name: str, until: bytes, timeout_seconds: float) -> bytes:
+    def test(self, name: str, until: bytes, timeout_seconds: float, pause: float = 0) -> bytes:
         return {
             "memory": b"memory free=280000 lowest=270000 largest=110000 stack=4000\r\n",
             "tasks": b"tasks count=5 main=1 echo=2 work=250 IDLE0=990 IDLE1=748\r\n",

@@ -259,6 +259,7 @@ step board     lnxdev-pytest "$MCP_DIR/pytest/test_cases" --test-id "CT-ESP32-00
 
 !!! note "The USB-UART belongs to one program at a time"
     The runner keeps the USB-UART of `device` open, for `--expect` and for the log. For a step with `lnxdev-pytest`, it closes the USB-UART first and opens it again afterwards. So `--expect` and Test IDs work in the same pipeline.
+    Write `lnxdev-pytest` directly in the step. Hidden in a function that `bash -c` calls, the runner does not recognize it and keeps the USB-UART.
     What the board prints during such a step is only in the log of the tests, and a later `--expect` does not see it.
     Another program that opens the USB-UART, such as `esptool`, fails in a pipeline with `device`. Leave out `device` there, and reserve the adapter with `uses = ["ft2232"]`.
 

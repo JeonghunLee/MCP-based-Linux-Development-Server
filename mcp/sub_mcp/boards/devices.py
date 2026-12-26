@@ -425,7 +425,7 @@ def board_label(config: PipelineConfig) -> str:
     if config.device is None and (mode := config.variables.get("FIXTURE_MODE")):
         return " ".join([mode.upper(), *(config.uses if mode == "hil" else [])])
     if config.device is None:
-        return NO_BOARD
+        return " ".join(["HIL", *others]) if (others := _other_devices(config)) else NO_BOARD
     return f"{'MOCK' if find_device(config.device).target else 'HIL'} {config.device}"
 
 

@@ -100,6 +100,8 @@ What `get_mcp_status` shows today is explained in [MCP Overview](overview.md#lis
 
 ### Rules
 
+The first rule holds today. The second one describes the finished system, with a queue for every Sub MCP.
+
 --8<-- "README.md:sub-mcp-tools"
 
 --8<-- "README.md:sub-mcp-limits"

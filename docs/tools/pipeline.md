@@ -138,6 +138,9 @@ These pipelines are ready; the installation adds them:
 | `Board-ESP32-Profile` | Memory, tasks, and functions of the ESP32 | **Real, needs an approval** |
 | `Board-ESP32-Radio` | An ESP32-S3 listens to the Wi-Fi of the ESP32 | **Two real boards, needs an approval** |
 
+!!! success "Tried with the real boards"
+    All five pipelines `Board-ESP32` and `Board-ESP32-...` **passed** on 2026-12-26 on `Server-JH`, one run each. See [Pipeline Results](../tests/pipeline-results.md).
+
 !!! tip "Start with an example"
     Copy the folder of the pipeline that is closest to yours, and give the folder and its two files a new name. Pipelines for an STM32, a board with Linux, and a bench with instruments come with the [example settings](../workspace.md#example-settings).
 
@@ -249,6 +252,11 @@ step board     lnxdev-pytest "$MCP_DIR/pytest/test_cases" --test-id "CT-ESP32-00
 | **Test ID** | One test, for example `CT-UART-001`; it can run alone or in several pipelines | [Pytest Results](../tests/pytest-results.md), with the Pipeline ID that ran it |
 
 `Mock-Tests` is an example that needs no hardware: connections, then instruments, then the board.
+
+!!! danger "Only one program can open a USB-UART"
+    With `device` in the TOML file, the runner keeps the USB-UART of a real board open during the whole run, for `--expect` and for the log. A Test ID that opens the same USB-UART, such as `CT-ESP32-001`, then fails with `Can only operate on a valid file descriptor`.
+    Leave out `device` in such a pipeline, and reserve the adapter instead: `uses = ["ft2232"]`. Then use only Test IDs, and no `--expect` or `--send`. `Board-ESP32-Crash` is an example.
+    Tests through USB-JTAG, such as `CT-JTAG-001`, work in both ways.
 
 ### Order and Pauses
 

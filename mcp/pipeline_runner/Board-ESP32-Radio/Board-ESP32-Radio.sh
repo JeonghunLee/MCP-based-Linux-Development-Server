@@ -4,7 +4,7 @@
 tests() { lnxdev-pytest -q "$MCP_DIR/pytest" --fixture-mode hil --test-id "$1"; }
 export -f tests
 
-step alive --expect "tick" --timeout 10
+step alive bash -c 'tests "CT-UART-003"'                      # one tick a second, none is missing
 step sniffer bash -c 'tests "CT-SNIFFER-001"'                 # the instrument first: complete and in order
 step radio --pause 1 bash -c 'tests "CT-ESP32-002"'           # the radio of the board
 step signal --pause 1 bash -c 'tests "CT-SNIFFER-002"'        # how strong the board is heard

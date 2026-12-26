@@ -4,8 +4,8 @@
 tests() { lnxdev-pytest -q "$MCP_DIR/pytest" --fixture-mode hil --test-id "$1"; }
 export -f tests
 
-step alive --expect "tick" --timeout 10
+step alive bash -c 'tests "CT-UART-003"'                      # one tick a second, none is missing
 step memory --pause 1 bash -c 'tests "CT-ESP32-001"'          # free memory
 step tasks --pause 1 bash -c 'tests "CT-ESP32-005"'           # time of each task of FreeRTOS
 step functions --pause 1 bash -c 'tests "CT-PROFILE-001"'     # time of each function, through USB-JTAG
-step after --pause 2 --expect "tick" --timeout 10
+step after --pause 2 bash -c 'tests "CT-UART-003"'            # it still works

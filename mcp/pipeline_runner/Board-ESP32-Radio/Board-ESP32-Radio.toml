@@ -1,5 +1,5 @@
 # Settings of the pipeline "Board-ESP32-Radio". Its steps are in Board-ESP32-Radio.sh.
-device = "Board-ESP32"
 directory = "{mcp}/pytest"
-uses = ["wifi-sniffer"]
+uses = ["ft2232", "wifi-sniffer"]  # the ESP-Prog of the Board-ESP32, and the ESP32-S3
+# Not device = "Board-ESP32": the runner would keep its USB-UART open, and the tests could not open it.
 timeout_seconds = 600

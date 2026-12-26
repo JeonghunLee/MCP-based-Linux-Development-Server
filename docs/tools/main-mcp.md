@@ -102,6 +102,7 @@ In a terminal, `lnxdev-main_mcp status` shows the same status, and `lnxdev-main_
 
 !!! warning "The rest of this page is the plan"
     It describes how the finished Main MCP works.
+    These parts already work today: the access through [SSH and STDIO](#remote-access), [pipelines](#what-a-pipeline-is), the [watchdog](#watchdog) `systemd` that restarts the Main MCP, and the [results](#results).
 
 ## Remote Access
 

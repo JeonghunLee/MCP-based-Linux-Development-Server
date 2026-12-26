@@ -3,62 +3,72 @@
 <br/>
 
 !!! abstract "Pytest Results"
-    Tests of the **Target Board** and its instruments: one test or a group, once or repeatedly. Select a Test ID to see its Target Board, measurements, and pictures.
+    Tests of the **Target Board** and its instruments: one test or a group, once or repeatedly.
     Go Back to the [Test Results](index.md) · [Pipeline Results](pipeline-results.md)
+
+    | Section | Who started it |
+    |---|---|
+    | **[GitHub Issue](#github-issue)** | A request on GitHub |
+    | **[Local Test Result](#local-test-result)** | A person or an AI agent, directly on the server |
+
+## GitHub Issue
+
+<br/>
+
+!!! abstract "GitHub Issue"
+    The same tests, but asked for with a [GitHub Issue](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues), from anywhere and without a login on the server. The server runs it and answers in the issue. See [Repeat with GitHub Issues](../tools/repeat-tests.md).
+
+Select the **number** to open the issue with the request and the answer, or the **Test ID** to see the result.
+
+<!-- issue-table -->
+
+## Local Test Result
+
+<br/>
+
+!!! abstract "Local Test Result"
+    Tests that were started on the server itself, without an issue. They are here when they were started with `--publish`:
+
+    ```bash
+    lnxdev-board-test run CT-UART-003 --publish
+    ```
+
+!!! info "Stored in a DB Branch"
+    A **DB Branch** is a Git branch that stores only test results, like a database. The server pushes each result there, and this site reads it. Nobody edits it. See [DB Branches](index.md#db-branches).
+
+<!-- db-list -->
+
+!!! info "Servers that ran them"
+    Each result belongs to the server that ran it, with its own boards, instruments, and programs. Select a server to see all of them.
+
+<!-- server-list -->
 
 !!! info "Terms"
     | Term | Meaning |
     |---|---|
     | **Test ID** | The name of a test, such as `CT-JTAG-001`. With `*`, it is a group of tests |
+    | **Category** | What a test looks at: `functional`, `communication`, `timing`, or `debug` |
     | **Target Board** | The board that was tested |
     | **Mode** | `hil` (hardware in the loop) uses the real board, `mock` only imitates it |
-    | **Failed runs** | How many of the runs failed. One is enough for the result `failed` |
-    | **Server** | The [server](remote-server.md) that ran the test |
+    | **Latest** | The newest result, and a link to it |
+    | **Execution Count** | How often it has run, in all results together |
+    | **Failed runs** | How many of the runs of one job failed. One is enough for the result `failed` |
 
 !!! question "Why is this important"
     | Reason | Example |
     |---|---|
     | **`passed` with `mock` says nothing about the board** | It only proves that the test itself works |
     | **One failed run counts** | 1 of 10 is a real problem that happens only sometimes |
+    | **A high Execution Count makes a result trustworthy** | Passing once can be luck; passing 100 times is not |
 
-## Results
+### Continuous Tests
 
-<br/>
+One row for each test and mode, with its state today.
 
-<!-- result-tabs -->
+<!-- continuous-table -->
 
-## GitHub Remote
+### Recent Tests
 
-<br/>
+The latest 30 jobs, the newest first.
 
-!!! abstract "GitHub Remote"
-    Tests that somebody asked for with a [GitHub Issue](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues), from anywhere and without a login on the server. The server reads the issue, runs it, and answers there. See [Repeat with GitHub Issues](../tools/repeat-tests.md).
-
-<!-- issue-table -->
-
-!!! note "Issue"
-    Select the **number** to see the request and the answer of the server, and the **Test ID** to see the measurements and pictures. These results are also in **All Results** above.
-
-## Read a Result
-
-<br/>
-
-!!! example "Screen 1: the list"
-    ![List with the latest result of each Test ID, and below it all results](imgs/pytest_results.png)
-
-    | On the screen | Meaning |
-    |---|---|
-    | **Latest Result of Each Test ID** | The state today: one row for each test |
-    | **All Results** | The history, the newest first |
-    | **Test ID** | Select it to open the result |
-
-!!! example "Screen 2: one result"
-    ![Result page of CT-JTAG-001: 1 of 10 runs failed, with the board, the equipment, and the server](imgs/test_result.png)
-
-    | On the screen | Meaning |
-    |---|---|
-    | **Runs** | `1 of 10 runs failed`, and in brackets the range in which the real failure rate probably is. More runs make it smaller |
-    | **Target Board**, **Equipment** | What was tested, and through which device |
-    | **Execution ID** | The folder on the server with all logs: `result/<Execution ID>` |
-    | **Failed steps** | Where to look first |
-    | **Measurement**, below | The values of the test: of the last run, the lowest, and the highest |
+<!-- recent-table -->

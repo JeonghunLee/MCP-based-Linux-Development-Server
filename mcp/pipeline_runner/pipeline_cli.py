@@ -24,6 +24,7 @@ from main_mcp.config import (
 )
 from main_mcp.locks import DeviceBusy
 from main_mcp.process_name import show_command
+from pipeline_runner.db_branch import PLACE
 from pipeline_runner.pipeline import PipelineReport, StepReport
 from pipeline_runner.reports import send_reports
 from pipeline_runner.results import ResultFolder, describe_statistics, measure
@@ -143,6 +144,8 @@ def run_config(config: PipelineConfig, arguments: argparse.Namespace) -> int:
     planned = arguments.repeat or (None if arguments.minutes else 1)  # None: only the time limits the runs
     amount = f"{planned} time(s)" if planned else f"for {arguments.minutes:g} minutes"
     approve(config, amount, arguments.approved)
+    if arguments.publish and PLACE not in config.report:
+        config.report = [*config.report, PLACE]
     saved = load_result_dir()
     results = pipeline_runs.result_folder(config, saved)
     if config.device:
@@ -231,6 +234,7 @@ def add_run_arguments(command: argparse.ArgumentParser) -> None:
     command.add_argument("--stop-on-failure", action="store_true", help="end at the first run that fails")
     command.add_argument("--wait", type=float, default=0, metavar="SECONDS", help="wait for a board that is in use")
     command.add_argument("--approved", action="store_true", help="the user has approved this run on real hardware")
+    command.add_argument("--publish", action="store_true", help="send the result to the DB Branch, which can be public, so that the site shows it")
     command.add_argument("--json", action="store_true", help="print one JSON report at the end")
 
 

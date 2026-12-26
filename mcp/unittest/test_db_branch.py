@@ -212,7 +212,7 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     git("remote", "add", "origin", str(remote), folder=clone)
     index = tmp_path / "index.md"
     for name in ("index.md", "pytest-results.md", "pipeline-results.md", "remote-server.md"):
-        (tmp_path / name).write_text("# Test Results\n\n<!-- result-tabs -->\n\n## GitHub Remote\n\n<!-- issue-table -->\n")
+        (tmp_path / name).write_text("# Test Results\n\n<!-- result-tabs -->\n<!-- issue-table -->\n## Local\n<!-- db-list -->\n<!-- server-list -->\n### Continuous\n<!-- continuous-table -->\n### Recent\n<!-- recent-table -->\n")
     script = Path(__file__).parents[2] / "scripts" / "add_results.py"
     (clone / "mkdocs.yml").write_text("repo_url: https://github.com/owner/name\nnav:\n      - Remote Server:\n          - All Servers: tests/remote-server.md\n      - Next: a.md\n")
     subprocess.run([sys.executable, str(script), "--index", str(index)], cwd=clone, check=True)
@@ -222,10 +222,17 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     assert page.index('=== "db_result_01"') < page.index('=== "db_result_00"')
     assert f"](server-a/{names[1]}.md) | - | hello | [server-a](server-a/server.md) | none | - | **failed** | 1 of 1 |" in page
     page = (clone / "docs/tests/pipeline-results.md").read_text()
-    page, remote_page = page.split("## GitHub Remote")
-    assert page.count(f"[hello](server-a/{names[1]}.md)") == 2 and page.count(f"[hello](server-a/{names[0]}.md)") == 1
-    assert "**Jobs of GitHub issues: 1**, 0 passed, 1 failed." in remote_page and f"{names[0]}.md" not in remote_page
-    assert f"| **[#12](https://github.com/owner/name/issues/12)** | [hello](server-a/{names[1]}.md) |" in remote_page
+    issues, local = page.split("## Local")
+    assert "**Jobs of GitHub issues: 1**, 0 passed, 1 failed." in issues and f"{names[0]}.md" not in issues
+    assert f"| **[#12](https://github.com/owner/name/issues/12)** | [hello](server-a/{names[1]}.md) |" in issues
+    assert f"{names[1]}.md" not in local and "-table -->" not in page and "-list -->" not in page
+    branches, continuous = local.split("### Continuous")
+    assert "| **[db_result_00](https://github.com/owner/name/tree/db_result_00)** | 1 |" in branches
+    assert "| **[server-a](server-a/server.md)** |" in branches
+    continuous, recent = continuous.split("### Recent")
+    assert f"| none | **hello** | - | **passed**, [" in continuous and f"](server-a/{names[0]}.md) | 1 | [server-a]" in continuous
+    assert f"| [hello](server-a/{names[0]}.md) |" in recent
+    assert f"[db_result_00](https://github.com/owner/name/blob/db_result_00/docs/tests/server-a/{names[0]}.md)" in recent
     assert "| GitHub Issue | [#12](" in (clone / f"docs/tests/server-a/{names[1]}.md").read_text()
     assert "no results of GitHub issues yet" in (clone / "docs/tests/pytest-results.md").read_text()
     assert "no results yet" in (clone / "docs/tests/pytest-results.md").read_text()
@@ -240,6 +247,20 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
         assert text.split("\n")[2].startswith("Go Back to the [Test Results Index](../index.md) or to all [Pipeline Results](../pipeline-results.md)")
         assert f"](../server-a/{other}.md) | [server-a](../server-a/server.md) |" in text and text.count("this page") == 1
         assert (clone / f"docs/tests/server-a/{name}/run-001-wave_1.svg").exists()
+
+
+def test_continuous_tests_count_all_runs(monkeypatch):
+    """The newest result of each test and mode, and the runs of all jobs. A test that was only skipped is left out."""
+    monkeypatch.syspath_prepend(Path(__file__).parents[2] / "scripts")
+    from add_results import continuous_table
+
+    def result(day, passed, failed, skipped=0):
+        test = {"mode": "mock", "category": "timing", "passed": passed, "failed": failed, "skipped": skipped}
+        return {"job_id": f"2026010{day}-100000-t", "server": "s", "board": "MOCK", "db_branch": "db_result_00", "tests": {"CT-A-001": test, "CT-A-002": test | {"passed": 0, "failed": 0}}}
+
+    table = continuous_table([result(2, 9, 1), result(1, 5, 0)], "test", {})
+    assert "| timing | **CT-A-001** | mock | **failed**, [2026-01-02 10:00](s/20260102-100000-t.md#ct-a-001) | 15 | s | db_result_00 |" in table
+    assert "CT-A-002" not in table
 
 
 @pytest.mark.parametrize(
@@ -397,7 +418,7 @@ def test_programs_have_one_table_for_each_kind(monkeypatch):
 
 def test_a_server_with_a_new_name_keeps_its_results(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(Path(__file__).parents[2] / "scripts"))
-    from add_results import add_ways_back, kind_page, known_servers, server_table
+    from add_results import add_ways_back, known_servers, result_parts, server_table
 
     keys = ("system", "software", "programs", "interfaces", "equipment", "tests", "pipelines")
     new = {"server": "Server-JH", "former_names": "server-a, ../x", "version": "v1.0", "updated": "today"} | {key: [] for key in keys} | {"system": [["OS", "Ubuntu"]]}
@@ -416,7 +437,7 @@ def test_a_server_with_a_new_name_keeps_its_results(monkeypatch, tmp_path):
     assert "server-a" not in table and "2026-01-01 00:00" in table
     text = (tmp_path / "docs/tests/Server-JH/server.md").read_text()
     assert "Its name was server-a before." in text and "](../server-a/20260101-000000-x.md)" in text and "](../Server-JH/server.md)" in text
-    text = kind_page([result], "test", known)
+    text = result_parts([result], "test", known, {"Server-JH": new})["recent-table"]
     assert "](server-a/20260101-000000-x.md)" in text and "| [Server-JH](Server-JH/server.md) |" in text
 
 

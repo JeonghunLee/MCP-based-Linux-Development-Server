@@ -137,6 +137,14 @@ wait
     assert "pause_seconds of two" in str(wrong)
 
 
+def test_publish_only_when_asked(pipeline):
+    script = "step one true\nstep two true"
+    for option, expected in (((), False), (("--publish",), True)):
+        command = [part for part in pipeline(script, "", *option) if part != "--json"]
+        process = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        assert process.returncode == 0 and ("No report on GitHub" in process.stdout) == expected  # there is no [db_branch] here
+
+
 def test_stop_during_a_pause(pipeline, tmp_path):
     process = subprocess.Popen(pipeline("step one touch started\nstep two --pause 60 touch late"), stdout=subprocess.PIPE)
     while not any("pause of 60 s before test.two" in claim.progress for claim in main_client().status()):

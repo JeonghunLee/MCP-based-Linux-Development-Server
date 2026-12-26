@@ -16,11 +16,17 @@ import tarfile
 from pathlib import Path
 
 RESULTS = "docs/tests"
-MARKER, ISSUES = "<!-- result-tabs -->", "<!-- issue-table -->"
+MARKER = "<!-- result-tabs -->"
+PARTS = ("issue-table", "db-list", "server-list", "continuous-table", "recent-table")  # markers of the pages Pytest and Pipeline Results
 ROWS = 50  # in each tab
-ALL_ROWS = 200  # on the pages of one kind
+ALL_ROWS = 200  # of the GitHub issues
+RECENT = 30
 PAGES = {"test": ("pytest-results.md", "Pytest Results"), "pipeline": ("pipeline-results.md", "Pipeline Results")}
 SERVER_FILE, SERVER_PAGE = "server.json", "remote-server.md"
+EARLIER_ISSUES = {  # before results had the number of their issue
+    "20261226-085004-board-test": 9, "20261226-085144-board-test": 10, "20261226-130508-board-test": 11,
+    "20261226-131434-board-test": 12, "20261226-133004-board-test": 13, "20261226-141330-board-test": 14,
+}  # fmt: skip
 SAME = 10  # other results of the same test on a result page
 JOB = re.compile(r"[\w.-]+")
 RESULT_HEAD = "| Date | Test ID | Test Pipeline | Server | Target Board | Mode | Result | Failed runs |"
@@ -67,64 +73,106 @@ def server_link(name: str, known: dict[str, str], folder: str = "") -> str:
     return f"[{known[name]}]({folder}{known[name]}/server.md)" if name in known else name
 
 
-def kind_page(results: list[dict], kind: str, known: dict[str, str]) -> str:
-    """Return the tables of the page Pytest Results or Pipeline Results: the latest result of each test, then all results."""
-    results = sorted((data for data in results if kind_of(data) == kind), key=lambda data: data["job_id"], reverse=True)
-    if not results:
-        return "There are no results yet."
-    name = "Test ID" if kind == "test" else "Pipeline"
-    head = [f"| {name} | Target Board | Mode | Result | Failed runs | Date | Server |", "|---|---|---|---|---|---|---|"]
-
-    def line(data: dict) -> str:
-        statistics = data["statistics"]
-        result, link = "failed" if statistics["failed_runs"] else "passed", f"{data['server']}/{data['job_id']}.md"
-        shown = data.get("test_id") or data["pipeline"] if kind == "test" else data["pipeline"]
-        return (
-            f"| [{shown}]({link}) | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} | **{result}** "
-            f"| {statistics['failed_runs']} of {statistics['runs']} | {date_of(data)} | {server_link(data['server'], known)} |"
-        )
-
-    latest: dict[tuple[str, str], dict] = {}
-    for data in results:
-        latest.setdefault((data.get("test_id") or data["pipeline"] if kind == "test" else data["pipeline"], data["board"]), data)
-    lines = [f"### Latest Result of Each {name}", "", *head, *(line(latest[key]) for key in sorted(latest)), ""]
-    count = f"Latest {ALL_ROWS} of {len(results)}." if len(results) > ALL_ROWS else f"{len(results)} results, the newest first."
-    return "\n".join([*lines, "### All Results", "", count, "", *head, *(line(data) for data in results[:ALL_ROWS])])
-
-
 def repository(config: Path = Path("mkdocs.yml")) -> str:
     """Return the address of the project on GitHub, or ""."""
     address = re.search(r"^repo_url: (https://\S+?)/?$", config.read_text(encoding="utf-8"), re.MULTILINE) if config.is_file() else None
     return address[1] if address else ""
 
 
+def issue_of(data: dict) -> int | None:
+    """Return the number of the GitHub issue that asked for a result, or None if it was started on the server."""
+    number = data.get("issue", EARLIER_ISSUES.get(data["job_id"]))
+    return number if type(number) is int else None
+
+
 def issue_link(data: dict) -> str:
-    """Link the GitHub issue that asked for a result. Results without one were started on the server."""
-    number = data.get("issue")
-    return (f"[#{number}]({url}/issues/{number})" if (url := repository()) else f"#{number}") if type(number) is int else ""
+    number = issue_of(data)
+    return "" if number is None else f"[#{number}]({url}/issues/{number})" if (url := repository()) else f"#{number}"
 
 
-def issue_page(results: list[dict], kind: str, known: dict[str, str]) -> str:
-    """Return the table of the results that were asked for with a GitHub issue."""
-    found = sorted((data for data in results if kind_of(data) == kind and issue_link(data)), key=lambda data: data["job_id"], reverse=True)
-    if not found:
-        return "There are no results of GitHub issues yet."
-    failed = sum(bool(data["statistics"]["failed_runs"]) for data in found)
-    lines = [f"**Jobs of GitHub issues: {len(found)}**, {len(found) - failed} passed, {failed} failed.", ""]
-    lines += [f"| Issue | {'Test ID' if kind == 'test' else 'Pipeline'} | Target Board | Mode | Result | Failed runs | Date | Server |", "|" + "---|" * 8]
-    for data in found[:ALL_ROWS]:
-        statistics = data["statistics"]
-        name = data.get("test_id") or data["pipeline"] if kind == "test" else data["pipeline"]
-        lines.append(
-            f"| **{issue_link(data)}** | [{name}]({data['server']}/{data['job_id']}.md) | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} "
-            f"| **{'failed' if statistics['failed_runs'] else 'passed'}** | {statistics['failed_runs']} of {statistics['runs']} | {date_of(data)} | {server_link(data['server'], known)} |"
+def branch_link(data: dict) -> str:
+    """Link the report on the DB Branch."""
+    branch, url = data.get("db_branch", "-"), repository()
+    return f"[{branch}]({url}/blob/{branch}/{RESULTS}/{data['server']}/{data['job_id']}.md)" if url and branch != "-" else branch
+
+
+def _table(columns: str, rows: list[str]) -> str:
+    return "\n".join([columns, "|" + "---|" * (columns.count("|") - 1), *rows])
+
+
+def result_rows(results: list[dict], kind: str, known: dict[str, str], issue: bool = False) -> list[str]:
+    rows = []
+    for data in results:
+        statistics, name = data["statistics"], data.get("test_id") or data["pipeline"] if kind == "test" else data["pipeline"]
+        rows.append(
+            (f"| **{issue_link(data)}** " if issue else "")
+            + f"| [{name}]({data['server']}/{data['job_id']}.md) | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} "
+            f"| **{'failed' if statistics['failed_runs'] else 'passed'}** | {statistics['failed_runs']} of {statistics['runs']} | {date_of(data)} "
+            f"| {server_link(data['server'], known)} | {branch_link(data)} |"
         )
-    return "\n".join(lines)
+    return rows
 
 
-def fill(text: str, name: str, tables: dict[str, str]) -> str:
+def continuous_table(results: list[dict], kind: str, known: dict[str, str]) -> str:
+    """Return one row for each test, or pipeline, and mode: the latest result, and how often it has run. Results are sorted, the newest first."""
+    found: dict[tuple[str, str, str], list] = {}  # the newest result, whether it passed, its address, and all runs
+    for data in results:
+        page = f"{data['server']}/{data['job_id']}.md"
+        if kind == "pipeline":
+            runs, failed = data["statistics"]["runs"], data["statistics"]["failed_runs"]
+            entries = [((data.get("target_board", data["board"]), data["pipeline"], data.get("fixture_mode") or "-"), runs, failed, page)]
+        else:
+            entries = [
+                ((test.get("category") or "-", name, test["mode"]), test["passed"] + test["failed"], test["failed"], f"{page}#{name.lower()}")
+                for name, test in data.get("tests", {}).items()
+            ]
+        for key, runs, failed, address in entries:
+            if runs:  # a test that was only skipped has no result
+                found.setdefault(key, [data, not failed, address, 0])[3] += runs
+    if not found:
+        return "There are no results yet."
+    rows = [
+        f"| {group} | **{re.sub(r'[|<>`]', ' ', name)}** | {mode} | **{'passed' if passed else 'failed'}**, [{date_of(data)}]({address}) | {runs} | {server_link(data['server'], known)} | {branch_link(data)} |"
+        for (group, name, mode), (data, passed, address, runs) in sorted(found.items(), key=lambda item: item[0])
+    ]
+    head = "| Category | Test ID |" if kind == "test" else "| Target Board | Pipeline |"
+    return _table(f"{head} Mode | Latest | Execution Count | Server | DB Branch |", rows)
+
+
+def result_parts(results: list[dict], kind: str, known: dict[str, str], servers: dict[str, dict]) -> dict[str, str]:
+    """Return the tables of the page Pytest Results or Pipeline Results, by the names of their markers."""
+    own = sorted((data for data in results if kind_of(data) == kind), key=lambda data: data["job_id"], reverse=True)
+    issues, local = [data for data in own if issue_of(data) is not None], [data for data in own if issue_of(data) is None]
+    name, columns = "Test ID" if kind == "test" else "Pipeline", "Target Board | Mode | Result | Failed runs | Date | Server | DB Branch |"
+    failed = sum(bool(data["statistics"]["failed_runs"]) for data in issues)
+    count = f"**Jobs of GitHub issues: {len(issues)}**, {len(issues) - failed} passed, {failed} failed.\n\n"
+    branches = {}
+    for data in local:
+        branches.setdefault(data.get("db_branch", "-"), []).append(data)
+    url = repository()
+    names = sorted({known.get(data["server"], data["server"]) for data in local})
+    return {
+        "issue-table": count + _table(f"| Issue | {name} | {columns}", result_rows(issues[:ALL_ROWS], kind, known, True)) if issues else "There are no results of GitHub issues yet.",
+        "db-list": _table(
+            "| DB Branch | Jobs | Latest | Servers |",
+            [f"| {f'**[{branch}]({url}/tree/{branch})**' if url else branch} | {len(jobs)} | {date_of(jobs[0])} | {', '.join(sorted({known.get(job['server'], job['server']) for job in jobs}))} |" for branch, jobs in branches.items()],
+        ) if local else "There are no results yet.",
+        "server-list": _table(
+            "| Server | OS | Target Board | Equipment |",
+            [_row([f"**{server_link(server, known)}**", *((servers[server]["system"][0][1], _names(servers[server]["interfaces"], 1), _names(servers[server]["equipment"], 0)) if server in servers else ("-", "-", "-"))]) for server in names],
+        ) if local else "There are no results yet.",
+        "continuous-table": continuous_table(local, kind, known),
+        "recent-table": (f"Latest {RECENT} of {len(local)}.\n\n" if len(local) > RECENT else "") + _table(f"| {name} | {columns}", result_rows(local[:RECENT], kind, known)) if local else "There are no results yet.",
+    }
+
+
+def fill(text: str, tables: str | dict[str, str]) -> str:
     """Put the tables of a page in the place of their markers."""
-    return text.replace(MARKER, tables[name]).replace(ISSUES, tables.get(f"{name} issues", ""))
+    if isinstance(tables, str):
+        return text.replace(MARKER, tables)
+    for part in PARTS:
+        text = text.replace(f"<!-- {part} -->", tables[part])
+    return text
 
 
 def names_of(data: dict) -> tuple[str, str]:
@@ -376,6 +424,7 @@ def read_branch(branch: str, results: list[dict], root: Path, servers: dict[str,
                             servers[data["server"]] = data
                     continue
                 row(data, {})  # a result without everything that a row needs is not used
+                data["db_branch"] = branch
                 own.append(data)
                 if (root / name).with_suffix(".md").is_file():
                     results.append(data)
@@ -405,7 +454,7 @@ def add_to_menu(config: Path, servers: list[tuple[str, str]]) -> None:
     config.write_text(re.sub(rf"^          - All Servers: {RESULTS.removeprefix('docs/')}/{SERVER_PAGE}$", lambda found: found[0] + entries, text, flags=re.MULTILINE), encoding="utf-8")
 
 
-def collect(root: Path) -> dict[str, str]:
+def collect(root: Path) -> dict[str, str | dict[str, str]]:
     """Copy the results of all db branches to docs/tests in root, and return the tables for the pages of the results."""
     results: list[dict] = []
     servers: dict[str, dict] = {}
@@ -413,8 +462,9 @@ def collect(root: Path) -> dict[str, str]:
     known = known_servers(servers)
     tabs = "\n\n".join(tab(branch, own, known) for branch, own in branches.items()) or "There are no results yet."
     add_ways_back(results, root, known)
-    issues = {f"{name} issues": issue_page(results, kind, known) for kind, (name, _) in PAGES.items()}
-    return issues | {"index.md": tabs, SERVER_PAGE: server_table(servers, results, root, known)} | {name: kind_page(results, kind, known) for kind, (name, _) in PAGES.items()}
+    return {"index.md": tabs, SERVER_PAGE: server_table(servers, results, root, known)} | {
+        name: result_parts(results, kind, known, servers) for kind, (name, _) in PAGES.items()
+    }
 
 
 def main() -> None:
@@ -422,10 +472,9 @@ def main() -> None:
     parser.add_argument("--index", type=Path, default=Path(RESULTS) / "index.md", help="the page that gets the tabs; the pages for tests and pipelines are next to it")
     index = parser.parse_args().index
     Path(RESULTS).mkdir(parents=True, exist_ok=True)
-    tables = collect(Path())
-    for name in ("index.md", SERVER_PAGE, *(name for name, _ in PAGES.values())):
+    for name, tables in collect(Path()).items():
         page = (index if name == "index.md" else index.with_name(name)).read_text(encoding="utf-8")
-        (Path(RESULTS) / name).write_text(fill(page, name, tables), encoding="utf-8")
+        (Path(RESULTS) / name).write_text(fill(page, tables), encoding="utf-8")
     if (config := Path("mkdocs.yml")).is_file():
         add_to_menu(config, server_menu(Path()))
 

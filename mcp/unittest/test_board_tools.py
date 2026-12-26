@@ -118,6 +118,37 @@ def test_backtrace_is_that_of_the_processor_with_the_error():
     assert MockBacktrace().functions(b"boot") == []
 
 
+@pytest.mark.skipif(not all(map(shutil.which, ("gcc", "valgrind", "gdb"))), reason="needs gcc, valgrind, and gdb")
+def test_tools_find_the_mistakes_of_the_client():
+    from test_tools import BoardClient
+
+    board, port = pty.openpty()
+    running = threading.Event()
+
+    def echo():
+        while not running.is_set():
+            try:
+                os.write(board, os.read(board, 100))
+            except OSError:  # no program has the port open
+                time.sleep(0.01)
+
+    threading.Thread(target=echo, daemon=True).start()
+    client = BoardClient(os.ttyname(port))
+    client.connect()
+    try:
+        assert client.run("memcheck").code == 0
+        leak = client.run("memcheck", "leak")
+        assert leak.code == 99 and "definitely lost" in leak.lines[0]
+        assert client.run("helgrind").code == 0
+        assert client.run("helgrind", "race").code == 99
+        assert any("crash_client" in line for line in client.run("gdb", "crash").lines)
+    finally:
+        client.disconnect()
+        running.set()
+        os.write(port, b"end")
+        os.close(port)
+
+
 class FakeOpenOcd:
     def __init__(self, config):
         self.commands = []

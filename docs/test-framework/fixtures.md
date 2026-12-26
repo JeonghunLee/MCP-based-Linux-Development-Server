@@ -54,6 +54,7 @@ flowchart LR
 | `FIXTURE-018` | UART + JTAG + FT2232H + Firmware | **Yes** | `CT-PROFILE-001` to `004` |
 | `FIXTURE-019` | UART + FT2232H + strace + vmstat + perf | **Yes** | `CT-PROFILE-002` to `002` |
 | `FIXTURE-020` | UART + FT2232H + Backtrace | **Yes** | `CT-ESP32-001` to `004` |
+| `FIXTURE-021` | UART + FT2232H + memcheck + helgrind + gdb + ltrace + massif + time | **Yes** | `CT-PROFILE-003` to `006` |
 
 <!-- /fixtures -->
 

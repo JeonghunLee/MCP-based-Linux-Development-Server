@@ -96,6 +96,7 @@ Test tools
 | **`MISSING`** | It is not installed | `Setup: Install Missing Tools`, or the command at the end of the list |
 | **`NO PERMISSION`** | It is installed, but this account may not use it | Decide yourself, then type the command at the end of the list |
 | `not needed` | No device in the settings uses it | Nothing |
+| `not possible` | The kernel of this server does not have it, such as `usbmon` in WSL | Use a server with Linux and without WSL |
 
 !!! warning "Permissions are never set automatically"
     Some of them let every user of the server see all network packets or USB transfers. So the list only shows the command.

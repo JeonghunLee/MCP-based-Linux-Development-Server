@@ -12,7 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import DeviceEntry, load_config, load_local_llm_config, load_tools_dir
 
-OK, MISSING, NO_PERMISSION, NOT_NEEDED = "OK", "MISSING", "NO PERMISSION", "not needed"
+OK, MISSING, NO_PERMISSION, NOT_NEEDED, NOT_POSSIBLE = "OK", "MISSING", "NO PERMISSION", "not needed", "not possible"
 
 
 @dataclass(frozen=True)
@@ -26,6 +26,7 @@ class Item:
     allowed: Callable[[], bool] | None = None  # may this account use it?
     permission: str = ""  # the command that allows it
     needed: Callable[[], bool] | None = None  # is it needed with the settings of this server?
+    possible: Callable[[], bool] | None = None  # can this computer have it at all?
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,14 @@ def _may_capture() -> bool:
         return False
 
 
+def _kernel_has_usbmon() -> bool:
+    """The kernel of WSL is built without it."""
+    if Path("/dev/usbmon0").exists():
+        return True
+    modinfo = find("modinfo")
+    return not modinfo or subprocess.run([modinfo, "usbmon"], stdin=subprocess.DEVNULL, capture_output=True, timeout=10).returncode == 0
+
+
 def _any_device(test: Callable[[DeviceEntry], object]) -> Callable[[], bool]:
     def needed() -> bool:
         return any(map(test, load_config().devices.values()))
@@ -103,7 +112,7 @@ ITEMS = [
     Item("Test tools", "valgrind", "memcheck, helgrind, and massif", "valgrind"),
     Item("Test tools", "tcpdump", "Network packets", "tcpdump", allowed=_may_capture,
          permission='sudo setcap cap_net_raw,cap_net_admin=eip "$(command -v tcpdump)"     # every user can then see all packets'),
-    Item("Test tools", "usbmon", "USB transfers", how="sudo modprobe usbmon", find=lambda: Path("/dev/usbmon0").exists(),
+    Item("Test tools", "usbmon", "USB transfers; the kernel must have it", possible=_kernel_has_usbmon, how="sudo modprobe usbmon", find=lambda: Path("/dev/usbmon0").exists(),
          allowed=lambda: os.access("/dev/usbmon0", os.R_OK), permission='sudo setfacl -m "u:$USER:r" /dev/usbmon*     # until the next restart'),
     Item("Profilers", "perf", "Functions that need the CPU", "linux-tools-generic", find=_perf, allowed=_may_use_perf,
          permission="sudo sysctl kernel.perf_event_paranoid=2     # until the next restart"),
@@ -119,6 +128,8 @@ def check(item: Item) -> str:
     try:
         if item.needed and not item.needed():
             return NOT_NEEDED
+        if item.possible and not item.possible():
+            return NOT_POSSIBLE
         if not (item.find() if item.find else find(item.name)):
             return MISSING
         return OK if not item.allowed or item.allowed() else NO_PERMISSION
@@ -140,10 +151,10 @@ def as_text(rows: list[Row]) -> str:
         if row.item.group != group:
             group = row.item.group
             lines += ["", group]
-        mark = "x" if row.state == OK else "-" if row.state == NOT_NEEDED else " "
+        mark = "x" if row.state == OK else "-" if row.state in (NOT_NEEDED, NOT_POSSIBLE) else " "
         lines.append(f"  [{mark}] {row.item.name:17} {row.state:14} {row.item.purpose}")
-    count = sum(row.state in (OK, NOT_NEEDED) for row in rows)
-    lines += ["", f"{count} of {len(rows)} are ready."]
+    count = sum(row.state in (OK, NOT_NEEDED, NOT_POSSIBLE) for row in rows)
+    lines += ["", f"{count} of {len(rows)} are ready or not needed."]
     steps = []
     if packages := missing_packages(rows):
         steps += ["lnxdev-config --check --install     # asks for your password, and installs:", f"    {' '.join(packages)}"]

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from main_mcp import checklist, make_config
-from main_mcp.checklist import MISSING, NO_PERMISSION, NOT_NEEDED, OK, Item
+from main_mcp.checklist import MISSING, NO_PERMISSION, NOT_NEEDED, NOT_POSSIBLE, OK, Item
 from sub_mcp.profiling import profiler
 
 
@@ -19,6 +19,7 @@ def items(monkeypatch):
         Item("Tools", "other", "is not a package", how="do this", find=lambda: False),
         Item("Tools", "closed", "needs a permission", "closed", find=lambda: True, allowed=lambda: False, permission="allow this"),
         Item("Tools", "unused", "no device uses it", find=lambda: False, needed=lambda: False),
+        Item("Tools", "never", "not in this kernel", how="never shown", find=lambda: False, possible=lambda: False),
     ])  # fmt: skip
 
 
@@ -29,11 +30,12 @@ def command(monkeypatch, capsys, *arguments):
 
 
 def test_states_and_steps(items, monkeypatch, capsys):
-    assert [row.state for row in checklist.checklist()] == [OK, MISSING, MISSING, NO_PERMISSION, NOT_NEEDED]
+    assert [row.state for row in checklist.checklist()] == [OK, MISSING, MISSING, NO_PERMISSION, NOT_NEEDED, NOT_POSSIBLE]
     code, output = command(monkeypatch, capsys, "--check")
-    assert code == 0 and "2 of 5 are ready." in output
+    assert code == 0 and "3 of 6 are ready" in output
     assert "[x] good" in output and "[ ] gone" in output and "[-] unused" in output
     assert "gone-package" in output and "do this" in output and "allow this" in output
+    assert "[-] never" in output and "never shown" not in output
 
 
 def test_install_only_missing_packages(items, monkeypatch, capsys):

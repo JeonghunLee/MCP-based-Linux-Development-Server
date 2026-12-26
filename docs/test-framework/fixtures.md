@@ -251,7 +251,7 @@ with connected(tcpdump, perf, network):
 | `tcpdump` | `FIXTURE-014` | The packets between the server and the board |
 | **`memcheck`, `helgrind`, `gdb`, `ltrace`** | `FIXTURE-021` | Mistakes of a C program that talks to the board: a leak, a race, and a crash are made on purpose and found |
 | **`massif`, `time`** | `FIXTURE-021` | Memory and time of the same program |
-| `usbmon`, `ftrace` | - | **Planned**: they need an administrator |
+| `usbmon`, `ftrace` | - | **Planned**: they need an administrator, and WSL has no `usbmon` |
 
 !!! tip "One tool at a time"
     Tools also measure each other. So in `FIXTURE-019`, each test starts only the one that it needs.

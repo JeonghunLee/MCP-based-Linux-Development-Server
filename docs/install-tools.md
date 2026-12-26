@@ -46,7 +46,7 @@ Run them in the VS Code window **on the server**:
 
 | Order | Task | What it does | Terminal |
 |---|---|---|---|
-| **1** | **`Setup: Checklist`** | Shows what is there and what is missing. It changes nothing | `lnxdev-config --check` |
+| **1** | **`Setup: Checklist`** | Shows what is there and what is missing: programs, permissions, and [the devices in the settings](#settings-and-devices). It changes nothing | `lnxdev-config --check` |
 | **2** | Your browser | [Download](#download-by-hand) the files that the checklist names; only with a Digilent device | - |
 | **3** | **`Setup: Install Missing Tools`** | Installs all packages, adds the repository of KiCad, and installs the downloaded files. It asks for your password | `lnxdev-config --check --install` |
 | **4** | `Setup: Checklist` again | Shows what is left: [a way of its own](#a-way-of-its-own) and [permissions](#permissions) | `lnxdev-config --check` |
@@ -85,6 +85,32 @@ Run them in the VS Code window **on the server**:
     Permissions, which only you decide:
       sudo setcap cap_net_raw,cap_net_admin=eip "$(command -v tcpdump)"     # every user can then see all packets
     ```
+
+### Settings and Devices
+
+The second part of the list compares the settings in `mcp/configs` with what is really connected. It opens no device:
+
+```text
+Instruments in the settings
+  [x] ft2232            Connected            FT2232H on ESP-Prog, 0403:6010
+  [x] digilent          Connected            Analog Discovery 2, 0403:6014
+  [x] wifi-sniffer      Connected            ESP32-S3 that listens to the Wi-Fi of the board on ESP32-S3-DevKitC-1, 303a:4001
+
+Boards in the settings
+  [x] sim-1             No hardware needed   Virtual UART and GDB, QEMU
+  [x] Board-ESP32       Connected            USB-UART, ft2232
+  [x] Board-ESP32       Connected            USB-JTAG or SWD, ft2232
+```
+
+| State | Meaning | What to do |
+|---|---|---|
+| `Connected` | It is in the settings, and Linux sees it | Nothing |
+| **`Not connected`** | It is in the settings, but Linux does not see it | Check cable and power. In WSL, attach it again with `usbipd` |
+| **`Not in the settings`** | It is connected, but nobody has described it | `lnxdev-config --write` |
+| **`Wrong`** | The settings of a pipeline have a mistake | Correct the file that is named |
+| `Not checked` | Only a test can tell, such as a board with `ssh` | Run a test |
+
+### States of the Programs
 
 | State | Meaning | What to do |
 |---|---|---|
@@ -132,6 +158,7 @@ Run them in the VS Code window **on the server**:
 |  | `vmstat` | Load of the server | `procps` |
 |  | `gprof` | Time and calls of each function | `binutils` |
 |  | `uftrace` | Exact time of each call of a function | `uftrace` |
+|  | `systemd-analyze` | What was slow when the server started | `systemd` |
 |  | `iperf3` | Speed of the network | `iperf3` |
 
 <!-- /tools:automatic -->

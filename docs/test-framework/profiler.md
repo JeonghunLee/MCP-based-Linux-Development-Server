@@ -396,7 +396,7 @@ One bar for each service, from its begin until it is ready. The program `bootcha
 `lnxdev-config --check` shows what is missing, and `lnxdev-config --check --install` installs it, see [Install Tools](../install-tools.md). By hand:
 
 ```bash
-sudo apt install linux-tools-generic valgrind time procps iperf3
+sudo apt install linux-tools-generic valgrind time procps iperf3 binutils uftrace
 ```
 
 A tool that is missing or has no permission makes the step fail, and the log shows the reason.

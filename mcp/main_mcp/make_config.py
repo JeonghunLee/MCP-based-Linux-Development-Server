@@ -13,7 +13,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from main_mcp import checklist
+from main_mcp import check_settings, checklist
 from main_mcp.config import DEVICE_NAME, DeviceEntry, config_path, load_config
 from main_mcp.process_name import show_command
 from sub_mcp.equipment.usb import CHIPS, FTDI_CHIPS, UsbAdapter, adapter_of, read_adapters
@@ -232,7 +232,7 @@ def main() -> int:
     parser.add_argument("--supported", action="store_true", help="show the supported boards, chips, and instruments")
     parser.add_argument("--server", action="store_true", help="show the description of this server for the page Remote Server")
     parser.add_argument("--publish", action="store_true", help="with --server: send it to the DB Branch, which can be public")
-    parser.add_argument("--check", action="store_true", help="show the checklist: which programs and permissions this server has")
+    parser.add_argument("--check", action="store_true", help="show the checklist: programs, permissions, and whether the devices in the settings are connected")
     parser.add_argument("--install", action="store_true", help="with --check: install the missing packages and the downloaded files, with sudo")
     arguments = parser.parse_args()
     if arguments.publish and not arguments.server:
@@ -247,6 +247,7 @@ def main() -> int:
         if arguments.check:
             rows = checklist.checklist()
             print(checklist.as_text(rows))
+            print(f"\n{check_settings.as_text(is_known)}")
             return checklist.install(rows) if arguments.install else 0
         if arguments.server:
             return show_server(arguments.publish)

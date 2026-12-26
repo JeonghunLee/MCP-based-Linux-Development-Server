@@ -5,8 +5,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from main_mcp import checklist, make_config
+from main_mcp import check_settings, checklist, make_config
 from main_mcp.checklist import MISSING, NO_PERMISSION, NOT_NEEDED, NOT_POSSIBLE, OK, Item
+from main_mcp.config import DeviceEntry
+from pipeline_runner import server_info
+from sub_mcp.equipment.usb import UsbAdapter
 from sub_mcp.profiling import profiler
 
 
@@ -26,6 +29,7 @@ def items(monkeypatch):
 
 
 def command(monkeypatch, capsys, *arguments):
+    monkeypatch.setattr(check_settings, "settings_rows", lambda is_known: [])
     monkeypatch.setattr(sys, "argv", ["lnxdev-config", *arguments])
     code = make_config.main()
     return code, capsys.readouterr().out
@@ -79,3 +83,31 @@ def test_every_tool_of_the_steps_is_in_the_list():
     packages = {item.package for item in checklist.ITEMS}
     assert set(profiler.PACKAGES.values()) <= packages
     assert all(item.package or item.how or item.permission or (item.download and item.file) for item in checklist.ITEMS)
+
+
+def adapter(usb_id, chip="", ports=()):
+    return UsbAdapter("ftdi" if chip else "serial", usb_id, chip, "maker", "product", "", False, False, list(ports))
+
+
+@pytest.mark.parametrize("wsl", [True, False])
+def test_settings(monkeypatch, tmp_path, wsl):
+    port = tmp_path / "usb-port"
+    port.touch()
+    devices = {
+        "ft2232": DeviceEntry("FT2232H", None, None, 0, None, usb_id="0403:6010"),
+        "gone": DeviceEntry("Sniffer", None, None, 0, None, usb_id="303a:4001"),
+        "board-a": DeviceEntry("Board", None, str(port), 115200, None),
+        "sim-1": DeviceEntry("Virtual", "qemu-mps2-an385", None, 0, None),
+    }
+    connected = [adapter("0403:6010", "FT2232H"), adapter("10c4:ea60", ports=[str(port)]), adapter("1a86:7523")]
+    monkeypatch.setattr(check_settings, "load_config", lambda: SimpleNamespace(devices=devices))
+    monkeypatch.setattr(check_settings, "load_pipelines", lambda: ({}, {"broken": "no steps"}))
+    monkeypatch.setattr(check_settings, "read_adapters", lambda: connected)
+    monkeypatch.setattr(check_settings, "in_wsl", lambda: wsl)
+    monkeypatch.setattr(server_info, "usb_error", lambda usb_id, number: "" if usb_id == "0403:6010" else "missing")
+    text = check_settings.as_text(make_config.is_known)
+    lines = {line.split("] ")[1].split()[0]: line for line in text.splitlines() if line.startswith("  [")}
+    assert "[x] ft2232" in lines["ft2232"] and "[ ] gone" in lines["gone"] and "Not connected" in lines["gone"]
+    assert "[x] board-a" in lines["board-a"] and "USB-UART" in lines["board-a"] and "[x] sim-1" in lines["sim-1"]
+    assert "Not in the settings" in lines["1a86:7523"] and "10c4:ea60" not in lines  # the board uses this one
+    assert "no steps" in lines["broken"] and ("usbipd attach" in text) == wsl

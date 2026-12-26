@@ -6,8 +6,8 @@
     Build our own firmware with ESP-IDF, run it on a **virtual ESP32** (`Sim-ESP32`) and on the **real board** (`Board-ESP32`), and test the board through **JTAG** and its **UART**.
     [Boards](../target-board.md) · [Pipeline Runner](pipeline.md) · [Virtual Board](virtual-board.md)
 
-!!! warning "Planned"
-    Nothing on this page is implemented yet, except reading the JTAG chip number (`CT-JTAG-001`). The [status](#status) shows what is ready.
+!!! success "Works"
+    Both pipelines passed on 2026-12-26, on the virtual and on the real ESP32. The [status](#status) shows each part.
 
 ```mermaid
 flowchart LR
@@ -46,13 +46,41 @@ flowchart LR
 
 <br/>
 
-| Order | Part | Status |
+| Part | Virtual: `Sim-ESP32` | Real: `Board-ESP32` |
 |---|---|---|
-| 1 | Read the JTAG chip number: `CT-JTAG-001` | **Ready** |
-| 2 | ESP-IDF, QEMU, and OpenOCD for the ESP32 on the server | Planned |
-| 3 | Pipeline `Sim-ESP32`: build, then test on the virtual ESP32 | Planned |
-| 4 | Pipeline `Board-ESP32`: build, flash, then test on the real board | Planned |
-| 5 | More JTAG tests: `CT-JTAG-002` and later | Planned |
+| Build with ESP-IDF | **Passed** | **Passed** |
+| Flash | **Passed** | **Passed**, through JTAG |
+| UART: start, text, and echo | **Passed** | **Passed** |
+| Breakpoint with GDB | **Passed** | **Passed** |
+| `CT-JTAG-001` to `CT-JTAG-004` | Only as `mock` | **Passed** |
+
+## Run It
+
+<br/>
+
+1. Install ESP-IDF once on the server. It needs about 3 GB, a few minutes, and no `sudo`.
+
+    ```bash
+    bash scripts/setup_esp_idf.sh
+    ```
+
+2. Register the boards in `~/workspace/mcp/configs/devices.toml`. The examples are in [`devices.toml`](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/blob/main/mcp/configs/devices.toml).
+
+    ```toml
+    [devices.Sim-ESP32]
+    description = "QEMU ESP32"
+    target = "qemu-esp32"
+    ```
+
+3. Run the pipelines.
+
+    | Goal | Command |
+    |---|---|
+    | **Test without hardware** | `lnxdev-pipeline run Sim-ESP32` |
+    | Test the real board, after the approval of the user | `lnxdev-pipeline run Board-ESP32 --approved` |
+    | Only the JTAG tests, without a new firmware | `lnxdev-board-test run "CT-JTAG-*" --fixture-mode hil --approved` |
+
+The first build takes about a minute.
 
 ## Names
 
@@ -94,7 +122,7 @@ They are in `~/workspace/mcp/tools/`, so nothing is installed into the system.
 
 <br/>
 
-Only the first test works with any firmware. The others stop or restart the processor, so they need our own firmware.
+Only the first test leaves the board alone. The others stop or restart the processor, so use them only on a board that is free for tests.
 
 | Test ID | Checks | Changes the board |
 |---|---|---|
@@ -102,8 +130,11 @@ Only the first test works with any firmware. The others stop or restart the proc
 | `CT-JTAG-002` | Stop and continue the processor | Stops it for a moment |
 | `CT-JTAG-003` | After a reset, the firmware starts at its beginning | Restarts it |
 | `CT-JTAG-004` | A value written to the RAM is read back | Writes the RAM |
-| `CT-JTAG-005` | A breakpoint in our firmware is reached | Stops it for a moment |
-| `CT-JTAG-006` | The flash has exactly the firmware that was built | Reads the flash |
+
+Two more checks are steps of the pipeline `Board-ESP32`, because they need the firmware that was just built: a **breakpoint** in `tick()`, and the **content of the flash**, which is compared after writing.
+
+!!! bug "Found by these tests"
+    `CT-JTAG-001` failed each time directly after OpenOCD had used the adapter: one old byte was left in the FT2232H. The test now discards it first.
 
 !!! danger "The first flash deletes the firmware on the board"
     It cannot be restored afterwards. So flash a board only when its firmware is not needed any more.

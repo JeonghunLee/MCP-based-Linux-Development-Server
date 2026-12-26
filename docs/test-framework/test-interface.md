@@ -61,6 +61,9 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | `CT-FPGA-001` | Program the FPGA and check the JTAG data path | `FIXTURE-004` | **Yes** | Not yet |
 | `CT-GATEWAY-001` | Forward USB data to the network and check every packet | `FIXTURE-008` | **Yes** | Not yet |
 | `CT-JTAG-001` | Read the chip number of the target board 10 times through JTAG | `FIXTURE-015` | **Yes** | Drives TCK, TDI, and TMS of the JTAG channel |
+| `CT-JTAG-002` | Stop the processor of the target board and let it continue, 5 times | `FIXTURE-016` | **Yes** | Drives the JTAG channel, and stops the processor |
+| `CT-JTAG-003` | Restart the target board and stop it at its first instruction, 5 times | `FIXTURE-016` | **Yes** | Drives the JTAG channel, and restarts the board |
+| `CT-JTAG-004` | Write patterns to free RAM of the target board and read them back | `FIXTURE-016` | **Yes** | Drives the JTAG channel, and writes free RAM |
 | `CT-NETWORK-001` | Send a network packet and read it back | `FIXTURE-003` | **Yes** | Not yet |
 | `CT-SOFTCORE-001` | Program the FPGA soft core and measure its UART console | `FIXTURE-009` | **Yes** | Not yet |
 | `CT-SYSTEM-001` | Check every interface and instrument in one system test | `FIXTURE-010` | **Yes** | Not yet |

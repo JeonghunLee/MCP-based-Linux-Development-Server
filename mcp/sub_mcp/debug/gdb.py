@@ -43,6 +43,7 @@ def run_gdb(address: str, firmware: Path, commands: list[str], timeout_seconds: 
 
     # Firmware files can carry scripts, and init files can define commands. Load neither.
     arguments = [gdb, "--batch", "--nx", "-iex", "set auto-load off", "-iex", "set debuginfod enabled off"]
+    arguments += ["-ex", "set remotetimeout 20"]  # OpenOCD can need more than the usual 2 seconds until it answers
     for command in (f"target remote {address}", *commands, "delete", "detach"):
         arguments += ["-ex", command]
 

@@ -16,6 +16,8 @@ MAX_DIVISOR = 0xFFFF
 class Channel(Protocol):
     def set_bit_mode(self, mode: int) -> None: ...
 
+    def purge(self) -> None: ...
+
     def write(self, data: bytes) -> None: ...
 
     def read(self, size: int) -> bytes: ...
@@ -29,6 +31,7 @@ class MPSSESession:
         channel.set_bit_mode(_BIT_MODE_RESET)
         channel.set_bit_mode(_BIT_MODE_MPSSE)
         time.sleep(0.05)
+        channel.purge()  # a byte that OpenOCD has left in the engine comes out only now
         self.check_engine()
         # All pins input and internal loopback on.
         channel.write(b"\x80\x00\x00\x82\x00\x00\x84")

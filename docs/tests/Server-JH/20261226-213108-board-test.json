@@ -1,0 +1,61 @@
+{
+  "job_id": "20261226-213108-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-SNIFFER-004",
+  "test_id": "CT-SNIFFER-004",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232 wifi-sniffer",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232, wifi-sniffer",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.3,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 10.4,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-SNIFFER-004": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 7.031,
+      "values": {
+        "heard": [
+          3383,
+          3418,
+          3404
+        ],
+        "recorded": [
+          3279,
+          3291,
+          3286
+        ]
+      },
+      "description": "A recording has only the frames of the target board, without content and without other addresses",
+      "category": "functional",
+      "fixture_id": "FIXTURE-026",
+      "picture": ""
+    }
+  },
+  "issue": 94
+}

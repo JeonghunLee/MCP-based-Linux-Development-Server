@@ -154,7 +154,7 @@ OpenOCD connects a debug probe, such as an ESP-Prog, J-Link, or ST-Link, with th
 
 | Group | Allowed commands |
 |---|---|
-| Inspect | `backtrace`, `frame`, `info`, `list`, `disassemble`, `x`, `print`, `ptype`, `whatis` |
+| Inspect | `backtrace`, `frame`, `up`, `down`, `info`, `list`, `disassemble`, `x`, `print`, `ptype`, `whatis` |
 | Breakpoints | `break`, `tbreak`, `hbreak`, `watch`, `rwatch`, `awatch`, `delete` |
 | Run | `continue`, `step`, `next`, `stepi`, `nexti`, `finish`, `until`, `advance` |
 

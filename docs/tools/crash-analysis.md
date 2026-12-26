@@ -4,7 +4,7 @@
 
 !!! abstract "Crash Analysis"
     `get_crash_dump` explains why firmware stopped: the **fault type**, its **cause**, and the **instruction** that failed.
-    It works on the [Virtual Board](virtual-board.md), and on a real Cortex-M board with [OpenOCD](serial-and-gdb.md#openocd).
+    It works on the [Virtual Board](virtual-board.md), and on a real Cortex-M board with [OpenOCD](serial-and-gdb.md#openocd), which was not tried with real hardware yet. For an ESP32, see [Tests Inside the Firmware](esp32.md#tests-inside-the-firmware).
 
 ```mermaid
 flowchart LR

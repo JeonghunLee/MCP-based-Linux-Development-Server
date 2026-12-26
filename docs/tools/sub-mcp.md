@@ -163,6 +163,9 @@ flowchart LR
 
 `build_project` runs only the `build` steps of a [pipeline](pipeline.md), for example to check whether a change compiles. It needs no board and no lock.
 
+!!! warning "Not for a pipeline with a script"
+    `build_project` needs a pipeline that is written as a table `[pipelines.<name>.build]` in `devices.toml`. The steps of a script, such as `hello.sh`, are known only while it runs, so it is refused. All pipelines of this repository are scripts: for them, make a pipeline that only builds, such as `Firmware-Size`.
+
 - The same pipeline never builds twice in one directory at the same time, also not while a pipeline run uses it.
 - The logs are in `result/<time>-<pipeline>-build`. These builds do not count in the failure rate of the pipeline.
 - The commands get the search path (`PATH`) of the agent, but none of its other environment variables.

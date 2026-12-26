@@ -227,7 +227,7 @@ The Analog Discovery 2: several instruments in one box. Its real tests need Adep
 |---|---|---|
 | **1. Only measure** | `CT-DIGILENT-001`, `002`, `003`, `019`, `027`, `028` | Nothing: leave all inputs open |
 | **2. Drive and read the same pin** | `CT-DIGILENT-004`, `012`, `020` to `026` | `allow_outputs = true`, and nothing connected to the DIO pins |
-| **3. With wires** | `CT-DIGILENT-005` to `011`, `013` to `018` | `allow_outputs = true`, and the wires below |
+| **3. With wires** | `CT-DIGILENT-005` to `011`, `013` to `018`, `029` | `allow_outputs = true`, and the wires below |
 
 ### Wires
 
@@ -240,6 +240,8 @@ The Analog Discovery 2: several instruments in one box. Its real tests need Adep
     | `V-` | `CT-DIGILENT-018` |
     | `W2` | `CT-DIGILENT-014` |
     | `W1` | `CT-DIGILENT-015` |
+
+    `CT-DIGILENT-029` also needs `V+` on `2+`, but it drives `DIO 0` to `7`. **Remove the wire between `DIO 1` and `DIO 2` first**: two outputs would work against each other.
 
     `CT-DIGILENT-011` needs two resistors of 1 kOhm: `W1` and `1+`, first resistor, `2+`, second resistor, `GND`. Remove `V+` from `2+` first. `CT-DIGILENT-017` needs 4.7 kOhm from `DIO 5` and from `DIO 6` to `V+`.
 

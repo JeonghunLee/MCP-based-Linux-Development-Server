@@ -101,8 +101,18 @@ In a terminal, `lnxdev-main_mcp status` shows the same status, and `lnxdev-main_
 | Monitor MCP | Missing tools and cables are shown; the Main MCP restarts every Sub MCP that is a process when it ends or hangs | Checks and restarts all Sub MCPs |
 
 !!! warning "The rest of this page is the plan"
-    It describes how the finished Main MCP works.
-    These parts already work today: the access through [SSH and STDIO](#remote-access), [pipelines](#what-a-pipeline-is), the [watchdog](#watchdog) `systemd` that restarts the Main MCP, and the [results](#results).
+    It describes how the finished Main MCP works. [Pipelines](#what-a-pipeline-is) and [results](#results) already work as described. The other parts are different today:
+
+    | Section | Today |
+    |---|---|
+    | [How agents connect](#how-agents-connect) | SSH and STDIO work, but each connection starts a whole server, `lnxdev-agent_mcp`, and no small connector |
+    | [Request queue](#request-queue) and [response queue](#response-queue-and-job-status) of all agents | Not there. The same pipeline in the same folder is refused while it runs; it is not joined |
+    | [One agent for each project](#one-agent-for-each-project) | Only a rule; nobody is refused |
+    | [Status](#status-and-scheduler) | Calculated when you ask, from what is registered. The Sub MCPs report nothing themselves, and nothing is sent to the agent |
+    | [Scheduler](#what-the-scheduler-decides) | Not there. Who comes first gets the device; `lock_device` fails at once instead of waiting |
+    | [Time estimates](#time-estimates) | Only the end of a pipeline run or test, from 5 to 30 passed runs |
+    | [Priority of a pipeline](#priority-of-a-pipeline) | None: a device that an agent has locked is not given to a pipeline |
+    | [Watchdog](#watchdog) | `systemd` restarts the Main MCP, and pipeline runs go on. **The Sub MCPs end together with it**, and start again with the next job. A single job that was running is lost, and its agent gets an error |
 
 ## Remote Access
 

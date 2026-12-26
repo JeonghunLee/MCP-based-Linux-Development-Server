@@ -114,6 +114,12 @@ def test_links(data: dict) -> str:
     return f"{links}, and [{len(names) - MOST_TESTS} more]({page}#tests)" if len(names) > MOST_TESTS else links or "-"
 
 
+def sources_of(tests: list[dict]) -> str:
+    """Return whose designs or data the tests use, each once, with links, below the name in a table."""
+    texts = dict.fromkeys(" ".join(re.sub(r"[|<>`]", " ", test["sources"]).split()) for test in tests if test.get("sources"))
+    return "".join(f"<br/>{text}" for text in texts)
+
+
 def result_rows(results: list[dict], kind: str, known: dict[str, str], issue: bool = False) -> list[str]:
     rows = []
     for data in results:
@@ -123,9 +129,9 @@ def result_rows(results: list[dict], kind: str, known: dict[str, str], issue: bo
             names = f"[{data['pipeline']}]({page}) | {test_links(data)}"
         elif inside:  # only its tests count here, not for example a build that failed
             failed = max(test["failed"] for test in data["tests"].values())
-            names = f"{test_links(data)} | [{data['pipeline']}]({page})"
+            names = f"{test_links(data)}{sources_of(list(data['tests'].values()))} | [{data['pipeline']}]({page})"
         else:
-            names = f"[{data.get('test_id') or data['pipeline']}]({page}) | -"
+            names = f"[{data.get('test_id') or data['pipeline']}]({page}){sources_of(list(data.get('tests', {}).values()))} | -"
         rows.append(
             (f"| **{issue_link(data)}** " if issue else "")
             + f"| {names} | {data.get('target_board', data['board'])} | {mode_of(data)} | **{'failed' if failed else 'passed'}** | {failed} of {runs} | {date_of(data)} "
@@ -138,8 +144,12 @@ def continuous_table(results: list[dict], kind: str, known: dict[str, str]) -> s
     """Return one row for each test, or pipeline, and mode: the latest result, and how often it has run. Results are sorted, the newest first."""
     found: dict[tuple[str, str, str], list] = {}  # the newest result, whether it passed, its address, and all runs
     used: dict[tuple[str, str, str], set[str]] = {}  # the pipelines that ran a test
+    sources: dict[tuple[str, str, str], str] = {}  # whose design or data a test uses, with links
     for data in results:
         page = f"{data['server']}/{data['job_id']}.md"
+        if kind == "test":
+            for name, test in data.get("tests", {}).items():
+                sources.setdefault((test.get("category") or "-", name, test["mode"]), sources_of([test]))
         if kind == "pipeline":
             runs, failed = data["statistics"]["runs"], data["statistics"]["failed_runs"]
             entries = [((data.get("target_board", data["board"]), data["pipeline"], mode_of(data)), runs, failed, page)]
@@ -160,7 +170,7 @@ def continuous_table(results: list[dict], kind: str, known: dict[str, str]) -> s
         group, name, mode = key
         other = test_links(data) if kind == "pipeline" else ", ".join(sorted(used.get(key, ()))) or "-"
         rows.append(
-            f"| {group} | **{re.sub(r'[|<>`]', ' ', name)}** | {other} | {mode} | **{'passed' if passed else 'failed'}**, [{date_of(data)}]({address}) | {runs} "
+            f"| {group} | **{re.sub(r'[|<>`]', ' ', name)}**{sources.get(key, '')} | {other} | {mode} | **{'passed' if passed else 'failed'}**, [{date_of(data)}]({address}) | {runs} "
             f"| {server_link(data['server'], known)} | {branch_link(data)} |"
         )
     head = "| Category | Test ID | Pipeline ID |" if kind == "test" else "| Target Board | Pipeline ID | Test ID |"

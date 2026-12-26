@@ -156,7 +156,7 @@ flowchart LR
 | **1, 2** | The agent reserves the board for its own work. While it has the board, no pipeline can start on it |
 | 3 | The **Target Board MCP** reads the boot log and returns it as its response |
 | **4** | The difference to a pipeline: the agent looks at the answer and chooses the next job |
-| 5 | The **Debug MCP** reads the registers and the stack of the same board. On a real board, use `run_gdb` instead |
+| 5 | The **Debug MCP** reads the registers and the stack of the same board. It explains only a Cortex-M; for an ESP32, use `run_gdb` instead |
 | 6, 7 | The process of the board ends, and the board is free again. This also happens at the time limit or when the connection closes |
 
 !!! info "Today and later"

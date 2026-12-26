@@ -20,6 +20,7 @@ nav:
       - Pipeline Plan: pipeline-plan.md
       - Source Structure: source-structure.md
   - Getting Started:
+      - Why Linux: why-linux.md
       - Setup AI Agents: agent-setup.md
       - Install and Connect: mcp-server.md
       - Install Tools: install-tools.md

@@ -128,6 +128,9 @@ Shows in which functions a program of the server spends the time of the processo
 !!! tip "It waits instead of computing"
     `perf` shows only the time of the processor. If a program waits for a file or the network, use [strace](test-tools.md#strace).
 
+!!! warning "In WSL, `perf` complains about the kernel"
+    Ubuntu has no `perf` for this kernel. The server finds one that works by itself, see [Limits of WSL](../why-linux.md#limits-of-wsl).
+
 !!! warning "Permission"
     `perf` can usually profile only your own processes. If it is refused, check `/proc/sys/kernel/perf_event_paranoid`.
 
@@ -198,7 +201,7 @@ Lists the Linux processes that use the most memory.
 sudo apt install linux-tools-generic valgrind time procps
 ```
 
-A tool that is missing or has no permission makes the step fail, and the log shows the reason. On WSL, the command `perf` complains about the kernel. This server finds the program behind it by itself.
+A tool that is missing or has no permission makes the step fail, and the log shows the reason.
 
 !!! success "Next"
     Connect interfaces and instruments with [Fixtures](fixtures.md), or run these steps in a [pipeline](../tools/pipeline.md).

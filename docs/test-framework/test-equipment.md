@@ -121,6 +121,7 @@ Most tests use the loopback **inside the chip**, so they also run while a board 
     | `CT-FTDI-008` | Channel A 293 KiB/s, channel B 326 KiB/s |
     | `CT-FTDI-009` | One byte there and back: usually 1.0 ms, at most 1.5 ms |
 
+!!! warning "USB is slower in WSL"
     USB goes from Windows to WSL over a network connection there. The same tests on Windows, in [AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/test-framework/test-equipment.html#ftdi), reached 1724 and 2122 KiB/s with another driver. So do not compare the speed of different servers.
 
 ### Pins

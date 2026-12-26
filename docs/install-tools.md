@@ -98,7 +98,7 @@ Run them in the VS Code window **on the server**:
     Some of them let every user of the server see all network packets or USB transfers. So the list only shows the command.
 
 !!! warning "`usbmon` does not work in WSL"
-    The kernel of WSL is built without it, and no installation changes this. The checklist shows `[-]` and `not possible`. To record USB transfers, use a computer with only Linux. All other tools of this page also work in WSL.
+    The kernel of WSL is built without it, and no installation changes this. The checklist shows `[-]` and `not possible`. To record USB transfers, use a computer with only Linux. All other tools of this page also work in WSL. See all [limits of WSL](why-linux.md#limits-of-wsl).
 
 ## Automatic
 

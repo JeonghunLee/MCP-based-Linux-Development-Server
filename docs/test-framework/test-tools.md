@@ -16,6 +16,9 @@
 
 <br/>
 
+!!! warning "Some of them do not work everywhere"
+    Why this server uses Linux, and what is not possible in WSL: [Why Linux](../why-linux.md).
+
 They show **why** a test fails: debuggers, tracers, memory checkers, packet recorders, and viewers of waveforms.
 
 ```mermaid
@@ -51,26 +54,6 @@ flowchart LR
     | **A test only tells that something is wrong** | "No answer from the board" can be the cable, the firmware, or the program on the server |
     | **Some mistakes do not fail a test** | A write behind the end of an array can work for months, and then crash |
     | **A rare failure is hard to repeat** | If the tool already runs during the test, the cause is recorded when it happens |
-### Why Linux
-
-<br/>
-
-[AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/) runs its tests with real hardware on Windows. This server exists for what is hard or not possible there:
-
-| Weak point of Windows | On this server | State |
-|---|---|---|
-| Each tool and driver is used in its own way | **One simple way with MCP**: the AI agent asks, the server does it on the board, and the result comes back as text | **Works** |
-| **No `valgrind`**: wrong use of memory is found late | `memcheck` and `helgrind` around any step or test | **Works** |
-| Many tools only have a window, which a test cannot use | `strace`, `ltrace`, `perf`, and `gdb` write text, which goes into the report | **Works** |
-| **The kernel is closed** | `ftrace` shows what happens inside it | **Planned** |
-| USB is recorded with USBPcap, an extra driver that can disturb others | `usbmon` belongs to the kernel | Implemented, not tried with a real device yet; not possible in WSL |
-| Network packets need an extra driver | `tcpdump` starts and stops with the test | Implemented, not tried with a real board yet |
-| Somebody is logged in and works on the same PC | A server without a screen: services, SSH, and locks for each device | **Works** |
-| The tools for a Linux board run only on Linux | The same tools on the server and, with SSH, on the board | Implemented, not tried with a real board yet |
-
-!!! warning "WSL has only a part of it"
-    WSL is Linux, but Windows still owns the USB devices. They reach WSL over a network connection, which is slower, and there is no `usbmon`. A computer with only Linux does not have these limits, and the same installation works there.
-
 ### Overview
 
 <br/>

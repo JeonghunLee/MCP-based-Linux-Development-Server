@@ -201,7 +201,7 @@ The checklist looks only at the server. These programs belong to the PC in front
 | Program | What you need it for | How |
 |---|---|---|
 | **VS Code** with Remote-SSH or WSL | The tasks | [Install and Connect](mcp-server.md) |
-| `usbipd` | Only with WSL: gives a USB device to the server | [Download](https://github.com/dorssel/usbipd-win/releases) |
+| `usbipd` | Only with WSL: gives a USB device to the server | [Download](https://github.com/dorssel/usbipd-win/releases), then its [commands](why-linux.md#commands-that-only-wsl-needs) |
 | GTKWave | Look at the waveforms of a simulation | `sudo apt install gtkwave`, or [Download](https://gtkwave.sourceforge.net/) |
 
 !!! success "Next"

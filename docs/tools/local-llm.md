@@ -175,7 +175,10 @@ By default, WSL cannot reach an Ollama that listens on `127.0.0.1` of Windows. O
     networkingMode=mirrored
     ```
 
-2. Run `wsl --shutdown` in PowerShell, then open WSL again. This stops everything that runs in WSL.
+2. Run `wsl --shutdown` in PowerShell, then open WSL again.
+
+    !!! danger "Only in WSL: this stops everything"
+        Running tests, the Main MCP, and the connections to the boards end. See [Commands That Only WSL Needs](../why-linux.md#commands-that-only-wsl-needs).
 
 3. Check the connection from WSL.
 

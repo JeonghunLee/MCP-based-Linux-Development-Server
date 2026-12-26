@@ -117,7 +117,7 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 | **Profiler and test tools**, `CT-PROFILE-*`, `CT-TOOL-*` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
 | **Wi-Fi, memory, crash, and watchdog of an ESP32**, `CT-ESP32-001` to `004` | **Yes** | **Passed** on 2026-12-26 |
 | Network of the target board, `CT-NETWORK-002` | **Yes** | Not yet: needs a board with Linux, and the permission of `tcpdump` |
-| Wi-Fi sniffer, `CT-SNIFFER-*` | **Yes** | Not yet: only receiving with an ESP32-S3 |
+| Wi-Fi sniffer, `CT-SNIFFER-*` | **Yes** | **Passed** on 2026-12-26: all 4, with an ESP32 that sends and an ESP32-S3 that listens |
 | USB of the target board, FPGA, and thermal camera | Not yet: only `mock` | The hardware is missing |
 | Start from a [GitHub issue](tools/repeat-tests.md) | **Yes**, with `hil = true` in `[issues]` | **Works**: [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) and [issue 10](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/10) |
 

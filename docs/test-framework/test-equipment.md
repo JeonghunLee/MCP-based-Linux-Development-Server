@@ -55,10 +55,13 @@ flowchart LR
 | **[Multimeter](#multimeter)** | One exact value | `CT-BENCH-005` | **Yes** | **Yes**, not tried with a real one yet |
 | **[Bench](#bench)** | A board with several of these instruments | `CT-BENCH-*` | **Yes** | **Yes**, not tried with real ones yet |
 | **[Thermal Camera](test-tools.md#thermal-camera)** | **Heat inspection of the PCB**: hot spots and parts that get too warm | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `lnxdev-thermal` |
-| **[Wi-Fi Sniffer](#wi-fi-sniffer)** | What the board really sends by radio, how strong, and how often again | `CT-SNIFFER-*` | **Yes** | **Yes**, not tried on the server yet |
+| **[Wi-Fi Sniffer](#wi-fi-sniffer)** | What the board really sends by radio, how strong, and how often again | `CT-SNIFFER-*` | **Yes** | **Yes**: passed with an ESP32 and an ESP32-S3 |
 | **[FPGA](#fpga)** | Logic that you program yourself | `CT-FPGA-*` | **Yes** | Not yet |
 
 Programs, such as GTKWave and the simulation of an FPGA, are [Test Tools](test-tools.md).
+
+!!! danger "Only in WSL: give the device to the server first"
+    Windows keeps every USB device until you type `usbipd bind` once as administrator, and `usbipd attach` after each restart. See [Commands That Only WSL Needs](../why-linux.md#commands-that-only-wsl-needs).
 
 ### Protect the Hardware
 
@@ -432,8 +435,7 @@ flowchart LR
 |---|---|
 | Read the frames, and the tests with an imitated sniffer | **Works** with `mock` |
 | Build the firmware on the server | **Works** with ESP-IDF 6.1.1, although it was written for 5.4 |
-| Receive frames from a real ESP32-S3 | **Works**: 19 seconds without a lost byte, read on Windows |
-| The tests with `hil`: a real board sends, and the ESP32-S3 listens | Implemented, not tried yet |
+| The tests with `hil`: a real ESP32 sends, and a real ESP32-S3 hears it | **Passed** on 2026-12-26: all 4 |
 | Look at a recording with Wireshark | **Planned** |
 
 ### How the Test Works
@@ -445,6 +447,14 @@ Two boards take part. The test needs no router, no network name, and no password
 | 1 | **ESP32**, the target board | The test sends `!test radio` through the UART. The [test firmware](../tools/esp32.md) sends 100 frames to everyone, and 100 to an address that nobody has |
 | 2 | **ESP32-S3**, the sniffer | Hears them on channel 1, and sends them to the server |
 | 3 | The server | Picks out the frames of the board, and checks signal and repeats |
+
+| Sent on 2026-12-26 | Heard | Meaning |
+|---|---|---|
+| **100 frames to everyone** | 98 to 100, none repeated | Nobody answers such a frame, so a lost one stays lost |
+| **100 frames to an address that nobody has** | About 3190, of which 97 % were repeated | Without an answer, the ESP32 sends each frame about 32 times |
+
+!!! tip "What this tells about a real connection"
+    Many repeated frames mean that the other side does not hear the board, or that the board does not hear the answer. The program on the board sees only a slow connection.
 
 The board sends with the made-up address `02:00:00:00:00:01`, so its real one is in no recording. A run locks both boards.
 
@@ -487,9 +497,9 @@ The board (DevKitC-1) has two ports, and they do different things.
 <!-- /tests:SNIFFER -->
 
 !!! example "Screen: the signal of the board"
-    The picture of `CT-SNIFFER-002`, from the **imitated** sniffer.
+    The picture of `CT-SNIFFER-002` with the **real** boards, lying next to each other. The average is -39 dBm.
 
-    ![A line between about -52 and -44 dBm over seven seconds](../imgs/wifi_sniffer_signal.svg)
+    ![The signal of the board over four seconds, always between -41 and -37 dBm](../imgs/wifi_sniffer_signal.svg)
 
     | On the screen | Meaning |
     |---|---|

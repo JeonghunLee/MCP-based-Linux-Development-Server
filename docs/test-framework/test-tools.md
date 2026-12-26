@@ -305,6 +305,9 @@ sudo modprobe usbmon
 sudo setfacl -m "u:$USER:r" /dev/usbmon*       # until the next restart
 ```
 
+!!! danger "Not possible in WSL"
+    The kernel of WSL has no `usbmon`, so this command fails there. See [Limits of WSL](../why-linux.md#limits-of-wsl).
+
 A tool that is missing or has no permission makes the step fail, and the log shows the reason.
 
 !!! success "Next"

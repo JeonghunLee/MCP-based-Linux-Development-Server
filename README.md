@@ -4,6 +4,7 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-223353-board-test](docs/tests/Server-JH/20261226-223353-board-test.md) | Server-JH | CT-PCB-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-222950-board-test](docs/tests/Server-JH/20261226-222950-board-test.md) | Server-JH | CT-PCB-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-222631-board-test](docs/tests/Server-JH/20261226-222631-board-test.md) | Server-JH | CT-PCB-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-222427-Board-ESP32-Radio](docs/tests/Server-JH/20261226-222427-Board-ESP32-Radio.md) | Server-JH | - | Board-ESP32-Radio | HIL Board-ESP32 | **passed** | 0 of 1 |
@@ -103,6 +104,5 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 | [20261226-184051-board-test](docs/tests/Server-JH/20261226-184051-board-test.md) | Server-JH | CT-PCB-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-184028-board-test](docs/tests/Server-JH/20261226-184028-board-test.md) | Server-JH | CT-FPGA-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-184011-server-check](docs/tests/Server-JH/20261226-184011-server-check.md) | Server-JH | - | server-check | no board | **passed** | 0 of 5 |
-| [20261226-183954-board-test](docs/tests/Server-JH/20261226-183954-board-test.md) | Server-JH | CT-SNIFFER-* | - | MOCK | **passed** | 0 of 5 |
 
-The latest 100 of 131 reports. All are in `docs/tests`.
+The latest 100 of 132 reports. All are in `docs/tests`.

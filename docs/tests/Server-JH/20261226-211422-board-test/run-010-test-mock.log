@@ -1,0 +1,11 @@
+.                                                                        [100%]
+PASS CT-DIGILENT-019 MOCK
+  scope_channels 2
+  wave_channels 2
+  digital_inputs 16
+  digital_outputs 16
+  scope_buffer 8192
+  logic_buffer 4096
+  device Analog Discovery 2 (Mock)
+  sdk_version Mock
+1 passed in 0.18s

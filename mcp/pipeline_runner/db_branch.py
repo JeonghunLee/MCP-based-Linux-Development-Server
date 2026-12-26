@@ -215,7 +215,9 @@ def public_data(config: PipelineConfig, results: ResultFolder, reports: list[Pip
     }
 
 
-PICTURE = "**What the picture shows:**"  # scripts/add_results.py makes a box of this line for MkDocs
+# scripts/add_results.py makes a box of each of these for MkDocs
+TERMS, WHY = "**Terms:**", "**Why this test:**"
+MEASURED, PICTURE = "**What the values mean:**", "**What the picture shows:**"
 
 
 def public_page(data: dict, captures: list[tuple[str, str]]) -> str:
@@ -247,12 +249,19 @@ def public_page(data: dict, captures: list[tuple[str, str]]) -> str:
     for name, test in tests.items():
         own = [(title.removeprefix(f"{name}: "), link) for title, link in captures if title.startswith(f"{name}: ")]
         facts = [("Description", test["description"]), ("Category", test["category"]), ("Fixture ID", test["fixture_id"])]
+        facts += [("Sources", test.get("sources"))]  # links to designs and data of others
         facts += [("Fixture mode", test["mode"]), ("Result", "FAIL" if test["failed"] else "PASS" if test["passed"] else "SKIP")]
         lines += ["", f"### {_title(name)}", "", "| Item | Value |", "|---|---|"]
         lines += [f"| {title} | {value} |" for title, value in facts if value]
+        if test.get("terms"):
+            lines += ["", TERMS, "", *(f"- **{word}**: {meaning}" for word, meaning in test["terms"].items())]
+        if test.get("why"):
+            lines += ["", f"{WHY} {test['why']}"]
         if test["values"]:
             lines += ["", "| Measurement | Last run | Lowest | Highest |", "|---|---:|---:|---:|"]
             lines += [f"| {_title(key)} | {last:g} | {low:g} | {high:g} |" for key, (low, high, last) in test["values"].items()]
+        if test["values"] and test.get("measured"):
+            lines += ["", f"{MEASURED} {test['measured']}"]
         if own and test.get("picture"):
             lines += ["", f"{PICTURE} {test['picture']}"]
         for title, link in own:
@@ -279,14 +288,14 @@ def _image_name(path: Path, job: Path) -> str:
     return re.sub(r"[^\w.-]", "_", "-".join(path.relative_to(job).parts))
 
 
-def describe_tests(names: Iterable[str]) -> dict[str, dict[str, str]]:
+def describe_tests(names: Iterable[str]) -> dict[str, dict]:
     """Return what the tests check, from their markers in mcp/pytest. Other tests get empty texts."""
-    keys = ("description", "category", "fixture_id", "picture")
+    keys = ("description", "category", "fixture_id", "picture", "sources", "why", "measured")
     try:
         known = {test["test_id"]: test for test in read_tests(tests_folder())}
     except (ToolError, OSError, ValueError, LookupError, SyntaxError):
         known = {}
-    return {name: {key: str(known.get(name, {}).get(key, "")) for key in keys} for name in names}
+    return {name: {key: str(known.get(name, {}).get(key, "")) for key in keys} | {"terms": known.get(name, {}).get("terms", {})} for name in names}
 
 
 def _block(text: str) -> str:

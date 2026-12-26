@@ -30,6 +30,9 @@ wrdata result.txt vdb(OUT)
     fixture_mode="mock",
     description="Make the files for the factory with KiCad, and check them with Gerbv: all layers, size, and holes",
     picture="The board that KiCad has exported: blue is the copper on the front, and white are the holes. The holes must be in the middle of their pads, and everything must lie inside the black frame. This is what the manufacturer would get.",
+    terms=["Gerber", "Drill file", "Ring", "Layout"],
+    why="KiCad makes the files, and another program, Gerbv, reads them. If KiCad checked its own files, both could have the same mistake. This is the last check before an order.",
+    measured="`files` is the number of files in the archive, `width_mm` and `height_mm` the size, `holes` their number, and `ring_mm` the narrowest copper around a hole.",
 )
 def test_kicad_factory_files(fixture_025: Fixture025, ct_result: CTResultRecorder) -> None:
     kicad, pcb = fixture_025.kicad, fixture_025.pcb
@@ -57,6 +60,9 @@ def test_kicad_factory_files(fixture_025: Fixture025, ct_result: CTResultRecorde
     fixture_mode="mock",
     description="Simulate the circuit diagram of KiCad itself with ngspice, and check its cutoff frequency",
     picture="How much of a signal passes the circuit that is drawn in KiCad. The line should be flat on the left and be 3 dB lower at 1592 Hz. If not, the diagram has a wrong value or connection.",
+    terms=["Circuit diagram", "Netlist", "Simulation", "Cutoff frequency"],
+    why="Often a circuit is simulated in one file and drawn again in another one, and the two become different. Here the diagram itself is simulated, so what is tested is also what is built.",
+    measured="`parts` is the number of simulated parts. `cutoff_hz` must be near 1592 Hz, the value of the formula for 1 kOhm and 100 nF.",
 )
 def test_kicad_simulation(fixture_025: Fixture025, ct_result: CTResultRecorder) -> None:
     kicad = fixture_025.kicad

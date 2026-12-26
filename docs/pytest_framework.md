@@ -196,6 +196,10 @@ def test_uart_timing(fixture_001, ct_result): ...
 | `description` | Yes | What it checks, shown in the results |
 | `outputs` | If it drives pins or a supply | What it drives; a group leaves it out in `hil`, unless the settings allow it |
 | `picture` | If it saves a picture | What it shows, how it looks when all is right, and where to look otherwise. It is in the result page and in the answer to an issue |
+| `terms` | If its words need an explanation | Names from `mcp/pytest/terms.py`, for example `["Impedance", "FR4"]`; the result page explains them |
+| `why` | If the reason is not obvious | Why this is tested, and what goes wrong without it |
+| `measured` | If it has values | What each value means |
+| `sources` | If it uses a design or data of others | Links to the original pages, as in `CT-PCB-016`. They are in the result page and in the answer to an issue |
 | `wiring` | If it needs wires | Which ones; a group leaves it out in `hil` |
 
 !!! success "Next"

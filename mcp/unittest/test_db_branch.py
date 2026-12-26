@@ -379,7 +379,7 @@ def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, sit
 
 def test_page_describes_each_test():
     values = {"mode": "mock", "passed": 2, "failed": 1, "skipped": 0, "seconds": 0.5, "values": {"error": [0.01, 0.03, 0.02]}}
-    test = values | {"description": "Check it", "category": "timing", "fixture_id": "FIXTURE-001", "picture": "A flat line is right."}
+    test = values | {"description": "Check it", "category": "timing", "fixture_id": "FIXTURE-001", "picture": "A flat line is right.", "sources": "[Board](https://example.com/board)", "why": "It breaks often.", "measured": "`error` is small.", "terms": {"Edge": "A change."}}
     data = {
         "job_id": "20260115-100000-board-test", "server": "server-a", "pipeline": "CT-A-001", "test_id": "CT-A-001", "source": "",
         "fixture_mode": "mock", "board": "MOCK", "target_board": "sim-1 (virtual)", "equipment": "none", "failed_steps": [], "last_run": [], "tests": {"CT-A-001": test},
@@ -387,7 +387,10 @@ def test_page_describes_each_test():
     }  # fmt: skip
     page = db_branch.public_page(data, [("CT-A-001: Wave", "x/wave.svg"), ("other", "x/other.svg")])
     assert "| [CT-A-001](#ct-a-001) | Check it | **FAIL** | 2 of 3 | 0.5 |" in page and "| Fixture ID | FIXTURE-001 |" in page
+    assert "| Sources | [Board](https://example.com/board) |" in page
     assert "| error | 0.02 | 0.01 | 0.03 |" in page and "Pipeline" not in page
+    parts = ["**Terms:**\n\n- **Edge**: A change.\n", "**Why this test:** It breaks", "| error |", "**What the values mean:** `error` is", "**What the picture shows:**"]
+    assert sorted(parts, key=page.index) == parts
     assert page.index("### CT-A-001") < page.index("**What the picture shows:** A flat line is right.") < page.index("![Wave](x/wave.svg)") < page.index("## Captures") < page.index("![other]")
 
 
@@ -505,8 +508,9 @@ def test_a_server_with_a_new_name_keeps_its_results(monkeypatch, tmp_path):
     for name in ("server-a", "Server-JH"):
         (tmp_path / "docs/tests" / name).mkdir(parents=True)
     page = tmp_path / "docs/tests/server-a/20260101-000000-x.md"
-    page.write_text("# x\n\n| Server | server-a |\n\n**What the picture shows:** A line.\n")
+    page.write_text("# x\n\n| Server | server-a |\n\n**Terms:**\n\n- **Edge**: A change.\n- **Step**: A jump.\n\n**Why this test:** Because.\n\n**What the picture shows:** A line.\n")
     add_ways_back([result], tmp_path, known)
+    assert '\n\n!!! abstract "Terms"\n    - **Edge**: A change.\n    - **Step**: A jump.\n\n!!! question "Why this test"\n    Because.\n\n' in page.read_text()
     assert '\n\n!!! info "What the picture shows"\n    A line.\n\n' in page.read_text()  # a box, which GitHub would not show
     assert "| Server | [Server-JH](../Server-JH/server.md) |" in page.read_text()
     table = server_table({"Server-JH": new}, [result], tmp_path, known)

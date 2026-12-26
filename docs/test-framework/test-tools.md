@@ -668,7 +668,7 @@ So you can start with a board that works, and change it for your own project. Th
 
 | Processor of TI | Board | Where the design comes from | Format | License |
 |---|---|---|---|---|
-| **AM62A7** | SK-AM62A-LP | [Page of the board](https://www.ti.com/tool/SK-AM62A-LP), [design files SPRR491](https://www.ti.com/lit/zip/SPRR491) | Allegro | Terms of TI |
+| **AM62A7** | SK-AM62A-LP | [Processor](https://www.ti.com/product/AM62A7), [page of the board](https://www.ti.com/tool/SK-AM62A-LP), [design files SPRR491](https://www.ti.com/lit/zip/SPRR491) | Allegro | Terms of TI |
 | **TDA4VM** | BeagleBone AI-64 | [beagleboard/beaglebone-ai-64](https://github.com/beagleboard/beaglebone-ai-64) | Allegro | CC-BY-4.0 |
 | **AM625** | BeaglePlay | [beagleboard/beagleplay](https://github.com/beagleboard/beagleplay) | Altium | CC-BY-4.0 |
 | **AM6232** | PocketBeagle 2, moved to KiCad | [mwelling/pocketbeagle2-kicad](https://github.com/mwelling/pocketbeagle2-kicad); [original](https://openbeagle.org/pocketbeagle/pocketbeagle-2) | KiCad, also the circuit diagram | Not stated in this repository |

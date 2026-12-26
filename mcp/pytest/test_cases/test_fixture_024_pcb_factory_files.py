@@ -18,6 +18,9 @@ COPPER = {"front": "board-F_Cu.gbr", "back": "board-B_Cu.gbr"}
     fixture_mode="mock",
     description="Read the files for the factory with Gerbv: every layer, the size of the board, and copper near the edge",
     picture="The board as the factory gets it: blue is the copper on the front, orange on the back, and white are the holes. All layers must lie inside the black frame and fit on each other. A layer that is moved or missing means that the files were exported wrongly.",
+    terms=["Gerber", "Layout", "Clearance"],
+    why="The factory builds exactly what is in these files, not what the PCB program shows. A missing or moved layer is noticed only when the finished boards arrive. Copper too close to the edge is cut by the milling machine.",
+    measured="`width_mm` and `height_mm` are the size of the board. `..._to_edge_mm` is the smallest distance between copper and the edge.",
 )
 def test_pcb_layers(fixture_024: Fixture024, ct_result: CTResultRecorder, tmp_path) -> None:
     pcb = fixture_024.pcb
@@ -44,6 +47,9 @@ def test_pcb_layers(fixture_024: Fixture024, ct_result: CTResultRecorder, tmp_pa
     fixture_mode="mock",
     description="Compare the holes with the copper on both sides, and find a drill file that is moved by 0.5 mm",
     picture="The holes, in white, on the copper of both sides. Each hole should be in the middle of its round pad. If all are moved in the same direction, the drill file has another origin than the layers.",
+    terms=["Drill file", "Ring", "Gerber"],
+    why="The holes are in another file than the copper. If both do not have the same origin, every hole is beside its pad, and the whole order is waste. So the test also moves the holes by 0.5 mm on purpose and must find it.",
+    measured="`holes` is their number. `..._ring_mm` is the narrowest copper around a hole on this side.",
 )
 def test_pcb_holes(fixture_024: Fixture024, ct_result: CTResultRecorder) -> None:
     pcb, holes = fixture_024.pcb, read_drill(BOARD / "board.drl")

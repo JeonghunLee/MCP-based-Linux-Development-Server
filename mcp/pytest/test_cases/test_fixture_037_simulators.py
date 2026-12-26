@@ -26,6 +26,9 @@ def long_line() -> list[str]:
     fixture_mode="mock",
     description="Calculate a line of 600 parts with ngspice and with Xyce: both must give the same delay",
     picture="The voltage at the end of a long line after a step at its start. Both lines should lie on each other. If they differ, one of the simulators has a wrong setting, and neither result should be trusted.",
+    terms=["Simulation", "Step"],
+    why="A simulator can be wrong, for example because of a wrong setting. ngspice and Xyce were written by different people. If both give the same result and a formula agrees, it can be trusted. Xyce is made for very large circuits.",
+    measured="`delay_ns_ngspice` and `delay_ns_xyce` are the time until half of the step has arrived at the end of the line.",
 )
 def test_same_result(fixture_037: Fixture037, ct_result: CTResultRecorder) -> None:
     parts, end = long_line(), f"n{PIECES}"

@@ -18,6 +18,9 @@ VALUES = {"1k": 1000, "2k": 2000, "10k": 10000}
     fixture_mode="mock",
     description="Change a resistor in the circuit diagram of KiCad, and simulate it again with ngspice after each change",
     picture="The same circuit with three resistors. Each line should be flat on the left and fall on the right. A larger resistor makes it fall earlier. If all lines are the same, the change did not reach the simulation.",
+    terms=["Circuit diagram", "Simulation", "Cutoff frequency", "dB"],
+    why="Developing a circuit means: change a value, look at the result, and change it again. The test does this three times without a window, so an agent or a pipeline can do it as well.",
+    measured="`cutoff_hz_...` is the cutoff frequency for each resistor. Twice the resistor gives half the frequency.",
 )
 def test_kicad_change_and_simulate(fixture_025: Fixture025, ct_result: CTResultRecorder) -> None:
     kicad = fixture_025.kicad
@@ -44,6 +47,9 @@ def test_kicad_change_and_simulate(fixture_025: Fixture025, ct_result: CTResultR
     fixture_id="FIXTURE-025",
     fixture_mode="mock",
     description="Compare the layout with the circuit diagram: a changed value, a forgotten part, and a wrong connection are found; list the parts to buy",
+    terms=["Layout", "Circuit diagram", "Netlist", "BOM"],
+    why="After a late change in the diagram, the layout is easily forgotten, and the factory builds the old version. The test makes three such mistakes on purpose, and each one must be found.",
+    measured="`parts` is the number of parts to buy.",
 )
 def test_kicad_same_design(fixture_025: Fixture025, ct_result: CTResultRecorder) -> None:
     kicad = fixture_025.kicad

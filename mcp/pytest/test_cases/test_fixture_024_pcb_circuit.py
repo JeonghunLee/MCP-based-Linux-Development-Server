@@ -18,6 +18,9 @@ VOLT = 3.3
     fixture_mode="mock",
     description="Simulate a low-pass filter with ngspice, and check its cutoff frequency with two capacitors",
     picture="How much of a signal passes the filter: 0 dB is all of it. Each line should be flat on the left and fall on the right. The filter with the larger capacitor falls earlier. If a line falls at the wrong place, a resistor or capacitor has the wrong value.",
+    terms=["Low-pass filter", "Cutoff frequency", "dB", "Simulation"],
+    why="A filter with a wrong part looks fine on the board, but it lets noise through or cuts off the signal. The simulation shows this before the board is ordered. Two capacitors are used, because a test that always finds the same value would prove nothing.",
+    measured="`cutoff_hz_...` is the frequency where the output has fallen by 3 dB, for each capacitor. A capacitor that is ten times larger gives a tenth of the frequency.",
 )
 def test_pcb_low_pass(fixture_024: Fixture024, ct_result: CTResultRecorder) -> None:
     parts = {"100 nF": ("100n", 100e-9), "220 nF": ("220n", 220e-9)}
@@ -39,6 +42,9 @@ def test_pcb_low_pass(fixture_024: Fixture024, ct_result: CTResultRecorder) -> N
     fixture_mode="mock",
     description="Simulate the start of a 3.3 V supply with ngspice: time, overshoot, and final voltage",
     picture="The voltage of a supply after it is switched on. The line should rise without a step back, and then stay at 3.3 V. A peak above 3.3 V can damage a chip; then use a slower start or another capacitor.",
+    terms=["Overshoot", "Simulation"],
+    why="When a board is switched on, its supply can rise too far for a moment. That is enough to damage a chip, and a multimeter is too slow to show it. A supply that rises too slowly lets a processor start wrongly.",
+    measured="`ready_ms` is the time until the voltage is right, `highest_v` the highest voltage on the way, and `final_v` the voltage at the end.",
 )
 def test_pcb_supply_start(fixture_024: Fixture024, ct_result: CTResultRecorder) -> None:
     curve = fixture_024.pcb.simulate("supply_start")

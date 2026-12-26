@@ -1,7 +1,7 @@
 {
   "server": "Server-JH",
-  "version": "v0.8.0 + 18 commits (98f5b27)",
-  "updated": "2026-12-26 10:44",
+  "version": "v0.9.0 + 4 commits (715093c)",
+  "updated": "2026-12-26 11:06",
   "system": [
     [
       "OS",
@@ -31,7 +31,7 @@
   "software": [
     [
       "Version of this software",
-      "v0.8.0 + 18 commits (98f5b27)"
+      "v0.9.0 + 4 commits (715093c)"
     ],
     [
       "Tests from GitHub issues",
@@ -152,8 +152,8 @@
     [
       "Profile",
       "ltrace",
-      "-",
-      "Not installed"
+      "0.7.3",
+      "Installed"
     ],
     [
       "Profile",
@@ -656,6 +656,18 @@
       "Yes"
     ],
     [
+      "CT-PROFILE-003",
+      "Measure with massif the memory of a C program that talks to the UART: one megabyte more is found",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-PROFILE-004",
+      "Measure the time and the memory of a C program that talks to the UART",
+      "Yes",
+      "Yes"
+    ],
+    [
       "CT-SOFTCORE-001",
       "Program the FPGA soft core and measure its UART console",
       "Yes",
@@ -706,6 +718,30 @@
     [
       "CT-TOOL-002",
       "Measure with vmstat how busy the server is while the test talks to the UART",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-TOOL-003",
+      "A C program talks to the UART under memcheck: no memory error, and a leak made on purpose is found",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-TOOL-004",
+      "A C program with two threads talks to the UART under helgrind: a race made on purpose is found",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-TOOL-005",
+      "A C program crashes on purpose after it has used the UART, and gdb names the function",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-TOOL-006",
+      "Count with ltrace the library functions that a C program calls while it talks to the UART",
       "Yes",
       "Yes"
     ],

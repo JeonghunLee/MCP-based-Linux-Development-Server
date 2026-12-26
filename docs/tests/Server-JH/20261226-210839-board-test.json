@@ -1,0 +1,81 @@
+{
+  "job_id": "20261226-210839-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-DIGILENT-002",
+  "test_id": "CT-DIGILENT-002",
+  "fixture_mode": "hil",
+  "board": "HIL digilent",
+  "target_board": "none",
+  "equipment": "digilent",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 3.0,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 4.5,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-DIGILENT-002": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.644,
+      "values": {
+        "ch1_offset_v": [
+          -0.0038722870359227646,
+          0.005684712000555498,
+          -0.0032749745961428733
+        ],
+        "ch1_noise_v": [
+          0.0043189649578384845,
+          0.006052061867853939,
+          0.004357812409368668
+        ],
+        "ch2_offset_v": [
+          -0.009475111581783598,
+          0.003736747657701926,
+          -0.009099408136661031
+        ],
+        "ch2_noise_v": [
+          0.005640682345722636,
+          0.008639027287855478,
+          0.005640682345722636
+        ],
+        "samples": [
+          8192,
+          8192,
+          8192
+        ],
+        "sample_rate": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ]
+      },
+      "description": "Capture both oscilloscope channels with open inputs",
+      "category": "functional",
+      "fixture_id": "",
+      "picture": "The noise of an input with nothing connected. It should stay close to 0 V. A large wave means that a wire is still connected and works as an antenna."
+    }
+  },
+  "issue": 86
+}

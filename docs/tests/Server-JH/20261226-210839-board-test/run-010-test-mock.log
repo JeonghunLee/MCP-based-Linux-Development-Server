@@ -1,0 +1,9 @@
+.                                                                        [100%]
+PASS CT-DIGILENT-002 MOCK
+  ch1_offset_v 0.0
+  ch1_noise_v 0.002
+  ch2_offset_v 0.0
+  ch2_noise_v 0.002
+  samples 8192
+  sample_rate 1000000.0
+1 passed in 0.32s

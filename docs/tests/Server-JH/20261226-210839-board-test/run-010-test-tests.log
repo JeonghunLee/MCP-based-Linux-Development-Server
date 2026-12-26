@@ -1,0 +1,9 @@
+.                                                                        [100%]
+PASS CT-DIGILENT-002 HIL
+  ch1_offset_v -0.0032749745961428733
+  ch1_noise_v 0.004357812409368668
+  ch2_offset_v -0.009099408136661031
+  ch2_noise_v 0.005640682345722636
+  samples 8192
+  sample_rate 1000000.0
+1 passed in 1.70s

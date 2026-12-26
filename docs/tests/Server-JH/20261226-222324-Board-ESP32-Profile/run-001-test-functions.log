@@ -1,0 +1,7 @@
+.                                                                        [100%]
+PASS CT-PROFILE-001 HIL
+  samples 215
+  busy_percent 23.3
+  esp32.cpu0 esp_cpu_wait_for_intr 100%, __d_vfprintf 0%
+  esp32.cpu1 esp_cpu_wait_for_intr 77%, busy 23%
+1 passed in 25.41s

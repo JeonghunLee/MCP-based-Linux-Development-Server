@@ -1,0 +1,174 @@
+{
+  "job_id": "20261226-222324-Board-ESP32-Profile",
+  "server": "Server-JH",
+  "kind": "pipeline",
+  "pipeline": "Board-ESP32-Profile",
+  "test_id": "",
+  "fixture_mode": "",
+  "board": "HIL Board-ESP32",
+  "target_board": "Board-ESP32",
+  "equipment": "none",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 79.3,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.alive",
+      "status": "passed",
+      "seconds": 0.3,
+      "values": {}
+    },
+    {
+      "step": "test.memory",
+      "status": "passed",
+      "seconds": 2.3,
+      "values": {}
+    },
+    {
+      "step": "test.tasks",
+      "status": "passed",
+      "seconds": 4.0,
+      "values": {}
+    },
+    {
+      "step": "test.functions",
+      "status": "passed",
+      "seconds": 26.7,
+      "values": {}
+    },
+    {
+      "step": "test.after",
+      "status": "passed",
+      "seconds": 0.0,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-ESP32-001": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.288,
+      "values": {
+        "free_bytes": [
+          262020,
+          262020,
+          262020
+        ],
+        "lowest_bytes": [
+          262020,
+          262020,
+          262020
+        ],
+        "largest_bytes": [
+          131072,
+          131072,
+          131072
+        ],
+        "stack_bytes": [
+          5300,
+          5300,
+          5300
+        ],
+        "lost_bytes": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Measure the free memory of the ESP32, and whether a test uses it up",
+      "category": "functional",
+      "fixture_id": "FIXTURE-020",
+      "picture": ""
+    },
+    "CT-ESP32-005": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.955,
+      "values": {
+        "echo_percent": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "work_percent": [
+          25.0,
+          25.0,
+          25.0
+        ],
+        "IDLE0_percent": [
+          99.9,
+          99.9,
+          99.9
+        ],
+        "IDLE1_percent": [
+          74.7,
+          74.7,
+          74.7
+        ],
+        "ipc1_percent": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "Tmr_Svc_percent": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "main_percent": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ipc0_percent": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "esp_timer_percent": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "FreeRTOS measures the time of each task: the task work needs a quarter of one processor",
+      "category": "timing",
+      "fixture_id": "FIXTURE-020",
+      "picture": ""
+    },
+    "CT-PROFILE-001": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 25.26,
+      "values": {
+        "samples": [
+          215,
+          215,
+          215
+        ],
+        "busy_percent": [
+          23.3,
+          23.3,
+          23.3
+        ]
+      },
+      "description": "Measure through JTAG where the firmware spends its time: a quarter in the function busy",
+      "category": "timing",
+      "fixture_id": "FIXTURE-018",
+      "picture": ""
+    }
+  }
+}

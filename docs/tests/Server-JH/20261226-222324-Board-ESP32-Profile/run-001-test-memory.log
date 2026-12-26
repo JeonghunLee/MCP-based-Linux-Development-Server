@@ -1,0 +1,8 @@
+.                                                                        [100%]
+PASS CT-ESP32-001 HIL
+  free_bytes 262020
+  lowest_bytes 262020
+  largest_bytes 131072
+  stack_bytes 5300
+  lost_bytes 0
+1 passed in 0.99s

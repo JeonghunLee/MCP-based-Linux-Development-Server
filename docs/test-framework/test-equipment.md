@@ -49,12 +49,12 @@ flowchart LR
 | Equipment | Measures or controls | Tests | `mock` | `hil` |
 |---|---|---|---|---|
 | **[FTDI](#ftdi)** | SPI, I2C, JTAG, GPIO, and UART with one adapter | `CT-FTDI-*` | **Yes** | **Yes** |
-| **[Digilent](#digilent)** | Oscilloscope, logic analyzer, generators, supplies | `CT-DIGILENT-*` | **Yes** | **Yes**, needs the WaveForms SDK |
+| **[Digilent](#digilent)** | Oscilloscope, logic analyzer, generators, supplies | `CT-DIGILENT-*` | **Yes** | **Yes**: 6 of 28 passed on a real one; the others drive pins or need wires |
 | **[Saleae](#saleae)** | Logic analyzer: many signals for a long time, and their protocols | `CT-SALEAE-*` | **Yes** | **Yes**, not tried with a real one yet |
 | **[Power Supply](#power-supply)** | Switches a board, and measures its current | `CT-BENCH-001`, `003` | **Yes** | **Yes**, not tried with a real one yet |
 | **[Multimeter](#multimeter)** | One exact value | `CT-BENCH-005` | **Yes** | **Yes**, not tried with a real one yet |
 | **[Bench](#bench)** | A board with several of these instruments | `CT-BENCH-*` | **Yes** | **Yes**, not tried with real ones yet |
-| **[Thermal Camera](#thermal-camera)** | Temperatures of the board | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `lnxdev-thermal` |
+| **[Thermal Camera](test-tools.md#thermal-camera)** | **Heat inspection of the PCB**: hot spots and parts that get too warm | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `lnxdev-thermal` |
 | **[FPGA](#fpga)** | Logic that you program yourself | `CT-FPGA-*` | **Yes** | Not yet |
 
 Programs, such as GTKWave and the simulation of an FPGA, are [Test Tools](test-tools.md).
@@ -207,7 +207,7 @@ All pins are inputs again after each block, also when a test fails.
 
 <br/>
 
-The Analog Discovery 2: several instruments in one box. Its real tests need Adept and WaveForms of Digilent on the server, see [Equipment MCP](../tools/sub-mcp.md#equipment-mcp).
+The Analog Discovery 2: several instruments in one box. Its real tests need Adept and WaveForms of Digilent on the server, see [Download the Digilent packages](../tools/sub-mcp.md#download-the-digilent-packages).
 
 ### Start Without Wires
 
@@ -384,26 +384,6 @@ flowchart LR
 | `CT-BENCH-006` | Drive inputs of the board with a Digilent, and check the levels that it answers | `FIXTURE-005` | **Yes** | Drives the power supply of the board, and the pins in drive |
 
 <!-- /tests:BENCH -->
-
-## Thermal Camera
-
-<br/>
-
-How hot the parts of the target board get, see [Thermal Images](../tools/sub-mcp.md#thermal-images-of-the-target-board).
-
-### Thermal Camera Tests
-
-<!-- tests:THERMAL -->
-
-| Test ID | What it checks | Fixture | mock | hil |
-|---|---|---|---|---|
-| `CT-THERMAL-001` | Take a thermal image of the board and check its range | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-002` | Check the temperature of each part of the board under load | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-003` | Find the places that are much warmer than the board | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-004` | Compare the board before and under load, and find what warms up | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-005` | Predict the final temperature of the processor from its warm-up | `FIXTURE-013` | **Yes** | Not yet |
-
-<!-- /tests:THERMAL -->
 
 ## FPGA
 

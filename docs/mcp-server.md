@@ -111,7 +111,7 @@ The installation ends with this checklist. It shows which programs and permissio
     Some of them let every user of the server see all network packets or USB transfers. So the list only shows the command.
 
 !!! note "What is not an Ubuntu package"
-    [ESP-IDF](tools/esp32.md) has a script of its own. WaveForms comes from Digilent, and [Ollama](tools/local-llm.md) from its own page.
+    [ESP-IDF](tools/esp32.md) has a script of its own. WaveForms and the Adept Runtime come [from Digilent](tools/sub-mcp.md#download-the-digilent-packages), and [Ollama](tools/local-llm.md) from its own page.
 
 ### Check the Installation
 

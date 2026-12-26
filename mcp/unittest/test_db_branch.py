@@ -249,8 +249,9 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
         assert (clone / f"docs/tests/server-a/{name}/run-001-wave_1.svg").exists()
 
 
-def test_continuous_tests_count_all_runs(monkeypatch):
+def test_continuous_tests_count_all_runs(tmp_path, monkeypatch):
     """The newest result of each test and mode, and the runs of all jobs. A test that was only skipped is left out."""
+    monkeypatch.chdir(tmp_path)  # without a mkdocs.yml, so without links to GitHub
     monkeypatch.syspath_prepend(Path(__file__).parents[2] / "scripts")
     from add_results import continuous_table, result_rows
 

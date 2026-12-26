@@ -1,7 +1,7 @@
 {
   "server": "Server-JH",
-  "version": "v0.7.0 + 56 commits (857d5ac)",
-  "updated": "2026-12-26 09:49",
+  "version": "v0.8.0 + 12 commits (e13a12f)",
+  "updated": "2026-12-26 10:20",
   "system": [
     [
       "OS",
@@ -31,7 +31,7 @@
   "software": [
     [
       "Version of this software",
-      "v0.7.0 + 56 commits (857d5ac)"
+      "v0.8.0 + 12 commits (e13a12f)"
     ],
     [
       "Tests from GitHub issues",
@@ -614,6 +614,24 @@
       "Not implemented yet"
     ],
     [
+      "CT-NETWORK-002",
+      "Connect 5 times to the SSH port of the target board, and record the packets and the CPU time",
+      "Yes",
+      "No: board-linux is not registered"
+    ],
+    [
+      "CT-PROFILE-001",
+      "Measure through JTAG where the firmware spends its time: a quarter in the function busy",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-PROFILE-002",
+      "Find with perf the functions of the test that need the most CPU time",
+      "Yes",
+      "Yes"
+    ],
+    [
       "CT-SOFTCORE-001",
       "Program the FPGA soft core and measure its UART console",
       "Yes",
@@ -656,10 +674,40 @@
       "Not implemented yet"
     ],
     [
+      "CT-TOOL-001",
+      "Count with strace what the test asks the kernel for while it talks to the UART",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-TOOL-002",
+      "Measure with vmstat how busy the server is while the test talks to the UART",
+      "Yes",
+      "Yes"
+    ],
+    [
       "CT-UART-001",
       "Data and bit timing of a UART",
       "Yes",
       "Not implemented yet"
+    ],
+    [
+      "CT-UART-002",
+      "Send patterns to the target board through its UART and get the same back",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-UART-003",
+      "The target board sends its tick once a second, and none is missing",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-UART-004",
+      "Restart the target board through JTAG and wait for its first text on the UART, 3 times",
+      "Yes",
+      "Yes"
     ],
     [
       "CT-USB-001",

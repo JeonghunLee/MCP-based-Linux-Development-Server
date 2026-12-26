@@ -1,0 +1,66 @@
+{
+  "job_id": "20261226-204635-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-FTDI-001",
+  "test_id": "CT-FTDI-001",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 2.9,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 2.9,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-FTDI-001": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.152,
+      "values": {
+        "channels": [
+          2,
+          2,
+          2
+        ],
+        "bytes_per_channel": [
+          1024,
+          1024,
+          1024
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "Check each MPSSE channel with the loopback inside the chip",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    }
+  },
+  "issue": 77
+}

@@ -1,0 +1,53 @@
+{
+  "job_id": "20261226-215621-Board-ESP32-Radio",
+  "server": "Server-JH",
+  "kind": "pipeline",
+  "pipeline": "Board-ESP32-Radio",
+  "test_id": "",
+  "fixture_mode": "",
+  "board": "HIL Board-ESP32",
+  "target_board": "Board-ESP32",
+  "equipment": "wifi-sniffer",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 1,
+    "failure_percent": 100.0,
+    "lowest_percent": 20.7,
+    "highest_percent": 100,
+    "failures_by_step": {
+      "test.sniffer": 1
+    }
+  },
+  "failed_steps": [
+    "test.sniffer"
+  ],
+  "last_run": [
+    {
+      "step": "test.alive",
+      "status": "passed",
+      "seconds": 0.5,
+      "values": {}
+    },
+    {
+      "step": "test.sniffer",
+      "status": "failed",
+      "seconds": 3.5,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-SNIFFER-001": {
+      "mode": "hil",
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "seconds": 2.071,
+      "values": {},
+      "description": "Receive Wi-Fi frames through USB: complete, in the order of time, and only of the chosen channel",
+      "category": "communication",
+      "fixture_id": "FIXTURE-026",
+      "picture": ""
+    }
+  }
+}

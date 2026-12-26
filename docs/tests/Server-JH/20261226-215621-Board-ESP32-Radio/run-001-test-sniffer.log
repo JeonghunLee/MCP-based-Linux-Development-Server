@@ -1,0 +1,97 @@
+E                                                                        [100%]
+==================================== ERRORS ====================================
+________________________ ERROR at setup of test_frames _________________________
+
+self = Serial<id=0x7642e9ca0ac0, open=False>(port='/dev/serial/by-id/<adapter>', baudrate=115200, bytesize=8, parity='N', stopbits=1, timeout=0.01, xonxoff=False, rtscts=False, dsrdtr=False)
+force_update = True
+
+    def _reconfigure_port(self, force_update=False):
+        """Set communication parameters on opened port."""
+        if self.fd is None:
+            raise SerialException("Can only operate on a valid file descriptor")
+    
+        # if exclusive lock is requested, create it before we modify anything else
+        if self._exclusive is not None:
+            if self._exclusive:
+                try:
+>                   fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+E                   BlockingIOError: [Errno 11] Resource temporarily unavailable
+
+../../../.local/share/lnxdev-mcp/lib/python3.12/site-packages/serial/serialposix.py:385: BlockingIOError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_interfaces.uart.hil.hil_board_uart.HILBoardUART object at 0x7642e9dfbb60>
+
+    def connect(self) -> None:
+        import serial
+    
+        name, entry = board_with("serial")
+        try:  # leave DTR and RTS alone: switching them one after another restarts an ESP32
+>           port = serial.Serial(entry.serial, entry.baudrate, timeout=0.01, write_timeout=5, exclusive=True)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_interfaces/uart/hil/hil_board_uart.py:31: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../.local/share/lnxdev-mcp/lib/python3.12/site-packages/serial/serialutil.py:244: in __init__
+    self.open()
+../../../.local/share/lnxdev-mcp/lib/python3.12/site-packages/serial/serialposix.py:332: in open
+    self._reconfigure_port(force_update=True)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Serial<id=0x7642e9ca0ac0, open=False>(port='/dev/serial/by-id/<adapter>', baudrate=115200, bytesize=8, parity='N', stopbits=1, timeout=0.01, xonxoff=False, rtscts=False, dsrdtr=False)
+force_update = True
+
+    def _reconfigure_port(self, force_update=False):
+        """Set communication parameters on opened port."""
+        if self.fd is None:
+            raise SerialException("Can only operate on a valid file descriptor")
+    
+        # if exclusive lock is requested, create it before we modify anything else
+        if self._exclusive is not None:
+            if self._exclusive:
+                try:
+                    fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except IOError as msg:
+>                   raise SerialException(msg.errno, "Could not exclusively lock port {}: {}".format(self._port, msg))
+E                   serial.serialutil.SerialException: [Errno 11] Could not exclusively lock port /dev/serial/by-id/<adapter> [Errno 11] Resource temporarily unavailable
+
+../../../.local/share/lnxdev-mcp/lib/python3.12/site-packages/serial/serialposix.py:387: SerialException
+
+The above exception was the direct cause of the following exception:
+
+request = <SubRequest 'fixture_026' for <Function test_frames>>
+
+    @​pytest.fixture
+    def fixture_026(request: pytest.FixtureRequest) -> Iterator[Fixture026]:
+        mode = effective_fixture_mode(request)
+        sniffer = HILWiFiSniffer() if mode == "hil" else MockWiFiSniffer()
+        uart = HILBoardUART() if mode == "hil" else MockBoardUART()
+>       with connected(sniffer, uart):
+
+fixtures/fixture_026_wifi_sniffer.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+fixtures/compose.py:19: in connected
+    part.connect()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_interfaces.uart.hil.hil_board_uart.HILBoardUART object at 0x7642e9dfbb60>
+
+    def connect(self) -> None:
+        import serial
+    
+        name, entry = board_with("serial")
+        try:  # leave DTR and RTS alone: switching them one after another restarts an ESP32
+            port = serial.Serial(entry.serial, entry.baudrate, timeout=0.01, write_timeout=5, exclusive=True)
+        except OSError as error:
+>           raise RuntimeError(f"The UART of {name} cannot be opened: {error}") from error
+E           RuntimeError: The UART of Board-ESP32 cannot be opened: [Errno 11] Could not exclusively lock port /dev/serial/by-id/<adapter> [Errno 11] Resource temporarily unavailable
+
+test_interfaces/uart/hil/hil_board_uart.py:33: RuntimeError
+FAIL CT-SNIFFER-001 HIL
+=========================== short test summary info ============================
+ERROR test_cases/test_fixture_026_wifi_sniffer.py::test_frames - RuntimeError...
+1 error in 2.28s

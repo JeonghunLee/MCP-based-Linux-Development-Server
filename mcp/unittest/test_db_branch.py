@@ -365,3 +365,17 @@ def test_version_comes_from_the_tag(tmp_path, monkeypatch):
     for text, shown in (("v0.7.0", "v0.7.0"), ("v0.7.0-46-g25c2b85", "v0.7.0 + 46 commits (25c2b85)")):
         (tmp_path / "version").write_text(f"{text}\n")
         assert server_info.software_version() == shown
+
+
+def test_version_links_to_github(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[2] / "scripts"))
+    from add_results import version_links
+
+    config = tmp_path / "mkdocs.yml"
+    assert version_links("v0.7.0", config) == "v0.7.0"  # no such file
+    config.write_text("site_name: x\nrepo_url: https://github.com/a/b\n")
+    assert version_links("v0.7.0", config) == "[v0.7.0](https://github.com/a/b/releases/tag/v0.7.0)"
+    text = version_links("v0.7.0 + 44 commits (506ebdc)", config)
+    assert "[44 commits](https://github.com/a/b/compare/v0.7.0...506ebdc)" in text and "[506ebdc](https://github.com/a/b/commit/506ebdc)" in text
+    for other in ("from the source", "v1.0 (x)](https://other.example)"):
+        assert version_links(other, config) == other

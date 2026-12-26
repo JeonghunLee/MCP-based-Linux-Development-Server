@@ -138,11 +138,25 @@ def _names(rows: list[list[str]], column: int) -> str:
     return ", ".join(dict.fromkeys(row[column] for row in rows)) or "none"
 
 
+def version_links(text: str, config: Path = Path("mkdocs.yml")) -> str:
+    """Link a version such as "v0.7.0 + 44 commits (506ebdc)" to its release, its changes, and its commit on GitHub."""
+    found = re.fullmatch(r"(v\d+(?:\.\d+)+)(?: \+ (\d+) commits \(([0-9a-f]{7,40})\))?", text)
+    address = re.search(r"^repo_url: (https://\S+?)/?$", config.read_text(encoding="utf-8"), re.MULTILINE) if config.is_file() else None
+    if not found or not address:
+        return text
+    (tag, count, commit), url = found.groups(), address[1]
+    release = f"[{tag}]({url}/releases/tag/{tag})"
+    return f"{release} + [{count} commits]({url}/compare/{tag}...{commit}) ([{commit}]({url}/commit/{commit}))" if commit else release
+
+
 def server_page(data: dict, results: list[dict]) -> str:
     """Return the page of one server, with its latest results."""
-    lines = [f"# {data['server']}", "", "Go Back to all [Remote Servers](../remote-server.md)", "", f"Software version **{data['version']}**, described on {data['updated']}."]
+    lines = [f"# {data['server']}", "", "Go Back to all [Remote Servers](../remote-server.md)", "", f"Software version **{version_links(data['version'])}**, described on {data['updated']}."]
     for title, key, columns in SERVER_TABLES:
-        rows = [_row(row) for row in data[key]]
+        rows = data[key]
+        if key == "software":
+            rows = [[name, version_links(value)] for name, value in rows]
+        rows = [_row(row) for row in rows]
         if key == "equipment" and data[key] and len(data[key][0]) == 5:  # from version 0.8.0, without the board
             columns = ("Name", "Equipment", "USB ID", "Can do", "State")
         table = [_row(list(columns)), "|" + "---|" * len(columns), *rows] if rows else ["None."]
@@ -166,7 +180,7 @@ def server_table(servers: dict[str, dict], results: list[dict], root: Path) -> s
             page = server_page(data, results)
             tests = f"{len(data['tests'])} mock, {sum(row[3] == 'Yes' for row in data['tests'])} hil"
             boards, instruments, pipelines = _names(data["interfaces"], 1), _names(data["equipment"], 0), _names(data["pipelines"], 0)
-            cells = [data["version"], data["system"][0][1], boards, instruments, tests, pipelines, latest]
+            cells = [version_links(data["version"]), data["system"][0][1], boards, instruments, tests, pipelines, latest]
             (root / RESULTS / name / "server.md").write_text(page, encoding="utf-8")
             lines.append(_row([f"**[{name}]({name}/server.md)**", *cells]))
         except (KeyError, IndexError, TypeError):  # only results, from before servers described themselves

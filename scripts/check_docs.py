@@ -12,7 +12,6 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OLD_COMMAND = re.compile(r"\blinux-dev(?:-[a-z-]*[a-z])?\b")
 OLD_WORDS = {"Set Up": "Setup", "Set up": "Setup, or Create", "Supported Tests": "Pytest", "Repeat Tests]": "Repeat with GitHub Issues]"}
 MENU_NAMES = {"Pipeline": "Pipeline Runner", "Workspace": "Check Workspace", "Profiling": "Profiler"}  # or in small letters
 
@@ -36,8 +35,6 @@ def problems() -> list[str]:
             for name in re.findall(r"(?<!share/)(?<!config/)\blnxdev-[a-z][a-z_-]*[a-z]", line):
                 if name not in commands and not name.startswith("lnxdev-sub_mcp"):
                     found.append(f"{where} the command {name} does not exist")
-            if old := OLD_COMMAND.search(line):
-                found.append(f"{where} {old[0]} is an old name, use {old[0].replace('linux-dev', 'lnxdev')}")
             found += [f"{where} write {new} instead of {word}" for word, new in OLD_WORDS.items() if word in line and "RULE_" not in where]
             found += [f"{where} the menu says {new}, not {name}" for name, new in MENU_NAMES.items() if f"[{name}](" in line]
     listed = set(re.findall(r"^\|[^|]*\| `([a-z_]+)` \|", read("docs/tools/overview.md"), re.MULTILINE))

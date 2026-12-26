@@ -1,8 +1,8 @@
 {
   "server": "Server-JH",
   "former_names": "server-a",
-  "version": "from the source",
-  "updated": "2026-12-26 19:17",
+  "version": "v0.12.1 + 8 commits (2d837c4)",
+  "updated": "2026-12-26 19:28",
   "system": [
     [
       "OS",
@@ -26,13 +26,13 @@
     ],
     [
       "Disk",
-      "1007 GiB, 932 GiB free"
+      "1007 GiB, 933 GiB free"
     ]
   ],
   "software": [
     [
       "Version of this software",
-      "from the source"
+      "v0.12.1 + 8 commits (2d837c4)"
     ],
     [
       "Tests from GitHub issues",
@@ -97,8 +97,8 @@
     [
       "Build",
       "idf.py",
-      "-",
-      "Does not work"
+      "6.1.1",
+      "Installed"
     ],
     [
       "Virtual board",

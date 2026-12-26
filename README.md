@@ -4,6 +4,7 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-215007-board-test](docs/tests/Server-JH/20261226-215007-board-test.md) | Server-JH | CT-DIGILENT-001 | - | HIL digilent | **passed** | 0 of 10 |
 | [20261226-214012-board-test](docs/tests/Server-JH/20261226-214012-board-test.md) | Server-JH | CT-TOOL-005 | - | HIL ft2232 | **passed** | 0 of 10 |
 | [20261226-213853-board-test](docs/tests/Server-JH/20261226-213853-board-test.md) | Server-JH | CT-TOOL-003 | - | HIL ft2232 | **passed** | 0 of 1 |
 | [20261226-213623-board-test](docs/tests/Server-JH/20261226-213623-board-test.md) | Server-JH | CT-TOOL-001 | - | HIL ft2232 | **passed** | 0 of 10 |
@@ -103,6 +104,5 @@ This branch belongs to Server-JH: only this server writes here. Do not merge, ed
 | [20261226-183402-Mock-Tests](docs/tests/Server-JH/20261226-183402-Mock-Tests.md) | Server-JH | - | Mock-Tests | no board | **passed** | 0 of 3 |
 | [20261226-183351-board-test](docs/tests/Server-JH/20261226-183351-board-test.md) | Server-JH | CT-BRIDGE-001 | - | MOCK | **passed** | 0 of 10 |
 | [20261226-183340-board-test](docs/tests/Server-JH/20261226-183340-board-test.md) | Server-JH | CT-THERMAL-001 | - | MOCK | **passed** | 0 of 2 |
-| [20261226-183325-board-test](docs/tests/Server-JH/20261226-183325-board-test.md) | Server-JH | CT-UART-001 | - | MOCK | **passed** | 0 of 3 |
 
-The latest 100 of 113 reports. All are in `docs/tests`.
+The latest 100 of 114 reports. All are in `docs/tests`.

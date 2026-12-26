@@ -12,28 +12,28 @@
 
     | Where | Functions, for example |
     |---|---|
-    | **[Test Interface](test-interface.md)** | UART, JTAG, network, bulk transfer of USB |
+    | **[Test Interface](test-interface.md)** | USB-UART, USB-JTAG, network, bulk transfer of USB |
     | **[Test Equipment](test-equipment.md)** | Wave generator, oscilloscope, logic analyzer, and power supply of the Analog Discovery 2; SPI, I2C, and GPIO of the FT2232H |
     | **[Test Tools](test-tools.md)** | `tcpdump`, `strace`, `gdb`, `ngspice` |
     | **[Profiler](profiler.md)** | `perf`, `massif`, `iperf3` |
 
-    The FT2232H also has several: JTAG, UART, SPI, I2C, and GPIO. Only its UART is **one** function. JTAG on channel A and the UART on channel B are **two**, as in `FIXTURE-018`.
+    The FT2232H also has several: USB-JTAG, USB-UART, SPI, I2C, and GPIO. Only its USB-UART is **one** function. USB-JTAG on channel A and the USB-UART on channel B are **two**, as in `FIXTURE-018`.
 
     **USB is not a function, but a way to many of them.** So name the function behind it:
 
     | Connected through USB | Function | Counts as |
     |---|---|---|
-    | A USB-UART adapter, such as a CP210x | UART | **One** |
-    | FT2232H with JTAG and UART | JTAG, UART | **Two** |
+    | CP210x, CH340, or one channel of an FT2232H | USB-UART | **One** |
+    | FT2232H with both channels | USB-JTAG, USB-UART | **Two** |
     | A board that is a USB device itself | Bulk transfer, serial port (CDC), keyboard (HID), or storage | One for each that the test uses |
 
     A fixture combines **two or more functions**, from the same place or from different ones:
 
     | The test needs | Example | Fixture |
     |---|---|---|
-    | **An interface and an instrument** | UART + logic analyzer | **Yes** |
-    | **Several interfaces** | UART + JTAG, as in `FIXTURE-018` | **Yes** |
-    | **Several functions of one instrument** | Analog Discovery 2: wave generator + oscilloscope <br/> FT2232H: SPI + UART | **Yes** |
+    | **An interface and an instrument** | USB-UART + logic analyzer | **Yes** |
+    | **Several interfaces** | USB-UART + USB-JTAG, as in `FIXTURE-018` | **Yes** |
+    | **Several functions of one instrument** | Analog Discovery 2: wave generator + oscilloscope <br/> FT2232H: SPI + USB-UART | **Yes** |
     | **Test tools or a profiler beside them** | Network + `tcpdump` + `perf` | **Yes** |
     | A single function | Only `iperf3`, or only the oscilloscope | **No**: the test names the part itself, see [A Test Without a Fixture](#a-test-without-a-fixture) |
 
@@ -46,7 +46,7 @@
     | Test ID | The test uses | Fixture |
     |---|---|---|
     | `CT-DIGILENT-005` | Wave generator + oscilloscope | **`FIXTURE-027`** |
-    | `CT-UART-005` | UART + logic analyzer | **`FIXTURE-031`** |
+    | `CT-UART-005` | USB-UART + logic analyzer | **`FIXTURE-031`** |
     | `CT-PROFILE-007` | Only `iperf3` | **None** |
 
     Several tests can use the same fixture. The numbers have nothing to do with each other: the test `CT-DIGILENT-005` does not use `FIXTURE-005`.
@@ -80,30 +80,30 @@ flowchart LR
 
 | Fixture | Combines | hil | Tests |
 |---|---|---|---|
-| `FIXTURE-001` | UART + Saleae | Not yet | `CT-UART-001` |
+| `FIXTURE-001` | USB-UART + Saleae | Not yet | `CT-UART-001` |
 | `FIXTURE-002` | USB (bulk transfer) + Digilent | Not yet | `CT-USB-001` |
-| `FIXTURE-004` | JTAG + FPGA | Not yet | `CT-FPGA-001` |
+| `FIXTURE-004` | USB-JTAG + FPGA | Not yet | `CT-FPGA-001` |
 | `FIXTURE-005` | Power Supply + Saleae + Digilent + SCPI | **Yes** | `CT-BENCH-001` to `006` |
-| `FIXTURE-007` | UART + USB (bulk transfer) + Saleae + Digilent | Not yet | `CT-BRIDGE-001` |
+| `FIXTURE-007` | USB-UART + USB (bulk transfer) + Saleae + Digilent | Not yet | `CT-BRIDGE-001` |
 | `FIXTURE-008` | USB (bulk transfer) + Network + Digilent | Not yet | `CT-GATEWAY-001` |
-| `FIXTURE-009` | UART + FPGA + Saleae | Not yet | `CT-SOFTCORE-001` |
-| `FIXTURE-010` | UART + USB (bulk transfer) + Network + JTAG + FPGA + Saleae + Digilent | Not yet | `CT-SYSTEM-001` |
+| `FIXTURE-009` | USB-UART + FPGA + Saleae | Not yet | `CT-SOFTCORE-001` |
+| `FIXTURE-010` | USB-UART + USB (bulk transfer) + Network + USB-JTAG + FPGA + Saleae + Digilent | Not yet | `CT-SYSTEM-001` |
 | `FIXTURE-014` | Network + tcpdump + perf | **Yes** | `CT-NETWORK-002` |
-| `FIXTURE-018` | UART (FT2232H channel B) + JTAG (FT2232H channel A) + Firmware | **Yes** | `CT-PROFILE-001`, `CT-UART-004` |
-| `FIXTURE-019` | UART (FT2232H channel B) + strace + vmstat + perf | **Yes** | `CT-PROFILE-002`, `CT-TOOL-001`, `002` |
-| `FIXTURE-020` | UART (FT2232H channel B) + Backtrace | **Yes** | `CT-ESP32-001` to `005` |
-| `FIXTURE-021` | UART (FT2232H channel B) + memcheck + helgrind + gdb + ltrace + massif + time | **Yes** | `CT-PROFILE-003`, `004`, `CT-TOOL-003` to `006` |
+| `FIXTURE-018` | USB-UART (FT2232H channel B) + USB-JTAG (FT2232H channel A) + Firmware | **Yes** | `CT-PROFILE-001`, `CT-UART-004` |
+| `FIXTURE-019` | USB-UART (FT2232H channel B) + strace + vmstat + perf | **Yes** | `CT-PROFILE-002`, `CT-TOOL-001`, `002` |
+| `FIXTURE-020` | USB-UART (FT2232H channel B) + Backtrace | **Yes** | `CT-ESP32-001` to `005` |
+| `FIXTURE-021` | USB-UART (FT2232H channel B) + memcheck + helgrind + gdb + ltrace + massif + time | **Yes** | `CT-PROFILE-003`, `004`, `CT-TOOL-003` to `006` |
 | `FIXTURE-022` | cocotb + Icarus Verilog | Not yet | `CT-FPGA-002` to `006` |
 | `FIXTURE-024` | ngspice + Gerbv | Not yet | `CT-PCB-001` to `004` |
 | `FIXTURE-025` | KiCad + ngspice + Gerbv | Not yet | `CT-PCB-005` to `008` |
-| `FIXTURE-026` | UART + Wi-Fi Sniffer | **Yes** | `CT-SNIFFER-001` to `004` |
+| `FIXTURE-026` | USB-UART + Wi-Fi Sniffer | **Yes** | `CT-SNIFFER-001` to `004` |
 | `FIXTURE-027` | Digilent Wave Generator + Digilent Oscilloscope | **Yes** | `CT-DIGILENT-005`, `007` to `009`, `013` to `015` |
 | `FIXTURE-028` | Digilent Pattern Generator + Digilent Logic Analyzer | **Yes** | `CT-DIGILENT-004`, `012`, `021` to `026` |
 | `FIXTURE-029` | Digilent Power Supply + Digilent Oscilloscope | **Yes** | `CT-DIGILENT-006`, `018` |
 | `FIXTURE-030` | Digilent Power Supply + Digilent I2C | **Yes** | `CT-DIGILENT-017` |
-| `FIXTURE-031` | UART + Digilent Logic Analyzer | Not yet | `CT-UART-005` |
+| `FIXTURE-031` | USB-UART + Digilent Logic Analyzer | Not yet | `CT-UART-005` |
 | `FIXTURE-032` | Digilent Power Supply + Digilent Pattern Generator + Digilent Logic Analyzer + Digilent Oscilloscope | **Yes** | `CT-DIGILENT-029` |
-| `FIXTURE-033` | FT2232H SPI + FT2232H UART | **Yes** | `CT-FTDI-017` |
+| `FIXTURE-033` | FT2232H SPI + FT2232H USB-UART | **Yes** | `CT-FTDI-017` |
 | `FIXTURE-034` | FT2232H I2C + FT2232H GPIO | **Yes** | `CT-FTDI-018` |
 
 <!-- /fixtures -->
@@ -163,7 +163,7 @@ Each file in `fixtures/` has three parts:
 
 | Part | Example | Purpose |
 |---|---|---|
-| **`FIXTURE_META`** | `"interfaces": ["UART"]`, `"modes": {"hil": {"enabled": False}}` | What it combines, and which modes exist. It is read without starting the test |
+| **`FIXTURE_META`** | `"interfaces": ["USB-UART"]`, `"modes": {"hil": {"enabled": False}}` | What it combines, and which modes exist. It is read without starting the test |
 | **Data class** | `Fixture001(uart, saleae, mode)` | What the test gets |
 | **Fixture function** | `fixture_001(request)` | Creates, connects, hands over, and releases |
 
@@ -198,10 +198,10 @@ The function of `FIXTURE-001` gives the UART to the logic analyzer, so the analy
 flowchart LR
     TEST["Test case <br/> CT-SYSTEM-001"] --> FIX["FIXTURE-010"]
     subgraph IF["Test Interface"]
-        UART["UART"]
+        UART["USB-UART"]
         USB["USB"]
         NET["Network"]
-        JTAG["JTAG"]
+        JTAG["USB-JTAG"]
     end
     subgraph EQ["Test Equipment"]
         SAL["Saleae"]
@@ -344,9 +344,9 @@ The name of the argument gives you the part, already connected. These are ready 
 
 | Marker | Argument | hil |
 |---|---|---|
-| `interface="UART"` | `uart` | **Yes** |
-| `interface="JTAG"` | `processor` | **Yes** |
-| `interface="JTAG chain"` | `chip` | **Yes** |
+| `interface="USB-UART"` | `uart` | **Yes** |
+| `interface="USB-JTAG"` | `processor` | **Yes** |
+| `interface="USB-JTAG chain"` | `chip` | **Yes** |
 | `equipment="Digilent"` | `digilent` | **Yes** |
 | `equipment="FT2232H"` | `ftdi` | **Yes** |
 | `equipment="Saleae"` | `saleae` | **Yes** |

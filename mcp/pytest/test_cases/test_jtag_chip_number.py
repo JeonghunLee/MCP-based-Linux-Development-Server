@@ -10,7 +10,7 @@ NO_ANSWER = (0, 0xFFFFFFFF)  # TDO stays low or high
 @pytest.mark.ct(
     test_id="CT-JTAG-001",
     category="communication",
-    interface="JTAG chain",
+    interface="USB-JTAG chain",
     fixture_mode="mock",
     description="Read the chip number of the target board 10 times through JTAG",
     outputs="TCK, TDI, and TMS of the JTAG channel",

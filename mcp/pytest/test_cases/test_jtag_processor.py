@@ -13,7 +13,7 @@ WORDS = 256
 @pytest.mark.ct(
     test_id="CT-JTAG-002",
     category="debug",
-    interface="JTAG",
+    interface="USB-JTAG",
     fixture_mode="mock",
     description="Stop the processor of the target board and let it continue, 5 times",
     outputs="the JTAG channel, and stops the processor",
@@ -38,7 +38,7 @@ def test_halt_and_resume(processor: Processor, ct_result: CTResultRecorder) -> N
 @pytest.mark.ct(
     test_id="CT-JTAG-003",
     category="debug",
-    interface="JTAG",
+    interface="USB-JTAG",
     fixture_mode="mock",
     description="Restart the target board and stop it at its first instruction, 5 times",
     outputs="the JTAG channel, and restarts the board",
@@ -59,7 +59,7 @@ def test_reset(processor: Processor, ct_result: CTResultRecorder) -> None:
 @pytest.mark.ct(
     test_id="CT-JTAG-004",
     category="debug",
-    interface="JTAG",
+    interface="USB-JTAG",
     fixture_mode="mock",
     description="Write patterns to free RAM of the target board and read them back",
     outputs="the JTAG channel, and writes free RAM",

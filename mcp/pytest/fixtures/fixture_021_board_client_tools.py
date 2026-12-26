@@ -11,9 +11,9 @@ from test_tools import BoardClient, MockBoardClient
 
 FIXTURE_META = {
     "fixture_id": "FIXTURE-021",
-    "interfaces": ["UART"],
+    "interfaces": ["USB-UART"],
     "equipments": [],
-    "functions": {"UART": ["(FT2232H channel B)"]},
+    "functions": {"USB-UART": ["(FT2232H channel B)"]},
     "tools": ["memcheck", "helgrind", "gdb", "ltrace"],
     "profilers": ["massif", "time"],
     "board": ["serial"],

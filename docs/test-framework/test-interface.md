@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     TEST["Test case"] --> FIX["Fixture"]
-    FIX --> IF["TEST INTERFACE <br/> UART, USB, <br/> network, JTAG"]
+    FIX --> IF["TEST INTERFACE <br/> USB-UART, USB, <br/> network, USB-JTAG"]
     IF <-->|write, read| DUT["TARGET BOARD <br/> mock or real"]
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
@@ -41,10 +41,10 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 
 | Interface | `mock` | `hil` with a real board |
 |---|---|---|
-| **UART** | Answers with the same data, and has a bit timing | **Echo, ticks, and start** of a board, through an [FT2232H](../pytest_framework.md#uart-of-the-target-board) |
+| **USB-UART** | Answers with the same data, and has a bit timing | **Echo, ticks, and start** of a board, through an [FT2232H](../pytest_framework.md#usb-uart-of-the-target-board) |
 | USB | Bulk transfers with packet sizes | Not yet: needs a board with USB |
 | Network | Packets with address, port, and delay | Ready, but **not tried**: needs a board with Linux and SSH |
-| **JTAG** | Connection, transferred data, and chip number | **Chip number, processor, and RAM**, with an [FT2232H](../pytest_framework.md#jtag-of-the-target-board) |
+| **USB-JTAG** | Connection, transferred data, and chip number | **Chip number, processor, and RAM**, with an [FT2232H](../pytest_framework.md#usb-jtag-of-the-target-board) |
 
 !!! info "A real target board today"
     Use the steps of a [pipeline](../tools/pipeline.md) for it: `--expect` and `--send` for the UART, `--ssh` for the network, and `--gdb` for JTAG. Look at a board yourself with [Serial and GDB](../tools/serial-and-gdb.md).

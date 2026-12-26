@@ -3,7 +3,7 @@
 <br/>
 
 !!! abstract "ESP32 with ESP-IDF"
-    Build our own firmware with ESP-IDF, run it on a **virtual ESP32** (`Sim-ESP32`) and on the **real board** (`Board-ESP32`), and test the board through **JTAG** and its **UART**.
+    Build our own firmware with ESP-IDF, run it on a **virtual ESP32** (`Sim-ESP32`) and on the **real board** (`Board-ESP32`), and test the board through **USB-JTAG** and **USB-UART**.
     [Boards](../target-board.md) · [Pipeline Runner](pipeline.md) · [Virtual Board](virtual-board.md)
 
 !!! success "Works"
@@ -13,7 +13,7 @@
 flowchart LR
     SRC["ESP-IDF project"] -->|idf.py build| BIN["Firmware"]
     BIN --> SIM["Sim-ESP32 <br/> QEMU"]
-    BIN -->|flash through JTAG| REAL["Board-ESP32 <br/> real ESP32"]
+    BIN -->|flash through USB-JTAG| REAL["Board-ESP32 <br/> real ESP32"]
     SIM --> REP["Report"]
     REAL -->|JTAG tests| REP
 
@@ -29,8 +29,8 @@ flowchart LR
     | Term | Meaning |
     |---|---|
     | **ESP-IDF** | The official development kit for the ESP32: compiler, libraries, and `idf.py` |
-    | **JTAG** | Four wires that control the processor from outside: stop it, read it, and write its flash |
-    | **UART** | The serial connection: the firmware prints its log, and a test can send text to it |
+    | **USB-JTAG** | JTAG through USB, here channel A of the FT2232H: four wires that control the processor from outside, stop it, read it, and write its flash |
+    | **USB-UART** | The serial connection through USB, here channel B of the FT2232H: the firmware prints its log, and a test can send text to it |
     | **OpenOCD** | The program on the server that speaks JTAG through the FTDI adapter |
     | **QEMU** | A program that imitates the ESP32, so that firmware runs without a board |
     | **Flash** | The memory that keeps the firmware without power |
@@ -49,11 +49,11 @@ flowchart LR
 | Part | Virtual: `Sim-ESP32` | Real: `Board-ESP32` |
 |---|---|---|
 | Build with ESP-IDF | **Passed** | **Passed** |
-| Flash | **Passed** | **Passed**, through JTAG |
-| UART: start, text, and echo | **Passed** | **Passed** |
+| Flash | **Passed** | **Passed**, through USB-JTAG |
+| USB-UART: start, text, and echo | **Passed** | **Passed** |
 | Breakpoint with GDB | **Passed** | **Passed** |
 | `CT-JTAG-001` to `CT-JTAG-004` | Only as `mock` | **Passed** |
-| [UART tests](../pytest_framework.md#uart-of-the-target-board) `CT-UART-002` to `004` | Only as `mock` | **Passed** |
+| [USB-UART tests](../pytest_framework.md#usb-uart-of-the-target-board) `CT-UART-002` to `004` | Only as `mock` | **Passed** |
 | [Tests inside the firmware](#tests-inside-the-firmware) `CT-ESP32-001` to `005` | Only as `mock` | **Passed** |
 | [Profiler](../test-framework/profiler.md#on-a-real-board) | `profile_firmware` | **Passed**: 21% to 24% measured, 25% expected |
 
@@ -179,7 +179,7 @@ Two more checks are steps of the pipeline `Board-ESP32`, because they need the f
 
 <br/>
 
-Some things only the chip itself can test. So the test starts them with a text on the UART, such as `!test wifi`, and reads the result. They need no wires except those of JTAG and UART.
+Some things only the chip itself can test. So the test starts them with a text on the UART, such as `!test wifi`, and reads the result. They need no wires except those of USB-JTAG and USB-UART.
 
 ```bash
 lnxdev-board-test run "CT-ESP32-*" --fixture-mode hil --approved
@@ -203,8 +203,8 @@ lnxdev-board-test run "CT-ESP32-*" --fixture-mode hil --approved
 !!! danger "The first flash deletes the firmware on the board"
     It cannot be restored afterwards. So flash a board only when its firmware is not needed any more.
 
-!!! note "JTAG and UART at the same time"
-    The FT2232H has two channels: **JTAG** on channel A and the **UART** on channel B. So a test can stop the processor and read the log in the same run.
+!!! note "USB-JTAG and USB-UART at the same time"
+    The FT2232H has two channels: **USB-JTAG** on channel A and the **USB-UART** on channel B. So a test can stop the processor and read the log in the same run.
 
 !!! success "Next"
     Repeat a test and compare speeds in [Speed of the Repetition](../pytest_framework.md#speed-of-the-repetition).

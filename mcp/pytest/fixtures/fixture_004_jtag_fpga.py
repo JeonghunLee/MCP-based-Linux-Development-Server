@@ -12,7 +12,7 @@ from test_interfaces.jtag.mock import MockJTAGInterface
 
 FIXTURE_META = {
     "fixture_id": "FIXTURE-004",
-    "interfaces": ["JTAG"],
+    "interfaces": ["USB-JTAG"],
     "equipments": ["FPGA"],
     "modes": {
         "mock": {"enabled": True},

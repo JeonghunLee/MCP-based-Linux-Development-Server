@@ -17,7 +17,7 @@ from test_interfaces.usb.mock import MockUSBInterface
 
 FIXTURE_META = {
     "fixture_id": "FIXTURE-010",
-    "interfaces": ["UART", "USB", "Network", "JTAG"],
+    "interfaces": ["USB-UART", "USB", "Network", "USB-JTAG"],
     "equipments": ["FPGA", "Saleae", "Digilent"],
     "functions": {"USB": ["(bulk transfer)"]},
     "modes": {

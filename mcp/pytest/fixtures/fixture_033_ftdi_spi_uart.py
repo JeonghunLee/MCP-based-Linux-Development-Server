@@ -11,7 +11,7 @@ FIXTURE_META = {
     "fixture_id": "FIXTURE-033",
     "interfaces": [],
     "equipments": ["FT2232H"],
-    "functions": {"FT2232H": ["SPI", "UART"]},
+    "functions": {"FT2232H": ["SPI", "USB-UART"]},
     "instrument": "ftdi",
     "modes": {
         "mock": {"enabled": True},

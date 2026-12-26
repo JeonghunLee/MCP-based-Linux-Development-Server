@@ -316,7 +316,7 @@ channels = { A = ["jtag"], B = ["uart"] }
     text = show(remote, "db_result_00:docs/tests/Server-JH/server.json")
     data = json.loads(text)
     assert "SECRET" not in text and getpass.getuser() not in text.replace("root", "")
-    assert ["UART", "board-a", "ft2232", "115200 baud", "Not connected"] in data["interfaces"]
+    assert ["USB-UART", "board-a", "ft2232", "115200 baud", "Not connected"] in data["interfaces"]
     assert data["equipment"] == [["ft2232", "FT2232H", "board-a", "ffff:ffff", "A: jtag, B: uart", "Not connected"]]
     assert data["pipelines"] == [["hello", "none", "Yes", "No"]] and data["version"] == "from the source"
     settings = {(part, setting): value for part, setting, value, _ in data["settings"]}

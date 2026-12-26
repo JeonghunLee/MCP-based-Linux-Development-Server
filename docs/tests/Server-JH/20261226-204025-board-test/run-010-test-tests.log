@@ -1,0 +1,5 @@
+.                                                                        [100%]
+PASS CT-JTAG-003 HIL
+  resets 5
+  wrong_start 0
+1 passed in 2.09s

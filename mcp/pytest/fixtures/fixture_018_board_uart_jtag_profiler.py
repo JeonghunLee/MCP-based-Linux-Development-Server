@@ -16,7 +16,8 @@ from test_interfaces.uart.mock import MockBoardUART
 FIXTURE_META = {
     "fixture_id": "FIXTURE-018",
     "interfaces": ["UART", "JTAG"],
-    "equipments": ["FT2232H"],
+    "equipments": [],
+    "functions": {"UART": ["(FT2232H channel B)"], "JTAG": ["(FT2232H channel A)"]},
     "profilers": ["Firmware"],
     "board": ["serial", "openocd"],
     "modes": {

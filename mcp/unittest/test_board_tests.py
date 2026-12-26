@@ -75,7 +75,7 @@ def test_a_group_leaves_out_what_the_settings_do_not_allow(tmp_path):
     assert "NOT RUN CT-FTDI-012 needs allow_outputs = true" in output and "NOT RUN CT-FTDI-016 needs wires" in output
     assert output.count("::") == 11
     output = start(tmp_path, *arguments, ftdi="allow_outputs = true")[1]
-    assert "CT-FTDI-012" not in output and output.count("::") == 15
+    assert "CT-FTDI-012" not in output and output.count("::") == 16
 
 
 def test_several_test_ids(tmp_path):
@@ -133,12 +133,12 @@ sys.path.insert(0, {str(SOURCE)!r})
 import pytest
 from types import SimpleNamespace
 from conftest import CTResultRecorder
-from test_cases.test_fixture_015_jtag_chip_number import test_jtag_chip_number as check
+from test_cases.test_jtag_chip_number import test_jtag_chip_number as check
 
 def run(numbers):
     result = CTResultRecorder()
     try:
-        check(SimpleNamespace(chip=SimpleNamespace(read_idcodes=lambda count: numbers)), result)
+        check(SimpleNamespace(read_idcodes=lambda count: numbers), result)
     except AssertionError as exc:
         return str(exc), result.metrics
     return "", result.metrics

@@ -64,10 +64,10 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | `CT-ESP32-004` | Let the firmware hang on purpose: the watchdog finds the function and restarts the board | `FIXTURE-020` | **Yes** | Drives the reset line, and stops the firmware |
 | `CT-ESP32-005` | FreeRTOS measures the time of each task: the task work needs a quarter of one processor | `FIXTURE-020` | **Yes** | **Yes** |
 | `CT-GATEWAY-001` | Forward USB data to the network and check every packet | `FIXTURE-008` | **Yes** | Not yet |
-| `CT-JTAG-001` | Read the chip number of the target board 10 times through JTAG | `FIXTURE-015` | **Yes** | Drives TCK, TDI, and TMS of the JTAG channel |
-| `CT-JTAG-002` | Stop the processor of the target board and let it continue, 5 times | `FIXTURE-016` | **Yes** | Drives the JTAG channel, and stops the processor |
-| `CT-JTAG-003` | Restart the target board and stop it at its first instruction, 5 times | `FIXTURE-016` | **Yes** | Drives the JTAG channel, and restarts the board |
-| `CT-JTAG-004` | Write patterns to free RAM of the target board and read them back | `FIXTURE-016` | **Yes** | Drives the JTAG channel, and writes free RAM |
+| `CT-JTAG-001` | Read the chip number of the target board 10 times through JTAG | - | **Yes** | Drives TCK, TDI, and TMS of the JTAG channel |
+| `CT-JTAG-002` | Stop the processor of the target board and let it continue, 5 times | - | **Yes** | Drives the JTAG channel, and stops the processor |
+| `CT-JTAG-003` | Restart the target board and stop it at its first instruction, 5 times | - | **Yes** | Drives the JTAG channel, and restarts the board |
+| `CT-JTAG-004` | Write patterns to free RAM of the target board and read them back | - | **Yes** | Drives the JTAG channel, and writes free RAM |
 | `CT-NETWORK-001` | Send a network packet and read it back | - | **Yes** | Not yet |
 | `CT-NETWORK-002` | Connect 5 times to the SSH port of the target board, and record the packets and the CPU time | `FIXTURE-014` | **Yes** | **Yes** |
 | `CT-PROFILE-001` | Measure through JTAG where the firmware spends its time: a quarter in the function busy | `FIXTURE-018` | **Yes** | Drives the JTAG channel, and stops the processor for moments |
@@ -86,8 +86,8 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | `CT-TOOL-005` | A C program crashes on purpose after it has used the UART, and gdb names the function | `FIXTURE-021` | **Yes** | **Yes** |
 | `CT-TOOL-006` | Count with ltrace the library functions that a C program calls while it talks to the UART | `FIXTURE-021` | **Yes** | **Yes** |
 | `CT-UART-001` | Data and bit timing of a UART | `FIXTURE-001` | **Yes** | Not yet |
-| `CT-UART-002` | Send patterns to the target board through its UART and get the same back | `FIXTURE-017` | **Yes** | **Yes** |
-| `CT-UART-003` | The target board sends its tick once a second, and none is missing | `FIXTURE-017` | **Yes** | **Yes** |
+| `CT-UART-002` | Send patterns to the target board through its UART and get the same back | - | **Yes** | **Yes** |
+| `CT-UART-003` | The target board sends its tick once a second, and none is missing | - | **Yes** | **Yes** |
 | `CT-UART-004` | Restart the target board through JTAG and wait for its first text on the UART, 3 times | `FIXTURE-018` | **Yes** | Drives the JTAG channel, and restarts the board |
 | `CT-UART-005` | Send text through the UART, and check its bits and their time with the logic analyzer of a Digilent | `FIXTURE-031` | **Yes** | Not yet |
 | `CT-USB-001` | Send USB data and read it back | `FIXTURE-002` | **Yes** | Not yet |

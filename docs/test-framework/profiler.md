@@ -144,13 +144,21 @@ Shows how much time each **task** of the firmware needs. FreeRTOS measures it it
 |---|---|
 | **How** | The firmware reads the counters of FreeRTOS twice, with 2 seconds between, and sends the difference through the UART |
 | Settings of the firmware | `CONFIG_FREERTOS_USE_TRACE_FACILITY` and `CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS` |
-| Checked with | `CT-ESP32-005`: the task `work` needs a quarter of one processor. Not measured on the real board yet |
+| Checked with | `CT-ESP32-005`: the task `work` needs a quarter of one processor. **Passed** on the real ESP32 on 2026-12-26: 25.0% |
 
 | | FreeRTOS | [profile_firmware](#profile_firmware) |
 |---|---|---|
 | **Shows** | Tasks | Functions |
 | Needs | A setting in the firmware | JTAG and the ELF file |
 | Board meanwhile | Runs almost at full speed | Is stopped again and again |
+
+!!! success "Checked on 2026-12-26"
+    Both profilers looked at the same firmware on the real ESP32. The task `work` runs the function `busy` for exactly 25% of the time:
+
+    | Profiler | Measured |
+    |---|---|
+    | **FreeRTOS** | 25.0% |
+    | `profile_firmware`, 209 samples | 23.4% |
 
 !!! tip "The tasks `IDLE0` and `IDLE1`"
     They run when nothing else has to be done, one on each processor. A high value is good: this processor has time left.

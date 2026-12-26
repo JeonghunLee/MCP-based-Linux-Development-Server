@@ -1,0 +1,20 @@
+....                                                                     [100%]
+NOT RUN CT-PROFILE-009 has no hil mode yet
+NOT RUN CT-PROFILE-007 has no hil mode yet
+NOT RUN CT-PROFILE-008 has no hil mode yet
+PASS CT-PROFILE-001 HIL
+  samples 212
+  busy_percent 21.7
+  esp32.cpu0 esp_cpu_wait_for_intr 100%
+  esp32.cpu1 esp_cpu_wait_for_intr 78%, busy 22%
+PASS CT-PROFILE-002 HIL
+  wrong_answers 0
+  functions 100.00% _PyEval_EvalFrameDefault (python3.12)
+PASS CT-PROFILE-003 HIL
+  heap_bytes 4368.0
+  heap_with_mistake_bytes 1000272.0
+PASS CT-PROFILE-004 HIL
+  seconds 0.72
+  memory_kbytes 1664.0
+  waited 63.0
+4 passed in 32.42s

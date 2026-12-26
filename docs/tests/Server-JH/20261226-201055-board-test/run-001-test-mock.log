@@ -1,0 +1,28 @@
+.......                                                                  [100%]
+PASS CT-PROFILE-009 MOCK
+  ready_after_s 9.979338
+  services 35
+  slowest systemd-tmpfiles-setup 6.7 s, landscape-client 2.0 s, user@​1000 0.7 s
+PASS CT-PROFILE-001 MOCK
+  samples 100
+  busy_percent 25.0
+  cpu0 esp_cpu_wait_for_intr 99%, tick 1%
+  cpu1 esp_cpu_wait_for_intr 75%, busy 25%
+PASS CT-PROFILE-002 MOCK
+  wrong_answers 0
+  functions 61.50% _PyEval_EvalFrameDefault (python3.12); 20.10% read (libc.so.6)
+PASS CT-PROFILE-003 MOCK
+  heap_bytes 5400.0
+  heap_with_mistake_bytes 1005400.0
+PASS CT-PROFILE-004 MOCK
+  seconds 0.4
+  memory_kbytes 1800.0
+  waited 60.0
+PASS CT-PROFILE-007 MOCK
+  mbit_per_s 9786.953199226524
+  repeated_packets 0
+PASS CT-PROFILE-008 MOCK
+  mbit_per_s 49.95893463147426
+  lost_percent 0
+  jitter_ms 0.0120972975283655
+7 passed in 5.28s

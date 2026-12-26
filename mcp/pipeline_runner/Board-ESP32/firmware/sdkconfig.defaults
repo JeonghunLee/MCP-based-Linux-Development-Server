@@ -1,3 +1,8 @@
 # The smallest settings that the tests need. JTAG uses GPIO 12 to 15, so the firmware must not use these pins.
 CONFIG_IDF_TARGET="esp32"
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+# After a crash, print the report and restart, also when OpenOCD was connected before.
+CONFIG_ESP_DEBUG_OCDAWARE=n
+CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
+# Wi-Fi needs more than the 1 MB of the smallest partition table.
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y

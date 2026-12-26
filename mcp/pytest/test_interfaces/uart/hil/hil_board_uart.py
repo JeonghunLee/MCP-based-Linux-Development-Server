@@ -71,6 +71,14 @@ class HILBoardUART(TestInterface):
                 self._received.clear()
         return found
 
+    def test(self, name: str, until: bytes, timeout_seconds: float) -> bytes:
+        """Start one of the tests inside the firmware, and return what it prints up to the line with a text."""
+        self._received.clear()
+        command = f"!test {name}\n".encode()
+        self.write(command)
+        self.wait_for(command, 3)
+        return b"\n" + self.wait_for(until, timeout_seconds) + self.wait_for(b"\n", 1)
+
     def wait_for(self, text: bytes, timeout_seconds: float) -> bytes:
         """Return everything up to the text, or raise TimeoutError with what came instead."""
         end = time.monotonic() + timeout_seconds

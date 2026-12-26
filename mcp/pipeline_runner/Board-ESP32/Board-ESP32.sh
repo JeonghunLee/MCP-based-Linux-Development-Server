@@ -2,6 +2,7 @@
 # It writes the flash of the board: the firmware that was there is gone afterwards.
 
 # CI
+[ build-board/sdkconfig -nt sdkconfig.defaults ] || rm -f build-board/sdkconfig   # it would hide changed defaults
 step build idf.py -B build-board -D SDKCONFIG=build-board/sdkconfig build
 
 # CD

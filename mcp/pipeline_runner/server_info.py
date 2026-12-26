@@ -50,7 +50,7 @@ PROGRAMS = [  # used for, program, how to ask for its version
     ("Virtual board", "qemu-system-arm", "--version"), ("Virtual board", "qemu-system-xtensa", "--version"),
     ("Debug", "openocd", "--version"), ("Debug", "openocd-esp32", "--version"), ("Debug", "gdb", "--version"), ("Debug", "gdb-multiarch", "--version"),
     ("Test tools", "strace", "-V"), ("Test tools", "ltrace", "-V"), ("Test tools", "valgrind", "--version"), ("Test tools", "trace-cmd", "version"), ("Test tools", "iverilog", "-V"),
-    ("PCB tools", "ngspice", "--version"), ("PCB tools", "gerbv", "--version"),
+    ("PCB tools", "ngspice", "--version"), ("PCB tools", "gerbv", "--version"), ("PCB tools", "kicad-cli", "version"),
     ("Profilers", "perf", "--version"), ("Profilers", "time", "--version"), ("Profilers", "vmstat", "-V"),
     ("Network", "ssh", "-V"), ("Network", "ethtool", "--version"), ("Network", "tcpdump", "--version"), ("Network", "tshark", "--version"),
     ("Signals", "sigrok-cli", "--version"), ("Signals", "gtkwave", "--version"),

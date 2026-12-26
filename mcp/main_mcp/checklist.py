@@ -117,6 +117,8 @@ ITEMS = [
     Item("Test tools", "iverilog", "Simulate the logic of an FPGA", "iverilog"),
     Item("PCB tools", "ngspice", "Simulate an analog circuit", "ngspice"),
     Item("PCB tools", "gerbv", "Check the files for the factory", "gerbv"),
+    Item("PCB tools", "kicad-cli", "Check a design, and make the files for the factory",
+         how="sudo add-apt-repository ppa:kicad/kicad-10.0-releases && sudo apt install --no-install-recommends kicad     # that of Ubuntu 24.04 is too old"),
     Item("Profilers", "perf", "Functions that need the CPU", "linux-tools-generic", find=_perf, allowed=_may_use_perf,
          permission="sudo sysctl kernel.perf_event_paranoid=2     # until the next restart"),
     Item("Profilers", "time", "Time and memory of a program", "time", find=lambda: bool(find("time"))),

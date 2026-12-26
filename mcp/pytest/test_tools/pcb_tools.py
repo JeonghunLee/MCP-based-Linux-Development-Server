@@ -19,7 +19,7 @@ SCALE = DPI / 25.4
 WIDTH = 720  # of the picture in a report
 MARGIN = 1.0  # mm around the board in a picture
 HARMLESS = "Unknown RS-274X extension"  # Gerbv does not know the names of layers that newer programs write
-LAYERS = (("board.drl", "#ffffffff"), ("board-F_Cu.gbr", "#1c7ed6b0"), ("board-B_Cu.gbr", "#f08c00b0"), ("board-Edge_Cuts.gbr", "#212529ff"))
+LAYERS = ((".drl", "#ffffffff"), ("-F_Cu.gbr", "#1c7ed6b0"), ("-B_Cu.gbr", "#f08c00b0"), ("-Edge_Cuts.gbr", "#212529ff"))
 
 
 def missing_program() -> str:
@@ -28,8 +28,8 @@ def missing_program() -> str:
     return f"sudo apt install --no-install-recommends {' '.join(missing)}" if missing else ""
 
 
-def _run(arguments: list[str], folder: Path) -> str:
-    done = subprocess.run(arguments, cwd=folder, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=TIMEOUT)
+def run(arguments: list[str], folder: Path, env: dict[str, str] | None = None) -> str:
+    done = subprocess.run(arguments, cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=TIMEOUT)
     output = done.stdout + done.stderr
     if done.returncode:
         raise RuntimeError(f"{arguments[0]} has failed: {output[-3000:]}")
@@ -86,14 +86,17 @@ class PCBTools:
 
     def simulate(self, circuit: str, **values: str) -> Curve:
         """Calculate pcb/<circuit>.cir with ngspice. Values replace those behind .param, for example c="220n"."""
+        return self.calculate((FOLDER / f"{circuit}.cir").read_text(encoding="ascii"), **values)
+
+    def calculate(self, text: str, **values: str) -> Curve:
+        """The same for the text of a circuit that writes result.txt."""
         folder = Path(tempfile.mkdtemp(dir=self._folder.name))
-        text = (FOLDER / f"{circuit}.cir").read_text(encoding="ascii")
         for name, value in values.items():
             text, count = re.subn(rf"(?m)^(\.param .*\b{re.escape(name)}=)\S+", lambda match: match[1] + str(value), text)
             if count != 1:
-                raise ValueError(f"{circuit}.cir has no .param {name}")
+                raise ValueError(f"The circuit has no .param {name}")
         (folder / "circuit.cir").write_text(text, encoding="ascii")
-        output = _run(["ngspice", "-b", "circuit.cir"], folder)
+        output = run(["ngspice", "-b", "circuit.cir"], folder)
         result = folder / "result.txt"
         if not result.is_file():
             raise RuntimeError(f"ngspice has calculated nothing: {output[-3000:]}")
@@ -107,7 +110,7 @@ class PCBTools:
             corner = -MARGIN / 25.4
             width, height = ((value + 2 * MARGIN) / 25.4 for value in size)
             arguments += ["-D", str(DPI), "-B", "0", "-O", f"{corner:.6f};{corner:.6f}", "-W", f"{width:.6f}x{height:.6f}"]
-        output = _run([*arguments, *(f"-f{color}" for _, color in files), *(str(path) for path, _ in files)], target.parent)
+        output = run([*arguments, *(f"-f{color}" for _, color in files), *(str(path) for path, _ in files)], target.parent)
         # Gerbv ends with 0 even if a file is missing or broken.
         errors = [line for line in output.splitlines() if re.search(r"CRITICAL|WARNING|not recognized", line) and HARMLESS not in line]
         if errors or not target.is_file():
@@ -118,13 +121,14 @@ class PCBTools:
         """Draw one file for the factory on a board of this size in mm."""
         return Picture(read_png(self._export("png", [(path, "#000000ff")], size).read_bytes()))
 
-    def drawing(self, folder: Path) -> str:
+    def drawing(self, folder: Path, name: str = "board") -> str:
         """Return all layers of a board as one SVG picture."""
-        svg = self._export("svg", [(folder / name, color) for name, color in LAYERS]).read_text(encoding="utf-8")
+        svg = self._export("svg", [(folder / f"{name}{end}", color) for end, color in LAYERS]).read_text(encoding="utf-8")
         svg = svg[svg.index("<svg") :]
         width, height = map(float, re.search(r'width="([\d.]+)(?:pt)?" height="([\d.]+)(?:pt)?"', svg).groups())
         size = f'width="{WIDTH}" height="{WIDTH * height / width:.0f}"'  # Gerbv makes it as small as the real board
-        return re.sub(r'width="[^"]+" height="[^"]+"', size, svg, count=1)
+        svg = re.sub(r'width="[^"]+" height="[^"]+"', size, svg, count=1)
+        return svg.replace(">", '><rect width="100%" height="100%" fill="#ffffff"/>', 1)  # also visible on a dark page
 
 
 def read_png(data: bytes) -> list[bytes]:

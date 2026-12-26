@@ -10,7 +10,7 @@
 |---|---|---|---|
 | **[Linux Tools](#linux-tools)** | Why does a test fail? | GDB, OpenOCD, strace, memcheck, tcpdump, and others | **Works** |
 | **[FPGA Tools](#fpga-tools)** | Is the logic of an FPGA right? | cocotb, Icarus Verilog, GTKWave | **Works** |
-| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | ngspice, Gerbv, thermal camera, KiCad, and others | ngspice and Gerbv **work**; the thermal camera with `mock`; the others are **Planned** |
+| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | KiCad, ngspice, Gerbv, thermal camera, and others | KiCad, ngspice, and Gerbv **work**; the thermal camera with `mock`; the others are **Planned** |
 
 ## Linux Tools
 
@@ -444,7 +444,7 @@ Without Icarus Verilog, the tests from `CT-FPGA-002` on are skipped.
 <br/>
 
 !!! note "What works"
-    [ngspice](#ngspice) and [Gerbv](#gerbv) have tests, and the [thermal camera](#thermal-camera) has some with an imitated camera. The others are **Planned**: they are not installed, and no test uses them yet.
+    [KiCad](#kicad), [ngspice](#ngspice), and [Gerbv](#gerbv) have tests, and the [thermal camera](#thermal-camera) has some with an imitated camera. The others are **Planned**: they are not installed, and no test uses them yet.
 
 Tools that check a circuit board **before** it is made, and compare the finished board with its design.
 
@@ -486,7 +486,7 @@ flowchart LR
 
 | State | Tool | Question | Ubuntu 24.04 |
 |---|---|---|---|
-| **Planned**, next | [KiCad](#kicad) | Does the design keep the rules? | Version 7; ERC and DRC on the command line need **8 or later** |
+| **Works** | [KiCad](#kicad) | Does the design keep the rules? | That of Ubuntu is version 7, and the tests need **8 or later**: use the repository of KiCad |
 | **Works** | [ngspice](#ngspice) | Does the analog circuit do what it should? | Package `ngspice` |
 | **Works** | [Gerbv](#gerbv) | Do the files for the factory show the right board? | Package `gerbv` |
 | Only `mock` | [Thermal Camera](#thermal-camera) | Does a part of the finished board get too hot? | `lnxdev-thermal` belongs to this server; a real camera is missing |
@@ -498,7 +498,8 @@ flowchart LR
 [Python](#python-for-pcb-data) connects them and is already there.
 
 ```bash
-sudo apt install --no-install-recommends ngspice gerbv
+sudo add-apt-repository ppa:kicad/kicad-10.0-releases
+sudo apt install --no-install-recommends kicad ngspice gerbv
 lnxdev-board-test run "CT-PCB-*"
 ```
 
@@ -512,10 +513,14 @@ lnxdev-board-test run "CT-PCB-*"
 | `CT-PCB-002` | Simulate the start of a 3.3 V supply with ngspice: time, overshoot, and final voltage | `FIXTURE-024` | **Yes** | Not yet |
 | `CT-PCB-003` | Read the files for the factory with Gerbv: every layer, the size of the board, and copper near the edge | `FIXTURE-024` | **Yes** | Not yet |
 | `CT-PCB-004` | Compare the holes with the copper on both sides, and find a drill file that is moved by 0.5 mm | `FIXTURE-024` | **Yes** | Not yet |
+| `CT-PCB-005` | ERC with KiCad: the circuit diagram has no mistake, and a pin without a connection is found | `FIXTURE-025` | **Yes** | Not yet |
+| `CT-PCB-006` | DRC with KiCad: the layout has no mistake; two tracks that are too close and a missing track are found | `FIXTURE-025` | **Yes** | Not yet |
+| `CT-PCB-007` | Make the files for the factory with KiCad, and check them with Gerbv: all layers, size, and holes | `FIXTURE-025` | **Yes** | Not yet |
+| `CT-PCB-008` | Simulate the circuit diagram of KiCad itself with ngspice, and check its cutoff frequency | `FIXTURE-025` | **Yes** | Not yet |
 
 <!-- /tests:PCB -->
 
-Without ngspice or Gerbv, these tests are skipped. All of them work on files, so there is no `hil`.
+A test is skipped if one of its programs is missing. All of them work on files, so there is no `hil`.
 
 ### Design
 
@@ -523,7 +528,7 @@ Draw the board, and check its rules.
 
 #### KiCad
 
-**Planned.** Draws the circuit diagram and the layout. Its program `kicad-cli` works without a window, so a pipeline can check every change of the design:
+Draws the circuit diagram and the layout. Its program `kicad-cli` works without a window, so a pipeline can check every change of the design:
 
 ```bash
 kicad-cli sch erc --exit-code-violations --format json -o erc.json board.kicad_sch
@@ -531,6 +536,29 @@ kicad-cli pcb drc --exit-code-violations --format json -o drc.json board.kicad_p
 ```
 
 With `--exit-code-violations`, a broken rule fails the step.
+
+!!! example "Screen: the circuit diagram that is checked"
+    The picture of `CT-PCB-005`: the example in `mcp/pytest/test_tools/pcb/filter/`.
+
+    ![A connector with three pins, a resistor of 1 kOhm, and a capacitor of 100 nF](../imgs/pcb_kicad_circuit.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Green lines** | Connections. Every pin must end at one |
+    | **`OUT`**, twice | Lines with the same name are connected, also without a line between them |
+    | **`J1`**, **`R1`**, **`C1`** | The parts, with the same names on the finished board |
+
+| Test | What happens |
+|---|---|
+| `CT-PCB-005` | **ERC**. Then a line is removed on purpose, and must be found |
+| `CT-PCB-006` | **DRC**. Then two tracks are too close and one is missing, and both must be found |
+| `CT-PCB-007` | Makes the files for the factory and one `.zip`, and checks them with [Gerbv](#gerbv) |
+| `CT-PCB-008` | Gives the circuit diagram itself to [ngspice](#ngspice). So a wrong value in the drawing is found, and nobody types the circuit again |
+
+To check your own design, copy its folder to `mcp/pytest/test_tools/pcb/<name>/`, and use `fixture_025.kicad.project("<name>")` in a test.
+
+!!! warning "Only errors fail a test"
+    KiCad also gives warnings, for example that a library is not known on this server. The tests leave them out.
 
 ### Circuit Simulation
 
@@ -616,7 +644,7 @@ Shows and exports the Gerber files, layer by layer. This is the last look at wha
 
 ### Order the Board
 
-**Planned.** A PCB can be ordered online, and some manufacturers let a program do a part of it. So the way from the design to the order can be one [pipeline](../tools/pipeline.md):
+**Partly planned.** The way up to the files for the manufacturer works, see `CT-PCB-007`. The connection to a manufacturer is planned. A PCB can be ordered online, and some manufacturers let a program do a part of it. So the way from the design to the order can be one [pipeline](../tools/pipeline.md):
 
 ```mermaid
 flowchart LR
@@ -694,4 +722,4 @@ The camera shows **where** it is hot, not why. Measure the voltage and current t
 
 #### Python for PCB Data
 
-**Planned**, together with KiCad. Reads the parts and their positions from KiCad, compares simulation and measurement, and writes the report. For example, it can give the places of the parts to the [thermal camera](#thermal-camera), so that a hot spot gets the name of a part.
+**Planned.** Reads the parts and their positions from KiCad, compares simulation and measurement, and writes the report. For example, it can give the places of the parts to the [thermal camera](#thermal-camera), so that a hot spot gets the name of a part.

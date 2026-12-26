@@ -47,8 +47,9 @@ jobs:
       - name: Install QEMU, ARM binutils, and GDB
         if: steps.changes.outputs.only_docs == 'false'
         run: |
+          sudo add-apt-repository -y ppa:kicad/kicad-10.0-releases  # that of Ubuntu is too old
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-arm binutils-arm-none-eabi gdb-multiarch valgrind strace ltrace gdb time procps tcpdump pandoc openocd iverilog ngspice gerbv
+          sudo apt-get install -y --no-install-recommends qemu-system-arm binutils-arm-none-eabi gdb-multiarch valgrind strace ltrace gdb time procps tcpdump pandoc openocd iverilog ngspice gerbv kicad
           sudo setcap cap_net_raw,cap_net_admin=eip "$(command -v tcpdump)"  # for the test of step --with tcpdump
 
       - name: Check the lists of tests in the documents

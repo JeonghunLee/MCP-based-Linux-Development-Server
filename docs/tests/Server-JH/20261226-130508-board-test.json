@@ -1,0 +1,807 @@
+{
+  "job_id": "20261226-130508-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-DIGILENT-*",
+  "test_id": "CT-DIGILENT-*",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 79.3,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 3.4,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-DIGILENT-001": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.011,
+      "values": {
+        "usb_voltage": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "usb_current": [
+          0.3,
+          0.3,
+          0.3
+        ],
+        "temperature": [
+          35.0,
+          35.0,
+          35.0
+        ],
+        "samples": [
+          20,
+          20,
+          20
+        ]
+      },
+      "description": "Read the USB supply and temperature of the Digilent device",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-002": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.043,
+      "values": {
+        "ch1_offset_v": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ch1_noise_v": [
+          0.002,
+          0.002,
+          0.002
+        ],
+        "ch2_offset_v": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ch2_noise_v": [
+          0.002,
+          0.002,
+          0.002
+        ],
+        "samples": [
+          8192,
+          8192,
+          8192
+        ],
+        "sample_rate": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ]
+      },
+      "description": "Capture both oscilloscope channels with open inputs",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-003": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.007,
+      "values": {
+        "samples": [
+          4096,
+          4096,
+          4096
+        ],
+        "sample_rate": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ]
+      },
+      "description": "Capture the 16 digital inputs with the logic analyzer",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-004": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.004,
+      "values": {
+        "frequency_hz": [
+          10000.0,
+          10000.0,
+          10000.0
+        ],
+        "duty": [
+          0.49951171875,
+          0.49951171875,
+          0.49951171875
+        ]
+      },
+      "description": "Drive DIO 0 with the pattern generator and read it with the logic analyzer",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-005": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.016,
+      "values": {
+        "frequency_hz": [
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "amplitude_v": [
+          1.0019901304280685,
+          1.0019901304280685,
+          1.0019901304280685
+        ]
+      },
+      "description": "Generate a sine wave on W1 and measure it on oscilloscope channel 1",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-006": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.023,
+      "values": {
+        "supply_v": [
+          3.3,
+          3.3,
+          3.3
+        ],
+        "noise_v": [
+          0.0019999999999997797,
+          0.0019999999999997797,
+          0.0019999999999997797
+        ]
+      },
+      "description": "Set the V+ supply and measure it on oscilloscope channel 2",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-007": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.019,
+      "values": {
+        "dc_v": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "ac_rms_v": [
+          0.7071096096080155,
+          0.7071096096080155,
+          0.7071096096080155
+        ],
+        "true_rms_v": [
+          0.8660277131824362,
+          0.8660277131824362,
+          0.8660277131824362
+        ]
+      },
+      "description": "Measure DC, AC RMS, and true RMS of a known signal with the voltmeter",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-008": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.189,
+      "values": {
+        "level_v": [
+          1.0000289013772399,
+          1.0000289013772399,
+          1.0000289013772399
+        ],
+        "distortion": [
+          0.00033276936776900065,
+          0.00033276936776900065,
+          0.00033276936776900065
+        ]
+      },
+      "description": "Check the level and distortion of a sine wave with the spectrum analyzer",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-009": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.016,
+      "values": {
+        "trigger_v": [
+          0.49799999999999944,
+          0.49799999999999944,
+          0.49799999999999944
+        ],
+        "slope_v": [
+          0.2170835284102708,
+          0.2170835284102708,
+          0.2170835284102708
+        ]
+      },
+      "description": "Start the oscilloscope capture on a rising edge at 0.5 V",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-010": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes_sent": [
+          87,
+          87,
+          87
+        ],
+        "bytes_received": [
+          87,
+          87,
+          87
+        ],
+        "baudrate": [
+          115200,
+          115200,
+          115200
+        ]
+      },
+      "description": "Send UART data from DIO 1 and receive it on DIO 2",
+      "category": "communication",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-011": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "impedance_ohm": [
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "phase_deg": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "description": "Measure a 1 kOhm resistor with the impedance analyzer",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-012": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.015,
+      "values": {
+        "dio8_hz": [
+          100000.0,
+          100000.0,
+          100000.0
+        ],
+        "dio9_hz": [
+          50000.0,
+          50000.0,
+          50000.0
+        ],
+        "dio10_hz": [
+          25000.0,
+          25000.0,
+          25000.0
+        ],
+        "dio11_hz": [
+          12500.0,
+          12500.0,
+          12500.0
+        ],
+        "dio12_hz": [
+          6250.0,
+          6250.0,
+          6250.0
+        ],
+        "dio13_hz": [
+          3125.0,
+          3125.0,
+          3125.0
+        ],
+        "dio14_hz": [
+          1562.5,
+          1562.5,
+          1562.5
+        ],
+        "dio15_hz": [
+          781.25,
+          781.25,
+          781.25
+        ]
+      },
+      "description": "Drive an 8-pin pattern on DIO 8 to 15 and check every pin",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-013": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.061,
+      "values": {
+        "sine_rms_v": [
+          0.7071096096080155,
+          0.7071096096080155,
+          0.7071096096080155
+        ],
+        "square_rms_v": [
+          1.0000014687489214,
+          1.0000014687489214,
+          1.0000014687489214
+        ],
+        "triangle_rms_v": [
+          0.5773560426634505,
+          0.5773560426634505,
+          0.5773560426634505
+        ]
+      },
+      "description": "Generate sine, square, and triangle waves on W1 and check their RMS values",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-014": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.035,
+      "values": {
+        "ch1_level_v": [
+          1.000000000000002,
+          1.000000000000002,
+          1.000000000000002
+        ],
+        "ch2_level_v": [
+          0.9999999999999979,
+          0.9999999999999979,
+          0.9999999999999979
+        ],
+        "phase_deg": [
+          90.00000000000003,
+          90.00000000000003,
+          90.00000000000003
+        ]
+      },
+      "description": "Generate two sine waves with a 90 degree phase and measure both channels",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-015": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.03,
+      "values": {
+        "level_100hz_v": [
+          0.9999999999999972,
+          0.9999999999999972,
+          0.9999999999999972
+        ],
+        "level_1000hz_v": [
+          0.9999999999999982,
+          0.9999999999999982,
+          0.9999999999999982
+        ],
+        "level_10000hz_v": [
+          0.9999999999999969,
+          0.9999999999999969,
+          0.9999999999999969
+        ],
+        "level_100000hz_v": [
+          0.999999999999998,
+          0.999999999999998,
+          0.999999999999998
+        ],
+        "gain_100hz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "gain_1000hz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "gain_10000hz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "gain_100000hz": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "description": "Sweep W1 from 100 Hz to 100 kHz and check a flat response with the network analyzer",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-016": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes_sent": [
+          256,
+          256,
+          256
+        ],
+        "byte_errors": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Send SPI data at 1 MHz and read it back on MISO",
+      "category": "communication",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-017": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "devices_found": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Check that the I2C bus is idle and scan it for devices",
+      "category": "communication",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-018": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.022,
+      "values": {
+        "supply_v": [
+          -3.3,
+          -3.3,
+          -3.3
+        ],
+        "noise_v": [
+          0.0019999999999997797,
+          0.0019999999999997797,
+          0.0019999999999997797
+        ]
+      },
+      "description": "Set the V- supply to -3.3 V and measure it on oscilloscope channel 2",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-019": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "scope_channels": [
+          2,
+          2,
+          2
+        ],
+        "wave_channels": [
+          2,
+          2,
+          2
+        ],
+        "digital_inputs": [
+          16,
+          16,
+          16
+        ],
+        "digital_outputs": [
+          16,
+          16,
+          16
+        ],
+        "scope_buffer": [
+          8192,
+          8192,
+          8192
+        ],
+        "logic_buffer": [
+          4096,
+          4096,
+          4096
+        ]
+      },
+      "description": "Read the channels and buffer sizes of the Digilent device",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-020": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "pins": [
+          16,
+          16,
+          16
+        ]
+      },
+      "description": "Drive each digital pin and read the level of all pins back",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-021": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.01,
+      "values": {
+        "dio0_duty": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "dio1_duty": [
+          0.25,
+          0.25,
+          0.25
+        ],
+        "dio2_duty": [
+          0.75,
+          0.75,
+          0.75
+        ],
+        "dio3_duty": [
+          0.9,
+          0.9,
+          0.9
+        ]
+      },
+      "description": "Generate four duty cycles and measure them on the same pins",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-022": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.005,
+      "values": {
+        "phase_deg": [
+          90.0,
+          90.0,
+          90.0
+        ]
+      },
+      "description": "Generate two signals with a 90 degree phase and measure the shift",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-023": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.005,
+      "values": {
+        "frequency_hz": [
+          1000000.0,
+          1000000.0,
+          1000000.0
+        ],
+        "duty": [
+          0.49951171875,
+          0.49951171875,
+          0.49951171875
+        ],
+        "sample_rate": [
+          100000000.0,
+          100000000.0,
+          100000000.0
+        ]
+      },
+      "description": "Generate 1 MHz and sample it at 100 MHz",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-024": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.004,
+      "values": {
+        "frequency_hz": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "duty": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "sample_rate": [
+          50000.0,
+          50000.0,
+          50000.0
+        ]
+      },
+      "description": "Generate 100 Hz and sample it at 50 kHz",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-025": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.019,
+      "values": {
+        "frequency_at_1mhz": [
+          100000.0,
+          100000.0,
+          100000.0
+        ],
+        "frequency_at_5mhz": [
+          100000.0,
+          100000.0,
+          100000.0
+        ],
+        "frequency_at_20mhz": [
+          100000.0,
+          100000.0,
+          100000.0
+        ],
+        "frequency_at_50mhz": [
+          100000.0,
+          100000.0,
+          100000.0
+        ]
+      },
+      "description": "Measure one 100 kHz pattern at four logic sample rates",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-026": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.004,
+      "values": {
+        "trigger_error_samples": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Trigger the logic analyzer on a rising edge of DIO 0",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-027": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.045,
+      "values": {
+        "rate_100000": [
+          100000,
+          100000,
+          100000
+        ],
+        "rate_1000000": [
+          1000000,
+          1000000,
+          1000000
+        ],
+        "rate_10000000": [
+          10000000,
+          10000000,
+          10000000
+        ],
+        "rate_100000000": [
+          100000000,
+          100000000,
+          100000000
+        ]
+      },
+      "description": "Capture both open oscilloscope channels at four sample rates",
+      "category": "timing",
+      "fixture_id": "FIXTURE-011"
+    },
+    "CT-DIGILENT-028": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.042,
+      "values": {
+        "ch1_step_5v": [
+          0.0004,
+          0.0004,
+          0.0004
+        ],
+        "ch2_step_5v": [
+          0.0004,
+          0.0004,
+          0.0004
+        ],
+        "ch1_step_50v": [
+          0.004,
+          0.004,
+          0.004
+        ],
+        "ch2_step_50v": [
+          0.004,
+          0.004,
+          0.004
+        ]
+      },
+      "description": "Compare the resolution of the 5 V and 50 V oscilloscope ranges",
+      "category": "functional",
+      "fixture_id": "FIXTURE-011"
+    }
+  }
+}

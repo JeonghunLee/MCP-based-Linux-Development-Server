@@ -53,6 +53,10 @@ flowchart LR
 | **[Bench](#bench)**: power supply, Saleae, multimeter | Power, start time, and signals of a board | `CT-BENCH-*` | **Yes** | **Yes**, not tried with real instruments yet |
 | [Thermal Camera](#thermal-camera) | Temperatures of the board | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `lnxdev-thermal` |
 | FPGA | Loading an image | `CT-FPGA-001` | **Yes** | Not yet |
+| [FPGA simulation](#fpga-simulation) | Waveforms of the FPGA logic, without a board | - | **Planned** | - |
+| [FPGA data link](#fpga-data-link) | Fast data between the server and an FPGA or CPLD | - | - | **Planned** |
+| [Wireshark](test-tools.md#packet-analysis) | What is in the packets of the network and USB; one of the Test Tools | - | **Planned** | **Planned** |
+
 
 ## Use It
 
@@ -283,3 +287,87 @@ How hot the parts of the target board get, see [Thermal Images](../tools/sub-mcp
 | `CT-THERMAL-005` | Predict the final temperature of the processor from its warm-up | `FIXTURE-013` | **Yes** | Not yet |
 
 <!-- /tests:THERMAL -->
+
+## Planned
+
+<br/>
+
+These parts are not implemented yet. They come from the plans of [AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/test-framework/test-equipment.html).
+
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **FPGA**, **CPLD** | Chips whose logic you program yourself |
+    | **RTL** | The source of this logic, in Verilog or VHDL |
+    | **Bitstream** | The built logic, which is loaded into the FPGA |
+    | **VCD** | A file with all signals over time. GTKWave shows it |
+    | **FIFO** | A queue: what goes in first comes out first |
+
+### FPGA Simulation
+
+!!! question "Why is this important"
+    A simulation shows **every** signal inside the logic, and needs no board. On a real FPGA you see only its pins. So a mistake is found before a bitstream is built, which can take long.
+
+```mermaid
+flowchart LR
+    RTL["RTL source"] --> SIM["SIMULATION <br/> cocotb with Icarus <br/> or Verilator"]
+    SIM --> VCD["Waveform <br/> .vcd"]
+    VCD --> PY["Python checks <br/> edges and times"]
+    PY --> RES["Passed or failed"]
+    VCD -.->|after a failure| GTK["GTKWave <br/> you look at it"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class RTL entry
+    class SIM focus
+    class VCD,PY mcp
+    class RES,GTK result
+```
+
+| Mode | Runs on | Checked with |
+|---|---|---|
+| `mock` | The simulation | The `.vcd` file |
+| `hil` | An FPGA board, loaded through JTAG | UART, FTDI, and the instruments |
+
+| Program | Used for |
+|---|---|
+| [cocotb](https://www.cocotb.org/) | Tests of the RTL, written in Python |
+| Icarus Verilog or Verilator | Runs the simulation |
+| [vcdvcd](https://github.com/cirosantilli/vcdvcd) | Reads the edges and times from the `.vcd` file |
+| [GTKWave](https://gtkwave.github.io/gtkwave/) | Shows the waveform, see [Look at the Waveforms](#look-at-the-waveforms) |
+| [openFPGALoader](https://github.com/trabucayre/openFPGALoader) | Loads the bitstream through the FT2232H |
+
+It will use `FIXTURE-004`, which has JTAG and the FPGA already.
+
+!!! note "Python decides, GTKWave only shows"
+    GTKWave needs a screen and cannot tell whether a signal is right. So a test never waits for it.
+
+### FPGA Data Link
+
+The FT2232H can also send eight bits at the same time to an FPGA or CPLD. That is much faster than SPI or UART.
+
+| Mode | Channels | Highest speed |
+|---|---|---|
+| Asynchronous FIFO | A and B | About 8 MB/s |
+| Synchronous FIFO | Only A; B cannot be used meanwhile | About 40 MB/s, with a clock of 60 MHz from the FT2232H |
+
+| Test | Logic in the FPGA | Shows |
+|---|---|---|
+| Loopback | Sends every byte back | Wrong bytes, speed |
+| Test pattern | A counter | Lost bytes |
+| Test vectors | Uses the bytes as inputs, and returns its outputs | Whether the logic is right |
+| Capture | Records signals inside the FPGA | A waveform of the real chip |
+
+| Pins of the synchronous FIFO | Use |
+|---|---|
+| `ADBUS0` to `7` | Data |
+| `ACBUS0`, `ACBUS1` | Data is there; there is space for more |
+| `ACBUS2`, `ACBUS3`, `ACBUS6` | Read, write, and direction, from the FPGA |
+| `ACBUS5` | Clock of 60 MHz to the FPGA |
+
+!!! danger "The FIFO mode stays in the adapter"
+    It is written into the memory (EEPROM) of the adapter. Until it is changed back, this channel is no UART any more, so the console of a board does not work. Save the old content first, and use an adapter of its own.
+
+It needs an FPGA or CPLD board, because there must be logic on the other side.

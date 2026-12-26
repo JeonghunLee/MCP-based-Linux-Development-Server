@@ -41,6 +41,26 @@ flowchart LR
     | **Some mistakes do not fail a test** | A write behind the end of an array can work for months, and then crash |
     | **A rare failure is hard to repeat** | If the tool already runs during the test, the cause is recorded when it happens |
 
+## Why Linux
+
+<br/>
+
+[AI-driven-CI-CT](https://jeonghunlee.github.io/AI-driven-CI-CT/) runs its tests with real hardware on Windows. This server exists for what is hard or not possible there:
+
+| Weak point of Windows | On this server | State |
+|---|---|---|
+| Each tool and driver is used in its own way | **One simple way with MCP**: the AI agent asks, the server does it on the board, and the result comes back as text | **Works** |
+| **No `valgrind`**: wrong use of memory is found late | `memcheck` and `helgrind` around any step or test | **Works** |
+| Many tools only have a window, which a test cannot use | `strace`, `ltrace`, `perf`, and `gdb` write text, which goes into the report | **Works** |
+| **The kernel is closed** | `ftrace` shows what happens inside it | **Planned** |
+| USB is recorded with USBPcap, an extra driver that can disturb others | `usbmon` belongs to the kernel | Implemented, not tried with a real device yet; not possible in WSL |
+| Network packets need an extra driver | `tcpdump` starts and stops with the test | Implemented, not tried with a real board yet |
+| Somebody is logged in and works on the same PC | A server without a screen: services, SSH, and locks for each device | **Works** |
+| The tools for a Linux board run only on Linux | The same tools on the server and, with SSH, on the board | Implemented, not tried with a real board yet |
+
+!!! warning "WSL has only a part of it"
+    WSL is Linux, but Windows still owns the USB devices. They reach WSL over a network connection, which is slower, and there is no `usbmon`. A computer with only Linux does not have these limits, and the same installation works there.
+
 ## Which Tool
 
 <br/>
@@ -116,6 +136,69 @@ The most important lines are in the report. The whole output is in `run-001/prof
 
 !!! danger "Packets can contain secrets"
     `tcpdump` and `usbmon` record everything on the server while the step runs, also the data of others. The `.pcap` file stays in the result folder and is never published.
+
+## Packet Analysis
+
+<br/>
+
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **Wireshark** | A program with a window that shows what is in each packet |
+    | **tshark** | Wireshark for the terminal, so a test can use it |
+    | **`.pcap`** | A file with recorded packets. `tcpdump` writes it, and both read it |
+    | **Retransmission** | A packet that was sent again, because no answer came |
+    | **Endpoint** | One direction of a USB connection, such as "data to the computer" |
+
+!!! question "Why is this important"
+    A test sees only that data is missing. The packets show **who** did not send it: the server, the board, or the connection between them.
+
+| Part | State |
+|---|---|
+| Record with `--with tcpdump` or `--with usbmon` | Implemented, not tried with a real board yet |
+| Look at `run-001/profiling/network.pcap` in Wireshark | Copy the file to your PC |
+| Check the packets in a test with `tshark`, as `FIXTURE-006` | **Planned** |
+
+```mermaid
+flowchart LR
+    NET["Network"] --> TD["tcpdump"]
+    USB["USB"] --> UM["usbmon"]
+    TD & UM --> CAP["Recorded packets <br/> .pcap"]
+    OLD["Saved file <br/> for mock"] --> CAP
+    CAP --> TS["TSHARK <br/> counts and filters <br/> planned"]
+    TS --> RES["Passed or failed"]
+    CAP -.->|after a failure| WS["Wireshark <br/> you look at it"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class NET,USB,OLD entry
+    class TD,UM,CAP mcp
+    class TS focus
+    class RES,WS result
+```
+
+You can use these commands by hand, after `sudo apt install tshark`:
+
+| Question | Command |
+|---|---|
+| **How many packets and bytes?** | `tshark -r network.pcap -q -z io,stat,0` |
+| **Were packets sent again?** | `tshark -r network.pcap -Y tcp.analysis.retransmission` |
+| How long does an answer take? | `tshark -r network.pcap -Y tcp.analysis.ack_rtt -T fields -e tcp.analysis.ack_rtt` |
+| Are packets broken? | `tshark -r network.pcap -Y _ws.malformed` |
+| Who talks to whom, and how fast? | `tshark -r network.pcap -q -z conv,tcp` |
+| Which protocols are used? | `tshark -r network.pcap -q -z io,phs` |
+| **Which USB transfers failed?** | `tshark -r usb.pcap -Y "usb.urb_status != 0"` |
+| How much data for each USB endpoint? | `tshark -r usb.pcap -T fields -e usb.endpoint_address -e usb.data_len` |
+
+To record on a Linux board itself, run `tcpdump -i eth0 -c 1000 -w /tmp/board.pcap` there, and copy the file. It shows what the board really received.
+
+!!! warning "Limits"
+    The packets are recorded on the computer, not on the wire, so electrical problems are not visible. Use an [oscilloscope or logic analyzer](test-equipment.md) for these. In WSL, `usbmon` is not possible.
+
+!!! info "Read more"
+    Blog, in Korean: [tcpdump](https://ahyuo79.blogspot.com/2015/09/tcpdump.html) · [USB with Wireshark](https://ahyuo79.blogspot.com/2016/04/wireshark-usb.html) · [USB transfers in Linux](https://ahyuo79.blogspot.com/2014/11/usb-host-gadget-debug-2.html) · [RTSP and H.264 with Wireshark](https://ahyuo79.blogspot.com/2016/12/wireshark-rtsp-h264.html)
 
 ## In a Fixture
 

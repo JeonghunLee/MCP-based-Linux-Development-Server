@@ -1,8 +1,8 @@
 {
   "server": "Server-JH",
   "former_names": "server-a",
-  "version": "v0.11.0 + 2 commits (895e623)",
-  "updated": "2026-12-26 13:30",
+  "version": "v0.11.0 + 21 commits (db7d0b5)",
+  "updated": "2026-12-26 14:13",
   "system": [
     [
       "OS",
@@ -26,13 +26,13 @@
     ],
     [
       "Disk",
-      "1007 GiB, 934 GiB free"
+      "1007 GiB, 933 GiB free"
     ]
   ],
   "software": [
     [
       "Version of this software",
-      "v0.11.0 + 2 commits (895e623)"
+      "v0.11.0 + 21 commits (db7d0b5)"
     ],
     [
       "Tests from GitHub issues",
@@ -164,6 +164,24 @@
       "Test tools",
       "iverilog",
       "12.0",
+      "Installed"
+    ],
+    [
+      "PCB tools",
+      "ngspice",
+      "42",
+      "Installed"
+    ],
+    [
+      "PCB tools",
+      "gerbv",
+      "-",
+      "Installed"
+    ],
+    [
+      "PCB tools",
+      "kicad-cli",
+      "10.0.9",
       "Installed"
     ],
     [
@@ -859,6 +877,54 @@
       "Connect 5 times to the SSH port of the target board, and record the packets and the CPU time",
       "Yes",
       "No: board-linux is not registered"
+    ],
+    [
+      "CT-PCB-001",
+      "Simulate a low-pass filter with ngspice, and check its cutoff frequency with two capacitors",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-002",
+      "Simulate the start of a 3.3 V supply with ngspice: time, overshoot, and final voltage",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-003",
+      "Read the files for the factory with Gerbv: every layer, the size of the board, and copper near the edge",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-004",
+      "Compare the holes with the copper on both sides, and find a drill file that is moved by 0.5 mm",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-005",
+      "ERC with KiCad: the circuit diagram has no mistake, and a pin without a connection is found",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-006",
+      "DRC with KiCad: the layout has no mistake; two tracks that are too close and a missing track are found",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-007",
+      "Make the files for the factory with KiCad, and check them with Gerbv: all layers, size, and holes",
+      "Yes",
+      "Not implemented yet"
+    ],
+    [
+      "CT-PCB-008",
+      "Simulate the circuit diagram of KiCad itself with ngspice, and check its cutoff frequency",
+      "Yes",
+      "Not implemented yet"
     ],
     [
       "CT-PROFILE-001",

@@ -1,0 +1,42 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________________________ test_signal __________________________________
+
+fixture_026 = Fixture026(sniffer=<test_equipments.wifi_sniffer.hil.hil_wifi_sniffer.HILWiFiSniffer object at 0x7f1ca694f950>, uart=<test_interfaces.uart.hil.hil_board_uart.HILBoardUART object at 0x7f1ca694ee40>, mode='hil')
+ct_result = CTResultRecorder(metrics={}, statistics={}, sub_tests=[])
+
+    @​pytest.mark.ct(
+        test_id="CT-SNIFFER-002",
+        category="functional",
+        fixture_id="FIXTURE-026",
+        fixture_mode="mock",
+        description="Hear the target board, and measure how strong its signal is",
+        picture="The signal of the board over time. Closer to 0 is stronger: -50 dBm is good, and below -80 dBm frames get lost. A sudden step means that the board, its antenna, or something between them has moved.",
+    )
+    def test_signal(fixture_026: Fixture026, ct_result: CTResultRecorder) -> None:
+        sniffer = fixture_026.sniffer
+>       frames = frames_of(fixture_026.listen(), sniffer.board)
+                           ^^^^^^^^^^^^^^^^^^^^
+
+test_cases/test_fixture_026_wifi_sniffer.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+fixtures/fixture_026_wifi_sniffer.py:38: in listen
+    self.uart.wait_for(b"radio error=0 ", 5)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_interfaces.uart.hil.hil_board_uart.HILBoardUART object at 0x7f1ca694ee40>
+text = b'radio error=0 ', timeout_seconds = 5
+
+    def wait_for(self, text: bytes, timeout_seconds: float) -> bytes:
+        """Return everything up to the text, or raise TimeoutError with what came instead."""
+        end = time.monotonic() + timeout_seconds
+        while (place := self._received.find(text)) < 0:
+            if time.monotonic() > end:
+>               raise TimeoutError(f"{text!r} did not appear within {timeout_seconds:g} seconds. Received: {bytes(self._received[-200:])!r}")
+E               TimeoutError: b'radio error=0 ' did not appear within 5 seconds. Received: b'\r\n!test radio\ntick 2308\r\ntick 2309\r\ntick 2310\r\ntick 2311\r\ntick 2312\r\ntick 2313\r\ntick 2314\r\ntick 2315\r\ntick 2316\r\ntick 2317\r\ntick 2318\r\ntick 2319\r\n'
+
+test_interfaces/uart/hil/hil_board_uart.py:104: TimeoutError
+FAIL CT-SNIFFER-002 HIL
+=========================== short test summary info ============================
+FAILED test_cases/test_fixture_026_wifi_sniffer.py::test_signal - TimeoutErro...
+1 failed in 14.27s

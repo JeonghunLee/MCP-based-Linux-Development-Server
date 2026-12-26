@@ -78,7 +78,7 @@ def test_report_and_overview(remote, tmp_path):
     name = results.path.name
     assert line == f"Report on GitHub: https://github.com/owner/name/blob/db_result_00/docs/tests/server-a/{name}.md"
     folder = f"docs/tests/server-a/{name}"
-    assert files(remote, "db_result_00") == ["README.md", f"{folder}.json", f"{folder}.md", f"{folder}/run-001-wave_1.svg", "docs/tests/server-a/server.json"]
+    assert files(remote, "db_result_00") == ["README.md", f"{folder}.json", f"{folder}.md", f"{folder}/run-001-wave_1.svg", "docs/tests/server-a/server.json", "docs/tests/server-a/settings/devices.toml"]
     page = show(remote, f"db_result_00:{folder}.md")
     assert "0 of 1 runs failed" in page and "| test.unit | passed | 1.5 | volt = 3.3 |" in page
     assert f"({name}/run-001-wave_1.svg)" in page
@@ -174,7 +174,7 @@ def test_next_branch(remote, tmp_path, monkeypatch):
     config = load_pipeline("hello")
     links = [db_branch.publish(config, *job(tmp_path)).address for _ in range(3)]
     assert [re.search(r"db_result_\d+", link)[0] for link in links] == ["db_result_00", "db_result_00", "db_result_01"]
-    assert len(files(remote, "db_result_01")) == 4  # begins empty
+    assert len(files(remote, "db_result_01")) == 5  # begins empty
     git("branch", "db_result_07", "db_result_00", folder=remote)  # full as well
     assert "db_result_08" in db_branch.publish(config, *job(tmp_path)).address
 
@@ -413,8 +413,10 @@ channels = { A = ["jtag"], B = ["uart"] }
         assert not branches(remote) or name not in "".join(files(remote, "db_result_00"))
         monkeypatch.setattr(sys, "argv", ["lnxdev-config", "--server", "--publish"])
         assert make_config.main() == 0
-    assert files(remote, "db_result_00") == ["docs/tests/Server-JH/server.json"]
-    assert files(remote, "db_result_01") == ["docs/tests/server-b/server.json"]
+    for number, name in enumerate(("Server-JH", "server-b")):
+        settings = [f"docs/tests/{name}/settings/{file}" for file in ("devices.toml", "pytest.test_equipments.ftdi.toml")]
+        assert files(remote, f"db_result_0{number}") == [f"docs/tests/{name}/server.json", *settings]
+    assert "SECRET" not in git("log", "--all", "-p", folder=remote)
     text = show(remote, "db_result_00:docs/tests/Server-JH/server.json")
     data = json.loads(text)
     assert "SECRET" not in text and getpass.getuser() not in text.replace("root", "")

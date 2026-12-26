@@ -43,8 +43,8 @@ INSTRUMENTS
 TESTED WITH REAL HARDWARE
 
   FT2232H (ESP-Prog)   recognized by Linux; loopback inside the chip on A and B at 1, 10, and 30 MHz
-  Analog Discovery 2   recognized by Linux and told apart from an FT232H adapter; no measurement yet
-
-  Nothing was connected to the pins, so UART, SPI, I2C, and JTAG were not tested on a real board.
+  ESP32 at an FT2232H  UART, flash, reset, registers, GDB, and profile through USB-UART and USB-JTAG
+  Analog Discovery 2   the tests that only measure; nothing was connected to its pins
+  ESP32-S3             as Wi-Fi sniffer
 
   All the rest was tested only with the virtual board and with simulated devices.

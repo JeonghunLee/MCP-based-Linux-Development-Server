@@ -6,8 +6,10 @@ It only reads what Linux knows about the devices and does not open them. Entries
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -63,8 +65,9 @@ def supported_list() -> str:
     lines += ["  Power supply   scpi = \"psu.example:5025\"      voltage, current, on and off, with SCPI"]
     lines += ["  Saleae         only a name and a lock          tests in mcp/pytest run only as mock", ""]
     lines += ["TESTED WITH REAL HARDWARE", "", "  FT2232H (ESP-Prog)   recognized by Linux; loopback inside the chip on A and B at 1, 10, and 30 MHz"]
-    lines += ["  Analog Discovery 2   recognized by Linux and told apart from an FT232H adapter; no measurement yet", ""]
-    lines += ["  Nothing was connected to the pins, so UART, SPI, I2C, and JTAG were not tested on a real board.", ""]
+    lines += ["  ESP32 at an FT2232H  UART, flash, reset, registers, GDB, and profile through USB-UART and USB-JTAG"]
+    lines += ["  Analog Discovery 2   the tests that only measure; nothing was connected to its pins"]
+    lines += ["  ESP32-S3             as Wi-Fi sniffer", ""]
     lines += ["  All the rest was tested only with the virtual board and with simulated devices."]
     return "\n".join(lines) + "\n"
 
@@ -210,15 +213,38 @@ def make(products: dict[str, str], boards: dict[str, str], write: bool) -> None:
 
 def show_server(publish: bool) -> int:
     from main_mcp.config import load_db_branch_config
+    from main_mcp.saved_settings import own_pipelines
     from pipeline_runner import db_branch, server_info
 
     settings = load_db_branch_config()
     print(server_info.as_text(server_info.describe_server(settings.server, settings.former_names)))
+    saved, private = own_pipelines()
+    if names := sorted({name.split("/")[1] for name in saved}):
+        print(f"\nOwn pipelines that are saved{'' if settings.publish_details else ' only with publish_details = true'}: {', '.join(names)}")
+    if private:
+        print(f"\nNot saved, because they contain an address, an account, or a password: {', '.join(private)}")
     if not publish:
         print("\nNothing was sent. Add --publish to send it to the DB Branch.")
         return 0
     problem = db_branch.publish_server()
     print(f"\nSent to the DB Branch. {problem or 'The site shows it in one or two minutes.'}")
+    return 0
+
+
+def restore_settings(server: str, repository: str, write: bool) -> int:
+    """Take the settings that a server has saved on its DB Branch, for example after a new installation."""
+    from main_mcp.config import load_db_branch_config
+    from main_mcp.saved_settings import restore
+    from pipeline_runner.db_branch import read_saved_settings
+
+    if not DEVICE_NAME.fullmatch(server):
+        raise ToolError(f"--restore: {server} is not a valid name.")
+    files = read_saved_settings(repository or load_db_branch_config().repository, server)
+    chips = {adapter.id: adapter.ports for adapter in read_adapters() if len(adapter.ports) == 1}
+    entries = tomllib.loads("\n".join(text for name, text in files.items() if name.startswith("pytest."))).get("equipment", {})
+    ports = {name: chips[entry["usb_id"]][0] for name, entry in entries.items() if entry.get("usb_id") in chips}
+    print("\n".join([f"Settings of {server}:", "", *restore(files, ports, write), ""]))
+    print("Written. Look at it with: lnxdev-config --check" if write else "Nothing was written. Run it again with --write.")
     return 0
 
 
@@ -234,7 +260,11 @@ def main() -> int:
     parser.add_argument("--publish", action="store_true", help="with --server: send it to the DB Branch, which can be public")
     parser.add_argument("--check", action="store_true", help="show the checklist: programs, permissions, and whether the devices in the settings are connected")
     parser.add_argument("--install", action="store_true", help="with --check: install the missing packages and the downloaded files, with sudo")
+    parser.add_argument("--restore", metavar="SERVER", help="show the settings that this server has saved on its DB Branch; with --write, take them")
+    parser.add_argument("--repository", default="", metavar="OWNER/NAME", help="with --restore: where the DB Branches are, if server.toml does not say it yet")
     arguments = parser.parse_args()
+    if arguments.repository and not (arguments.restore and re.fullmatch(r"[A-Za-z0-9][\w.-]*/[\w.-]+", arguments.repository)):
+        parser.error("--repository needs --restore and must look like owner/name")
     if arguments.publish and not arguments.server:
         parser.error("--publish needs --server")
     if arguments.install and not arguments.check:
@@ -249,6 +279,8 @@ def main() -> int:
             print(checklist.as_text(rows))
             print(f"\n{check_settings.as_text(is_known)}")
             return checklist.install(rows) if arguments.install else 0
+        if arguments.restore:
+            return restore_settings(arguments.restore, arguments.repository, arguments.write)
         if arguments.server:
             return show_server(arguments.publish)
         make(_pairs(arguments.product, "ft2232=ESP-Prog"), _pairs(arguments.board, "board-a=/dev/ttyUSB0"), arguments.write)

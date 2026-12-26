@@ -194,7 +194,7 @@ The same installation in a terminal, without VS Code. You clone this repository 
         python3 scripts/install_server.py --local
         ```
 
-4. Describe your boards on the server in `~/workspace/mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices). A virtual board and the pipeline `hello` are already there.
+4. Describe your boards on the server in `~/workspace/mcp/configs/devices.toml`, see [Device Locks](tools/device-locks.md#register-devices). A virtual board and the pipeline `hello` are already there. For a server that had settings before, take its [saved settings](tests/remote-server.md#saved-settings).
 
 | The script | On the server |
 |---|---|

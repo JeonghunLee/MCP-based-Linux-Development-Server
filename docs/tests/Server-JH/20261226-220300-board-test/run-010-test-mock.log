@@ -1,0 +1,6 @@
+.                                                                        [100%]
+PASS CT-SNIFFER-002 MOCK
+  frames 205
+  signal_dbm -48.18536585365854
+  weakest_dbm -52
+1 passed in 0.10s

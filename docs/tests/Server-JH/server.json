@@ -2,7 +2,7 @@
   "server": "Server-JH",
   "former_names": "server-a",
   "version": "v0.12.1 + 41 commits (69cc2f0)",
-  "updated": "2026-12-26 21:56",
+  "updated": "2026-12-26 22:05",
   "system": [
     [
       "OS",
@@ -1292,20 +1292,20 @@
     ],
     [
       "Board-ESP32-Crash",
-      "Board-ESP32",
-      "Yes, after approval",
+      "none",
+      "Yes",
       "No"
     ],
     [
       "Board-ESP32-Profile",
-      "Board-ESP32",
-      "Yes, after approval",
+      "none",
+      "Yes",
       "No"
     ],
     [
       "Board-ESP32-Radio",
-      "Board-ESP32",
-      "Yes, after approval",
+      "none",
+      "Yes",
       "No"
     ],
     [

@@ -1,0 +1,66 @@
+{
+  "job_id": "20261226-220300-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-SNIFFER-002",
+  "test_id": "CT-SNIFFER-002",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232 wifi-sniffer",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232, wifi-sniffer",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.3,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 10.3,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-SNIFFER-002": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 7.022,
+      "values": {
+        "frames": [
+          3281,
+          3294,
+          3286
+        ],
+        "signal_dbm": [
+          -39.04255319148936,
+          -39.02373706634206,
+          -39.02373706634206
+        ],
+        "weakest_dbm": [
+          -40,
+          -40,
+          -40
+        ]
+      },
+      "description": "Hear the target board, and measure how strong its signal is",
+      "category": "functional",
+      "fixture_id": "FIXTURE-026",
+      "picture": "The signal of the board over time. Closer to 0 is stronger: -50 dBm is good, and below -80 dBm frames get lost. A sudden step means that the board, its antenna, or something between them has moved."
+    }
+  },
+  "issue": 91
+}

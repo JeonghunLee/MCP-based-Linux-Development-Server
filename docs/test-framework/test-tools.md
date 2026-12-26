@@ -588,6 +588,9 @@ Calculate what the tracks themselves do.
 
 **Planned.** Calculates the electromagnetic field around the copper in three dimensions. It answers questions about fast signals such as USB or Ethernet: impedance, reflections, and crosstalk. A calculation can take hours.
 
+!!! note "No cable and no instrument needed"
+    It is only a calculation on the server. To **measure** a real board, you would need a 50 ohm cable and a network analyzer (VNA), which most people do not have at home. The Analog Discovery 2 is too slow for this. So the planned test compares the calculation with a known formula.
+
 #### FastHenry and FastCap
 
 **Planned.**

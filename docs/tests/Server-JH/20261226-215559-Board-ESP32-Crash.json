@@ -1,0 +1,53 @@
+{
+  "job_id": "20261226-215559-Board-ESP32-Crash",
+  "server": "Server-JH",
+  "kind": "pipeline",
+  "pipeline": "Board-ESP32-Crash",
+  "test_id": "",
+  "fixture_mode": "",
+  "board": "HIL Board-ESP32",
+  "target_board": "Board-ESP32",
+  "equipment": "none",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 1,
+    "failure_percent": 100.0,
+    "lowest_percent": 20.7,
+    "highest_percent": 100,
+    "failures_by_step": {
+      "test.crash": 1
+    }
+  },
+  "failed_steps": [
+    "test.crash"
+  ],
+  "last_run": [
+    {
+      "step": "test.alive",
+      "status": "passed",
+      "seconds": 0.1,
+      "values": {}
+    },
+    {
+      "step": "test.crash",
+      "status": "failed",
+      "seconds": 1.7,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-ESP32-003": {
+      "mode": "hil",
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "seconds": 0.005,
+      "values": {},
+      "description": "Crash the firmware on purpose: the report names the function, and the board starts again",
+      "category": "functional",
+      "fixture_id": "FIXTURE-020",
+      "picture": ""
+    }
+  }
+}

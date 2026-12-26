@@ -1,0 +1,2 @@
+passed test.alive 0.1 s
+failed test.crash 1.7 s Exit code 1.

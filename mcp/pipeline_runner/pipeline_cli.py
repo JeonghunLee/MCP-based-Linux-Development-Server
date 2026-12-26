@@ -22,7 +22,7 @@ from main_mcp.config import (
     select_test,
     select_worktree,
 )
-from main_mcp.locks import DeviceBusy
+from main_mcp.locks import when_free
 from main_mcp.process_name import show_command
 from pipeline_runner.db_branch import PLACE
 from pipeline_runner.pipeline import PipelineReport, StepReport
@@ -89,22 +89,11 @@ def approve(config: PipelineConfig, amount: str, approved: bool) -> None:
 
 
 def lock_board(config: PipelineConfig, wait_seconds: float) -> None:
-    deadline, waiting = time.monotonic() + wait_seconds, False
-    while True:
-        try:
-            lock_for(config.device, AGENT, f"pipeline {config.name}"[:200], JOB_LOCK_SECONDS)
-            return
-        except DeviceBusy as exc:
-            if time.monotonic() >= deadline:
-                raise
-            if not waiting:
-                print(f"Waiting: {exc}", file=sys.stderr, flush=True)
-                waiting = True
-        time.sleep(0.5)
+    when_free(lambda: lock_for(config.device, AGENT, f"pipeline {config.name}"[:200], JOB_LOCK_SECONDS), wait_seconds)
 
 
-def run_once(config: PipelineConfig, results: ResultFolder, progress: bool, same_build: bool) -> PipelineReport:
-    run_id, printed = pipeline_runs.start(config, results, same_build), 0
+def run_once(config: PipelineConfig, results: ResultFolder, progress: bool, same_build: bool, wait_seconds: float = 0) -> PipelineReport:
+    run_id, printed = when_free(lambda: pipeline_runs.start(config, results, same_build), wait_seconds), 0
     while True:
         report = pipeline_runs.report(run_id, 0.2)
         for step in report.steps[printed:]:
@@ -163,7 +152,7 @@ def run_config(config: PipelineConfig, arguments: argparse.Namespace) -> int:
                 lock_for(config.device, AGENT, f"pipeline {config.name}"[:200], JOB_LOCK_SECONDS)  # extends the lock
             same_build = build is not None and build.check(bool(reports) and reports[-1].passed)
             try:
-                reports.append(run_once(config, results, text, same_build))
+                reports.append(run_once(config, results, text, same_build, arguments.wait))
             except ToolError as exc:
                 stopped = str(exc)
                 break
@@ -232,7 +221,7 @@ def add_run_arguments(command: argparse.ArgumentParser) -> None:
     command.add_argument("--minutes", type=_minutes, metavar="M", help="start no further run after this time")
     command.add_argument("--interval", type=_interval, default=0, metavar="SECONDS", help="pause between two runs; 0, the default, is as fast as possible")
     command.add_argument("--stop-on-failure", action="store_true", help="end at the first run that fails")
-    command.add_argument("--wait", type=float, default=0, metavar="SECONDS", help="wait for a board that is in use")
+    command.add_argument("--wait", type=float, default=0, metavar="SECONDS", help="wait for a board or an instrument that is in use")
     command.add_argument("--approved", action="store_true", help="the user has approved this run on real hardware")
     command.add_argument("--publish", action="store_true", help="send the result to the DB Branch, which can be public, so that the site shows it")
     command.add_argument("--json", action="store_true", help="print one JSON report at the end")

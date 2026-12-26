@@ -321,6 +321,45 @@ probe = {{ command = ["sh", "-c", "echo rail 3.3"], values = {{ rail = {{ min = 
     os.close(slave)
 
 
+def test_a_test_gets_the_uart_for_its_step(powered, run, config, tmp_path):
+    """Steps run one after another, so the runner must not hold the USB-UART while a test uses it."""
+    code = "import re, serial, sys; path = re.search('serial = \"(/dev/pts/.*)\"', open(sys.argv[1]).read())[1]; serial.Serial(path, exclusive=True).close()"
+    opens = f'command = ["{sys.executable}", "-c", """{code}""", "DIR/devices.toml"'
+    config(f"""
+[pipelines.shared]
+directory = "DIR"
+device = "board-p"
+[pipelines.shared.test]
+before = {{ power = "cycle", off_seconds = 0.1, expect = "login:", timeout_seconds = 3 }}
+own = {{ {opens}, "lnxdev-pytest"] }}
+after = {{ power = "cycle", off_seconds = 0.1, expect = "login:", timeout_seconds = 3 }}
+other = {{ {opens}] }}
+""")
+    result = run("run", "shared", "--approved", "--json")
+    done = steps(result)
+    assert [done[f"test.{name}"]["status"] for name in ("before", "own", "after")] == ["passed"] * 3, result.stdout
+    assert done["test.other"]["status"] == "failed"  # any other program is still kept out
+    [log] = tmp_path.glob("result/*/run-001/logs/_uart.log")
+    assert log.read_text().count("login:") == 2  # also what came before the port was given away
+
+
+def test_a_job_waits_until_the_device_is_free():
+    from main_mcp.locks import DeviceBusy, when_free
+
+    calls = []
+
+    def start():
+        calls.append(1)
+        if len(calls) < 3:
+            raise DeviceBusy("in use")
+        return "started"
+
+    assert when_free(start, 5) == "started" and len(calls) == 3
+    calls.clear()
+    with pytest.raises(DeviceBusy):
+        when_free(start, 0)
+
+
 def test_power_cycle(powered, run):
     result = run("run", "power", "--approved", "--json")
     assert result.returncode == 0, result.stdout + result.stderr

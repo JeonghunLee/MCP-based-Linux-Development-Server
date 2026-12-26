@@ -14,7 +14,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
-from contextlib import nullcontext
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Protocol
@@ -96,6 +96,7 @@ class DeviceActions(Protocol):
     def begin(self, device: str) -> None: ...
     def restart(self, device: str) -> None: ...
     def uart_log(self, device: str) -> str: ...
+    def uart_for_tests(self, device: str) -> AbstractContextManager[None]: ...
     def progress(self, config: PipelineConfig, text: str) -> None: ...
     def flash(self, device: str, firmware: Path) -> tuple[str, str]: ...
     def test(self, device: str, firmware: Path | None, step: PipelineStep) -> tuple[str, str]: ...
@@ -417,7 +418,9 @@ class Run:
         command, output = step.command, profiler_output(step.profiler, log)
         if step.profiler:
             command = profiler_command(step.profiler, command, output)
-        failure = run_command(command, directory or self.config.directory, step.timeout_seconds, log, stop, environment)
+        opens_uart = self.config.device and report.stage in ("test", "check") and any("lnxdev-pytest" in part for part in step.command)
+        with self._actions.uart_for_tests(self.config.device) if opens_uart else nullcontext():
+            failure = run_command(command, directory or self.config.directory, step.timeout_seconds, log, stop, environment)
         if step.profiler:
             profile = profiler_result(step.profiler, output)
             with self._mutex:

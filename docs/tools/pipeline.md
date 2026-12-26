@@ -253,10 +253,14 @@ step board     lnxdev-pytest "$MCP_DIR/pytest/test_cases" --test-id "CT-ESP32-00
 
 `Mock-Tests` is an example that needs no hardware: connections, then instruments, then the board.
 
-!!! danger "Only one program can open a USB-UART"
-    With `device` in the TOML file, the runner keeps the USB-UART of a real board open during the whole run, for `--expect` and for the log. A Test ID that opens the same USB-UART, such as `CT-ESP32-001`, then fails with `Can only operate on a valid file descriptor`.
-    Leave out `device` in such a pipeline, and reserve the adapter instead: `uses = ["ft2232"]`. Then use only Test IDs, and no `--expect` or `--send`. `Board-ESP32-Crash` is an example.
-    Tests through USB-JTAG, such as `CT-JTAG-001`, work in both ways.
+!!! abstract "Fixtures in a pipeline"
+    A Test ID with a [fixture](../test-framework/fixtures.md) is **one step**. Inside it, the fixture can use several devices at the same time, such as one board that sends and another one that listens. The next step starts when the fixture has closed all of them.
+    Name every instrument of the fixture in `uses`, so that it stays reserved during the whole run.
+
+!!! note "The USB-UART belongs to one program at a time"
+    The runner keeps the USB-UART of `device` open, for `--expect` and for the log. For a step with `lnxdev-pytest`, it closes the USB-UART first and opens it again afterwards. So `--expect` and Test IDs work in the same pipeline.
+    What the board prints during such a step is only in the log of the tests, and a later `--expect` does not see it.
+    Another program that opens the USB-UART, such as `esptool`, fails in a pipeline with `device`. Leave out `device` there, and reserve the adapter with `uses = ["ft2232"]`.
 
 ### Order and Pauses
 
@@ -428,7 +432,7 @@ In a terminal, or through an AI agent.
 | End at the first failure | Add `--stop-on-failure` |
 | **Test for a time**, for example overnight | `lnxdev-pipeline run hello --minutes 480` |
 | **Same build: only test again** | Add `--continuous` |
-| Wait up to 10 minutes for a board in use | Add `--wait 600` |
+| Wait up to 10 minutes for a board or an instrument in use | Add `--wait 600` |
 | Show the result on this site, which is public | Add `--publish`, see [Test Results](../tests/index.md) |
 | Get the result as JSON | Add `--json` |
 | **Read the result** | Open `report.md` in the result folder that is printed at the end; after `delegate_work` it also has the summary of the local LLM, marked as unverified |

@@ -7,6 +7,7 @@ releases it when that process ends. Within this process, LockManager knows which
 import json
 import os
 import socket
+import sys
 import threading
 import time
 import uuid
@@ -28,6 +29,21 @@ CHECK_SECONDS = 0.5
 
 class DeviceBusy(ToolError):
     """Someone else is using the device."""
+
+
+def when_free[T](action: Callable[[], T], wait_seconds: float) -> T:
+    """Do an action that needs devices, one job after another: while one of them is in use, wait and try again."""
+    deadline, waiting = time.monotonic() + wait_seconds, False
+    while True:
+        try:
+            return action()
+        except DeviceBusy as exc:
+            if time.monotonic() >= deadline:
+                raise
+            if not waiting:
+                print(f"Waiting: {exc}", file=sys.stderr, flush=True)
+                waiting = True
+        time.sleep(0.5)
 
 
 @dataclass

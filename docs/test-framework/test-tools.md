@@ -3,8 +3,19 @@
 <br/>
 
 !!! abstract "Test Tools"
-    Linux tools that show **why** a test fails: debuggers, tracers, memory checkers, packet recorders, and viewers of waveforms.
+    Programs that find the cause of a problem: **Linux Tools** for software and communication, **PCB Tools** for the circuit board.
     To **measure the performance**, use the [Profiler](profiler.md).
+
+| Group | Question | Tools | State |
+|---|---|---|---|
+| **[Linux Tools](#linux-tools)** | Why does a test fail? | GDB, OpenOCD, strace, memcheck, tcpdump, cocotb, and others | **Works** |
+| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | Thermal camera, KiCad, ngspice, Gerbv, and others | Thermal camera with `mock`; the others are **Planned** |
+
+## Linux Tools
+
+<br/>
+
+They show **why** a test fails: debuggers, tracers, memory checkers, packet recorders, and viewers of waveforms.
 
 ```mermaid
 flowchart LR
@@ -41,7 +52,7 @@ flowchart LR
     | **Some mistakes do not fail a test** | A write behind the end of an array can work for months, and then crash |
     | **A rare failure is hard to repeat** | If the tool already runs during the test, the cause is recorded when it happens |
 
-## Why Linux
+### Why Linux
 
 <br/>
 
@@ -61,7 +72,7 @@ flowchart LR
 !!! warning "WSL has only a part of it"
     WSL is Linux, but Windows still owns the USB devices. They reach WSL over a network connection, which is slower, and there is no `usbmon`. A computer with only Linux does not have these limits, and the same installation works there.
 
-## Overview
+### Overview
 
 <br/>
 
@@ -83,7 +94,7 @@ flowchart LR
 
 `step` is a line in the script of a [pipeline](../tools/pipeline.md#steps). Names with `_`, such as `run_gdb`, are MCP tools for an AI agent. The most important lines are in the report, and the whole output is in `run-001/profiling/`.
 
-## GDB
+### GDB
 
 <br/>
 
@@ -100,7 +111,7 @@ A debugger. It stops a program and shows where it is and what its variables cont
 !!! danger "Debugging changes the board"
     GDB can stop the firmware and write to its memory. On real hardware, an agent must ask for approval first, and lock the board.
 
-## OpenOCD
+### OpenOCD
 
 <br/>
 
@@ -113,7 +124,7 @@ Connects a debug probe with JTAG or SWD to the board.
 | How | `read_register`, `flash_firmware`, `reset_target`, see [OpenOCD](../tools/serial-and-gdb.md#openocd) |
 | Checked with | `CT-JTAG-*` |
 
-## pyserial
+### pyserial
 
 <br/>
 
@@ -124,7 +135,7 @@ Reads and writes the UART, where most boards print their messages.
 | **How** | `read_uart_log`, or `step boot --expect "ready"`, see [Serial Port](../tools/serial-and-gdb.md#serial-port) |
 | Checked with | `CT-UART-*` |
 
-## strace
+### strace
 
 <br/>
 
@@ -137,7 +148,7 @@ Writes down each request of a program to the kernel, such as opening a file or w
 | Use it when | A program hangs, or is slow without using the processor |
 | Checked with | `CT-TOOL-001` |
 
-## ltrace
+### ltrace
 
 <br/>
 
@@ -150,7 +161,7 @@ Writes down the calls of library functions, such as `malloc` or `write`.
 | Use it when | You want to know how often a program uses a library |
 | Checked with | `CT-TOOL-006` |
 
-## memcheck
+### memcheck
 
 <br/>
 
@@ -181,7 +192,7 @@ Checks each access to memory while the program runs. It is a part of `valgrind`.
 !!! note "Slow"
     `memcheck` and `helgrind` make a program many times slower, so set `--timeout`, and do not use them for tests of time. They work only for programs of the server. For a tool on a Linux board, use `step packets --ssh "..."`.
 
-## helgrind
+### helgrind
 
 <br/>
 
@@ -194,7 +205,7 @@ Finds data that threads share without a lock. It is also a part of `valgrind`.
 | Use it when | A program fails only sometimes |
 | Checked with | `CT-TOOL-004`: a race made on purpose is found |
 
-## tcpdump
+### tcpdump
 
 <br/>
 
@@ -217,7 +228,7 @@ Records the packets of the network while a step or a test runs.
 !!! info "Read more"
     Blog, in Korean: [tcpdump](https://ahyuo79.blogspot.com/2015/09/tcpdump.html)
 
-## usbmon
+### usbmon
 
 <br/>
 
@@ -232,7 +243,7 @@ Records the USB transfers. It belongs to the Linux kernel.
 !!! info "Read more"
     Blog, in Korean: [USB transfers in Linux](https://ahyuo79.blogspot.com/2014/11/usb-host-gadget-debug-2.html)
 
-## Wireshark
+### Wireshark
 
 <br/>
 
@@ -259,7 +270,7 @@ With `tshark`, after `sudo apt install tshark`:
 !!! info "Read more"
     Blog, in Korean: [USB with Wireshark](https://ahyuo79.blogspot.com/2016/04/wireshark-usb.html) · [RTSP and H.264 with Wireshark](https://ahyuo79.blogspot.com/2016/12/wireshark-rtsp-h264.html)
 
-## GTKWave
+### GTKWave
 
 <br/>
 
@@ -295,7 +306,7 @@ Double-click a signal to show it. For voltages, select `Data Format`, then `Anal
 !!! note "Python decides, GTKWave only shows"
     GTKWave needs a screen and cannot tell whether a signal is right. So a test never waits for it. For MATLAB, `capture_waveform` also saves a `.mat` file.
 
-## cocotb and Icarus Verilog
+### cocotb and Icarus Verilog
 
 <br/>
 
@@ -351,7 +362,7 @@ lnxdev-board-test run "CT-FPGA-*"
 
 To test your own logic, put `<name>.v` and `bench_<name>.py` into `mcp/pytest/test_tools/fpga/`, and call `fixture_022.fpga.run("<name>")` in a test. The tests of the FIFO are explained at [FPGA](test-equipment.md#fifo-of-the-ft2232h).
 
-### FPGA Tests
+#### FPGA Tests
 
 <!-- tests:FPGA -->
 
@@ -368,13 +379,13 @@ To test your own logic, put `<name>.v` and `bench_<name>.py` into `mcp/pytest/te
 
 Without Icarus Verilog, the tests from `CT-FPGA-002` on are skipped.
 
-## In a Fixture
+### In a Fixture
 
 <br/>
 
 A fixture starts and stops `strace`, `vmstat`, or `tcpdump` around a test, so that the test itself can check what they have recorded: `CT-TOOL-001`, `CT-TOOL-002`, and `CT-NETWORK-002`. See [Fixtures](fixtures.md#test-tools-and-profiler-in-a-fixture).
 
-## Setup
+### Setup
 
 <br/>
 
@@ -407,3 +418,140 @@ A tool that is missing or has no permission makes the step fail, and the log sho
 
 !!! success "Next"
     Measure the performance with the [Profiler](profiler.md).
+
+## PCB Tools
+
+<br/>
+
+!!! note "Planned"
+    Only the [thermal camera](#thermal-camera) has tests, with an imitated camera. The other tools are not installed or used by a test yet. This section defines which ones are meant, and in which order they come.
+
+Tools that check a circuit board **before** it is made, and compare the finished board with its design.
+
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **PCB** | The printed circuit board: copper, holes, and parts |
+    | **Layout** | Where the parts and the copper are on the board |
+    | **ERC** | Electrical Rule Check: finds mistakes in the circuit diagram, such as an input that is not connected |
+    | **DRC** | Design Rule Check: finds mistakes in the layout, such as two tracks that are too close |
+    | **Gerber** | The files that the factory gets, one for each layer |
+    | **SPICE** | The usual way to describe and calculate an analog circuit |
+    | **Parasitics** | Resistance, inductance, and capacitance that nobody has drawn, but every track has |
+    | **Signal integrity** | Whether a fast signal still has the right shape at the end of its track |
+
+!!! question "Why is this important"
+    A mistake in software is corrected in minutes. A mistake in a PCB needs a new board, which takes weeks. These tools find it while it is still a file.
+
+```mermaid
+flowchart LR
+    DES["Design <br/> KiCad"] --> CHECK["RULES <br/> ERC, DRC"]
+    DES --> SIM["Simulation <br/> ngspice, Xyce"]
+    DES --> FIELD["Copper <br/> openEMS, FastHenry, FastCap"]
+    CHECK & SIM & FIELD --> GER["Files for the factory <br/> Gerbv"]
+    GER --> BOARD["Finished board"]
+    BOARD --> MEAS["Measure <br/> Digilent, thermal camera, GNU Radio"]
+    MEAS --> CMP["Compare with Python"]
+    SIM --> CMP
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class DES,BOARD entry
+    class CHECK focus
+    class SIM,FIELD,GER,MEAS mcp
+    class CMP result
+```
+
+| Order | Tool | Question | Ubuntu 24.04 |
+|---|---|---|---|
+| **1** | [KiCad](#kicad) | Does the design keep the rules? | Version 7; ERC and DRC on the command line need **8 or later** |
+| **1** | [ngspice](#ngspice) | Does the analog circuit do what it should? | Package `ngspice` |
+| **1** | [Gerbv](#gerbv) | Do the files for the factory show the right board? | Package `gerbv` |
+| **1** | [Thermal Camera](#thermal-camera) | Does a part of the finished board get too hot? | `lnxdev-thermal` belongs to this server; a real camera is missing |
+| **2** | [FastHenry and FastCap](#fasthenry-and-fastcap) | How much do the tracks themselves disturb? | No package: build from source |
+| **2** | [openEMS](#openems) | Does a fast signal arrive in the right shape? | No package: build from source |
+| **3** | [Xyce](#xyce) | The same as ngspice, for very large circuits | No package: build from source |
+| **3** | [GNU Radio](#gnu-radio) | What does the board really transmit? | Package `gnuradio`; also needs a **radio receiver (SDR)** |
+
+[Python](#python-for-pcb-data) connects them and is already there.
+
+### KiCad
+
+Draws the circuit diagram and the layout. Its program `kicad-cli` works without a window, so a pipeline can check every change of the design:
+
+```bash
+kicad-cli sch erc --exit-code-violations --format json -o erc.json board.kicad_sch
+kicad-cli pcb drc --exit-code-violations --format json -o drc.json board.kicad_pcb
+```
+
+With `--exit-code-violations`, a broken rule fails the step.
+
+### ngspice
+
+Calculates the voltages and currents of an analog circuit, for example the start of a supply or a filter. The result can be compared with a measurement of [Digilent](test-equipment.md#digilent): if both differ, a part is wrong or the model is.
+
+### Xyce
+
+Also calculates SPICE circuits, but spreads very large ones over many processor cores. Start with ngspice, and use Xyce only if that takes too long.
+
+### openEMS
+
+Calculates the electromagnetic field around the copper in three dimensions. It answers questions about fast signals such as USB or Ethernet: impedance, reflections, and crosstalk. A calculation can take hours.
+
+### FastHenry and FastCap
+
+| Tool | Calculates | Useful for |
+|---|---|---|
+| **FastHenry** | Resistance and inductance of tracks | Voltage drop and noise of a supply |
+| **FastCap** | Capacitance between conductors | Slow edges, and signals that disturb each other |
+
+The results go into the circuit of ngspice, which then also contains the real tracks.
+
+### Gerbv
+
+Shows and exports the Gerber files, layer by layer. This is the last look at what the factory really gets. A pipeline can export pictures and compare them with those of the last version.
+
+### Thermal Camera
+
+For the **heat inspection of a PCB**: it shows the temperature of the whole board in one picture, without touching it.
+
+!!! abstract "Terms"
+    - **PCB**: the printed circuit board with all its parts.
+    - **Hot spot**: a small place that is much warmer than its surroundings.
+    - **Thermal image**: a picture in which each pixel is a temperature.
+
+!!! question "Why is this important"
+    A part can get too hot while all functions still work. Then every other test passes, and the board fails later. A sensor inside the processor sees only the processor, but the camera also sees the regulators, the connectors, and the PCB itself.
+
+| Question of the inspection | Possible cause | Test |
+|---|---|---|
+| Is a place much warmer than the board? | Short circuit, bad solder joint, wrong or damaged part | `CT-THERMAL-003` |
+| Does a part exceed its limit under load? | Missing heat sink, regulator with too much load | `CT-THERMAL-002` |
+| What warms up when the load starts? | Shows which part uses the power | `CT-THERMAL-004` |
+| How hot will it get in the end? | Too little cooling, seen after the first minute | `CT-THERMAL-005` |
+
+The camera shows **where** it is hot, not why. Measure the voltage and current there next, for example with [Digilent](test-equipment.md#digilent). To analyze your own images, see [Thermal Images](../tools/sub-mcp.md#thermal-images-of-the-target-board).
+
+#### Thermal Camera Tests
+
+<!-- tests:THERMAL -->
+
+| Test ID | What it checks | Fixture | mock | hil |
+|---|---|---|---|---|
+| `CT-THERMAL-001` | Take a thermal image of the board and check its range | `FIXTURE-013` | **Yes** | Not yet |
+| `CT-THERMAL-002` | Check the temperature of each part of the board under load | `FIXTURE-013` | **Yes** | Not yet |
+| `CT-THERMAL-003` | Find the places that are much warmer than the board | `FIXTURE-013` | **Yes** | Not yet |
+| `CT-THERMAL-004` | Compare the board before and under load, and find what warms up | `FIXTURE-013` | **Yes** | Not yet |
+| `CT-THERMAL-005` | Predict the final temperature of the processor from its warm-up | `FIXTURE-013` | **Yes** | Not yet |
+
+<!-- /tests:THERMAL -->
+
+### Python for PCB Data
+
+Reads the parts and their positions from KiCad, compares simulation and measurement, and writes the report. For example, it can give the places of the parts to the [thermal camera](#thermal-camera), so that a hot spot gets the name of a part.
+
+### GNU Radio
+
+Receives and analyzes real radio signals, for example whether the board disturbs a frequency. It needs a receiver, called SDR, which this server does not have.

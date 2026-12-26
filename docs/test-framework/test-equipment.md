@@ -54,7 +54,7 @@ flowchart LR
 | **[Power Supply](#power-supply)** | Switches a board, and measures its current | `CT-BENCH-001`, `003` | **Yes** | **Yes**, not tried with a real one yet |
 | **[Multimeter](#multimeter)** | One exact value | `CT-BENCH-005` | **Yes** | **Yes**, not tried with a real one yet |
 | **[Bench](#bench)** | A board with several of these instruments | `CT-BENCH-*` | **Yes** | **Yes**, not tried with real ones yet |
-| **[Thermal Camera](#thermal-camera)** | **Heat inspection of the PCB**: hot spots and parts that get too warm | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `lnxdev-thermal` |
+| **[Thermal Camera](test-tools.md#thermal-camera)** | **Heat inspection of the PCB**: hot spots and parts that get too warm | `CT-THERMAL-*` | **Yes** | Not yet; images from a file with `lnxdev-thermal` |
 | **[FPGA](#fpga)** | Logic that you program yourself | `CT-FPGA-*` | **Yes** | Not yet |
 
 Programs, such as GTKWave and the simulation of an FPGA, are [Test Tools](test-tools.md).
@@ -384,43 +384,6 @@ flowchart LR
 | `CT-BENCH-006` | Drive inputs of the board with a Digilent, and check the levels that it answers | `FIXTURE-005` | **Yes** | Drives the power supply of the board, and the pins in drive |
 
 <!-- /tests:BENCH -->
-
-## Thermal Camera
-
-<br/>
-
-For the **heat inspection of a PCB**: it shows the temperature of the whole board in one picture, without touching it.
-
-!!! abstract "Terms"
-    - **PCB**: the printed circuit board with all its parts.
-    - **Hot spot**: a small place that is much warmer than its surroundings.
-    - **Thermal image**: a picture in which each pixel is a temperature.
-
-!!! question "Why is this important"
-    A part can get too hot while all functions still work. Then every other test passes, and the board fails later. A sensor inside the processor sees only the processor, but the camera also sees the regulators, the connectors, and the PCB itself.
-
-| Question of the inspection | Possible cause | Test |
-|---|---|---|
-| Is a place much warmer than the board? | Short circuit, bad solder joint, wrong or damaged part | `CT-THERMAL-003` |
-| Does a part exceed its limit under load? | Missing heat sink, regulator with too much load | `CT-THERMAL-002` |
-| What warms up when the load starts? | Shows which part uses the power | `CT-THERMAL-004` |
-| How hot will it get in the end? | Too little cooling, seen after the first minute | `CT-THERMAL-005` |
-
-The camera shows **where** it is hot, not why. Measure the voltage and current there next, for example with [Digilent](#digilent). To analyze your own images, see [Thermal Images](../tools/sub-mcp.md#thermal-images-of-the-target-board).
-
-### Thermal Camera Tests
-
-<!-- tests:THERMAL -->
-
-| Test ID | What it checks | Fixture | mock | hil |
-|---|---|---|---|---|
-| `CT-THERMAL-001` | Take a thermal image of the board and check its range | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-002` | Check the temperature of each part of the board under load | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-003` | Find the places that are much warmer than the board | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-004` | Compare the board before and under load, and find what warms up | `FIXTURE-013` | **Yes** | Not yet |
-| `CT-THERMAL-005` | Predict the final temperature of the processor from its warm-up | `FIXTURE-013` | **Yes** | Not yet |
-
-<!-- /tests:THERMAL -->
 
 ## FPGA
 

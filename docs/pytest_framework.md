@@ -164,7 +164,7 @@ These tests need the [test firmware](tools/esp32.md) of the pipeline `Board-ESP3
 | `CT-DIGILENT-*` | Analog Discovery 2 | [Digilent](test-framework/test-equipment.md#digilent) |
 | `CT-SALEAE-*` | Saleae logic analyzer | [Saleae](test-framework/test-equipment.md#saleae) |
 | `CT-FPGA-*` | Logic of an FPGA, in a simulation | [cocotb and Icarus Verilog](test-framework/test-tools.md#cocotb-and-icarus-verilog) |
-| `CT-THERMAL-*` | Heat inspection of the PCB | [Thermal Camera](test-framework/test-equipment.md#thermal-camera) |
+| `CT-THERMAL-*` | Heat inspection of the PCB | [Thermal Camera](test-framework/test-tools.md#thermal-camera) |
 
 ## Identifiers
 

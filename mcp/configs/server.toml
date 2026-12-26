@@ -55,5 +55,6 @@ toolsets = ["issues"]   # add "pull_requests" to use pull requests as well
 # [db_branch]
 # repository = "owner/name"
 # server = "Server-JH"      # your own name for this server, shown in the results; no real host name if the repository is public
+# former_names = ["server-a"]   # names that it had before: the site shows their results under the new name
 # site = "https://owner.github.io/name"   # the MkDocs site that shows the results, if there is one
 # publish_details = false   # true also publishes error lines and the summary

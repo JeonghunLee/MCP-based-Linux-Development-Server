@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from fnmatch import fnmatchcase
@@ -23,6 +24,8 @@ from main_mcp.config import (
     DeviceEntry,
     has_one_step,
     load_config,
+    load_db_branch_config,
+    load_github_toolsets,
     load_issues_config,
     load_local_llm_config,
     load_pipelines,
@@ -35,6 +38,7 @@ from pipeline_runner.results import redact
 from sub_mcp.boards.known_tests import read_tests
 from sub_mcp.boards.qemu import ESP32
 from sub_mcp.equipment.usb import digilent_error, usb_error
+from sub_mcp.profiling.profiler import find_perf
 
 INSTALLED, MISSING, BROKEN = "Installed", "Not installed", "Does not work"
 CONNECTED, UNPLUGGED, UNKNOWN = "Connected", "Not connected", "Not checked"
@@ -45,8 +49,8 @@ PROGRAMS = [  # used for, program, how to ask for its version
     ("Build", "idf.py", "--version"),
     ("Virtual board", "qemu-system-arm", "--version"), ("Virtual board", "qemu-system-xtensa", "--version"),
     ("Debug", "openocd", "--version"), ("Debug", "openocd-esp32", "--version"), ("Debug", "gdb", "--version"), ("Debug", "gdb-multiarch", "--version"),
-    ("Profile", "perf", "--version"), ("Profile", "valgrind", "--version"), ("Profile", "strace", "-V"),
-    ("Profile", "ltrace", "-V"), ("Profile", "trace-cmd", "version"),
+    ("Test tools", "strace", "-V"), ("Test tools", "ltrace", "-V"), ("Test tools", "valgrind", "--version"), ("Test tools", "trace-cmd", "version"),
+    ("Profilers", "perf", "--version"), ("Profilers", "time", "--version"), ("Profilers", "vmstat", "-V"),
     ("Network", "ssh", "-V"), ("Network", "ethtool", "--version"), ("Network", "tcpdump", "--version"), ("Network", "tshark", "--version"),
     ("Signals", "sigrok-cli", "--version"), ("Signals", "gtkwave", "--version"),
     ("Local LLM", "ollama", "--version"), ("Base", "python3", "--version"), ("Base", "git", "--version"),
@@ -55,7 +59,7 @@ PACKAGES = ("mcp", "pytest", "pyserial", "pyusb")
 WAVEFORMS = "WaveForms SDK"
 
 
-def describe_server(name: str) -> dict:
+def describe_server(name: str, former_names: Sequence[str] = ()) -> dict:
     """Return everything that the page shows, as rows of tables."""
     entries = load_config().devices
     programs = read_programs()
@@ -71,6 +75,7 @@ def describe_server(name: str) -> dict:
     interfaces = [row for device, entry in entries.items() if is_board(entry) for row in interface_rows(device, entry, states)]
     data = {
         "server": name,
+        "former_names": ", ".join(former_names),
         "version": software_version(),
         "updated": f"{datetime.now():%Y-%m-%d %H:%M}",
         "system": read_system(),
@@ -78,10 +83,11 @@ def describe_server(name: str) -> dict:
         "programs": programs,
         "interfaces": interfaces,
         "equipment": instruments,
+        "settings": read_settings(entries),
         "tests": test_rows(entries, states),
         "pipelines": pipeline_rows(entries, states, programs),
     }
-    for key in ("interfaces", "equipment", "tests", "pipelines"):  # texts from the settings; a version looks like an address
+    for key in ("interfaces", "equipment", "settings", "tests", "pipelines"):  # texts from the settings; a version looks like an address
         data[key] = [[redact(cell) for cell in row] for row in data[key]]
     return data
 
@@ -136,6 +142,70 @@ def read_software() -> list[list[str]]:
     return rows
 
 
+def read_settings(entries: dict[str, DeviceEntry]) -> list[list[str]]:
+    """Return part, setting, value, and meaning of what everyone may see: no addresses, tokens, serial numbers, or folders."""
+
+    def shown(value: object) -> str:
+        if isinstance(value, bool):
+            return "on" if value else "off"
+        return ", ".join(value) or "none" if isinstance(value, list) else str(value)
+
+    rows: list[list[str]] = []
+
+    def add(part: str, *settings: tuple[str, object, str]) -> None:
+        rows.extend([part, name, shown(value), meaning] for name, value, meaning in settings)
+
+    try:
+        issues = load_issues_config()
+        add("Tests From GitHub Issues",
+            ("hil", issues.hil, "Whether an issue can start tests with real hardware"),
+            ("pipelines", issues.pipelines, "The only pipelines that an issue can start"),
+            ("repeat", issues.repeat, "Number of runs, if the issue does not say it"),
+            ("most_repeats", issues.most_repeats, "The highest number of runs that an issue can ask for"),
+            ("publish_details", issues.publish_details, "Whether error lines are written into the issue"))  # fmt: skip
+    except ToolError:
+        add("Tests From GitHub Issues", ("[issues]", False, "Issues start nothing on this server"))
+    try:
+        branch = load_db_branch_config()
+        add("Results on This Site",
+            ("server", branch.server, "The name of this server"),
+            ("former_names", branch.former_names, "Names that it had before"),
+            ("publish_details", branch.publish_details, "Whether error lines are published"))  # fmt: skip
+    except ToolError:
+        pass
+    try:
+        model = load_local_llm_config()
+        add("Local LLM",
+            ("model", model.model, "The model that does the easy work"),
+            ("context_tokens", model.context_tokens, "Longest input and answer together"),
+            ("timeout_seconds", model.timeout_seconds, "Time limit of one job"),
+            ("parallel_jobs", model.parallel_jobs, "Jobs at the same time"),
+            ("queue", model.queue, "fifo: first come, first served; priority: important jobs first"),
+            ("queue_limit", model.queue_limit, "With this many waiting jobs, the agents do the work themselves"))  # fmt: skip
+    except ToolError:
+        add("Local LLM", ("[local_llm]", False, "The agents do all work themselves"))
+    try:
+        add("GitHub MCP", ("toolsets", load_github_toolsets(), "What AI agents can use on GitHub"))
+    except ToolError:
+        pass
+    for name, entry in entries.items():
+        part = f"{'Board' if is_board(entry) else 'Equipment'}: {name}"
+        if is_board(entry):
+            add(part, ("target", entry.target or "real board", "Virtual with QEMU, or real"),
+                ("equipments", entry.equipments, "Connected through these; they are locked together"))  # fmt: skip
+            if entry.serial:
+                add(part, ("baudrate", entry.baudrate, "Speed of the UART"))
+            if entry.power:
+                add(part, ("max_current", f"{entry.power.max_current:g} A", "Above this, the power is switched off"))
+            continue
+        add(part, ("allow_outputs", entry.allow_outputs, "Whether tests may drive its pins and supplies"))
+        if entry.channels:
+            add(part, ("channels", [f"{channel}: {' or '.join(uses)}" for channel, uses in entry.channels.items()], "What each channel is used for"))
+        if entry.input_only_pins:
+            add(part, ("input_only_pins", list(entry.input_only_pins), "Never driven, because it would damage something"))
+    return rows
+
+
 def read_programs() -> list[list[str]]:
     """Return the version of each program. One that ends with an error does not work, such as perf without its kernel."""
     path = os.pathsep.join([os.environ.get("PATH", ""), "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"])  # cron has a short one
@@ -146,7 +216,13 @@ def read_programs() -> list[list[str]]:
 
     def ask(program: tuple[str, str, str]) -> list[str]:
         purpose, name, option = program
-        if not (found := shutil.which(name, path=path)):
+        found = shutil.which(name, path=path)
+        if name == "perf":
+            try:
+                found = find_perf()  # the one of Ubuntu refuses the kernel of WSL, but the program behind it works
+            except ToolError:
+                pass
+        if not found:
             return [purpose, name, "-", MISSING]
         try:
             done = subprocess.run(

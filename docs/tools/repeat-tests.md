@@ -22,6 +22,22 @@ flowchart LR
     class RUN focus
 ```
 
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **Issue** | A page on GitHub for one question or task, with comments |
+    | **Label** | A small colored mark on an issue. Here, labels are the settings of the test and show its state |
+    | **Runner** | `lnxdev-mcp-issues` on your server: it looks for the label `test:repeat` and runs the test |
+    | **Test ID** | The name of a test, such as `CT-UART-001` |
+    | **Failure rate** | How many of the runs failed. The range behind it shows how sure this number is |
+
+!!! question "Why is this important"
+    | Reason | Example |
+    |---|---|
+    | **One run proves little** | A test that fails once in 100 runs passes almost always |
+    | **You do not need the server** | Ask for a test in the browser, and read the answer there |
+    | **Request and result stay together** | Months later, the issue still shows what was tested, and how |
+
 ## Labels
 
 <br/>
@@ -40,6 +56,21 @@ flowchart LR
 | `needs-agent` | Runner | At least one run failed, or the runs were interrupted |
 
 To repeat the tests, add `test:repeat` again.
+
+!!! example "Screen: a request and its answer"
+    [Issue 8](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/8), from the top to the bottom. It is from before single tests had no pipeline any more, so it still shows the pipeline `ct`.
+
+    ![GitHub issue with the choices of the form, the labels on the right, the history of the labels, and the comment with the test result](../imgs/issue_test_result.png)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Text at the top** | What you chose in the form: test, mode, and number of runs |
+    | **Labels** on the right | The same choices as labels, and the result: `test:passed` |
+    | `github-actions added` | GitHub has made the labels from the form |
+    | **`test:repeat`** | A maintainer has started the test. The runner removes this label at once |
+    | `test:running` | The server is working on it |
+    | **`Test Result: 10 of 10 runs passed`** | The answer of the server, with a link to the page on this site |
+    | `0% to 27.8%` | With 10 runs, the real failure rate can still be up to 27.8%. More runs make this range smaller |
 
 ## Find a Request
 

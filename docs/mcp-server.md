@@ -83,12 +83,21 @@ The installation ends with this checklist. It shows which programs and permissio
 | **`Setup: Checklist`** | Shows what is there and what is missing. It changes nothing | `lnxdev-config --check` |
 | **`Setup: Install Missing Tools`** | Installs all missing Ubuntu packages at once. It asks for your password | `lnxdev-config --check --install` |
 
-```text
-Test tools
-  [x] strace            OK             Calls of the kernel
-  [ ] tcpdump           MISSING        Network packets
-  [-] WaveForms SDK     not needed     Measure with a Digilent device
-```
+!!! question "Why is this important"
+    A test needs its programs. If one is missing, the test fails or is skipped, and this looks like a problem of the board. The checklist shows it **before** you search in the wrong place.
+
+!!! example "Screen: the checklist of a server"
+    A server in WSL with a real ESP32. The colors were added for this page.
+
+    ![Checklist with groups of tools: almost all are OK, tcpdump and the WaveForms SDK are missing, and usbmon is not possible](imgs/setup_checklist.png)
+
+    | On the screen | Meaning |
+    |---|---|
+    | First column | `[x]` ready, `[ ]` something to do, `[-]` not needed or not possible here |
+    | **Name** | The program or permission |
+    | **State** | See the table below |
+    | Last column | What you need it for. If you do not need this, you can leave it out |
+    | **`To do on the server`** | The commands for everything that is missing. Copy them from here |
 
 | State | Meaning | What to do |
 |---|---|---|

@@ -212,7 +212,8 @@ def show_server(publish: bool) -> int:
     from main_mcp.config import load_db_branch_config
     from pipeline_runner import db_branch, server_info
 
-    print(server_info.as_text(server_info.describe_server(load_db_branch_config().server)))
+    settings = load_db_branch_config()
+    print(server_info.as_text(server_info.describe_server(settings.server, settings.former_names)))
     if not publish:
         print("\nNothing was sent. Add --publish to send it to the DB Branch.")
         return 0

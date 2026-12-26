@@ -76,6 +76,7 @@ class DbBranchConfig:
     server: str  # the folder of this server, which everyone can see
     site: str  # address of the MkDocs site that shows the results; empty without one
     publish_details: bool  # also error lines and the summary
+    former_names: list[str] = field(default_factory=list)  # names that this server had before, so that the site joins their results
 
 
 @dataclass
@@ -326,15 +327,18 @@ def load_db_branch_config() -> DbBranchConfig:
     entry = data.get("db_branch")
     if not isinstance(entry, dict):
         raise ToolError(f"No [db_branch] table in {path}. See mcp/configs/server.toml.")
-    if unknown := entry.keys() - {"repository", "server", "site", "publish_details"}:
+    if unknown := entry.keys() - {"repository", "server", "site", "publish_details", "former_names"}:
         raise ToolError(f"Unknown [db_branch] setting in {path}: {', '.join(sorted(unknown))}.")
     config = DbBranchConfig(
-        entry.get("repository", ""), entry.get("server", ""), entry.get("site", ""), entry.get("publish_details", False)
+        entry.get("repository", ""), entry.get("server", ""), entry.get("site", ""), entry.get("publish_details", False), entry.get("former_names", [])
     )
     if not isinstance(config.repository, str) or not re.fullmatch(r"[A-Za-z0-9][\w.-]*/[\w.-]+", config.repository):
         raise ToolError(f"repository of [db_branch] in {path} must look like owner/name.")
     if not isinstance(config.server, str) or not re.fullmatch(r"[A-Za-z0-9][\w-]*", config.server):
         raise ToolError(f"server of [db_branch] in {path} must be a name of letters, digits, _ and -.")
+    names = config.former_names
+    if not isinstance(names, list) or not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9][\w-]*", name) for name in names):
+        raise ToolError(f'former_names of [db_branch] in {path} must be a list of names, such as ["server-a"].')
     if not isinstance(config.site, str) or not re.fullmatch(r"(https://[\w.-]+(/[\w.-]+)*/?)?", config.site):
         raise ToolError(f"site of [db_branch] in {path} must look like https://owner.github.io/name.")
     config.site = config.site.rstrip("/")

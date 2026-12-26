@@ -220,7 +220,7 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     assert (clone / "mkdocs.yml").read_text().endswith(menu)
     page = (clone / "docs/tests/index.md").read_text()
     assert page.index('=== "db_result_01"') < page.index('=== "db_result_00"')
-    assert f"](server-a/{names[1]}.md) | - | hello | server-a | none | - | **failed** | 1 of 1 |" in page
+    assert f"](server-a/{names[1]}.md) | - | hello | [server-a](server-a/server.md) | none | - | **failed** | 1 of 1 |" in page
     page = (clone / "docs/tests/pipeline-results.md").read_text()
     assert page.count(f"[hello](server-a/{names[1]}.md)") == 2 and page.count(f"[hello](server-a/{names[0]}.md)") == 1
     assert "no results yet" in (clone / "docs/tests/pytest-results.md").read_text()
@@ -231,7 +231,7 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     for name, other in (names, names[::-1]):
         text = (clone / f"docs/tests/server-a/{name}.md").read_text()
         assert text.split("\n")[2].startswith("Go Back to the [Test Results Index](../index.md) or to all [Pipeline Results](../pipeline-results.md)")
-        assert f"](../server-a/{other}.md) | server-a |" in text and text.count("this page") == 1
+        assert f"](../server-a/{other}.md) | [server-a](../server-a/server.md) |" in text and text.count("this page") == 1
         assert (clone / f"docs/tests/server-a/{name}/run-001-wave_1.svg").exists()
 
 
@@ -319,11 +319,15 @@ channels = { A = ["jtag"], B = ["uart"] }
     assert ["UART", "board-a", "ft2232", "115200 baud", "Not connected"] in data["interfaces"]
     assert data["equipment"] == [["ft2232", "FT2232H", "board-a", "ffff:ffff", "A: jtag, B: uart", "Not connected"]]
     assert data["pipelines"] == [["hello", "none", "Yes", "No"]] and data["version"] == "from the source"
+    settings = {(part, setting): value for part, setting, value, _ in data["settings"]}
+    assert settings["Results on This Site", "server"] == "Server-JH" and settings["Tests From GitHub Issues", "[issues]"] == "off"
+    assert settings["Equipment: ft2232", "allow_outputs"] == "off" and settings["Equipment: ft2232", "channels"] == "A: jtag, B: uart"
+    assert settings["Board: board-a", "equipments"] == "ft2232" and "/dev/" not in text and "github.com" not in text
     assert ["Base", "git"] in [row[:2] for row in data["programs"] if row[3] == "Installed"]
 
 
 def test_a_server_that_cannot_describe_itself_still_publishes(remote, tmp_path, monkeypatch, capsys):
-    def fail(name):
+    def fail(*_):
         raise OSError("no /proc")
 
     monkeypatch.setattr(db_branch, "describe_server", fail)
@@ -365,6 +369,70 @@ def test_version_comes_from_the_tag(tmp_path, monkeypatch):
     for text, shown in (("v0.7.0", "v0.7.0"), ("v0.7.0-46-g25c2b85", "v0.7.0 + 46 commits (25c2b85)")):
         (tmp_path / "version").write_text(f"{text}\n")
         assert server_info.software_version() == shown
+
+
+def test_programs_have_one_table_for_each_kind(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[2] / "scripts"))
+    from add_results import PROGRAM_KINDS, program_tables
+
+    from pipeline_runner import server_info
+
+    known = [name for _, _, uses in PROGRAM_KINDS for name in uses]
+    assert sorted(known) == sorted([*(name for _, name, _ in server_info.PROGRAMS), server_info.WAVEFORMS])
+    text = "\n".join(program_tables([
+        ["Profile", "perf", "6.8", "Installed"], ["Profile", "strace", "-", "Not installed"],  # from version 0.9.0
+        ["Base", "git", "2.4", "Installed"], ["New", "abc", "1.0", "Installed"],
+    ]))  # fmt: skip
+    assert [line for line in text.splitlines() if line.startswith("###")] == ["### Base", "### Test Tools", "### Profilers", "### Other: New"]
+    assert "| **perf** | Functions that need the processor | 6.8 | Installed |" in text and "0 of 1 installed." in text
+    assert program_tables([]) == ["", "None."]
+
+
+def test_a_server_with_a_new_name_keeps_its_results(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[2] / "scripts"))
+    from add_results import add_ways_back, kind_page, known_servers, server_table
+
+    keys = ("system", "software", "programs", "interfaces", "equipment", "tests", "pipelines")
+    new = {"server": "Server-JH", "former_names": "server-a, ../x", "version": "v1.0", "updated": "today"} | {key: [] for key in keys} | {"system": [["OS", "Ubuntu"]]}
+    result = {"server": "server-a", "job_id": "20260101-000000-x", "test_id": "CT-A-001", "pipeline": "CT-A-001", "board": "b", "statistics": {"runs": 1, "failed_runs": 0}}
+    known = known_servers({"Server-JH": new})
+    assert known == {"server-a": "Server-JH", "Server-JH": "Server-JH"}
+    assert known_servers({"Server-JH": new, "server-a": {}})["server-a"] == "server-a"  # another server really has this name
+    for name in ("server-a", "Server-JH"):
+        (tmp_path / "docs/tests" / name).mkdir(parents=True)
+    page = tmp_path / "docs/tests/server-a/20260101-000000-x.md"
+    page.write_text("# x\n\n| Server | server-a |\n")
+    add_ways_back([result], tmp_path, known)
+    assert "| Server | [Server-JH](../Server-JH/server.md) |" in page.read_text()
+    table = server_table({"Server-JH": new}, [result], tmp_path, known)
+    assert "server-a" not in table and "2026-01-01 00:00" in table
+    text = (tmp_path / "docs/tests/Server-JH/server.md").read_text()
+    assert "Its name was server-a before." in text and "](../server-a/20260101-000000-x.md)" in text and "](../Server-JH/server.md)" in text
+    text = kind_page([result], "test", known)
+    assert "](server-a/20260101-000000-x.md)" in text and "| [Server-JH](Server-JH/server.md) |" in text
+
+
+def test_test_ids_have_one_table_for_each_group(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[2] / "scripts"))
+    from add_results import TEST_KINDS, test_tables
+
+    from sub_mcp.boards.known_tests import read_tests
+
+    tests = [test["test_id"] for test in read_tests(Path(__file__).parents[1] / "pytest")]
+    known = {name for _, _, names in TEST_KINDS for name in names}
+    assert {test.split("-")[1] for test in tests} == known  # a new group needs a name on the page
+    text = "\n".join(test_tables([[test, "x", "Yes", "No: a"] for test in tests] + [["CT-NEW-001", "y", "Yes", "Yes"]]))
+    assert all(text.count(f"| {test} |") == 1 for test in tests)
+    assert "### Other\n\n#### CT-NEW\n" in text and "#### CT-UART\n\nSerial connection." in text and "| **Other** | [`CT-NEW-*`](#ct-new) | 1 | 1 | **1** |" in text
+    assert test_tables([]) == ["", "None."]
+
+
+def test_perf_of_ubuntu_that_refuses_the_kernel(monkeypatch):
+    from pipeline_runner import server_info
+
+    monkeypatch.setattr(server_info, "PROGRAMS", [("Profilers", "perf", "--version")])
+    monkeypatch.setattr(server_info, "find_perf", lambda: sys.executable)
+    assert server_info.read_programs()[0] == ["Profilers", "perf", sys.version.split()[0], "Installed"]
 
 
 def test_version_links_to_github(tmp_path, monkeypatch):

@@ -54,8 +54,11 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           cp scripts/add_results.py docs/tests/index.md docs/tests/pytest-results.md docs/tests/pipeline-results.md docs/tests/remote-server.md "$RUNNER_TEMP"
+          cp -r docs/tests/imgs "$RUNNER_TEMP/result_imgs"
           tag="${TAG:-$(git tag --list 'v*' --sort=-v:refname | head -n 1)}"
           git checkout --quiet --detach "refs/tags/$tag"
+          mkdir -p docs/tests/imgs
+          cp -r "$RUNNER_TEMP/result_imgs/." docs/tests/imgs/
 
       - uses: actions/setup-python@v7
         with:

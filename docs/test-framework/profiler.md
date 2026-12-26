@@ -43,20 +43,24 @@ flowchart LR
 
 <br/>
 
-| Question | Profiler | Looks at |
+| Group | Question | Profiler |
 |---|---|---|
-| **Which function of the firmware needs the time?** | [profile_firmware](#profile_firmware) | Target board, real or virtual |
-| **Which function of a program needs the time?** | [perf](#perf) | Program of the server |
-| **How long does it take, and how much memory does it need?** | [time](#time) | Program of the server |
-| **Who asks for the memory?** | [massif](#massif) | Program of the server |
-| **Is the whole server busy?** | [vmstat](#vmstat) | Server |
-| **Which process uses the most memory?** | [get_memory_usage](#get_memory_usage) | Server |
+| **[Firmware Profilers](#firmware-profilers)** | **Which function of the firmware needs the time?** | [profile_firmware](#profile_firmware) |
+| **[Program Profilers](#program-profilers)** | **Which function of a program needs the time?** | [perf](#perf) |
+|  | **How long does it take, and how much memory does it need?** | [time](#time) |
+|  | **Who asks for the memory?** | [massif](#massif) |
+| **[Server Monitors](#server-monitors)** | **Is the whole server busy?** | [vmstat](#vmstat) |
+|  | **Which process uses the most memory?** | [get_memory_usage](#get_memory_usage) |
 
 `--with` belongs to a [step of a pipeline](../tools/pipeline.md#steps). The most important lines are in the report, and the whole output is in `run-001/profiling/`. For a program on a Linux board, use `step load --ssh "..."`.
 
-## profile_firmware
+## Firmware Profilers
 
 <br/>
+
+They look into the **target board**, real or virtual.
+
+### profile_firmware
 
 Shows in which functions the firmware spends its time.
 
@@ -73,7 +77,7 @@ Shows in which functions the firmware spends its time.
 !!! note "Limits"
     It needs the symbols in the ELF file. QEMU does not model cycle timing, so compare shares, not durations.
 
-### On a Real Board
+#### On a Real Board
 
 Name the ELF file that runs on the board: `profile_firmware("Board-ESP32", 25, "/.../esp32_test.elf")`. In a pipeline, `step hot-spots --profile 25` knows it already.
 
@@ -103,9 +107,13 @@ Name the ELF file that runs on the board: `profile_firmware("Board-ESP32", 25, "
 !!! warning "The board runs slower meanwhile"
     The shares stay right, but the times on the board do not. Ask the user first, and do not measure the timing of a signal at the same time.
 
-## perf
+## Program Profilers
 
 <br/>
+
+They look into **one program** of the server: its time and its memory.
+
+### perf
 
 Shows in which functions a program of the server spends the time of the processor.
 
@@ -123,9 +131,7 @@ Shows in which functions a program of the server spends the time of the processo
 !!! warning "Permission"
     `perf` can usually profile only your own processes. If it is refused, check `/proc/sys/kernel/perf_event_paranoid`.
 
-## time
-
-<br/>
+### time
 
 Gives a first overview of one program.
 
@@ -135,9 +141,7 @@ Gives a first overview of one program.
 | **Report shows** | Time, highest memory, and how often it had to wait |
 | Checked with | `CT-PROFILE-004` |
 
-## massif
-
-<br/>
+### massif
 
 Shows who asks for the memory. It is a part of `valgrind`.
 
@@ -151,9 +155,13 @@ Shows who asks for the memory. It is a part of `valgrind`.
 !!! note "Slow"
     `massif` makes a program many times slower, so set `--timeout`, and do not use it for tests of time.
 
-## vmstat
+## Server Monitors
 
 <br/>
+
+They look at the **whole server** and all its processes. If the server is busy, a test can fail although the board is right.
+
+### vmstat
 
 Shows the load of the whole computer while a step runs.
 
@@ -164,9 +172,7 @@ Shows the load of the whole computer while a step runs.
 | Use it when | A program is slow only sometimes |
 | Checked with | `CT-TOOL-002` |
 
-## get_memory_usage
-
-<br/>
+### get_memory_usage
 
 Lists the Linux processes that use the most memory.
 

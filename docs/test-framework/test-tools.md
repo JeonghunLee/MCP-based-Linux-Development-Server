@@ -614,6 +614,41 @@ Shows and exports the Gerber files, layer by layer. This is the last look at wha
 !!! warning "Gerbv says that all is well, even for a broken file"
     It ends with 0 if a file is missing or cannot be read. The tests therefore read its messages. Do the same in your own script.
 
+### Order the Board
+
+**Planned.** A PCB can be ordered online, and some manufacturers let a program do a part of it. So the way from the design to the order can be one [pipeline](../tools/pipeline.md):
+
+```mermaid
+flowchart LR
+    K["KiCad <br/> ERC, DRC"] --> E["Export <br/> Gerber, drill, parts"]
+    E --> C["CHECK <br/> CT-PCB tests"]
+    C -->|passed| Q["Price <br/> of the manufacturer"]
+    Q --> CART["Shopping cart"]
+    CART --> YOU["YOU <br/> check and pay"]
+    YOU --> ST["State of the production"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class K entry
+    class E,C,Q,CART mcp
+    class YOU focus
+    class ST result
+```
+
+| Manufacturer | Connection | What a program can do | Access |
+|---|---|---|---|
+| **PCBWay** | [API for partners](https://api-partner.pcbway.com/) | Price, shopping cart, cancel, payment, and state of the production; each is a call of its own | Ask PCBWay for it |
+| **JLCPCB** | [API](https://api.jlcpcb.com/) | Price, order, and state of the production | Register and apply; free |
+| **Aisler** | [Plugin for KiCad](https://github.com/AislerHQ/PushForKiCad) | Uploads the files; you order on the website | None stated |
+
+!!! danger "A program never pays"
+    An order costs money and cannot be taken back once the production has started. The pipeline stops at the shopping cart, and a person checks the price, the files, and the address. The keys of the API stay on the server.
+
+!!! warning "An upload gives your design to another company"
+    Check first whether you may do this, for example with a design of your employer.
+
 ### Finished Board
 
 Measure the real board, and compare it with the design.

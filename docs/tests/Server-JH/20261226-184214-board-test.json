@@ -1,0 +1,79 @@
+{
+  "job_id": "20261226-184214-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-GATEWAY-001",
+  "test_id": "CT-GATEWAY-001",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.7,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-GATEWAY-001": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.001,
+      "values": {
+        "message_count": [
+          8,
+          8,
+          8
+        ],
+        "bytes_forwarded": [
+          64,
+          64,
+          64
+        ],
+        "network_latency_ms": [
+          1.25,
+          1.25,
+          1.25
+        ],
+        "usb_bus_voltage": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "usb_transfers": [
+          8,
+          8,
+          8
+        ],
+        "network_packets": [
+          8,
+          8,
+          8
+        ]
+      },
+      "description": "Forward USB data to the network and check every packet",
+      "category": "communication",
+      "fixture_id": "FIXTURE-008",
+      "picture": ""
+    }
+  }
+}

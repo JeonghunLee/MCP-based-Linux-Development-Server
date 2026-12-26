@@ -1,0 +1,6 @@
+.                                                                        [100%]
+PASS CT-TOOL-003 HIL
+  errors_without_mistake 0.0
+  errors_with_mistake 1.0
+  found 1,000 bytes in 1 blocks are definitely lost in loss record 1 of 1
+1 passed in 2.18s

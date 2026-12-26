@@ -55,8 +55,8 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | `config.py` | Reads `devices.toml` and `server.toml` again for every call |
 | | **`main_mcp.py`** | The service that always runs: who uses which device and pipeline |
 | | `locks.py` | Connects a process with the Main MCP and keeps its device locks |
-| | `request_queue.py` | Request and response queue of a Sub MCP; starts its process again |
-| | `sub_mcp.py` | Both ends of the queues: the loop of a Sub MCP, and how a client asks it |
+| | `request_queue.py` | Passes the jobs to the process of a Sub MCP and the answers back; starts the process again |
+| | `sub_mcp.py` | Both ends of this connection: the loop of a Sub MCP, and how a client asks it |
 | | `process_name.py` | The names of our processes in `ps` and `htop` |
 | | `mcp_status.py` | Status of each Sub MCP: free, busy, or used by a pipeline |
 | | `saved_settings.py` | Which settings may be public, and how a new installation gets them back |
@@ -158,7 +158,7 @@ What happens when an agent calls `delegate_work`:
 6. `work_queue.py` keeps every result with its time for the report.
 
 !!! info "State between processes"
-    Every connection has its own server process. They share the Main MCP, which also has the queues, and files: the job records in `lock_dir` and the results in `result_dir`.
+    Every connection has its own server process. They share the Main MCP, which knows who uses which device and who waits for it, and files: the job records in `lock_dir` and the results in `result_dir`.
 
 ## Add an MCP Tool
 

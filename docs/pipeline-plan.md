@@ -76,8 +76,8 @@ Most of the work of an AI agent is a pipeline: a ready one, or one that the agen
 |---|---|---|
 | Purpose | **Fast repetition** of known steps | One question that is new |
 | Defined | Before the start, in a file | At the moment, by the agent |
-| Runs | All steps in one go, directly with the Linux native tools | One tool, through the queues of the Sub MCP |
-| Between two steps | Nothing: no queue, no Sub MCP, no language model | The agent reads the result and decides |
+| Runs | All steps in one go, directly with the Linux native tools | One tool of a Sub MCP |
+| Between two steps | Nothing: no Sub MCP, no language model | The agent reads the result and decides |
 | Result | One report at the end; progress in between | The answer of the tool |
 | Example | `hello` 100 times during the night | Read one register after a crash |
 
@@ -89,9 +89,9 @@ Most of the work of an AI agent is a pipeline: a ready one, or one that the agen
 | **One after another** | The steps run strictly in the defined order, and the next one starts only when the one before has ended; so every run is the same, and no two steps use the board at once |
 | Several runs | One after another on the same board, in parallel on different boards |
 | **Only what it needs** | A run touches only the board and tools of its own steps; all other Sub MCPs go on working |
-| Sub MCPs in between | They are not called; those that belong to the pipeline change their status to `pipeline`, see [Pipelines Go First](#pipelines-go-first) |
+| Sub MCPs in between | They are not called; those that belong to the pipeline change their status to `pipeline`, see [One After Another on a Board](#one-after-another-on-a-board) |
 | Same code | The runner and the Sub MCPs use the same functions for flash, UART, and measuring, so both behave in the same way |
-| Main MCP | Always runs; every run registers there before its first step and waits if another run uses the same board |
+| Main MCP | Always runs; every run registers there before its first step and waits in line if another run uses the same board |
 | Main MCP restarts | The runner finishes its current run and keeps the result; it registers again first, and a repeated test then goes on with the next run |
 | Runner dies | The Monitor MCP reports it, the run ends as `failed`, and the Sub MCPs become `idle`; the next run flashes the board first if a flash was cut off |
 
@@ -365,32 +365,17 @@ These are the pipelines to start with. Add your own for each purpose:
 | `cable` | `ssh-network` while the link goes down and up again |
 | `release` | `full` on Mock and then on every real board |
 
-### Pipelines Go First
+### One After Another on a Board
 
-When a pipeline and a single job need the same Sub MCP, **the pipeline has priority**. Its runs are short and repeat, so a single job in between would disturb the test, and waiting for the end of a run takes little time.
-
-| Order | Work |
-|---|---|
-| 1 | The pipeline run that has started: it is never interrupted |
-| 2 | Other pipelines, in the order in which they were started |
-| 3 | The next run of a continuous test |
-| 4 | Single jobs, such as reading a register or one measurement |
-
-**All Sub MCPs that belong to the pipeline change their status to `pipeline`:**
+A run needs its board for itself. **The status in the Main MCP decides:** if it is `idle`, the run starts; if not, it waits in line. Details: [Who Gets a Device](tools/main-mcp.md#who-gets-a-device).
 
 | Step | What happens |
 |---|---|
-| Start of a run | The runner tells the Main MCP what it uses, and the Sub MCPs of the board, the connected instruments, and the tools change to `pipeline`; they close the UART and the instruments and hand them over |
-| Status | They do nothing themselves and report `pipeline` with the pipeline, the job ID, and the run; the runner reports the step and the progress |
-| Which ones | All that the steps of this run need, for the whole run: Build only if the run builds; Debug for this board, because it uses the same board; all others stay free |
-| Single job | It waits in the job list with the reason, for example "used by `ct-loop`, run 37", and the expected end; a Sub MCP with the status `pipeline` refuses it |
-| End of a run | The Sub MCPs take the board and the instruments back and become `idle`, also after a failure, `stop_pipeline`, or the time limit |
-
-| Limit | Detail |
-|---|---|
-| A single job that already runs | Is not interrupted; the pipeline is next |
-| A board that an agent has reserved with `lock_device` | Stays with the agent until `unlock_device` or the time limit |
-| A single job that has waited too long | Gets **one** turn between two runs, never during a run; otherwise a continuous test would block it forever |
+| Start of a run | The runner tells the Main MCP what it uses; the board, its instruments, and the tools of its steps show `pipeline` with the run and the step |
+| Which ones | Only what the steps of this run need; all others stay free |
+| In use | The run waits with `--wait`, first come, first served; the status shows how long the run before it still takes |
+| Single job | `lock_device` fails at once and names the run |
+| End of a run | Everything becomes `idle` again, also after a failure, `stop_pipeline`, or the time limit |
 
 ### Pipelines of the AI Agents
 
@@ -454,14 +439,14 @@ Repeated tests are the main work of the local LLM.
 |---|---|
 | AI Agent | Gives the command, for example 100 runs on one board, and finds the root cause at the end |
 | Local LLM | Plans the test and registers it, then sorts the failures and reports; it is free for other jobs while the test runs |
-| Main MCP | Starts each run, counts, and calculates the failure rate, because a language model can lose count |
+| Main MCP | Knows who uses the board, and shows the run and the time that is left. The Pipeline Runner counts and calculates the failure rate, because a language model can lose count |
 
 | Behavior | Detail |
 |---|---|
 | End | After a number of runs, after a time, or at the first failure |
 | Progress | The agents see it at any time, for example run 37 of 100 with 2 failures |
 | Results | Every run has its own number, result, and log |
-| Other work | Another pipeline, or a single job that has waited too long, can use the board between two runs; the Main MCP then flashes the firmware of the test again before it goes on |
+| Other work | A pipeline keeps its board until its last run. A test gives its instruments to the next job in the waiting line between two runs |
 | Follow-up | The local LLM can ask for more logs or runs, within the limits that the AI agent gave |
 
 !!! info "Available now"
@@ -470,7 +455,7 @@ Repeated tests are the main work of the local LLM.
     After a failure on the board, `check` steps measure with the instruments. `run_pipeline` and `delegate_work` use the same code through MCP.
     Each pipeline has its own folder in `mcp/pipeline_runner/`, with its settings and a script, as in [Pipeline Runner](tools/pipeline.md#configure).
 
-    **Planned:** network commands on the UART after SSH has failed; steps of their own for Digilent, Saleae, SPI, and I2C; the format with `use` and `boards`, and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; the ARM64 virtual board with Linux; the priority over single jobs, which needs the Sub MCPs. Today the Main MCP already registers every run and keeps two runs off the same board. `lnxdev-main_mcp status` shows the current step and which Sub MCPs have the status `pipeline`.
+    **Planned:** network commands on the UART after SSH has failed; steps of their own for Digilent, Saleae, SPI, and I2C; the format with `use` and `boards`, and pipelines of the AI agents with an approval of the definition; `--board`; login on the console with a password from a file; the ARM64 virtual board with Linux. Today the Main MCP already registers every run and keeps two runs off the same board. `lnxdev-main_mcp status` shows the current step and which Sub MCPs have the status `pipeline`.
 
 ### Continuous Test
 
@@ -510,7 +495,7 @@ This also holds for a pipeline that an agent starts, such as `full`. The report 
 |---|---|
 | Firmware | The build of one fixed commit of `project-main`, built in a folder of its own in `result/<job_id>`, never the files that an agent is just changing; so the project does not stay reserved |
 | New commit | When its CI has passed, the current run ends, CD flashes the new firmware, and the count starts again; results of different builds are never mixed |
-| **Priority** | A run goes before single jobs, see [Pipelines Go First](#pipelines-go-first); the scheduler registers only one run at a time, so another pipeline can start after each run |
+| **Priority** | None: first come, first served, see [Who Gets a Device](tools/main-mcp.md#who-gets-a-device) |
 | Flash | Once for each build, not for each run, because flash memory wears out; again only when the firmware on the board is different or unknown |
 | New failure | The local LLM compares it with the known groups; a new one is reported to the AI agent and gets its own GitHub issue |
 | Known failure | Only counted in its existing issue, so that the same failure does not create hundreds of issues |

@@ -1,7 +1,7 @@
 """lnxdev-main_mcp: the part of the Main MCP that always runs. It knows who uses which board, instrument, and pipeline.
 
 Every MCP server and every pipeline keeps one connection to it. What a process has registered belongs to it until it
-releases it or ends. If the Main MCP restarts, the processes that are still alive keep what they had.
+releases it or ends. Jobs that wait for a device stand in line: first come, first served. If the Main MCP restarts, the processes that are still alive keep what they had.
 It also keeps the request and response queues of the Sub MCPs that are processes of their own, and starts and ends
 these processes: the local LLM, building, profiling, and one for each board that an agent has reserved.
 """
@@ -34,6 +34,7 @@ STATE = "main_mcp/state.json"
 RESULTS = "main_mcp/results.json"
 MOST_RESULTS = 50
 AREAS = ("build", "profiling")  # Sub MCPs that need no board
+WAITER_SECONDS = 5  # a job in the waiting line asks twice a second; after this time it has given up
 MESSAGE_LIMIT = 16 * 1024 * 1024  # a request to the local LLM contains its input
 
 
@@ -55,6 +56,20 @@ class Claim:
         return {self.resource, *self.equipments}
 
 
+@dataclass
+class Waiter:
+    """A job in the waiting line. It keeps its place until it has everything that it needs, or gives up."""
+
+    place: str
+    client: str
+    agent: str
+    purpose: str
+    since: float
+    resources: list[str] = field(default_factory=list)  # what was in use when it asked
+    hardware: set[str] = field(default_factory=set)
+    seen: float = 0
+
+
 def process_start(pid: int) -> str | None:
     """Return the start time of a process, which tells apart reused PIDs."""
     try:
@@ -72,6 +87,7 @@ class Registry:
         self._mutex = threading.Lock()
         self._claims: dict[str, Claim] = {}
         self._connections: dict[str, object] = {}  # the current connection of each client
+        self._line: dict[str, Waiter] = {}  # not saved: after a restart the jobs ask again, with the time when they came
         try:
             saved = [Claim(**entry) for entry in json.loads(self._path.read_text(encoding="utf-8"))]
         except FileNotFoundError:
@@ -113,17 +129,64 @@ class Registry:
             if self._connections.get(client) is not connection:
                 return  # it has already connected again
             del self._connections[client]
+            self._line = {place: waiter for place, waiter in self._line.items() if waiter.client != client}
             self._claims = {name: claim for name, claim in self._claims.items() if claim.client != client}
             self._save()
 
-    def claim(self, client: str, pid: int, entry: dict) -> dict:
+    def claim(self, client: str, pid: int, entry: dict, place: dict | None = None) -> dict:
+        """Give a resource to a client. With a place, the job waits in line if it is in use: first come, first served."""
         with self._mutex:
             self._forget_dead()
             claim = Claim(**entry | {"client": client, "pid": pid, "process_start": process_start(pid)})
             if other := self._other_user(claim):
+                self._wait(client, entry, claim, place)
                 return {"ok": False, "holder": asdict(other)}
+            extended = claim.resource in self._claims and self._claims[claim.resource].client == client
+            if not extended and (first := self._first_in_line(claim, place)):
+                self._wait(client, entry, claim, place)
+                return {"ok": False, "holder": asdict(claim) | {"agent": first.agent, "purpose": first.purpose}, "in_line": True}
             self._claims[claim.resource] = claim
             self._save()
+        return {"ok": True}
+
+    def wait(self, client: str, entry: dict, place: dict) -> dict:
+        """Put a job into the line for something that another job of the same process uses."""
+        with self._mutex:
+            self._wait(client, entry, Claim(**entry, client=client, pid=0, process_start=None), place)
+        return {"ok": True}
+
+    def _wait(self, client: str, entry: dict, claim: Claim, place: dict | None) -> None:
+        if not place:
+            return
+        name = str(place["place"])
+        waiter = self._line.setdefault(name, Waiter(name, client, entry["agent"], entry["purpose"], float(place["since"])))
+        if claim.resource not in waiter.resources:
+            waiter.resources.append(claim.resource)
+        waiter.hardware |= claim.hardware()
+        waiter.seen = time.monotonic()
+
+    def _waiting(self) -> list[Waiter]:
+        self._line = {place: waiter for place, waiter in self._line.items() if time.monotonic() - waiter.seen < WAITER_SECONDS}
+        return sorted(self._line.values(), key=lambda waiter: waiter.since)
+
+    def _first_in_line(self, claim: Claim, place: dict | None) -> Waiter | None:
+        """Return the job that comes before this one.
+
+        A job that cannot start yet, because something else that it needs is in use, holds nobody up. So jobs
+        never wait for each other in a circle.
+        """
+        used = {name for other in self._claims.values() for name in other.hardware()}
+        for waiter in self._waiting():
+            if place and waiter.place == place["place"]:
+                return None
+            if waiter.hardware & claim.hardware() and not waiter.hardware & used:
+                return waiter
+        return None
+
+    def leave(self, client: str, place: str) -> dict:
+        with self._mutex:
+            if place in self._line and self._line[place].client == client:
+                del self._line[place]
         return {"ok": True}
 
     def _other_user(self, claim: Claim) -> Claim | None:
@@ -157,7 +220,8 @@ class Registry:
     def status(self) -> dict:
         with self._mutex:
             self._forget_dead()
-            return {"ok": True, "claims": [asdict(claim) for claim in self._claims.values()]}
+            line = [{key: getattr(waiter, key) for key in ("agent", "purpose", "since", "resources")} for waiter in self._waiting()]
+            return {"ok": True, "claims": [asdict(claim) for claim in self._claims.values()], "waiting": line}
 
 
 class Results:
@@ -316,7 +380,11 @@ class _Handler(socketserver.StreamRequestHandler):
                     elif not client:
                         answer = {"ok": False, "error": "hello must come first"}
                     elif action == "claim":
-                        answer = registry.claim(client, pid, message["claim"])
+                        answer = registry.claim(client, pid, message["claim"], message.get("place"))
+                    elif action == "wait":
+                        answer = registry.wait(client, message["claim"], message["place"])
+                    elif action == "leave":
+                        answer = registry.leave(client, message["place"])
                     elif action == "release":
                         sub_mcps.end_boards(client, message["resource"])
                         answer = registry.release(client, message["resource"])
@@ -422,7 +490,7 @@ def describe_result(job: dict) -> str:
 
 def _print_status() -> int:
     from main_mcp.locks import main_client
-    from main_mcp.mcp_status import read_mcp_status, run_estimate
+    from main_mcp.mcp_status import read_mcp_status, run_time
 
     claims = main_client().status()
     print("The Main MCP is running." + ("" if claims else " Nothing is in use."))
@@ -430,9 +498,7 @@ def _print_status() -> int:
         text = f"{claim.resource}: {claim.agent}, {claim.purpose}, since {claim.since}"
         if claim.progress:
             text += f", {claim.progress}"
-        if time_estimate := run_estimate(claim):
-            text += f", usually {time_estimate.usual_seconds:g} s, slow {time_estimate.slow_seconds:g} s"
-        print(text)
+        print(f"{text}, {run_time(claim).describe()}")
     if jobs := main_client().request("results")["jobs"][:5]:
         print("\nLatest results:")
     for job in jobs:
@@ -443,27 +509,25 @@ def _print_status() -> int:
         print(f"  {entry.status:<9} {entry.name}{same}" + (f": {entry.error}" if entry.error else ""))
         for user in entry.used_by:
             print(f"            used by {user}")
+        for number, waiter in enumerate(entry.waiting, start=1):
+            print(f"            waiting {number}. {waiter}")
     return 0
 
 
 def _use(arguments: argparse.Namespace) -> int:
     from main_mcp.config import load_config
-    from main_mcp.locks import DeviceBusy, LockManager
+    from main_mcp.locks import DeviceBusy, LockManager, when_free
 
     if arguments.device not in load_config().devices:
         raise SystemExit(f"Unknown device {arguments.device!r}.")
     if not shutil.which(arguments.command[0]):
         raise SystemExit(f"{arguments.command[0]} was not found.")
-    locks, deadline = LockManager(lambda _: None), time.monotonic() + arguments.wait
-    while True:
-        try:
-            locks.acquire(arguments.device, "terminal", " ".join(arguments.command)[:200], 86400)
-            break
-        except DeviceBusy as exc:
-            if time.monotonic() >= deadline:
-                print(exc, file=sys.stderr)
-                return 2
-        time.sleep(0.5)
+    locks = LockManager(lambda _: None)
+    try:
+        when_free(lambda: locks.acquire(arguments.device, "terminal", " ".join(arguments.command)[:200], 86400), arguments.wait)
+    except DeviceBusy as exc:
+        print(exc, file=sys.stderr)
+        return 2
     process = subprocess.Popen(arguments.command)
     # The command gets Ctrl+C itself. The device must stay registered until it has ended.
     signal.signal(signal.SIGINT, signal.SIG_IGN)

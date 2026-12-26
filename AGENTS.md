@@ -95,7 +95,7 @@ git push origin v0.1.0
 - `lnxdev-pcb-order cart` uploads a design to another company: get user approval for these files each time. Paying is only for the user.
 - Lock shared devices (boards, JTAG, UART, test equipment) before use. Only one agent may use a device at a time.
 - Set `--approved` of `lnxdev-pipeline` only after the user has approved this pipeline and the number of runs or the time.
-- `lnxdev-pipeline`, `lnxdev-board-test`, `delegate_work`, and `collect_logs` lock the device themselves and release it after the runs. Do not lock it for them. `delegate_work` and `collect_logs` wait while another agent uses it; `lnxdev-pipeline` waits only with `--wait <seconds>`.
+- `lnxdev-pipeline`, `lnxdev-board-test`, `delegate_work`, and `collect_logs` lock the device themselves and release it after the runs. Do not lock it for them. `delegate_work` and `collect_logs` wait while another agent uses it; `lnxdev-pipeline` and `lnxdev-board-test` wait only with `--wait <seconds>`. Waiting is first come, first served, and `get_mcp_status` shows how long the job before still takes.
 - To work on a device yourself, for example to debug it, lock it with `lock_device` and release it with `unlock_device`, even on failure. The lock also ends at its timeout or when the connection closes, so extend it before a long operation.
 - The Main MCP (`lnxdev-main_mcp`) always runs and gives each device to one process. Commands in a terminal that use a device must go through it. Do not use this for a device that you have locked yourself: it would wait for your own lock.
 

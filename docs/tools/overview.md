@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-    A["AI Agent"] -->|shared hardware, <br/> queue, status| M["MCP TOOLS <br/> flash_firmware, <br/> run_test"]
+    A["AI Agent"] -->|shared hardware, <br/> status| M["MCP TOOLS <br/> flash_firmware, <br/> run_test"]
     A -->|own files <br/> and programs| N["LINUX NATIVE TOOLS <br/> git, make, gdb"]
     M -->|starts them, <br/> after the lock| N2["Linux native tools <br/> openocd, perf"]
     N2 --> B["Boards and <br/> instruments"]
@@ -67,7 +67,7 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
 | **Main MCP** | `get_system_info` | OS, kernel, CPU, memory, root disk, and uptime | No |
 | **Main MCP** | `get_job_status` | What runs now for all agents: pipelines with their current step and the expected end, and devices in use | No |
 | **Main MCP** | `get_job_results` | Latest results of all pipelines, also of other agents, with the result folder | No |
-| **Main MCP** | `get_mcp_status` | Which areas are free: build, profiling, debug, the local LLM, and each board and instrument | No |
+| **Main MCP** | `get_mcp_status` | Which areas are free, and who waits for them: build, profiling, debug, the local LLM, and each board and instrument | No |
 | **Main MCP** | `get_devices` | Shared devices and who has locked them | No |
 | **Main MCP** | `get_usb_adapters` | FTDI chips, Digilent devices, and UART adapters on the USB, with id and serial number; opens nothing | No |
 | **Main MCP** | `lock_device` | Lock a device for exclusive use, or extend the lock | No |
@@ -112,6 +112,8 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
     | **`pipeline`** | A pipeline run uses it, from the start of the run to its end; the run and its current step are shown |
     | `busy` | An agent or a command in a terminal holds the board or the instrument, or the Build MCP, the Profiling MCP, or the local LLM has single jobs |
 
+    Every user is shown with its times, for example `running for 40 s, usually 1 min 40 s, about 1 min left`, and below it the jobs that wait, the next one first.
+
     Single calls such as `run_gdb` show only as a busy board. Git is not included yet. A device without any connection in `devices.toml` counts as an instrument.
 
 !!! info "Real and virtual boards"
@@ -136,7 +138,7 @@ These are the usual programs of Linux. MCP is not needed for them: an agent star
 
 ### Native Tools Behind MCP
 
-The MCP tools use Linux native tools as well. They only add the lock, the queue, and the report:
+The MCP tools use Linux native tools as well. They only add the status, the waiting line, and the report:
 
 | Sub MCP | Starts these Linux native tools |
 |---|---|

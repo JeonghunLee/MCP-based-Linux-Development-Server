@@ -3,13 +3,16 @@
 import asyncio
 import subprocess
 import sys
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 
 from main_mcp.config import load_local_llm_config, load_pipelines
+from main_mcp.locks import Waiting
 from main_mcp.main_mcp import Claim
-from main_mcp.mcp_status import McpStatus, read_mcp_status
+from main_mcp.mcp_status import McpStatus, describe_waiting, read_mcp_status, run_time
+from pipeline_runner.results import TimeEstimate
 from sub_mcp.boards.devices import used_mcps
 from sub_mcp.equipment import usb
 from sub_mcp.local_llm.work_queue import ticket
@@ -47,7 +50,7 @@ def config(tmp_path, connect, monkeypatch):
 async def read(client):
     result = await client.call_tool("get_mcp_status", {})
     assert not result.is_error, result.content
-    return {entry["name"]: (entry["status"], entry["used_by"]) for entry in result.structured_content["result"]}
+    return {entry["name"]: (entry["status"], [user.split(", running for ")[0] for user in entry["used_by"]]) for entry in result.structured_content["result"]}
 
 
 async def call(client, tool, **arguments):
@@ -67,12 +70,26 @@ def test_adapter_of_a_board_belongs_to_its_pipeline(config, tmp_path, monkeypatc
     (tmp_path / "pytest.test_equipments.ftdi.toml").write_text('[equipment.adapter]\ndescription = "UART adapter"\n')
     with (tmp_path / "devices.toml").open("a") as file:
         file.write('\n[devices.board-usb]\nserial = "/dev/null"\nequipments = ["adapter"]\n')
-    claim = Claim("pipeline/b in /p", "1", 1, None, "a", "b", "", "", "run-001, test.boot", ["Target Board MCP board-usb"])
-    monkeypatch.setattr("main_mcp.mcp_status.main_client", lambda: SimpleNamespace(status=lambda: [claim], request=lambda _: {"areas": {}}))
+    claim = Claim("pipeline/b in /p", "1", 1, None, "a", "b", datetime.now().astimezone().isoformat(), "", "run-001, test.boot", ["Target Board MCP board-usb"])
+    monkeypatch.setattr("main_mcp.mcp_status.main_client", lambda: SimpleNamespace(status=lambda: [claim], waiting=lambda: [], request=lambda _: {"areas": {}}))
     status = {entry.name: entry for entry in read_mcp_status()}
     for name in ("Target Board MCP board-usb", "Equipment MCP adapter"):
-        assert (status[name].status, status[name].used_by) == ("pipeline", ["pipeline/b in /p, run-001, test.boot"])
+        assert (status[name].status, status[name].used_by) == ("pipeline", ["pipeline/b in /p, run-001, test.boot, running for 0 s"])
     assert status["Target Board MCP sim-1"].status in ("idle", "error")
+
+
+def test_times_of_a_repeated_run_and_of_who_waits(config, monkeypatch):
+    now = datetime.now().astimezone()
+    monkeypatch.setattr("main_mcp.mcp_status.run_estimate", lambda claim: TimeEstimate(5, 100, 150, "", "") if "/" in claim.resource else None)
+    claim = Claim("pipeline/b in /p", "1", 1, None, "a", "sim-1", (now - timedelta(seconds=40)).isoformat(), "", "run-037 of 100, test.boot")
+    assert run_time(claim).describe() == "running for 40 s, usually 1 min 40 s, about 1 min left, all runs about 1 h 46 min"
+    claim.progress = "run-001, test.boot"
+    assert run_time(claim).describe() == "running for 40 s, usually 1 min 40 s, about 1 min left"
+    line = [Waiting("codex", "test x", now.timestamp() - 5, ["sim-1"]), Waiting("claude", "test y", now.timestamp(), ["sim-1"])]
+    first, second = describe_waiting(line, [claim], {claim.resource: run_time(claim)})
+    assert first.endswith("waiting for 5 s, starts in about 1 min") and "starts" not in second
+    claim.since = (now - timedelta(seconds=200)).isoformat()
+    assert run_time(claim).describe() == "running for 3 min 20 s, usually 1 min 40 s, longer than usual"
 
 
 def test_expected_end(config, connect, tmp_path):

@@ -22,7 +22,7 @@ from main_mcp.config import (
     select_test,
     select_worktree,
 )
-from main_mcp.locks import when_free
+from main_mcp.locks import TURN_SECONDS, when_free
 from main_mcp.process_name import show_command
 from pipeline_runner.db_branch import PLACE
 from pipeline_runner.pipeline import PipelineReport, StepReport
@@ -153,7 +153,7 @@ def run_config(config: PipelineConfig, arguments: argparse.Namespace) -> int:
                 lock_for(config.device, AGENT, f"pipeline {config.name}"[:200], JOB_LOCK_SECONDS)  # extends the lock
             same_build = build is not None and build.check(bool(reports) and reports[-1].passed)
             try:
-                reports.append(run_once(config, results, text, same_build, arguments.wait))
+                reports.append(run_once(config, results, text, same_build, max(arguments.wait, TURN_SECONDS) if reports else arguments.wait))
             except ToolError as exc:
                 stopped = str(exc)
                 break

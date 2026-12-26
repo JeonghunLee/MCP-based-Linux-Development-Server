@@ -10,7 +10,7 @@
 
 <br/>
 
-Only **hardware** needs a lock: mostly the **target board**, and the instruments. Everything else is protected by its [queue](main-mcp.md#queues-and-time-estimates), and a pipeline locks by itself.
+Only **hardware** needs a lock: mostly the **target board**, and the instruments. Everything else can run side by side, and a pipeline locks by itself.
 
 ```mermaid
 ---
@@ -27,13 +27,13 @@ flowchart LR
     subgraph Auto["NO LOCK BY YOU: the pipeline does it"]
         P["Pipeline, delegate_work"] --> S["Board and instruments <br/> status: pipeline"] --> E["Free after the last run"]
     end
-    subgraph Queue["NO LOCK: the queue is enough"]
-        Q@{ shape: das, label: "Request <br/> FIFO" }
-        Q --> M["Build MCP, Profiling MCP <br/> Local LLM MCP"]
+    subgraph Queue["NO LOCK: no device is used"]
+        Q["Build MCP, Profiling MCP"]
+        M["Local LLM MCP <br/> with a job queue"]
     end
     A ==>|"debug a board"| L
     A -->|"known steps"| P
-    A -->|"single job"| Q
+    A -->|"single job"| Q & M
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
@@ -54,7 +54,7 @@ flowchart LR
 |---|---|---|
 | **[Target Board MCP](sub-mcp.md#target-board-mcp)**, Debug MCP | **Yes**, for single tools such as `flash_firmware`, `read_uart_log`, or `run_gdb` | Several calls belong together, and nobody may flash the board between them |
 | Equipment MCP | **Yes**, for single measurements | An instrument has one connection and one setting at a time |
-| Build MCP, Profiling MCP, Local LLM MCP | No | Each job is complete in itself, so the queue puts them one after another |
+| Build MCP, Profiling MCP, Local LLM MCP | No | Each job is complete in itself, and no other one can disturb it |
 | Git, GitHub MCP | No | They use no hardware |
 | **Any of them in a pipeline** | **No** | The run locks its board and instruments, and `get_mcp_status` shows `pipeline` with the name of the run |
 
@@ -63,13 +63,15 @@ flowchart LR
 
 `profile_firmware` belongs to the Profiling MCP but runs on a board, so it needs the lock of the board.
 
-### Why a Queue Is Not Enough for a Board
+### Why Order Is Not Enough for a Board
 
 A queue only puts **single calls** in order. To debug, an agent flashes the board, sets a breakpoint, and reads a register: three calls, with time to think in between. With only a queue, the flash of another agent could come between them, and the register would belong to other firmware. The lock keeps the board for the whole time.
 
 ### The Status Pipeline
 
 While a pipeline runs, its Sub MCPs show `pipeline`, so everyone sees that the board is in use and by which run. The status **shows** it; the lock behind it **prevents** that somebody else gets the board. A `lock_device` meanwhile fails at once and names the run.
+
+Both are one entry in the Main MCP: it looks whether the status is `idle` and changes it in **one step**, so two jobs never get the same board. See [Who Gets a Device](main-mcp.md#who-gets-a-device).
 
 ## How a Device Is Given Out
 
@@ -81,7 +83,7 @@ flowchart LR
     B["AI Agent <br/> debugs itself"] -->|lock_device| L{"board-a <br/> free?"}
     S -->|locks it| L
     L -->|yes| H["Uses the board"]
-    L -->|"no, may wait"| W["Waits for its turn"]
+    L -->|"no, may wait"| W@{ shape: das, label: "WAITING LINE <br/> first come, first served" }
     L -->|"no, lock_device"| F["Fails at once <br/> and names the holder"]
     W --> L
     H --> R["Released"]
@@ -98,8 +100,8 @@ flowchart LR
 
 | Work | Who locks | If the device is in use | Release |
 |---|---|---|---|
-| **`delegate_work`** | The Sub Agent | It waits for up to one hour; the report says for whom | After the last run |
-| **`lnxdev-pipeline`** | The command itself, also the instruments | It ends at once, or waits with `--wait` | After the last run |
+| **`delegate_work`** | The Sub Agent | It waits in line for up to one hour; the report says for whom | After the last run |
+| **`lnxdev-pipeline`**, `lnxdev-board-test`, `lnxdev-main_mcp use` | The command itself, also the instruments | It ends at once, or waits in line with `--wait` | After the last run |
 | `collect_logs` with a serial port | The Sub Agent | It waits, as above | After listening for `uart_seconds` |
 | `run_pipeline`, `run_gdb`, and other device tools | The AI Agent, with `lock_device` | `lock_device` fails at once | `unlock_device` |
 
@@ -113,6 +115,8 @@ A pipeline locks its instruments itself in all three cases: with the command, `d
 | Rule | Behavior |
 |---|---|
 | One holder | Other requests of `lock_device` fail at once and report who holds the device, why, and until when |
+| **Waiting line** | First come, first served. When the device becomes free, the first one in line gets it, and nobody can overtake |
+| Repeated tests | Between two runs, others go first; then the test waits up to 10 minutes for its next turn |
 | Owner only | Only the connection that locked a device can unlock it |
 | Timeout | For `lock_device`: 30 minutes by default, 24 hours at most; call `lock_device` again to extend it |
 | Disconnect | The lock ends when the agent's connection closes, also after a crash |
@@ -172,7 +176,7 @@ lnxdev-main_mcp use --wait 600 board-a python -m pytest tests/hil
 
 | Goal | Command |
 |---|---|
-| **See what is in use, by whom, and which Sub MCPs are free** | `lnxdev-main_mcp status` |
+| **See what is in use, by whom, who waits, and which Sub MCPs are free** | `lnxdev-main_mcp status` |
 | Reserve a device for one command | `lnxdev-main_mcp use board-a openocd -f board.cfg` |
 | Check the service | `systemctl --user status lnxdev-main_mcp` |
 | Run it without `systemd` | `lnxdev-main_mcp serve` |

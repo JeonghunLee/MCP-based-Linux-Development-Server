@@ -89,18 +89,16 @@ flowchart LR
 | Monitor MCP | Checks the other Sub MCPs, and restarts one that is dead | Planned; the Main MCP does it today | No |
 
 !!! info "Processes of their own"
-    The **Build MCP**, the **Profiling MCP**, the **Local LLM MCP**, and the **Target Board MCPs** and **Equipment MCPs**, one for each reserved board or instrument, are processes of their own, with their request and response queues in the Main MCP. Each one starts with its first job. The process of a board also does its debug and firmware profiling jobs.
+    The **Build MCP**, the **Profiling MCP**, the **Local LLM MCP**, and the **Target Board MCPs** and **Equipment MCPs**, one for each reserved board or instrument, are processes of their own, which the Main MCP starts. Each one starts with its first job. The process of a board also does its debug and firmware profiling jobs.
     The Debug MCP has no process of its own, because only one process can hold the connection to a board. The Git MCP follows when it gets single tools.
 
 ### Status
 
-What `get_mcp_status` shows today is explained in [MCP Overview](overview.md#list-of-mcp-tools). In the finished system, more is known:
+`get_mcp_status` shows it, see [MCP Overview](overview.md#list-of-mcp-tools):
 
 --8<-- "README.md:sub-mcp-status"
 
 ### Rules
-
-The first rule holds today. The second one describes the finished system, with a queue for every Sub MCP.
 
 --8<-- "README.md:sub-mcp-tools"
 

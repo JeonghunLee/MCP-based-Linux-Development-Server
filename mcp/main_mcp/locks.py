@@ -4,6 +4,7 @@ Each agent connection runs its own server process. The Main MCP gives a device t
 releases it when that process ends. Within this process, LockManager knows which agent or job holds it.
 """
 
+import contextlib
 import json
 import os
 import socket
@@ -12,7 +13,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable, Iterable, Iterator
-from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -25,25 +26,42 @@ from main_mcp.main_mcp import SOCKET, Claim
 CONNECT_SECONDS = 10  # a restart by the watchdog takes less
 ANSWER_SECONDS = 10
 CHECK_SECONDS = 0.5
+TURN_SECONDS = 600  # a repeated test lets others go first between two runs, and waits this long for its next turn
 
 
 class DeviceBusy(ToolError):
     """Someone else is using the device."""
 
 
-def when_free[T](action: Callable[[], T], wait_seconds: float) -> T:
-    """Do an action that needs devices, one job after another: while one of them is in use, wait and try again."""
-    deadline, waiting = time.monotonic() + wait_seconds, False
-    while True:
-        try:
-            return action()
-        except DeviceBusy as exc:
-            if time.monotonic() >= deadline:
-                raise
-            if not waiting:
-                print(f"Waiting: {exc}", file=sys.stderr, flush=True)
-                waiting = True
-        time.sleep(0.5)
+_place: ContextVar[dict | None] = ContextVar("place", default=None)  # in the waiting line, of the job in this thread
+
+
+def when_free[T](
+    action: Callable[[], T],
+    wait_seconds: float,
+    tell: Callable[[str], None] = lambda text: print(text, file=sys.stderr, flush=True),
+    stopped: Callable[[], bool] = lambda: False,
+) -> T:
+    """Do an action that needs devices. While one of them is in use, wait in the line of the Main MCP and try again."""
+    if wait_seconds <= 0:
+        return action()
+    place, deadline, waiting = {"place": uuid.uuid4().hex, "since": time.time()}, time.monotonic() + wait_seconds, False
+    token = _place.set(place)
+    try:
+        while True:
+            try:
+                return action()
+            except DeviceBusy as exc:
+                if time.monotonic() >= deadline or stopped():
+                    raise
+                if not waiting:
+                    tell(f"Waiting: {exc}")
+                    waiting = True
+            time.sleep(0.5)
+    finally:
+        _place.reset(token)
+        if waiting:
+            main_client().leave(place["place"])
 
 
 @dataclass
@@ -52,6 +70,20 @@ class Holder:
     purpose: str
     since: str
     expires_at: str
+
+
+@dataclass
+class Waiting:
+    """A job in the waiting line."""
+
+    agent: str
+    purpose: str
+    since: float
+    resources: list[str]
+
+    def describe(self) -> str:
+        since = datetime.fromtimestamp(self.since).strftime("%H:%M:%S")
+        return f"{self.agent}: {self.purpose}, for {', '.join(self.resources)}, since {since}"
 
 
 @dataclass
@@ -121,11 +153,13 @@ class MainClient:
         return answer
 
     def claim(self, resource: str, holder: Holder, mcps: Iterable[str] = ()) -> Claim | None:
-        """Register the use of a resource. Return who uses it if it is not free."""
-        device = load_config().devices.get(resource)
-        entry = {"resource": resource, **asdict(holder), "mcps": list(mcps), "equipments": device.equipments if device else []}
+        """Register the use of a resource. Return who uses it if it is not free, or who is next in the waiting line."""
+        entry = self._entry(resource, holder, mcps)
         with self._mutex:
-            answer = self._ask({"action": "claim", "claim": entry})
+            answer = self._ask({"action": "claim", "claim": entry, "place": _place.get()})
+            if answer.get("in_line"):
+                first = answer["holder"]
+                raise DeviceBusy(f"{resource} is kept for {first['agent']}, {first['purpose']!r}, which is next in the waiting line.")
             if not answer["ok"]:
                 return Claim(**answer["holder"])
             self._claims[resource] = entry
@@ -133,6 +167,24 @@ class MainClient:
                 self._watching = True
                 threading.Thread(target=self._watch, daemon=True).start()
         return None
+
+    @staticmethod
+    def _entry(resource: str, holder: Holder, mcps: Iterable[str]) -> dict:
+        device = load_config().devices.get(resource)
+        return {"resource": resource, **asdict(holder), "mcps": list(mcps), "equipments": device.equipments if device else []}
+
+    def wait(self, resource: str, holder: Holder) -> None:
+        """Take a place in the line for something that another job of this process uses."""
+        if place := _place.get():
+            self.request("wait", claim=self._entry(resource, holder, ()), place=place)
+
+    def leave(self, place: str) -> None:
+        with self._mutex, contextlib.suppress(ToolError):  # otherwise the Main MCP forgets it after a few seconds
+            self._ask({"action": "leave", "place": place}, 0)
+
+    def waiting(self) -> list[Waiting]:
+        """Return the waiting line, the next job first."""
+        return [Waiting(**entry) for entry in self.request("status").get("waiting", [])]
 
     def has(self, resource: str) -> bool:
         return resource in self._claims
@@ -220,8 +272,6 @@ class LockManager:
         """
         with self._mutex(name):
             current = self._held.get(name)
-            if job and current:
-                raise DeviceBusy(f"{name} is locked by {current.holder.agent} for {current.holder.purpose!r}.")
             now = datetime.now(UTC)
             holder = Holder(
                 agent=agent,
@@ -229,6 +279,9 @@ class LockManager:
                 since=current.holder.since if current else now.isoformat(timespec="seconds"),
                 expires_at=(now + timedelta(seconds=timeout_seconds)).isoformat(timespec="seconds"),
             )
+            if job and current:
+                main_client().wait(name, holder)
+                raise DeviceBusy(f"{name} is locked by {current.holder.agent} for {current.holder.purpose!r}.")
             client = self._clients.setdefault(name, main_client()) if current else main_client()
             if other := client.claim(name, holder, mcps):
                 text = f"{name} is" if other.resource == name else f"{name} uses the same hardware as {other.resource}, which is"
@@ -268,7 +321,7 @@ class LockManager:
         held = self._held.get(name)
         return held is not None and held.job is None
 
-    @contextmanager
+    @contextlib.contextmanager
     def holding(self, name: str) -> Iterator[None]:
         """Require the lock and keep it from expiring during a short operation."""
         with self._mutex(name):

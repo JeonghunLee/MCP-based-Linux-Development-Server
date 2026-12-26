@@ -93,7 +93,7 @@ The pause is in the report of the job, so that results of different speeds are n
     A failure in 1 of 60 runs needs about 180 runs at each speed before a difference means something.
 
 !!! warning "The instrument is free in the pause"
-    A test locks its instruments for each run. If another job takes one in the pause, the repetition ends and tells who uses it. In a terminal, `--wait 600` waits up to 600 seconds for it instead.
+    A test locks its instruments for each run. A job that waits for one gets it in the pause. The test then waits up to 10 minutes for its next turn and goes on. If an instrument is in use at the start, the command ends at once; `--wait 600` waits up to 600 seconds for it.
 
 ### Mock and HIL
 

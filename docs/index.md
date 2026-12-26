@@ -45,7 +45,7 @@ This server takes over the tests, with the same Test IDs, and adds what is aroun
 |---|---|---|
 | **What it is** | The tests and their framework | The server that runs them for AI agents |
 | Runs on | A PC with Windows, Linux, or macOS, or a runner | One Linux development server, always on |
-| Used by | A person, an agent, or a GitHub workflow | Several agents at the same time, which share boards with [locks](tools/device-locks.md) and queues |
+| Used by | A person, an agent, or a GitHub workflow | Several agents at the same time, which share boards: the [status](tools/device-locks.md) says who uses one, and the others wait in line |
 | Steps | Tests | Build, deploy, flash, tests, and checks after a failure, in a [pipeline](tools/pipeline.md) |
 | Tools | Interfaces, instruments, and fixtures | The same, and [Test Tools](test-framework/test-tools.md) such as GDB and `tcpdump`, and a [Profiler](test-framework/profiler.md) |
 | Result | Pass or fail, with a report | Also how likely a failure is, and what points to its cause |
@@ -168,20 +168,11 @@ flowchart LR
         A2["Codex"]
     end
     W1["SSH"]
-    CON["STDIO connector"]
-    subgraph Queue["Shared by all connections"]
-        Q1["REQUEST QUEUE <br/> FIFO"]
-        Q2["RESPONSE QUEUE <br/> FIFO"]
-    end
-    MAIN["MAIN MCP"]
+    CON["lnxdev-agent_mcp <br/> one for each connection"]
+    MAIN["MAIN MCP <br/> status of every device"]
     A1 & A2 --> W1
-    W1 -->|STDIO| CON
-    CON --> Q1 --> MAIN
-    %% Responses go back: drawn from left to right for the layout, with only the left arrowhead
-    CON b1@<-->|status, result| Q2
-    Q2 b2@<--> MAIN
-    classDef back marker-end:none
-    class b1,b2 back
+    W1 <-->|STDIO| CON
+    CON <-->|what is free, <br/> what is in use| MAIN
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
@@ -189,18 +180,16 @@ flowchart LR
     classDef native fill:#0c859933,stroke:#0c8599,stroke-width:2px
     class A1,A2 entry
     class W1,CON native
-    class Q1,Q2 mcp
     class MAIN focus
     style Agent fill:#1c7ed611,stroke:#1c7ed6,stroke-dasharray:5 5
-    style Queue fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
 <!-- --8<-- [end:diagram-remote-access] -->
 
 | Rule | Detail |
 |---|---|
 | One way in | Agents talk only to the Main MCP, never to a Sub MCP |
-| Two queues | All connections share them, so the same request runs only once |
-| One agent for each project | A second agent is refused, not queued |
+| **Status** | All connections see the same one, so a board is given to one job at a time |
+| One agent for each project | A rule for the agents |
 
 ### Main MCP
 
@@ -214,34 +203,28 @@ config:
     curve: step
 ---
 flowchart LR
-    IN["Request"]
+    IN["Pipeline, test, <br/> or AI agent"]
     subgraph Main["MAIN MCP: Master"]
-        JOBS["JOB LIST <br/> duplicates <br/> devices in use"]
-        STATUS["JOB STATUS <br/> runs, Sub MCPs"]
-        STAT["STATISTICS <br/> time estimate"]
-        SCHED["SCHEDULER <br/> what runs next"]
+        STATUS["STATUS <br/> who uses which board <br/> and instrument"]
+        LINE@{ shape: das, label: "WAITING LINE <br/> first come, first served" }
+        STAT["LATEST RESULTS <br/> time estimate"]
     end
     PR["PIPELINE RUNNER"]
-    subgraph Pair["For each Sub MCP"]
-        Q["Request queue"]
-        P["Response queue"]
-    end
-    SUB["SUB MCP"]
-    IN --> JOBS --> SCHED
-    STATUS -->|who is idle| SCHED
-    STAT -->|time| SCHED
-    SCHED -->|1. go or wait| PR
-    SCHED -->|2. single job| Q
-    Q --> SUB --> P
+    SUB["SUB MCP <br/> single job"]
+    IN --> STATUS
+    STATUS -->|in use| LINE
+    LINE -->|free: the first one| STATUS
+    STATUS ==>|1. free: go| PR
+    STATUS -->|2. free: single job| SUB
+    STAT -->|time left| STATUS
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef focus fill:#f08c0066,stroke:#f08c00,stroke-width:4px,font-weight:bold
     classDef mcp fill:#f08c0033,stroke:#f08c00,stroke-width:2px
     class IN entry
-    class SCHED,STATUS,PR focus
-    class JOBS,STAT,Q,P,SUB mcp
+    class STATUS,LINE,PR focus
+    class STAT,SUB mcp
     style Main fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
-    style Pair fill:#f08c0011,stroke:#f08c00,stroke-dasharray:5 5
 ```
 
 The **Main MCP** is the only part that decides. It knows every job, every device in use, and the status of every Sub MCP. Details: [Main MCP](tools/main-mcp.md).

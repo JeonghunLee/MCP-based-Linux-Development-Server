@@ -6,6 +6,7 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -146,3 +147,66 @@ def test_names_in_the_process_list(service, tmp_path):
     ):
         command = [sys.executable, "-c", code, *arguments]
         assert subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip() == name
+
+
+def test_the_first_one_that_waits_is_the_next_one(service):
+    service()
+    mine = LockManager(lambda _: None)
+    mine.acquire("board-a", "claude", "test", 600)
+    with other_process("use", "--wait", "30", "board-a", "sh", "-c", "echo first; cat", stderr=subprocess.PIPE) as first:
+        assert "Waiting: board-a is locked by claude" in first.stderr.readline()
+        eventually(lambda: len(main_client().waiting()) == 1)
+        with other_process("use", "--wait", "30", "board-a", "echo", "second", stderr=subprocess.PIPE) as second:
+            assert "Waiting" in second.stderr.readline()
+            eventually(lambda: len(main_client().waiting()) == 2)
+            assert [waiter.purpose for waiter in main_client().waiting()] == ["sh -c echo first; cat", "echo second"]
+            mine.acquire("board-a", "claude", "test", 600)  # who has the board can still extend its lock
+            mine.release("board-a")
+            with pytest.raises(DeviceBusy, match="first; cat"):  # is next, or has it already
+                mine.acquire("board-a", "claude", "again", 600)
+            assert first.stdout.readline() == "first\n"
+            eventually(lambda: len(main_client().waiting()) == 1)
+            first.communicate("")
+            assert second.communicate(timeout=10)[0] == "second\n"
+    assert not main_client().waiting()
+
+
+def test_a_waiting_job_that_cannot_start_holds_nobody_up(service):
+    from main_mcp.locks import when_free
+
+    service()
+    mine = LockManager(lambda _: None)
+    with other_process("use", "board-b", "sh", "-c", "echo; cat") as other:
+        other.stdout.readline()
+
+        def both():
+            mine.acquire("board-a", "claude", "both", 600, both)
+            try:
+                mine.acquire("board-b", "claude", "both", 600, both)
+            except DeviceBusy:
+                mine.release_job("board-a", both)
+                raise
+
+        with pytest.raises(DeviceBusy, match="board-b is locked by terminal"):
+            when_free(both, 1)
+        assert not main_client().waiting()  # it has given up
+        thread = threading.Thread(target=when_free, args=(both, 30), daemon=True)
+        thread.start()
+        eventually(lambda: main_client().waiting())
+        assert main_client().waiting()[0].resources == ["board-b"]
+        with other_process("use", "--wait", "5", "board-a", "echo", "free") as quick:
+            assert quick.communicate(timeout=10)[0] == "free\n"
+        other.communicate("")
+    thread.join(10)
+    assert set(claims()) == {"board-a", "board-b"}
+
+
+def test_a_waiting_job_that_ends_leaves_the_line(service):
+    service()
+    mine = LockManager(lambda _: None)
+    mine.acquire("board-a", "claude", "test", 600)
+    with other_process("use", "--wait", "30", "board-a", "true", stderr=subprocess.PIPE) as waiting:
+        waiting.stderr.readline()
+        eventually(lambda: main_client().waiting())
+        waiting.kill()
+    eventually(lambda: not main_client().waiting(), 3)

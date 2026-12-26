@@ -160,7 +160,7 @@ flowchart LR
 | 6, 7 | The process of the board ends, and the board is free again. This also happens at the time limit or when the connection closes |
 
 !!! info "Today and later"
-    Every reserved board has a **Target Board MCP**, a process of its own. Each job goes through its request and response queue in the Main MCP. Only one process can hold the connection to a board, so its GDB and firmware profiling jobs run there as well; a Debug MCP of its own is planned.
+    Every reserved board has a **Target Board MCP**, a process of its own. The Main MCP passes each job to it. Only one process can hold the connection to a board, so its GDB and firmware profiling jobs run there as well; a Debug MCP of its own is planned.
     Boards of a Main MCP that runs in another Linux account are used directly by the server of the agent.
 
 !!! warning "A job that was cut off is never repeated"

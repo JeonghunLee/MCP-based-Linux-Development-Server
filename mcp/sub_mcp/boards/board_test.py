@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import FIXTURE_MODES, PipelineConfig, load_result_dir, load_test_groups, load_tests, tests_folder
+from main_mcp.locks import TURN_SECONDS, when_free
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.pipeline_cli import PASSED, add_run_arguments, run_config, start_command
 from pipeline_runner.results import ResultFolder, describe_statistics, measure
@@ -91,9 +92,11 @@ class _Job:
                 self._stopped = "Stopped between two runs."
                 return
             try:
-                self._run_id = pipeline_runs.start(self._config, self._results)
+                self._run_id = when_free(
+                    lambda: pipeline_runs.start(self._config, self._results), TURN_SECONDS, stopped=self._end.is_set
+                )
             except ToolError as exc:
-                self._stopped = str(exc)
+                self._stopped = "Stopped between two runs." if self._end.is_set() else str(exc)
                 return
 
     def stop(self) -> None:

@@ -29,8 +29,8 @@ from main_mcp.config import (
     load_result_dir,
     select_worktree,
 )
-from main_mcp.locks import DeviceBusy, Holder, main_client
-from main_mcp.mcp_status import McpStatus, read_mcp_status, run_estimate
+from main_mcp.locks import Holder, main_client, when_free
+from main_mcp.mcp_status import McpStatus, read_mcp_status, run_time
 from main_mcp.process_name import show_mcp
 from pipeline_runner.pipeline import PipelineReport
 from pipeline_runner.reports import send_reports
@@ -120,18 +120,12 @@ def _device_for(ticket: Ticket, device: str | None) -> Iterator[None]:
     if device is None or locks.held_by_agent(device):
         yield
         return
-    record, deadline, waiting = ticket.record, time.monotonic() + DEVICE_WAIT_SECONDS, False
-    while True:
-        try:
-            lock_for(device, f"local LLM for {record.who}", record.what[:200], JOB_LOCK_SECONDS, ticket)
-            break
-        except DeviceBusy as exc:
-            if time.monotonic() > deadline:
-                raise
-            if not waiting:
-                ticket.add("Device", f"Waiting: {exc}")
-                waiting = True
-        time.sleep(0.5)
+    record = ticket.record
+    when_free(
+        lambda: lock_for(device, f"local LLM for {record.who}", record.what[:200], JOB_LOCK_SECONDS, ticket),
+        DEVICE_WAIT_SECONDS,
+        lambda text: ticket.add("Device", text),
+    )
     ticket.add("Device", f"{device} is locked for this job.")
     try:
         yield
@@ -188,16 +182,25 @@ class JobStatus:
     purpose: str
     progress: str  # the run and step of a pipeline
     since: str
-    estimate: TimeEstimate | None  # when this run ends; None for devices and with fewer than 5 passed runs
+    running_seconds: int
+    left_seconds: int | None  # of this run; None for devices and with fewer than 5 passed runs
+    all_left_seconds: int | None  # of all runs of a repeated test, without the pauses
+    estimate: TimeEstimate | None  # when this run ends
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def get_job_status() -> list[JobStatus]:
-    """Show what is running now for all agents: pipelines with their current step, and devices in use."""
-    return [
-        JobStatus(claim.resource, claim.agent, claim.purpose, claim.progress, claim.since, run_estimate(claim))
-        for claim in main_client().status()
-    ]
+    """Show what is running now for all agents: pipelines with their current step, devices in use, how long already, and how long it still takes."""
+    jobs = []
+    for claim in main_client().status():
+        time = run_time(claim)
+        jobs.append(
+            JobStatus(
+                claim.resource, claim.agent, claim.purpose, claim.progress, claim.since,
+                time.running_seconds, time.left_seconds, time.all_left_seconds, time.estimate,
+            )
+        )  # fmt: skip
+    return jobs
 
 
 @dataclass
@@ -224,7 +227,8 @@ def get_mcp_status() -> list[McpStatus]:
 
     "pipeline" means that a pipeline run uses it, "busy" that someone holds the device or that the area or the local LLM has single jobs, "idle" that nothing is
     registered, and "error" that a tool or a cable is missing or that Ollama does not answer. It does not check whether a device that is connected
-    also works. Single calls such as run_gdb show only as a busy device.
+    also works. Single calls such as run_gdb show only as a busy device. Each user has the time since its start and, from earlier runs, the time that is
+    left. The jobs that wait for a device are in the order in which they get it.
     """
     return read_mcp_status()
 

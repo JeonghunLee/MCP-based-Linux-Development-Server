@@ -61,10 +61,11 @@ def describe_step(step: PipelineStep) -> str:
 
 def describe_pipeline(config: PipelineConfig) -> str:
     stages = {"build": config.build, "deploy": config.deploy, "test": config.test, "check": config.check}
-    if config.device in (None, *load_config().devices):  # a mistake in devices.toml still ends the command
+    known = load_config().devices  # a mistake in devices.toml still ends the command
+    if missing := [name for name in (config.device, *config.uses) if name and name not in known]:  # every server has other devices
+        board = f"cannot run here, because {' and '.join(missing)} is not in the settings"
+    else:
         board = board_label(config)
-    else:  # every server has other boards
-        board = f"cannot run here, because the board {config.device} is not in devices.toml"
     lines = [f"{config.name}: {board}, in {config.directory}"]
     lines += [f"  | {line}" for line in config.script.splitlines() if line.strip()]
     if config.report:

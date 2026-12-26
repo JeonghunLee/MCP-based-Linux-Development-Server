@@ -277,4 +277,9 @@ target = "qemu-mps2-an385"
 
     assert label(["ft2232"]) == "HIL ft2232"  # a pipeline whose tests open the board themselves
     assert label([]) == "no board"
+
+    from pipeline_runner.pipeline_cli import describe_pipeline
+
+    other = PipelineConfig("a", tmp_path, None, None, [], [], [], [], uses=["ft2232", "psu-9"])
+    assert describe_pipeline(other).startswith("a: cannot run here, because psu-9 is not in the settings")  # listing it is no error
     assert label([], FIXTURE_MODE="mock") == "MOCK"

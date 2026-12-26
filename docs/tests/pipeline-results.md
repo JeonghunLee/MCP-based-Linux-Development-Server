@@ -6,10 +6,12 @@
     Results of the **pipelines**: at least two steps in order, such as build, flash, and test.
     Go Back to the [Test Results](index.md) · [Pytest Results](pytest-results.md) · [What Is a Pipeline](../tools/pipeline.md)
 
-    | Section | Who started it |
+    | Section | What it shows |
     |---|---|
-    | **[GitHub Issue](#github-issue)** | A request on GitHub |
-    | **[Local Pipeline Result](#local-pipeline-result)** | A person or an AI agent, directly on the server |
+    | **[GitHub Issue](#github-issue)** | Started by a request on GitHub |
+    | **[Local Pipeline Result](#local-pipeline-result)** | Started by a person or an AI agent, directly on the server |
+    | **[Continuous Pipelines](#continuous-pipelines)** | The state today: one row for each pipeline, and how often it has run |
+    | **[Recent Pipelines](#recent-pipelines)** | The latest 30 jobs |
 
 ## GitHub Issue
 

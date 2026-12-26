@@ -6,10 +6,12 @@
     Tests of the **Target Board** and its instruments: one test or a group, once or repeatedly.
     Go Back to the [Test Results](index.md) · [Pipeline Results](pipeline-results.md)
 
-    | Section | Who started it |
+    | Section | What it shows |
     |---|---|
-    | **[GitHub Issue](#github-issue)** | A request on GitHub |
-    | **[Local Test Result](#local-test-result)** | A person or an AI agent, directly on the server |
+    | **[GitHub Issue](#github-issue)** | Started by a request on GitHub |
+    | **[Local Test Result](#local-test-result)** | Started by a person or an AI agent, directly on the server |
+    | **[Continuous Tests](#continuous-tests)** | The state today: one row for each test, and how often it has run |
+    | **[Recent Tests](#recent-tests)** | The latest 30 jobs |
 
 ## GitHub Issue
 

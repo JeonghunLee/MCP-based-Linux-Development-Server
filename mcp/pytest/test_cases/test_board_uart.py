@@ -36,7 +36,9 @@ def test_echo(request: pytest.FixtureRequest, uart: BoardUart, ct_result: CTResu
         ct_result.metrics.update({"bytes": sum(map(len, PATTERNS.values())), "wrong_bytes": wrong})
         with ct_result.sub_test(f"Pattern {name}"):
             assert len(answer) == len(data), f"{len(answer)} of {len(data)} bytes came back"
-            assert not different, f"{len(different)} bytes differ, the first is number {different[0]}"
+            begin_of_part = different[0] // CHUNK * CHUNK if different else 0
+            came = answer[begin_of_part : begin_of_part + CHUNK].hex(" ")
+            assert not different, f"{len(different)} bytes differ, the first is number {different[0]}. From number {begin_of_part} came: {came}"
     if effective_fixture_mode(request) == "hil":
         ct_result.metrics["seconds"] = round(time.monotonic() - begin, 2)
 

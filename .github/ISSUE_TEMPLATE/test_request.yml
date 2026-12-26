@@ -11,6 +11,19 @@ body:
 
         **Title:** leave it, or add a few words. It becomes short, for example `[TEST-REQUEST] CT-UART-001: fails sometimes`. Your other choices become labels.
 
+  # Add the name of each new server here: "server" in [db_branch] of its server.toml.
+  - type: dropdown
+    id: server
+    attributes:
+      label: Server
+      description: The development server that runs the test. Only this one has its boards and instruments, so choose it for hil. See the [list of servers](https://jeonghunlee.github.io/MCP-based-Linux-Development-Server/tests/remote-server.html).
+      options:
+        - Any server
+        - Server-JH
+      default: 1
+    validations:
+      required: true
+
   # scripts/list_tests.py writes the lists of pipelines and tests and the table below.
   # mcp/unittest/test_issue_forms.py checks that they have exactly what exists.
   - type: dropdown
@@ -38,14 +51,20 @@ body:
       options:
         - All tests
         - smoke
-        - CT-FTDI-*
+        - CT-BENCH-*
         - CT-DIGILENT-*
+        - CT-ESP32-*
+        - CT-FPGA-*
+        - CT-FTDI-*
+        - CT-JTAG-*
+        - CT-NETWORK-*
+        - CT-PCB-*
+        - CT-PROFILE-*
         - CT-SALEAE-*
         - CT-SNIFFER-*
-        - CT-FPGA-*
-        - CT-BENCH-*
-        - CT-PCB-*
         - CT-THERMAL-*
+        - CT-TOOL-*
+        - CT-UART-*
         - CT-BENCH-001
         - CT-BENCH-002
         - CT-BENCH-003

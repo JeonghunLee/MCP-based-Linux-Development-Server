@@ -1,0 +1,160 @@
+{
+  "job_id": "20261226-183230-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-BENCH-*",
+  "test_id": "CT-BENCH-*",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.8,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-BENCH-001": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "voltage": [
+          3.31,
+          3.31,
+          3.31
+        ],
+        "current": [
+          0.12,
+          0.12,
+          0.12
+        ]
+      },
+      "description": "Voltage and current of the board after power on, and none after power off",
+      "category": "functional",
+      "fixture_id": "FIXTURE-005",
+      "picture": ""
+    },
+    "CT-BENCH-002": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.002,
+      "values": {
+        "D0_edges": [
+          600,
+          600,
+          600
+        ],
+        "D0_hertz": [
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      },
+      "description": "Edges and frequency of the digital signals of the board",
+      "category": "timing",
+      "fixture_id": "FIXTURE-005",
+      "picture": "Each line is one signal of the board, from the moment before power on. It stays low until the board starts, and then changes regularly. A line that never changes: look at the wire and at the supply first."
+    },
+    "CT-BENCH-003": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.001,
+      "values": {
+        "D0_first_edge_fastest": [
+          0.2,
+          0.2,
+          0.2
+        ],
+        "D0_first_edge_slowest": [
+          0.2,
+          0.2,
+          0.2
+        ]
+      },
+      "description": "Time from power on to the first edge, in five starts",
+      "category": "timing",
+      "fixture_id": "FIXTURE-005",
+      "picture": ""
+    },
+    "CT-BENCH-004": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.002,
+      "values": {
+        "A0_min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "A0_max": [
+          3.3,
+          3.3,
+          3.3
+        ]
+      },
+      "description": "Lowest and highest voltage of the analog signals",
+      "category": "functional",
+      "fixture_id": "FIXTURE-005",
+      "picture": "The voltages of the board after power on. They rise once and then stay flat. A dip or a slow rise points to the supply or to a load that is too high."
+    },
+    "CT-BENCH-005": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "dmm-1": [
+          1.8,
+          1.8,
+          1.8
+        ]
+      },
+      "description": "Values of other instruments, such as a multimeter",
+      "category": "functional",
+      "fixture_id": "FIXTURE-005",
+      "picture": ""
+    },
+    "CT-BENCH-006": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "DIO1": [
+          1,
+          1,
+          1
+        ]
+      },
+      "description": "Drive inputs of the board with a Digilent, and check the levels that it answers",
+      "category": "functional",
+      "fixture_id": "FIXTURE-005",
+      "picture": ""
+    }
+  },
+  "issue": 25
+}

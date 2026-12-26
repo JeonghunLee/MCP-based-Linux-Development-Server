@@ -113,15 +113,34 @@ On GitHub, open your picture, then **Settings**, **Developer settings**, **Perso
 | Permission **Contents** | **Read and write**, only for results on a DB Branch |
 | Other permissions | None, except **Metadata**, which GitHub adds. **Pull requests** only if you allow them in the [GitHub MCP](tools/github-mcp.md#setup) |
 
-The marked choices are the ones that matter:
+**Screen 1: before you create the token.** The red marks show the four choices that matter:
 
 ![Repository access with only this repository, and the permissions Contents and Issues with Read and write](imgs/github_token_00.png)
 
+| Red mark, from top to bottom | What it does |
+|---|---|
+| **Only select repositories** | The token cannot reach your other repositories. **All repositories** would open all of them to this server |
+| Name of the repository | The one that has the issues and the DB Branch. Check that the list has only this one |
+| **Contents: Read and write** | The server pushes test results to its DB Branch. Without `[db_branch]`, remove it with the **x** |
+| **Issues: Read and write** | The server reads test requests, changes their labels, and writes the result as a comment |
+
+If a permission is missing in the list, add it with **Add permissions**. **Account** stays at 0.
+
 GitHub adds **Metadata: Read-only** by itself. Select **Generate token**, and copy the token at once: GitHub shows it only this one time.
 
-Afterwards, the page of the token shows what it can do. Compare it with this one: one repository, **no** user permissions, and write access only to code and issues.
+**Screen 2: after you have created it.** Open the token again under **Fine-grained tokens**, and compare it with this page:
 
 ![Page of the token with its expiration date, one repository, and its permissions](imgs/github_token_01.png)
+
+| On the screen | What to check |
+|---|---|
+| **Expires on** | Note this date. After it, the server cannot read issues any more |
+| **Repository access** | Exactly one repository |
+| **User permissions** | None: the token cannot change your account |
+| **Repository permissions** | Write access only to **code** (this is **Contents**) and **issues** |
+| **Edit** | Changes the repository or the permissions; the token stays the same |
+| **Regenerate token** | Creates a new token with a new date. The old one ends at once, so [save the new one](#save-the-token) on the server |
+| **Delete** | Ends the token at once, for example when somebody else has seen it |
 
 #### Save the Token
 

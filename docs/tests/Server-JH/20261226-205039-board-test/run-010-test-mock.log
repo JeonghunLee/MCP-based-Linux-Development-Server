@@ -1,0 +1,5 @@
+.                                                                        [100%]
+PASS CT-FTDI-004 MOCK
+  patterns 5
+  bit_errors 0
+1 passed in 0.79s

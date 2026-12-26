@@ -1,8 +1,8 @@
 {
   "server": "Server-JH",
   "former_names": "server-a",
-  "version": "v0.11.0 + 40 commits (7610882)",
-  "updated": "2026-12-26 15:33",
+  "version": "v0.12.0 + 2 commits (b01e648)",
+  "updated": "2026-12-26 16:02",
   "system": [
     [
       "OS",
@@ -32,7 +32,7 @@
   "software": [
     [
       "Version of this software",
-      "v0.11.0 + 40 commits (7610882)"
+      "v0.12.0 + 2 commits (b01e648)"
     ],
     [
       "Tests from GitHub issues",
@@ -296,14 +296,14 @@
       "No hardware needed"
     ],
     [
-      "UART",
+      "USB-UART",
       "Board-ESP32",
       "ft2232",
       "115200 baud",
       "Connected"
     ],
     [
-      "JTAG or SWD",
+      "USB-JTAG or SWD",
       "Board-ESP32",
       "ft2232",
       "OpenOCD",

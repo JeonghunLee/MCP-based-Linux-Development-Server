@@ -59,7 +59,7 @@ def test_gdb(fixture_021: Fixture021, ct_result: CTResultRecorder) -> None:
     with ct_result.sub_test("gdb tells the signal"):
         assert any("SIGSEGV" in line for line in lines), lines
     with ct_result.sub_test("gdb names the function"):
-        assert any(line.startswith("#0") and "crash_client" in line for line in lines), lines
+        assert "crash_client" in next((line for line in lines if line.startswith("#0")), ""), lines
 
 
 @pytest.mark.ct(

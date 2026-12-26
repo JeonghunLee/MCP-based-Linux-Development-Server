@@ -92,7 +92,7 @@ def profiler_command(profiler: str, command: list[str], output: Path) -> list[st
             return [program, "-v", "-o", str(output), *command]
         case "gdb":
             settings = ["set debuginfod enabled off", "set startup-with-shell off", f"set logging file {output}", "set logging enabled on"]
-            steps = [*settings, "run", "thread apply all bt"]
+            steps = [*settings, "run", "bt", "thread apply all bt"]  # first the thread that crashed
             return [program, "-q", "-nx", "-batch", "-return-child-result", *(word for step in steps for word in ("-ex", step)),
                     "--args", *command]  # fmt: skip
         case "vmstat":

@@ -141,7 +141,8 @@ def test_tools_find_the_mistakes_of_the_client():
         assert leak.code == 99 and "definitely lost" in leak.lines[0]
         assert client.run("helgrind").code == 0
         assert client.run("helgrind", "race").code == 99
-        assert any("crash_client" in line for line in client.run("gdb", "crash").lines)
+        lines = client.run("gdb", "crash").lines
+        assert "crash_client" in next(line for line in lines if line.startswith("#0")), lines  # not the other thread
     finally:
         client.disconnect()
         running.set()

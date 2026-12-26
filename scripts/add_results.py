@@ -21,6 +21,7 @@ PARTS = ("issue-table", "db-list", "server-list", "continuous-table", "recent-ta
 ROWS = 50  # in each tab
 ALL_ROWS = 200  # of the GitHub issues
 RECENT = 30
+MOST_TESTS = 4  # of a pipeline in one row; the result page has all
 PAGES = {"test": ("pytest-results.md", "Pytest Results"), "pipeline": ("pipeline-results.md", "Pipeline Results")}
 SERVER_FILE, SERVER_PAGE = "server.json", "remote-server.md"
 EARLIER_ISSUES = {  # before results had the number of their issue
@@ -29,7 +30,7 @@ EARLIER_ISSUES = {  # before results had the number of their issue
 }  # fmt: skip
 SAME = 10  # other results of the same test on a result page
 JOB = re.compile(r"[\w.-]+")
-RESULT_HEAD = "| Date | Test ID | Test Pipeline | Server | Target Board | Mode | Result | Failed runs |"
+RESULT_HEAD = "| Date | Test ID | Pipeline ID | Server | Target Board | Mode | Result | Failed runs |"
 
 
 def git(*arguments: str) -> str:
@@ -100,14 +101,34 @@ def _table(columns: str, rows: list[str]) -> str:
     return "\n".join([columns, "|" + "---|" * (columns.count("|") - 1), *rows])
 
 
+def mode_of(data: dict) -> str:
+    """A pipeline has no choice of the mode, but its board is real or imitated."""
+    word = data["board"].split(" ")[0].lower()
+    return data.get("fixture_mode") or (word if word in ("mock", "hil") else "-")
+
+
+def test_links(data: dict) -> str:
+    """Link the tests inside a pipeline. A pipeline can have one Test ID, many, or none."""
+    page, names = f"{data['server']}/{data['job_id']}.md", sorted(data.get("tests", {}))
+    links = ", ".join(f"[{re.sub(r'[^\w*.-]', ' ', name)}]({page}#{name.lower()})" for name in names[:MOST_TESTS])
+    return f"{links}, and [{len(names) - MOST_TESTS} more]({page}#tests)" if len(names) > MOST_TESTS else links or "-"
+
+
 def result_rows(results: list[dict], kind: str, known: dict[str, str], issue: bool = False) -> list[str]:
     rows = []
     for data in results:
-        statistics, name = data["statistics"], data.get("test_id") or data["pipeline"] if kind == "test" else data["pipeline"]
+        failed, runs, page = data["statistics"]["failed_runs"], data["statistics"]["runs"], f"{data['server']}/{data['job_id']}.md"
+        inside = kind_of(data) == "pipeline"
+        if kind == "pipeline":
+            names = f"[{data['pipeline']}]({page}) | {test_links(data)}"
+        elif inside:  # only its tests count here, not for example a build that failed
+            failed = max(test["failed"] for test in data["tests"].values())
+            names = f"{test_links(data)} | [{data['pipeline']}]({page})"
+        else:
+            names = f"[{data.get('test_id') or data['pipeline']}]({page}) | -"
         rows.append(
             (f"| **{issue_link(data)}** " if issue else "")
-            + f"| [{name}]({data['server']}/{data['job_id']}.md) | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} "
-            f"| **{'failed' if statistics['failed_runs'] else 'passed'}** | {statistics['failed_runs']} of {statistics['runs']} | {date_of(data)} "
+            + f"| {names} | {data.get('target_board', data['board'])} | {mode_of(data)} | **{'failed' if failed else 'passed'}** | {failed} of {runs} | {date_of(data)} "
             f"| {server_link(data['server'], known)} | {branch_link(data)} |"
         )
     return rows
@@ -116,11 +137,12 @@ def result_rows(results: list[dict], kind: str, known: dict[str, str], issue: bo
 def continuous_table(results: list[dict], kind: str, known: dict[str, str]) -> str:
     """Return one row for each test, or pipeline, and mode: the latest result, and how often it has run. Results are sorted, the newest first."""
     found: dict[tuple[str, str, str], list] = {}  # the newest result, whether it passed, its address, and all runs
+    used: dict[tuple[str, str, str], set[str]] = {}  # the pipelines that ran a test
     for data in results:
         page = f"{data['server']}/{data['job_id']}.md"
         if kind == "pipeline":
             runs, failed = data["statistics"]["runs"], data["statistics"]["failed_runs"]
-            entries = [((data.get("target_board", data["board"]), data["pipeline"], data.get("fixture_mode") or "-"), runs, failed, page)]
+            entries = [((data.get("target_board", data["board"]), data["pipeline"], mode_of(data)), runs, failed, page)]
         else:
             entries = [
                 ((test.get("category") or "-", name, test["mode"]), test["passed"] + test["failed"], test["failed"], f"{page}#{name.lower()}")
@@ -129,22 +151,32 @@ def continuous_table(results: list[dict], kind: str, known: dict[str, str]) -> s
         for key, runs, failed, address in entries:
             if runs:  # a test that was only skipped has no result
                 found.setdefault(key, [data, not failed, address, 0])[3] += runs
+                if kind_of(data) == "pipeline":
+                    used.setdefault(key, set()).add(data["pipeline"])
     if not found:
         return "There are no results yet."
-    rows = [
-        f"| {group} | **{re.sub(r'[|<>`]', ' ', name)}** | {mode} | **{'passed' if passed else 'failed'}**, [{date_of(data)}]({address}) | {runs} | {server_link(data['server'], known)} | {branch_link(data)} |"
-        for (group, name, mode), (data, passed, address, runs) in sorted(found.items(), key=lambda item: item[0])
-    ]
-    head = "| Category | Test ID |" if kind == "test" else "| Target Board | Pipeline |"
+    rows = []
+    for key, (data, passed, address, runs) in sorted(found.items(), key=lambda item: item[0]):
+        group, name, mode = key
+        other = test_links(data) if kind == "pipeline" else ", ".join(sorted(used.get(key, ()))) or "-"
+        rows.append(
+            f"| {group} | **{re.sub(r'[|<>`]', ' ', name)}** | {other} | {mode} | **{'passed' if passed else 'failed'}**, [{date_of(data)}]({address}) | {runs} "
+            f"| {server_link(data['server'], known)} | {branch_link(data)} |"
+        )
+    head = "| Category | Test ID | Pipeline ID |" if kind == "test" else "| Target Board | Pipeline ID | Test ID |"
     return _table(f"{head} Mode | Latest | Execution Count | Server | DB Branch |", rows)
 
 
 def result_parts(results: list[dict], kind: str, known: dict[str, str], servers: dict[str, dict]) -> dict[str, str]:
-    """Return the tables of the page Pytest Results or Pipeline Results, by the names of their markers."""
-    own = sorted((data for data in results if kind_of(data) == kind), key=lambda data: data["job_id"], reverse=True)
+    """Return the tables of the page Pytest Results or Pipeline Results, by the names of their markers.
+
+    Pytest Results also have the tests that ran inside a pipeline.
+    """
+    own = sorted((data for data in results if kind_of(data) == kind or kind == "test" and data.get("tests")), key=lambda data: data["job_id"], reverse=True)
     issues, local = [data for data in own if issue_of(data) is not None], [data for data in own if issue_of(data) is None]
-    name, columns = "Test ID" if kind == "test" else "Pipeline", "Target Board | Mode | Result | Failed runs | Date | Server | DB Branch |"
-    failed = sum(bool(data["statistics"]["failed_runs"]) for data in issues)
+    name, columns = "Test ID | Pipeline ID" if kind == "test" else "Pipeline ID | Test ID", "Target Board | Mode | Result | Failed runs | Date | Server | DB Branch |"
+    rows = result_rows(issues, kind, known, True)
+    failed = sum("| **failed** |" in line for line in rows)
     count = f"**Jobs of GitHub issues: {len(issues)}**, {len(issues) - failed} passed, {failed} failed.\n\n"
     branches = {}
     for data in local:
@@ -152,7 +184,7 @@ def result_parts(results: list[dict], kind: str, known: dict[str, str], servers:
     url = repository()
     names = sorted({known.get(data["server"], data["server"]) for data in local})
     return {
-        "issue-table": count + _table(f"| Issue | {name} | {columns}", result_rows(issues[:ALL_ROWS], kind, known, True)) if issues else "There are no results of GitHub issues yet.",
+        "issue-table": count + _table(f"| Issue | {name} | {columns}", rows[:ALL_ROWS]) if issues else "There are no results of GitHub issues yet.",
         "db-list": _table(
             "| DB Branch | Jobs | Latest | Servers |",
             [f"| {f'**[{branch}]({url}/tree/{branch})**' if url else branch} | {len(jobs)} | {date_of(jobs[0])} | {', '.join(sorted({known.get(job['server'], job['server']) for job in jobs}))} |" for branch, jobs in branches.items()],
@@ -176,8 +208,10 @@ def fill(text: str, tables: str | dict[str, str]) -> str:
 
 
 def names_of(data: dict) -> tuple[str, str]:
-    """Return the Test ID and the pipeline, for two columns. A single test has no pipeline, and a pipeline can have no Test ID."""
+    """Return the Test ID and the pipeline, for two columns. A single test has no pipeline. A pipeline can have several Test IDs, or none."""
     test_id, pipeline = data.get("test_id") or "", data["pipeline"]
+    if kind_of(data) == "pipeline" and not test_id and (names := sorted(data.get("tests", {}))):
+        test_id = ", ".join(names[:MOST_TESTS]) + (f", and {len(names) - MOST_TESTS} more" if len(names) > MOST_TESTS else "")
     return test_id or "-", pipeline if pipeline != test_id else "-"
 
 

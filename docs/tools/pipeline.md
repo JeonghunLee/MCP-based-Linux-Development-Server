@@ -208,6 +208,22 @@ A step has a name and does one thing. A name can tell its stage, such as `build.
 
 Scripts know the folders of `server.toml` as variables, such as `$PROJECT_DIR` and `$MCP_DIR`, and also `$DEVICE`, `$FIRMWARE`, and `$RUN_DIR`.
 
+### Test IDs in a Pipeline
+
+**One pipeline can run many Test IDs**, in the order that you choose. A step runs one Test ID, several with commas, or a group:
+
+```bash
+step interface lnxdev-pytest "$MCP_DIR/pytest/test_cases" --test-id "CT-UART-*,CT-JTAG-*"
+step board     lnxdev-pytest "$MCP_DIR/pytest/test_cases" --test-id "CT-ESP32-001"
+```
+
+| Name | What it is | Where its results are |
+|---|---|---|
+| **Pipeline ID** | The name of the pipeline, for example `Mock-Tests` | [Pipeline Results](../tests/pipeline-results.md), with the Test IDs inside it |
+| **Test ID** | One test, for example `CT-UART-001`; it can run alone or in several pipelines | [Pytest Results](../tests/pytest-results.md), with the Pipeline ID that ran it |
+
+`Mock-Tests` is an example that needs no hardware: connections, then instruments, then the board.
+
 ### Order and Pauses
 
 !!! abstract "Order"

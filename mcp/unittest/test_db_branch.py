@@ -224,13 +224,13 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     page = (clone / "docs/tests/pipeline-results.md").read_text()
     issues, local = page.split("## Local")
     assert "**Jobs of GitHub issues: 1**, 0 passed, 1 failed." in issues and f"{names[0]}.md" not in issues
-    assert f"| **[#12](https://github.com/owner/name/issues/12)** | [hello](server-a/{names[1]}.md) |" in issues
+    assert f"| **[#12](https://github.com/owner/name/issues/12)** | [hello](server-a/{names[1]}.md) | - |" in issues
     assert f"{names[1]}.md" not in local and "-table -->" not in page and "-list -->" not in page
     branches, continuous = local.split("### Continuous")
     assert "| **[db_result_00](https://github.com/owner/name/tree/db_result_00)** | 1 |" in branches
     assert "| **[server-a](server-a/server.md)** |" in branches
     continuous, recent = continuous.split("### Recent")
-    assert f"| none | **hello** | - | **passed**, [" in continuous and f"](server-a/{names[0]}.md) | 1 | [server-a]" in continuous
+    assert f"| none | **hello** | - | mock | **passed**, [" in continuous and f"](server-a/{names[0]}.md) | 1 | [server-a]" in continuous
     assert f"| [hello](server-a/{names[0]}.md) |" in recent
     assert f"[db_result_00](https://github.com/owner/name/blob/db_result_00/docs/tests/server-a/{names[0]}.md)" in recent
     assert "| GitHub Issue | [#12](" in (clone / f"docs/tests/server-a/{names[1]}.md").read_text()
@@ -252,14 +252,20 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
 def test_continuous_tests_count_all_runs(monkeypatch):
     """The newest result of each test and mode, and the runs of all jobs. A test that was only skipped is left out."""
     monkeypatch.syspath_prepend(Path(__file__).parents[2] / "scripts")
-    from add_results import continuous_table
+    from add_results import continuous_table, result_rows
 
     def result(day, passed, failed, skipped=0):
         test = {"mode": "mock", "category": "timing", "passed": passed, "failed": failed, "skipped": skipped}
-        return {"job_id": f"2026010{day}-100000-t", "server": "s", "board": "MOCK", "db_branch": "db_result_00", "tests": {"CT-A-001": test, "CT-A-002": test | {"passed": 0, "failed": 0}}}
+        return {"job_id": f"2026010{day}-100000-t", "server": "s", "board": "MOCK", "kind": "test", "db_branch": "db_result_00", "tests": {"CT-A-001": test, "CT-A-002": test | {"passed": 0, "failed": 0}}}
 
-    table = continuous_table([result(2, 9, 1), result(1, 5, 0)], "test", {})
-    assert "| timing | **CT-A-001** | mock | **failed**, [2026-01-02 10:00](s/20260102-100000-t.md#ct-a-001) | 15 | s | db_result_00 |" in table
+    inside = result(1, 5, 0) | {"kind": "pipeline", "pipeline": "all-of-it", "statistics": {"runs": 5, "failed_runs": 5}}
+    [row] = result_rows([inside], "test", {})
+    assert row.startswith("| [CT-A-001](s/20260101-100000-t.md#ct-a-001), [CT-A-002](") and "| [all-of-it](s/20260101-100000-t.md) | MOCK | mock | **passed** | 0 of 5 |" in row
+    [row] = result_rows([inside], "pipeline", {})
+    assert row.startswith("| [all-of-it](s/20260101-100000-t.md) | [CT-A-001](") and "| **failed** | 5 of 5 |" in row
+    assert "| MOCK | **all-of-it** | [CT-A-001](" in continuous_table([inside], "pipeline", {})
+    table = continuous_table([result(2, 9, 1), inside], "test", {})
+    assert "| timing | **CT-A-001** | all-of-it | mock | **failed**, [2026-01-02 10:00](s/20260102-100000-t.md#ct-a-001) | 15 | s | db_result_00 |" in table
     assert "CT-A-002" not in table
 
 
@@ -268,6 +274,7 @@ def test_continuous_tests_count_all_runs(monkeypatch):
     [
         ({"test_id": "CT-A-001", "pipeline": "CT-A-001"}, ("CT-A-001", "-")),  # a single test
         ({"test_id": "", "pipeline": "hello"}, ("-", "hello")),
+        ({"kind": "pipeline", "test_id": "", "pipeline": "hello", "tests": {"CT-B-001": {}, "CT-A-001": {}}}, ("CT-A-001, CT-B-001", "hello")),
         ({"test_id": "CT-A-001", "pipeline": "hello"}, ("CT-A-001", "hello")),  # a pipeline with a Test ID
     ],
 )

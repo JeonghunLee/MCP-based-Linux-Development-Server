@@ -18,7 +18,7 @@
 !!! abstract "GitHub Issue"
     The same tests, but asked for with a [GitHub Issue](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues), from anywhere and without a login on the server. The server runs it and answers in the issue. See [Repeat with GitHub Issues](../tools/repeat-tests.md).
 
-Select the **number** to open the issue with the request and the answer, or the **Test ID** to see the result.
+Select the **number** to open the issue with the request and the answer, the **Test ID** to see the result, or the **Pipeline ID** to see the whole pipeline.
 
 <!-- issue-table -->
 
@@ -47,6 +47,7 @@ Select the **number** to open the issue with the request and the answer, or the 
     | Term | Meaning |
     |---|---|
     | **Test ID** | The name of a test, such as `CT-JTAG-001`. With `*`, it is a group of tests |
+    | **Pipeline ID** | The [pipeline](pipeline-results.md) that ran the test as one of its steps. `-` means that the test ran alone |
     | **Category** | What a test looks at: `functional`, `communication`, `timing`, or `debug` |
     | **Target Board** | The board that was tested |
     | **Mode** | `hil` (hardware in the loop) uses the real board, `mock` only imitates it |

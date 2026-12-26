@@ -18,7 +18,7 @@
 !!! abstract "GitHub Issue"
     The same pipelines, but asked for with a [GitHub Issue](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues), from anywhere and without a login on the server. The server runs it and answers in the issue. See [Repeat with GitHub Issues](../tools/repeat-tests.md).
 
-Select the **number** to open the issue with the request and the answer, or the **Pipeline** to see the result.
+Select the **number** to open the issue with the request and the answer, the **Pipeline ID** to see the result, or a **Test ID** to see this test in it.
 
 <!-- issue-table -->
 
@@ -46,7 +46,8 @@ Select the **number** to open the issue with the request and the answer, or the 
 !!! info "Terms"
     | Term | Meaning |
     |---|---|
-    | **Pipeline** | Several steps that run one after another by themselves |
+    | **Pipeline ID** | The name of a pipeline: several steps that run one after another by themselves |
+    | **Test ID** | The [tests](pytest-results.md) inside the pipeline: one, many, or none. `-` means that its steps test the board directly |
     | **Step** | One of them, such as `build.build` or `deploy.flash` |
     | **CI, CD, CT** | Build the software, put it on the board, and test it |
     | **Target Board** | The board that was tested |

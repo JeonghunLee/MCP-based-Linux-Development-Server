@@ -1,0 +1,13 @@
+* The output of a 3.3 V supply when it starts: coil, capacitor with its own resistance, and a load
+.param l=10u c=100u esr=50m load=10 ramp=1m
+V1 in 0 PWL(0 0 {ramp} 3.3)
+L1 in coil {l}
+R1 coil out 30m
+C1 out cap {c}
+R2 cap 0 {esr}
+R3 out 0 {load}
+.control
+tran 1u 3m
+wrdata result.txt v(out)
+.endc
+.end

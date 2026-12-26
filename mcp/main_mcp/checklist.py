@@ -115,6 +115,8 @@ ITEMS = [
     Item("Test tools", "usbmon", "USB transfers; the kernel must have it", possible=_kernel_has_usbmon, how="sudo modprobe usbmon", find=lambda: Path("/dev/usbmon0").exists(),
          allowed=lambda: os.access("/dev/usbmon0", os.R_OK), permission='sudo setfacl -m "u:$USER:r" /dev/usbmon*     # until the next restart'),
     Item("Test tools", "iverilog", "Simulate the logic of an FPGA", "iverilog"),
+    Item("PCB tools", "ngspice", "Simulate an analog circuit", "ngspice"),
+    Item("PCB tools", "gerbv", "Check the files for the factory", "gerbv"),
     Item("Profilers", "perf", "Functions that need the CPU", "linux-tools-generic", find=_perf, allowed=_may_use_perf,
          permission="sudo sysctl kernel.perf_event_paranoid=2     # until the next restart"),
     Item("Profilers", "time", "Time and memory of a program", "time", find=lambda: bool(find("time"))),

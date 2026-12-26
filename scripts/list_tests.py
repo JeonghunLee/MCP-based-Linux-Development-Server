@@ -22,6 +22,7 @@ GROUPS = {
     "SALEAE": "Saleae logic analyzer: digital and analog recording, and decoding",
     "FPGA": "FPGA: loading, and simulation of its logic with waveforms and the FIFO of an FT2232H",
     "BENCH": "Bench of a board: power supply, start time, digital and analog signals with a Saleae, pins with a Digilent, and multimeters",
+    "PCB": "Circuit board that is still a file: circuits with ngspice, and the files for the factory with Gerbv",
     "THERMAL": "Thermal camera on the target board: parts, hot spots, rise, and final temperature",
 }
 

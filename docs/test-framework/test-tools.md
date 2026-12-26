@@ -10,7 +10,7 @@
 |---|---|---|---|
 | **[Linux Tools](#linux-tools)** | Why does a test fail? | GDB, OpenOCD, strace, memcheck, tcpdump, and others | **Works** |
 | **[FPGA Tools](#fpga-tools)** | Is the logic of an FPGA right? | cocotb, Icarus Verilog, GTKWave | **Works** |
-| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | Thermal camera, KiCad, ngspice, Gerbv, and others | Thermal camera with `mock`; the others are **Planned** |
+| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | ngspice, Gerbv, thermal camera, KiCad, and others | ngspice and Gerbv **work**; the thermal camera with `mock`; the others are **Planned** |
 
 ## Linux Tools
 
@@ -297,7 +297,7 @@ A fixture starts and stops `strace`, `vmstat`, or `tcpdump` around a test, so th
 `lnxdev-config --check` shows what is missing, and `lnxdev-config --check --install` installs it, see [Checklist](../mcp-server.md#checklist-of-the-tools). By hand:
 
 ```bash
-sudo apt install gdb gdb-multiarch openocd valgrind strace ltrace tcpdump iverilog
+sudo apt install gdb gdb-multiarch openocd valgrind strace ltrace tcpdump iverilog ngspice gerbv
 ```
 
 Install `gtkwave` on the computer with a screen where you look at the waveforms:
@@ -443,8 +443,8 @@ Without Icarus Verilog, the tests from `CT-FPGA-002` on are skipped.
 
 <br/>
 
-!!! note "Planned"
-    Only the [thermal camera](#thermal-camera) has tests, with an imitated camera. The other tools are not installed or used by a test yet. This section defines which ones are meant, and in which order they come.
+!!! note "What works"
+    [ngspice](#ngspice) and [Gerbv](#gerbv) have tests, and the [thermal camera](#thermal-camera) has some with an imitated camera. The others are **Planned**: they are not installed, and no test uses them yet.
 
 Tools that check a circuit board **before** it is made, and compare the finished board with its design.
 
@@ -484,25 +484,46 @@ flowchart LR
     class CMP result
 ```
 
-| Order | Tool | Question | Ubuntu 24.04 |
+| State | Tool | Question | Ubuntu 24.04 |
 |---|---|---|---|
-| **1** | [KiCad](#kicad) | Does the design keep the rules? | Version 7; ERC and DRC on the command line need **8 or later** |
-| **1** | [ngspice](#ngspice) | Does the analog circuit do what it should? | Package `ngspice` |
-| **1** | [Gerbv](#gerbv) | Do the files for the factory show the right board? | Package `gerbv` |
-| **1** | [Thermal Camera](#thermal-camera) | Does a part of the finished board get too hot? | `lnxdev-thermal` belongs to this server; a real camera is missing |
-| **2** | [FastHenry and FastCap](#fasthenry-and-fastcap) | How much do the tracks themselves disturb? | No package: build from source |
-| **2** | [openEMS](#openems) | Does a fast signal arrive in the right shape? | No package: build from source |
-| **3** | [Xyce](#xyce) | The same as ngspice, for very large circuits | No package: build from source |
-| **3** | [GNU Radio](#gnu-radio) | What does the board really transmit? | Package `gnuradio`; also needs a **radio receiver (SDR)** |
+| **Planned**, next | [KiCad](#kicad) | Does the design keep the rules? | Version 7; ERC and DRC on the command line need **8 or later** |
+| **Works** | [ngspice](#ngspice) | Does the analog circuit do what it should? | Package `ngspice` |
+| **Works** | [Gerbv](#gerbv) | Do the files for the factory show the right board? | Package `gerbv` |
+| Only `mock` | [Thermal Camera](#thermal-camera) | Does a part of the finished board get too hot? | `lnxdev-thermal` belongs to this server; a real camera is missing |
+| **Planned** | [FastHenry and FastCap](#fasthenry-and-fastcap) | How much do the tracks themselves disturb? | No package: build from source |
+| **Planned** | [openEMS](#openems) | Does a fast signal arrive in the right shape? | No package: build from source |
+| **Planned**, later | [Xyce](#xyce) | The same as ngspice, for very large circuits | No package: build from source |
+| **Planned**, later | [GNU Radio](#gnu-radio) | What does the board really transmit? | Package `gnuradio`; also needs a **radio receiver (SDR)** |
 
 [Python](#python-for-pcb-data) connects them and is already there.
+
+```bash
+sudo apt install --no-install-recommends ngspice gerbv
+lnxdev-board-test run "CT-PCB-*"
+```
+
+### PCB Tests
+
+<!-- tests:PCB -->
+
+| Test ID | What it checks | Fixture | mock | hil |
+|---|---|---|---|---|
+| `CT-PCB-001` | Simulate a low-pass filter with ngspice, and check its cutoff frequency with two capacitors | `FIXTURE-024` | **Yes** | Not yet |
+| `CT-PCB-002` | Simulate the start of a 3.3 V supply with ngspice: time, overshoot, and final voltage | `FIXTURE-024` | **Yes** | Not yet |
+| `CT-PCB-003` | Read the files for the factory with Gerbv: every layer, the size of the board, and copper near the edge | `FIXTURE-024` | **Yes** | Not yet |
+| `CT-PCB-004` | Compare the holes with the copper on both sides, and find a drill file that is moved by 0.5 mm | `FIXTURE-024` | **Yes** | Not yet |
+
+<!-- /tests:PCB -->
+
+Without ngspice or Gerbv, these tests are skipped. All of them work on files, so there is no `hil`.
+
 ### Design
 
 Draw the board, and check its rules.
 
 #### KiCad
 
-Draws the circuit diagram and the layout. Its program `kicad-cli` works without a window, so a pipeline can check every change of the design:
+**Planned.** Draws the circuit diagram and the layout. Its program `kicad-cli` works without a window, so a pipeline can check every change of the design:
 
 ```bash
 kicad-cli sch erc --exit-code-violations --format json -o erc.json board.kicad_sch
@@ -519,9 +540,31 @@ Calculate the circuit before it is built.
 
 Calculates the voltages and currents of an analog circuit, for example the start of a supply or a filter. The result can be compared with a measurement of [Digilent](test-equipment.md#digilent): if both differ, a part is wrong or the model is.
 
+!!! example "Screen: a low-pass filter"
+    The picture of `CT-PCB-001`.
+
+    ![Two curves that are flat on the left and fall on the right; the one of 220 nF falls earlier](../imgs/pcb_low_pass.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **0 dB**, on the left | Slow signals pass completely |
+    | **The line falls** | Fast signals are held back. The cutoff frequency is at -3 dB: 1592 Hz with 100 nF |
+    | **Second line** | A larger capacitor, 220 nF, moves it to 723 Hz |
+
+    If the measured board falls at another frequency, look at the values of the resistor and the capacitor.
+
+!!! example "Screen: the start of a supply"
+    The picture of `CT-PCB-002`.
+
+    ![The output rises to 3.3 V within one millisecond and stays there](../imgs/pcb_supply_start.svg)
+
+    The voltage must rise without a step back and must not go far above 3.3 V. A supply that starts too fast goes above the limit; the test makes this mistake on purpose, and finds it.
+
+To calculate your own circuit, put `<name>.cir` into `mcp/pytest/test_tools/pcb/`, let it write `result.txt`, and call `fixture_024.pcb.simulate("<name>", c="220n")` in a test. The values replace those behind `.param`.
+
 #### Xyce
 
-Also calculates SPICE circuits, but spreads very large ones over many processor cores. Start with ngspice, and use Xyce only if that takes too long.
+**Planned.** Also calculates SPICE circuits, but spreads very large ones over many processor cores. Start with ngspice, and use Xyce only if that takes too long.
 
 ### Copper and Fields
 
@@ -529,9 +572,11 @@ Calculate what the tracks themselves do.
 
 #### openEMS
 
-Calculates the electromagnetic field around the copper in three dimensions. It answers questions about fast signals such as USB or Ethernet: impedance, reflections, and crosstalk. A calculation can take hours.
+**Planned.** Calculates the electromagnetic field around the copper in three dimensions. It answers questions about fast signals such as USB or Ethernet: impedance, reflections, and crosstalk. A calculation can take hours.
 
 #### FastHenry and FastCap
+
+**Planned.**
 
 | Tool | Calculates | Useful for |
 |---|---|---|
@@ -546,7 +591,28 @@ Look at what the factory really gets.
 
 #### Gerbv
 
-Shows and exports the Gerber files, layer by layer. This is the last look at what the factory really gets. A pipeline can export pictures and compare them with those of the last version.
+Shows and exports the Gerber files, layer by layer. This is the last look at what the factory really gets.
+
+!!! example "Screen: all layers of a board"
+    The picture of `CT-PCB-003`: the example board in `mcp/pytest/test_tools/pcb/example/`.
+
+    ![A board with blue copper on the front, an orange track on the back, and white holes in round pads](../imgs/pcb_layers.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Black frame** | The edge of the board, 50 mm x 30 mm |
+    | **Blue**, **orange** | Copper on the front and on the back |
+    | **White circles** | Holes. Each one must be in the middle of its round pad |
+
+    If all holes are moved in the same direction, the drill file has another origin than the layers.
+
+| Test | Finds |
+|---|---|
+| `CT-PCB-003` | A layer that is missing or broken, a wrong size, and copper too close to the edge |
+| `CT-PCB-004` | Holes that do not fit on the copper. It measures the copper around each hole, exact to 0.05 mm |
+
+!!! warning "Gerbv says that all is well, even for a broken file"
+    It ends with 0 if a file is missing or cannot be read. The tests therefore read its messages. Do the same in your own script.
 
 ### Finished Board
 
@@ -589,8 +655,8 @@ The camera shows **where** it is hot, not why. Measure the voltage and current t
 
 #### GNU Radio
 
-Receives and analyzes real radio signals, for example whether the board disturbs a frequency. It needs a receiver, called SDR, which this server does not have.
+**Planned.** Receives and analyzes real radio signals, for example whether the board disturbs a frequency. It needs a receiver, called SDR, which this server does not have.
 
 #### Python for PCB Data
 
-Reads the parts and their positions from KiCad, compares simulation and measurement, and writes the report. For example, it can give the places of the parts to the [thermal camera](#thermal-camera), so that a hot spot gets the name of a part.
+**Planned**, together with KiCad. Reads the parts and their positions from KiCad, compares simulation and measurement, and writes the report. For example, it can give the places of the parts to the [thermal camera](#thermal-camera), so that a hot spot gets the name of a part.

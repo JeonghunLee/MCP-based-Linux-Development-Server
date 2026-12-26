@@ -57,6 +57,7 @@ flowchart LR
 | `FIXTURE-021` | UART + FT2232H + memcheck + helgrind + gdb + ltrace + massif + time | **Yes** | `CT-PROFILE-003` to `006` |
 | `FIXTURE-022` | cocotb + Icarus Verilog | Not yet | `CT-FPGA-002` to `006` |
 | `FIXTURE-023` | Saleae | **Yes** | `CT-SALEAE-001` to `003` |
+| `FIXTURE-024` | ngspice + Gerbv | Not yet | `CT-PCB-001` to `004` |
 
 <!-- /fixtures -->
 
@@ -254,6 +255,7 @@ with connected(tcpdump, perf, network):
 | **`memcheck`, `helgrind`, `gdb`, `ltrace`** | `FIXTURE-021` | Mistakes of a C program that talks to the board: a leak, a race, and a crash are made on purpose and found |
 | **`massif`, `time`** | `FIXTURE-021` | Memory and time of the same program |
 | **`cocotb`, Icarus Verilog** | `FIXTURE-022` | Every signal inside the logic of an FPGA, without a board |
+| **`ngspice`, `gerbv`** | `FIXTURE-024` | The circuit and the factory files of a board that does not exist yet |
 | `usbmon`, `ftrace` | - | **Planned**: they need an administrator, and WSL has no `usbmon` |
 
 !!! tip "One tool at a time"

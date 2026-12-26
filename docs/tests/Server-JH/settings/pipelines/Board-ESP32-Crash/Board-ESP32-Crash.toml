@@ -1,0 +1,4 @@
+# Settings of the pipeline "Board-ESP32-Crash". Its steps are in Board-ESP32-Crash.sh.
+device = "Board-ESP32"
+directory = "{mcp}/pytest"
+timeout_seconds = 300

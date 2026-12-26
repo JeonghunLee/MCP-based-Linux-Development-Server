@@ -1,0 +1,5 @@
+.                                                                        [100%]
+PASS CT-ESP32-004 HIL
+  reset_reason 5
+  functions hang_here < run_test < echo < vPortTaskWrapper
+1 passed in 1.59s

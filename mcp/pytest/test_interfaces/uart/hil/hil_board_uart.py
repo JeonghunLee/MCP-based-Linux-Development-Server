@@ -44,12 +44,19 @@ class HILBoardUART(TestInterface):
         while True:
             self._received += self._port.read(4096)
             answer = TICK.sub(b"", bytes(self._received))
-            if len(answer) >= size > 0 and BEGUN.search(answer) and (more := self._port.read(1)):
+            if len(answer) >= size > 0 and BEGUN.search(answer) and (more := self._late()):
                 self._received += more
                 continue
             if size < 0 or len(answer) >= size or time.monotonic() > end:
                 self._received.clear()
                 return answer if size < 0 else answer[:size]
+
+    def _late(self) -> bytes:
+        """Wait for the rest of a tick. An FT2232H can keep it for 16 ms."""
+        end = time.monotonic() + 0.1
+        while not (more := self._port.read(1)) and time.monotonic() < end:
+            pass
+        return more
 
     def ticks(self, count: int) -> list[tuple[int, float]]:
         """Return the number and the time in seconds of the next ticks."""

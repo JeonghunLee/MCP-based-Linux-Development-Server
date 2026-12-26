@@ -3,15 +3,15 @@
 <br/>
 
 !!! abstract "Fixtures"
-    A fixture combines the interface to the target board, the instruments, and the mode into **one ready-to-use set**; [test tools and a profiler](#test-tools-and-profiler-in-a-fixture) are planned.
+    A fixture combines the interface to the target board, the instruments, and the mode into **one ready-to-use set**, with [test tools and a profiler](#test-tools-and-profiler-in-a-fixture) if needed.
     A test asks for one fixture and gets everything connected. It is disconnected afterwards, also after a failure.
 
 ```mermaid
 flowchart LR
     IF["Test Interface <br/> talks to the board"] --> FIX
     EQ["Test Equipment <br/> measures the board"] --> FIX
-    TOOL["Test Tools <br/> record what happens"] -.->|planned| FIX
-    PROF["Profiler <br/> measures the time"] -.->|planned| FIX
+    TOOL["Test Tools <br/> record what happens"] --> FIX
+    PROF["Profiler <br/> measures the time"] --> FIX
     MODE["Mode <br/> mock or hil"] --> FIX
     FIX["FIXTURE <br/> one set"] --> TEST["Test case <br/> uses the set"]
     TEST --> RES["Result"]
@@ -47,8 +47,12 @@ flowchart LR
 | `FIXTURE-011` | Digilent | **Yes** | `CT-DIGILENT-001` to `028` |
 | `FIXTURE-012` | FT2232H | **Yes** | `CT-FTDI-001` to `016` |
 | `FIXTURE-013` | Thermal Camera | Not yet | `CT-THERMAL-001` to `005` |
+| `FIXTURE-014` | Network + tcpdump + perf | **Yes** | `CT-NETWORK-002` |
 | `FIXTURE-015` | JTAG + FT2232H | **Yes** | `CT-JTAG-001` |
 | `FIXTURE-016` | JTAG + FT2232H | **Yes** | `CT-JTAG-002` to `004` |
+| `FIXTURE-017` | UART + FT2232H | **Yes** | `CT-UART-002` to `003` |
+| `FIXTURE-018` | UART + JTAG + FT2232H + Firmware | **Yes** | `CT-PROFILE-001` to `004` |
+| `FIXTURE-019` | UART + FT2232H + strace + vmstat + perf | **Yes** | `CT-PROFILE-002` to `002` |
 
 <!-- /fixtures -->
 
@@ -181,10 +185,7 @@ The test itself stays short, because it only uses `fixture_010.uart`, `fixture_0
 
 <br/>
 
-!!! note "Planned"
-    This section defines how it will work. Today, use them in a step of a [pipeline](../tools/pipeline.md#steps) with `--with`.
-
-[Test Tools](test-tools.md) and the [Profiler](profiler.md) become parts of a fixture like an instrument: they start **before** the test and stop **after** it. So one test gives the result **and** what is needed to explain it.
+[Test Tools](test-tools.md) and the [Profiler](profiler.md) are parts of a fixture like an instrument: they start **before** the test and stop **after** it. So one test gives the result **and** what is needed to explain it.
 
 ```mermaid
 flowchart LR
@@ -235,6 +236,20 @@ with connected(tcpdump, perf, network):
 | **The test itself can check it**, for example "exactly 10 packets" | Only the report shows it |
 | Belongs to one Test ID, and also works when it is repeated or started from an issue | Belongs to one step |
 | Written once in the fixture | One word before any command |
+
+### Ready Today
+
+| Part | In | Shows |
+|---|---|---|
+| **Firmware profiler** | `FIXTURE-018` | In which functions the **target board** spends its time, through JTAG |
+| `strace` | `FIXTURE-019` | What the test asks the kernel for, such as each `write` to the UART |
+| `vmstat` | `FIXTURE-019` | How busy the server is meanwhile |
+| `perf` | `FIXTURE-014`, `FIXTURE-019` | Which functions of the test need the CPU |
+| `tcpdump` | `FIXTURE-014` | The packets between the server and the board |
+| `usbmon`, `ftrace`, `gdb`, and the tools that start a program | - | **Planned** in a fixture; most work in a [pipeline step](../tools/pipeline.md#steps) |
+
+!!! tip "One tool at a time"
+    Tools also measure each other. So in `FIXTURE-019`, each test starts only the one that it needs.
 
 In `mock` mode, a tool returns prepared data, so the test also runs without the tool and its permissions.
 

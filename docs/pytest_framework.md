@@ -112,7 +112,11 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 | **Digilent**, `CT-DIGILENT-*` | **Yes**: 6 of 28 tests use only inputs | Needs the WaveForms SDK for Linux on the server, in WSL too; the one of Windows is not enough |
 | Bench, `CT-BENCH-*` | **Yes** | Not yet |
 | **JTAG of the target board**, `CT-JTAG-001` | **Yes**: only the chip number | Works with an ESP32, but **1 of 421 runs failed** on 2026-12-26: a read had no answer. It never happened again, neither in 180 runs without a pause nor in 180 runs with 5 seconds between them. So nothing points to the speed, and the cause is still open, see [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) |
-| UART, USB, and network of the target board | Not yet: only `mock` | - |
+| **UART of the target board**, `CT-UART-002` to `004` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
+| **Processor and RAM of the target board**, `CT-JTAG-002` to `004` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
+| **Profiler and test tools**, `CT-PROFILE-*`, `CT-TOOL-*` | **Yes** | **Passed** on 2026-12-26 with an ESP32 |
+| Network of the target board, `CT-NETWORK-002` | **Yes** | Not yet: needs a board with Linux, and the permission of `tcpdump` |
+| USB of the target board, FPGA, and thermal camera | Not yet: only `mock` | The hardware is missing |
 | Start from a [GitHub issue](tools/repeat-tests.md) | **Yes**, with `hil = true` in `[issues]` | **Works**: [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) and [issue 10](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/10) |
 
 ### JTAG of the Target Board
@@ -134,13 +138,26 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 !!! warning "Permission for JTAG"
     The channel must be for JTAG alone: `A = ["jtag"]` in `[equipment.ft2232.channels]` of `pytest.test_equipments.ftdi.toml`. It does not need `allow_outputs = true`, which would also allow the other tests to drive pins.
 
+### UART of the Target Board
+
+These tests need the [test firmware](tools/esp32.md) of the pipeline `Board-ESP32` on the board, and `serial` in `devices.toml`.
+
+| Test ID | Checks | Result on 2026-12-26 |
+|---|---|---|
+| **`CT-UART-002`** | 1252 bytes with difficult patterns come back unchanged | 0 wrong |
+| `CT-UART-003` | One tick each second, and none is missing | 1001.7 ms |
+| `CT-UART-004` | After a restart through JTAG, the board prints `boot` | 320 ms at most |
+
+!!! bug "Found by these tests"
+    Opening a serial port and then switching DTR and RTS one after another **restarts an ESP32**. The tests leave both alone.
+
 ## All Tests
 
 <br/>
 
 | Group | What it checks | Tests |
 |---|---|---|
-| `CT-UART-001`, `CT-USB-001`, ... | Interfaces of the target board and their combinations | [Test Interface](test-framework/test-interface.md#tests) |
+| `CT-UART-*`, `CT-USB-001`, `CT-TOOL-*`, `CT-PROFILE-*`, ... | Interfaces of the target board and their combinations | [Test Interface](test-framework/test-interface.md#tests) |
 | `CT-BENCH-*` | A real board with power supply, logic analyzer, and multimeter | [Bench](test-framework/test-equipment.md#bench) |
 | `CT-FTDI-*` | FT2232H adapter | [FT2232H](test-framework/test-equipment.md#ft2232h) |
 | `CT-DIGILENT-*` | Analog Discovery 2 | [Digilent](test-framework/test-equipment.md#digilent) |

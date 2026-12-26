@@ -97,6 +97,9 @@ body:
         - CT-JTAG-003
         - CT-JTAG-004
         - CT-NETWORK-001
+        - CT-NETWORK-002
+        - CT-PROFILE-001
+        - CT-PROFILE-002
         - CT-SOFTCORE-001
         - CT-SYSTEM-001
         - CT-THERMAL-001
@@ -104,7 +107,12 @@ body:
         - CT-THERMAL-003
         - CT-THERMAL-004
         - CT-THERMAL-005
+        - CT-TOOL-001
+        - CT-TOOL-002
         - CT-UART-001
+        - CT-UART-002
+        - CT-UART-003
+        - CT-UART-004
         - CT-USB-001
       default: 0
     validations:
@@ -170,9 +178,17 @@ body:
         | CT-JTAG-003 | Restart the target board and stop it at its first instruction, 5 times | **Yes** | Drives the JTAG channel, and restarts the board |
         | CT-JTAG-004 | Write patterns to free RAM of the target board and read them back | **Yes** | Drives the JTAG channel, and writes free RAM |
         | CT-NETWORK-001 | Send a network packet and read it back | **Yes** | Not yet |
+        | CT-NETWORK-002 | Connect 5 times to the SSH port of the target board, and record the packets and the CPU time | **Yes** | **Yes** |
+        | CT-PROFILE-001 | Measure through JTAG where the firmware spends its time: a quarter in the function busy | **Yes** | Drives the JTAG channel, and stops the processor for moments |
+        | CT-PROFILE-002 | Find with perf the functions of the test that need the most CPU time | **Yes** | **Yes** |
         | CT-SOFTCORE-001 | Program the FPGA soft core and measure its UART console | **Yes** | Not yet |
         | CT-SYSTEM-001 | Check every interface and instrument in one system test | **Yes** | Not yet |
+        | CT-TOOL-001 | Count with strace what the test asks the kernel for while it talks to the UART | **Yes** | **Yes** |
+        | CT-TOOL-002 | Measure with vmstat how busy the server is while the test talks to the UART | **Yes** | **Yes** |
         | CT-UART-001 | Data and bit timing of a UART | **Yes** | Not yet |
+        | CT-UART-002 | Send patterns to the target board through its UART and get the same back | **Yes** | **Yes** |
+        | CT-UART-003 | The target board sends its tick once a second, and none is missing | **Yes** | **Yes** |
+        | CT-UART-004 | Restart the target board through JTAG and wait for its first text on the UART, 3 times | **Yes** | Drives the JTAG channel, and restarts the board |
         | CT-USB-001 | Send USB data and read it back | **Yes** | Not yet |
 
   - type: input

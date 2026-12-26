@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-    FW["Firmware on a <br/> virtual board"] --> PF["profile_firmware"]
+    FW["Firmware on a real <br/> or virtual board"] --> PF["profile_firmware"]
     MEM["get_memory_usage"] -->|PID| PERF["get_cpu_profile"]
     PF --> OUT["Percent of time <br/> per function"]
     PERF --> OUT
@@ -27,7 +27,7 @@ flowchart LR
 
 | Tool | Measures | Method |
 |---|---|---|
-| `profile_firmware` | Functions of the firmware on a virtual board | Samples the program counter |
+| `profile_firmware` | Functions of the firmware on a **real** or virtual board | Samples the program counter, on a real board through JTAG |
 | `get_cpu_profile` | Functions of one Linux process | `perf record` and `perf report` |
 | `get_memory_usage` | Resident memory of the largest Linux processes | `/proc` |
 
@@ -36,6 +36,23 @@ flowchart LR
 
 !!! note "Limits of firmware profiling"
     It needs the symbols in the ELF file. QEMU does not model cycle timing, so compare shares, not durations.
+
+### On a Real Board
+
+Name the ELF file that runs on the board: `profile_firmware("Board-ESP32", 25, "/.../esp32_test.elf")`. In a pipeline, `step hot-spots --profile 25` knows it already.
+
+| | |
+|---|---|
+| **How** | JTAG stops the processor for a moment, reads which function runs, and lets it continue |
+| How often | About 8 times a second with an ESP32, so measure for 20 seconds or more |
+| Processors | An ESP32 has two; both are counted |
+| **Wrong firmware** | An ESP32 tells the checksum of its firmware. If it is another build, nothing is measured, because the names would be wrong |
+
+!!! success "Checked on 2026-12-26"
+    The test firmware works for exactly **25%** of the time in the function `busy`. `CT-PROFILE-001` measured **23.9%** on the real ESP32, with 209 samples.
+
+!!! warning "The board runs slower meanwhile"
+    The shares stay right, but the times on the board do not. Ask the user first, and do not measure the timing of a signal at the same time.
 
 ## Measure in a Pipeline
 
@@ -46,7 +63,7 @@ A [step of a pipeline](../tools/pipeline.md#steps) can run a program of the serv
 ```bash
 step speed --with perf ./build/host/app       # in which functions it spends its time
 step heap --with massif ./build/host/app      # who asks for the most memory
-step hot-spots --profile 3                    # firmware on a virtual board, for 3 seconds
+step hot-spots --profile 3                    # firmware on the board, for 3 seconds
 ```
 
 | `--with` | Report shows | Use it when |
@@ -68,7 +85,7 @@ The most important lines are in the report. The whole output is in `run-001/prof
 
 <br/>
 
-A fixture will measure a test from its start to its end. It is planned and defined in [Fixtures](fixtures.md#test-tools-and-profiler-in-a-fixture).
+`CT-PROFILE-001` measures the firmware of the board, and `CT-PROFILE-002` the test program on the server with `perf`. See [Fixtures](fixtures.md#test-tools-and-profiler-in-a-fixture).
 
 ## Setup
 

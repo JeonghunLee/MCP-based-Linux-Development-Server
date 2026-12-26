@@ -145,15 +145,15 @@ On a computer with only Linux, you plug in the cable and nothing else. In WSL, e
 
     A Linux computer uses the USB port directly, without this connection.
 
-!!! danger "WSL: the USB driver on Windows can fail, and then a device leaves every few seconds"
+!!! danger "WSL: a device can leave every few seconds"
     On 2026-12-26 the FT2232H disappeared again and again, also while **no test used it**. The tests failed with `No such file or directory: /dev/serial/by-id/...`, although the board and the test were fine.
 
     | Where to look | What it showed |
     |---|---|
-    | Event Viewer of Windows, `System` | `VBoxUSBMon`, the driver of `usbipd`, reports an internal error each time |
+    | Event Viewer of Windows, `Application` | `usbipd`: `released device`, a few seconds after `claimed device` |
     | `dmesg` in WSL | `vhci_hcd: connection closed`, then `USB disconnect` |
 
-    `usbipd attach --auto-attach` only attaches the device again, and it is gone in the middle of the next test. Stop the tests that need the device, unplug its cable and plug it in again, or restart the PC. Results from this time say nothing about the board.
+    `usbipd attach --auto-attach` only attaches the device again, and it is gone in the middle of the next test. Stop the tests that need the device, unplug its cable and plug it in again: this helped. The cause is not known. The errors of `VBoxUSBMon` in the log `System` also appear when a device is attached and works. Results from this time say nothing about the board.
 
 !!! danger "WSL: a board with two USB ports is two devices"
     Each port has its own number, and needs both commands. An ESP32-S3 can also get a new USB ID after new firmware, and then counts as a new device.

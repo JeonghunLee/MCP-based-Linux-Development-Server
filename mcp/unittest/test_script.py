@@ -257,6 +257,8 @@ int main(void) { pthread_t a, b; kept = malloc(50000);
     assert only_step(run(script, 1))["failure"].startswith("helgrind found thread errors: Possible data race")
     step = only_step(run(pipeline("step heap --with massif ./app"), 0))
     assert int(step["profile"][0].split()[-2]) >= 50000 and any("main (app.c" in line for line in step["profile"])
+    step = only_step(run(pipeline("step calls --with callgrind ./app"), 0))
+    assert int(step["profile"][0].removesuffix(" instructions")) > 10000 and all("%" in line for line in step["profile"][1:]) and len(step["profile"]) > 3
 
 
 @pytest.mark.skipif(not shutil.which("gdb") or not shutil.which("gcc"), reason="gdb and gcc are needed")

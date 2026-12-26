@@ -35,6 +35,7 @@ python -m pytest
 - Work in two ways: **1. pipelines** for known steps that repeat, **2. MCP tools** for a single new question. Prefer a pipeline.
 - A pipeline connects at least two steps, runs them one after another, and reports; repeating it is an option. Run one test of `mcp/pytest`, also repeated, with `lnxdev-board-test run <Test ID> --repeat <n>` or `run_test`, never as a pipeline.
 - Run configured pipelines with the command `lnxdev-pipeline run <name>`, or with `run_pipeline` if you have no shell (build, then deploy and flash, then test), and do other work meanwhile. Analyze from the errors and warnings in the report, and read code or logs only where they point. To find rare failures, repeat only the tests with `--continuous`, and see what is free with `get_mcp_status` or `lnxdev-main_mcp status`.
+- Create a fixture in `mcp/pytest/fixtures/` only for a custom test that combines two or more parts. A test with a single part names it in its marker, such as `profiler="iperf3"`, and has no fixture.
 - When adding or changing an MCP tool, update the tool lists in `README.md` and `docs/tools/overview.md` as well.
 - Never report a build or test as passing unless it was run. State clearly what was not verified.
 

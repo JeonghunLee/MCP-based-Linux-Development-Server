@@ -6,3 +6,6 @@ CONFIG_ESP_DEBUG_OCDAWARE=n
 CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
 # Wi-Fi needs more than the 1 MB of the smallest partition table.
 CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+# FreeRTOS measures how long each task runs, for the test "tasks".
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y

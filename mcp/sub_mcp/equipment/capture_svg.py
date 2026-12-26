@@ -129,6 +129,25 @@ def logic_chart(title: str, rows: Sequence[tuple[str, Sequence[int]]], sample_ra
     return _document(height, title, body)
 
 
+def time_chart(title: str, rows: Sequence[tuple[str, float, float]], end: float) -> str:
+    """Draw one bar for each (name, begin, seconds), on an axis from 0 to the end."""
+    left, row_height = 250, 24
+    height = _TOP + row_height * len(rows) + _BOTTOM
+    bottom = height - _BOTTOM
+    scale = (_WIDTH - left - _RIGHT - 50) / max(end, 1e-9)  # 50 for the text behind the last bar
+    body = []
+    for tick in _ticks(0, end, 8):
+        x = left + tick * scale
+        body.append(f'<path d="M{x:.1f} {_TOP - 8}V{bottom}" stroke="{_GRID}"/>' + _text(x, bottom + 18, f"{tick:.6g}", anchor="middle"))
+    body.append(_text((left + _WIDTH - _RIGHT) / 2, height - 10, "Time (s)", anchor="middle"))
+    for row, (name, begin, seconds) in enumerate(rows):
+        x, y, width = left + begin * scale, _TOP + row_height * row, max(seconds * scale, 2)
+        body.append(f'<rect x="{x:.1f}" y="{y}" width="{width:.1f}" height="14" rx="2" fill="{COLORS[0]}"/>')
+        body.append(_text(left - 8, y + 11, name if len(name) <= 34 else name[:33] + "…", anchor="end"))
+        body.append(_text(x + width + 5, y + 11, f"{seconds:.2f}", color=_INK))
+    return _document(height, title, body)
+
+
 _HEAT = ((255, 243, 232), (247, 178, 122), (214, 96, 28), (92, 28, 4))  # one hue, from light (cold) to dark (hot)
 
 

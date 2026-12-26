@@ -62,6 +62,7 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | `CT-ESP32-002` | The radio of the ESP32 receives Wi-Fi networks, without joining one or showing its name | `FIXTURE-020` | **Yes** | **Yes** |
 | `CT-ESP32-003` | Crash the firmware on purpose: the report names the function, and the board starts again | `FIXTURE-020` | **Yes** | Drives the reset line, and crashes the firmware |
 | `CT-ESP32-004` | Let the firmware hang on purpose: the watchdog finds the function and restarts the board | `FIXTURE-020` | **Yes** | Drives the reset line, and stops the firmware |
+| `CT-ESP32-005` | FreeRTOS measures the time of each task: the task work needs a quarter of one processor | `FIXTURE-020` | **Yes** | **Yes** |
 | `CT-GATEWAY-001` | Forward USB data to the network and check every packet | `FIXTURE-008` | **Yes** | Not yet |
 | `CT-JTAG-001` | Read the chip number of the target board 10 times through JTAG | `FIXTURE-015` | **Yes** | Drives TCK, TDI, and TMS of the JTAG channel |
 | `CT-JTAG-002` | Stop the processor of the target board and let it continue, 5 times | `FIXTURE-016` | **Yes** | Drives the JTAG channel, and stops the processor |
@@ -73,6 +74,9 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | `CT-PROFILE-002` | Find with perf the functions of the test that need the most CPU time | `FIXTURE-019` | **Yes** | **Yes** |
 | `CT-PROFILE-003` | Measure with massif the memory of a C program that talks to the UART: one megabyte more is found | `FIXTURE-021` | **Yes** | **Yes** |
 | `CT-PROFILE-004` | Measure the time and the memory of a C program that talks to the UART | `FIXTURE-021` | **Yes** | **Yes** |
+| `CT-PROFILE-007` | Measure with iperf3 how fast TCP is inside the server | None, only `iperf3` | **Yes** | Not yet |
+| `CT-PROFILE-008` | Measure with iperf3 how many packets of UDP are lost at 50 Mbit/s inside the server | None, only `iperf3` | **Yes** | Not yet |
+| `CT-PROFILE-009` | Show with systemd-analyze which services were slow when the server started | None, only `systemd-analyze` | **Yes** | Not yet |
 | `CT-SOFTCORE-001` | Program the FPGA soft core and measure its UART console | `FIXTURE-009` | **Yes** | Not yet |
 | `CT-SYSTEM-001` | Check every interface and instrument in one system test | `FIXTURE-010` | **Yes** | Not yet |
 | `CT-TOOL-001` | Count with strace what the test asks the kernel for while it talks to the UART | `FIXTURE-019` | **Yes** | **Yes** |

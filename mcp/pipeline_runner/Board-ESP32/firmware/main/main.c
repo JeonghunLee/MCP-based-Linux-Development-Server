@@ -1,5 +1,5 @@
 // Test firmware for an ESP32: prints "boot" and then "tick <number>" every second, and sends back what it receives.
-// "!test <name>" starts one of the tests below: memory, wifi, radio, crash, or hang.
+// "!test <name>" starts one of the tests below: memory, tasks, wifi, radio, crash, or hang.
 // The function "busy" works for a quarter of the time of the second processor, so that a profiler can be checked with it.
 #include <stdint.h>
 #include <stdio.h>
@@ -11,6 +11,7 @@
 #include "esp_heap_caps.h"
 #include "esp_now.h"
 #include "esp_system.h"
+#include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -37,6 +38,32 @@ static void show_memory(void)
     printf("memory free=%lu lowest=%lu largest=%u stack=%u\n", (unsigned long)esp_get_free_heap_size(),
            (unsigned long)esp_get_minimum_free_heap_size(), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
            (unsigned)uxTaskGetStackHighWaterMark(NULL));
+}
+
+// The share of one processor that each task gets in 2 seconds, in thousandths.
+static void show_tasks(void)
+{
+    enum { MOST = 24 };
+    static TaskStatus_t before[MOST], after[MOST];
+    UBaseType_t old = uxTaskGetSystemState(before, MOST, NULL);
+    int64_t begin = esp_timer_get_time();
+    vTaskDelay(pdMS_TO_TICKS(2000));
+    UBaseType_t count = uxTaskGetSystemState(after, MOST, NULL);
+    int64_t passed = esp_timer_get_time() - begin;
+    printf("tasks count=%u", (unsigned)count);
+    for (UBaseType_t i = 0; i < count; i++) {
+        for (UBaseType_t j = 0; j < old; j++) {
+            if (after[i].xHandle != before[j].xHandle) continue;
+            uint32_t used = after[i].ulRunTimeCounter - before[j].ulRunTimeCounter;
+            char name[configMAX_TASK_NAME_LEN];
+            strlcpy(name, after[i].pcTaskName, sizeof(name));
+            for (char *letter = name; *letter; letter++) {
+                if (*letter == ' ') *letter = '_';
+            }
+            printf(" %s=%lu", name, (unsigned long)(1000LL * used / passed));
+        }
+    }
+    printf("\n");
 }
 
 // Listens for access points. Their names are not shown, and the board joins none of them.
@@ -109,6 +136,7 @@ void __attribute__((noinline)) hang_here(void)
 static void run_test(const char *name)
 {
     if (!strcmp(name, "memory")) show_memory();
+    if (!strcmp(name, "tasks")) show_tasks();
     if (!strcmp(name, "wifi")) scan_wifi();
     if (!strcmp(name, "radio")) send_by_radio();
     if (!strcmp(name, "crash")) crash_here();

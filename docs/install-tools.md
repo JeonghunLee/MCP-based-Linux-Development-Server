@@ -121,7 +121,7 @@ Run them in the VS Code window **on the server**:
 |  | `gdb-multiarch` | Debug a board | `gdb-multiarch` |
 |  | `strace` | Calls of the kernel | `strace` |
 |  | `ltrace` | Calls of libraries | `ltrace` |
-|  | `valgrind` | memcheck, helgrind, and massif | `valgrind` |
+|  | `valgrind` | memcheck, helgrind, massif, and callgrind | `valgrind` |
 |  | `tcpdump` | Network packets | `tcpdump` |
 | **FPGA tools** | `iverilog` | Simulate the logic of an FPGA | `iverilog` |
 | **PCB tools** | `ngspice` | Simulate an analog circuit | `ngspice` |
@@ -130,6 +130,7 @@ Run them in the VS Code window **on the server**:
 | **Profilers** | `perf` | Functions that need the CPU | `linux-tools-generic` |
 |  | `time` | Time and memory of a program | `time` |
 |  | `vmstat` | Load of the server | `procps` |
+|  | `iperf3` | Speed of the network | `iperf3` |
 
 <!-- /tools:automatic -->
 

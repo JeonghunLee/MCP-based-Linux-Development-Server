@@ -16,12 +16,13 @@ from pathlib import Path
 
 import pytest
 
+from sub_mcp.boards.known_tests import SINGLE, parts_of
 from sub_mcp.equipment.capture_vcd import Waves
 from test_equipments.bench import missing_limit
 from test_equipments.settings import instrument
 
 MODES = ("mock", "hil")
-FIELDS = ("test_id", "category", "fixture_id", "fixture_mode")
+FIELDS = ("test_id", "category", "fixture_mode")
 RESULT = pytest.StashKey["CTResultRecorder"]()
 RESULTS = pytest.StashKey[list]()
 LEFT_OUT = pytest.StashKey[list]()  # tests of a group that cannot run now, and why
@@ -50,7 +51,7 @@ def pytest_addoption(parser):
 
 
 def pytest_configure(config):
-    config.addinivalue_line("markers", "ct(test_id, category, fixture_id, fixture_mode): test of a board with a fixture")
+    config.addinivalue_line("markers", "ct(test_id, category, fixture_id, fixture_mode): test of a board. With a single part, name it instead of fixture_id, such as profiler=")
     config.stash[RESULTS], config.stash[LEFT_OUT] = [], []
     registry.clear()
     for path in sorted(Path(__file__).with_name("fixtures").glob("fixture_*.py")):
@@ -74,14 +75,18 @@ def _problem(item, known: set[str]) -> str:
         return f"the ct marker needs {', '.join(missing)}"
     if marker["test_id"] in known:
         return f"{marker['test_id']} is used twice"
-    fixture = marker["fixture_id"]
+    if marker["fixture_mode"] not in MODES:
+        return "fixture_mode must be mock or hil"
+    fixture = marker.get("fixture_id")
+    if len([name for name in ("fixture_id", *SINGLE) if marker.get(name)]) != 1:
+        return f"the ct marker needs either fixture_id, or one of {', '.join(SINGLE)}"
+    if not fixture:
+        return f"{item.path.name} has no fixture, so its name must not begin with test_fixture_" if item.path.name.startswith("test_fixture_") else ""
     if fixture not in registry:
         return f"{fixture} is not in fixtures/"
     number = fixture.removeprefix("FIXTURE-")
     if not re.match(rf"test_fixture_{number}_", item.path.name) or f"fixture_{number}" not in item.fixturenames:
         return f"the name of the file, the fixture of the test, and {fixture} need the same number"
-    if marker["fixture_mode"] not in MODES:
-        return "fixture_mode must be mock or hil"
     return ""
 
 
@@ -105,9 +110,9 @@ def pytest_collection_modifyitems(config, items):
             raise pytest.UsageError(f"Nothing to run: {why}." if why else f"There is no test with the TEST ID {wanted}.")
     for item in items:  # never use mock instead of hil without saying so
         if marker := item.get_closest_marker("ct"):
-            fixture, mode = marker.kwargs["fixture_id"], _mode(item)
-            if not registry[fixture]["modes"][mode].get("enabled"):
-                raise pytest.UsageError(f"{item.nodeid}: {fixture} has no {mode} mode.")
+            meta, mode = parts_of(marker.kwargs, registry), _mode(item)
+            if not meta["modes"][mode].get("enabled"):
+                raise pytest.UsageError(f"{item.nodeid}: {meta['fixture_id'] or marker.kwargs['test_id']} has no {mode} mode.")
 
 
 def _leave_out(config, items):
@@ -115,8 +120,9 @@ def _leave_out(config, items):
     keep = []
     for item in items:
         marker = item.get_closest_marker("ct").kwargs
-        kind = registry[marker["fixture_id"]].get("instrument")
-        if not registry[marker["fixture_id"]]["modes"]["hil"].get("enabled"):
+        meta = parts_of(marker, registry)
+        kind = meta.get("instrument")
+        if not meta["modes"]["hil"].get("enabled"):
             config.stash[LEFT_OUT].append(f"{marker['test_id']} has no hil mode yet")
         elif wiring := marker.get("wiring"):
             config.stash[LEFT_OUT].append(f"{marker['test_id']} needs wires: {wiring}")
@@ -145,7 +151,7 @@ def pytest_runtest_makereport(item, call):
     marker = item.get_closest_marker("ct")
     if not marker or report.when == "teardown" and report.passed or report.when == "setup" and report.passed:
         return
-    result, meta = item.stash.get(RESULT, CTResultRecorder()), registry[marker.kwargs["fixture_id"]]
+    result, meta = item.stash.get(RESULT, CTResultRecorder()), parts_of(marker.kwargs, registry)
     item.config.stash[RESULTS].append(
         {
             "test_id": marker.kwargs["test_id"],

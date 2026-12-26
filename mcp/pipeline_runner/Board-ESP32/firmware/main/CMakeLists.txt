@@ -1,1 +1,1 @@
-idf_component_register(SRCS "main.c" PRIV_REQUIRES esp_driver_uart esp_event esp_wifi)
+idf_component_register(SRCS "main.c" PRIV_REQUIRES esp_driver_uart esp_event esp_timer esp_wifi)

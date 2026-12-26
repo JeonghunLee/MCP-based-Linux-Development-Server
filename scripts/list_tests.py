@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "mcp"))
 
 from main_mcp.checklist import ITEMS  # noqa: E402
-from sub_mcp.boards.known_tests import group_of, hil_text, read_fixtures, read_tests  # noqa: E402
+from sub_mcp.boards.known_tests import SINGLE, group_of, hil_text, read_fixtures, read_tests  # noqa: E402
 
 FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "test_request.yml"
 PAGES = ROOT / "docs" / "test-framework"
@@ -40,11 +40,15 @@ def form_table(tests: list[dict]) -> list[str]:
     return lines + [f"| {test['test_id']} | {test['description']} | **Yes** | {hil_text(test)} |" for test in others]
 
 
+def fixture_text(test: dict) -> str:
+    return f"`{test['fixture_id']}`" if test.get("fixture_id") else "None, only " + ", ".join(f"`{test[name]}`" for name in SINGLE if name in test)
+
+
 def page_table(tests: list[dict], group: str) -> str:
     """Return the table of a group for the pages of the test framework. OTHER are the interfaces and their combinations."""
     some = [test for test in tests if (group_of(test) == group if group in GROUPS else group_of(test) not in GROUPS)]
     lines = ["| Test ID | What it checks | Fixture | mock | hil |", "|---|---|---|---|---|"]
-    lines += [f"| `{test['test_id']}` | {test['description']} | `{test['fixture_id']}` | **Yes** | {hil_text(test)} |" for test in some]
+    lines += [f"| `{test['test_id']}` | {test['description']} | {fixture_text(test)} | **Yes** | {hil_text(test)} |" for test in some]
     return "\n".join(lines)
 
 
@@ -68,7 +72,7 @@ def tool_table(kind: str) -> str:
 def fixture_table(tests: list[dict], root: Path) -> str:
     lines = ["| Fixture | Combines | hil | Tests |", "|---|---|---|---|"]
     for meta in read_fixtures(root / "mcp" / "pytest"):
-        names = [test["test_id"] for test in tests if test["fixture_id"] == meta["fixture_id"]]
+        names = [test["test_id"] for test in tests if test.get("fixture_id") == meta["fixture_id"]]
         shown = f"`{names[0]}`" + (f" to `{names[-1].split('-')[-1]}`" if len(names) > 1 else "") if names else "-"
         parts = " + ".join(meta["interfaces"] + meta["equipments"] + meta.get("tools", []) + meta.get("profilers", []))
         lines.append(f"| `{meta['fixture_id']}` | {parts} | {'**Yes**' if meta['modes']['hil']['enabled'] else 'Not yet'} | {shown} |")

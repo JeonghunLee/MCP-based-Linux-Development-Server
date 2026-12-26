@@ -3,8 +3,15 @@
 <br/>
 
 !!! abstract "Fixtures"
-    A fixture combines the interface to the target board, the instruments, and the mode into **one ready-to-use set**, with [test tools and a profiler](#test-tools-and-profiler-in-a-fixture) if needed.
+    A fixture is for a **custom test**: you choose the parts that your test needs, and combine them.
+    It combines the interface to the target board, the instruments, and the mode into **one ready-to-use set**, with [test tools and a profiler](#test-tools-and-profiler-in-a-fixture) if needed.
     A test asks for one fixture and gets everything connected. It is disconnected afterwards, also after a failure.
+
+!!! question "When do you need a fixture?"
+    | The test needs | Fixture |
+    |---|---|
+    | **Two or more parts together**, such as a UART and a logic analyzer | **Yes**: this is what a fixture is for |
+    | A single part, such as `iperf3` | **No**: the test names the part itself, see [A Test Without a Fixture](#a-test-without-a-fixture) |
 
 ```mermaid
 flowchart LR
@@ -53,7 +60,7 @@ flowchart LR
 | `FIXTURE-017` | UART + FT2232H | **Yes** | `CT-UART-002` to `003` |
 | `FIXTURE-018` | UART + JTAG + FT2232H + Firmware | **Yes** | `CT-PROFILE-001` to `004` |
 | `FIXTURE-019` | UART + FT2232H + strace + vmstat + perf | **Yes** | `CT-PROFILE-002` to `002` |
-| `FIXTURE-020` | UART + FT2232H + Backtrace | **Yes** | `CT-ESP32-001` to `004` |
+| `FIXTURE-020` | UART + FT2232H + Backtrace | **Yes** | `CT-ESP32-001` to `005` |
 | `FIXTURE-021` | UART + FT2232H + memcheck + helgrind + gdb + ltrace + massif + time | **Yes** | `CT-PROFILE-003` to `006` |
 | `FIXTURE-022` | cocotb + Icarus Verilog | Not yet | `CT-FPGA-002` to `006` |
 | `FIXTURE-023` | Saleae | **Yes** | `CT-SALEAE-001` to `003` |
@@ -272,6 +279,32 @@ In `mock` mode, a tool returns prepared data, so the test also runs without the 
 ## Add Your Own
 
 <br/>
+
+### A Test Without a Fixture
+
+With a single part there is nothing to combine. Name the part in the marker instead of `fixture_id`, and call the file `test_<name>.py`:
+
+```python
+@pytest.mark.ct(
+    test_id="CT-PROFILE-007",
+    category="timing",
+    profiler="iperf3",
+    fixture_mode="mock",
+    description="Measure with iperf3 how fast TCP is inside the server",
+)
+def test_tcp(iperf, ct_result): ...
+```
+
+| Field | For |
+|---|---|
+| `interface` | One [Test Interface](test-interface.md) |
+| `equipment` | One [instrument](test-equipment.md) |
+| `tool` | One [Test Tool](test-tools.md) |
+| `profiler` | One [Profiler](profiler.md) |
+
+Everything else is the same: Test ID, results, repeating, and issues. A test without a fixture has no `hil` mode yet.
+
+### A Test With a Fixture
 
 1. Create `fixtures/fixture_<number>_<name>.py` with `FIXTURE_META` and the fixture `fixture_<number>`.
 2. Create `test_cases/test_fixture_<number>_<name>.py` with the marker `ct` and a new Test ID.

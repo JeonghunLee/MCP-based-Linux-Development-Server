@@ -188,7 +188,8 @@ def test_uart_timing(fixture_001, ct_result): ...
 |---|---|---|
 | **`test_id`** | Yes | Unique. It selects the test, and is its name in the results |
 | `category` | Yes | `communication`, `timing`, or `functional` |
-| `fixture_id` | Yes | The same number as in the names of the file and of the fixture |
+| `fixture_id` | If it combines two or more parts | The same number as in the names of the file and of the fixture |
+| `interface`, `equipment`, `tool`, or `profiler` | If it has a single part | The name of this part, [instead of a fixture](test-framework/fixtures.md#a-test-without-a-fixture) |
 | `fixture_mode` | Yes | The mode without `--fixture-mode` |
 | `description` | Yes | What it checks, shown in the results |
 | `outputs` | If it drives pins or a supply | What it drives; a group leaves it out in `hil`, unless the settings allow it |

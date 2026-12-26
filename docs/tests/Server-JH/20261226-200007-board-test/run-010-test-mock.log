@@ -1,0 +1,17 @@
+....                                                                     [100%]
+PASS CT-SNIFFER-001 MOCK
+  frames 574
+  skipped_at_the_start_bytes 37
+PASS CT-SNIFFER-002 MOCK
+  frames 205
+  signal_dbm -48.18536585365854
+  weakest_dbm -52
+PASS CT-SNIFFER-003 MOCK
+  to_everyone 41
+  without_answer 164
+  to_everyone_repeated_percent 0.0
+  without_answer_repeated_percent 75.0
+PASS CT-SNIFFER-004 MOCK
+  heard 287
+  recorded 205
+4 passed in 0.18s

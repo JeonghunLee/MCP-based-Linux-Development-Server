@@ -1,0 +1,17 @@
+....                                                                     [100%]
+PASS CT-SNIFFER-001 HIL
+  frames 6638
+  skipped_at_the_start_bytes 0
+PASS CT-SNIFFER-002 HIL
+  frames 3284
+  signal_dbm -39.03714981729598
+  weakest_dbm -40
+PASS CT-SNIFFER-003 HIL
+  to_everyone 100
+  without_answer 3183
+  to_everyone_repeated_percent 0.0
+  without_answer_repeated_percent 96.85830977065662
+PASS CT-SNIFFER-004 HIL
+  heard 3328
+  recorded 3287
+4 passed in 43.37s

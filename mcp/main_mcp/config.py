@@ -76,7 +76,7 @@ class DbBranchConfig:
     repository: str  # owner/name
     server: str  # the folder of this server, which everyone can see
     site: str  # address of the MkDocs site that shows the results; empty without one
-    publish_details: bool  # also error lines and the summary
+    publish_details: bool  # also logs, error lines, and the summary
     former_names: list[str] = field(default_factory=list)  # names that this server had before, so that the site joins their results
 
 

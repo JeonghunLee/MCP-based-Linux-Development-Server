@@ -86,15 +86,16 @@ Nobody writes these pages. **Each server describes itself**, and sends this with
 
 ```mermaid
 flowchart LR
-    A["Server-JH <br/> describes itself"] -->|server.json| DB[("DB Branch")]
-    B["Next server <br/> describes itself"] -->|server.json| DB
-    DB --> PAGE["REMOTE SERVER <br/> one row and one <br/> page for each"]
+    A["Server-JH <br/> describes itself"] -->|server.json| DA[("db_result_00")]
+    B["Next server <br/> describes itself"] -->|server.json| DB[("db_result_01")]
+    DA --> PAGE["REMOTE SERVER <br/> one row and one <br/> page for each"]
+    DB --> PAGE
 
     classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
     class A,B entry
-    class DB result
+    class DA,DB result
     class PAGE focus
 ```
 

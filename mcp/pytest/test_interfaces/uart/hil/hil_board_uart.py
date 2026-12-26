@@ -13,6 +13,11 @@ TICK = re.compile(rb"tick (\d+)\r?\n")
 BEGUN = re.compile(rb"t(i(c(k( (\d+\r?)?)?)?)?)?$")  # a tick of which only the beginning has arrived
 
 
+def hardware_seconds() -> float:
+    """Return the time of the clock that nobody corrects. While WSL adjusts its time, time.monotonic() can be 3 % too slow."""
+    return time.clock_gettime(time.CLOCK_MONOTONIC_RAW)
+
+
 class HILBoardUART(TestInterface):
     def __init__(self) -> None:
         self._port = None
@@ -67,7 +72,7 @@ class HILBoardUART(TestInterface):
         while len(found) < count and time.monotonic() < end:
             self._received += self._port.read(1)
             if tick := TICK.search(self._received):
-                found.append((int(tick[1]), time.monotonic()))
+                found.append((int(tick[1]), hardware_seconds()))
                 self._received.clear()
         return found
 

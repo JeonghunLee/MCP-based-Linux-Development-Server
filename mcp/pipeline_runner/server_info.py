@@ -171,7 +171,7 @@ def read_settings(entries: dict[str, DeviceEntry]) -> list[list[str]]:
         add("Results on This Site",
             ("server", branch.server, "The name of this server"),
             ("former_names", branch.former_names, "Names that it had before"),
-            ("publish_details", branch.publish_details, "Whether error lines are published"))  # fmt: skip
+            ("publish_details", branch.publish_details, "Whether logs and error lines are published"))  # fmt: skip
     except ToolError:
         pass
     try:

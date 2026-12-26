@@ -102,19 +102,71 @@ def test_nothing_internal_is_published(remote, tmp_path, monkeypatch):
     assert "10.1.2.3" not in everything and str(Path.home()) not in everything
 
 
-def test_servers_push_at_the_same_time(remote, tmp_path, monkeypatch):
+def test_logs_are_files_on_the_branch(remote, tmp_path, monkeypatch):
+    """Only with publish_details: the last and the first failed run, the end of each log, and nothing internal."""
+    results, reports = job(tmp_path, "broken")
+    for number, passed in ((2, True), (3, True)):
+        folder = results.add_run()
+        reports.append(PipelineReport(run_id=number, pipeline="hello", directory=str(tmp_path), folder=str(folder), steps=[], finished=True, passed=passed))
+        results.finish_run(folder, reports[-1])
+    for number in (1, 2, 3):
+        logs = results.path / f"run-00{number}" / "logs"
+        logs.mkdir()
+        (logs / "_uart.log").write_text(f"\x1b[32mrun {number}\x1b[0m at 10.1.2.3 MAC: 24:0a:c4:11:22:33 {{b'\\xaa4\\x12', b'ok'}}\n/dev/serial/by-id/usb-FTDI_FT4SECRET-if00\n```\n--8<-- x")
+        (logs / "empty.log").write_text("\n")
+    (results.path / "run-003/logs/long.log").write_text("".join(f"line {number}\n" for number in range(1000)))
+    db_branch.publish(load_pipeline("hello"), results, reports)
+    assert not [name for name in files(remote, "db_result_00") if name.endswith(".log")]
+
+    configure(tmp_path, monkeypatch, 'server = "server-a"\npublish_details = true')
+    db_branch.publish(load_pipeline("hello"), results, reports)
+    folder = f"docs/tests/server-a/{results.path.name}"
+    names = [name for name in files(remote, "db_result_00") if name.endswith(".log")]
+    assert names == [f"{folder}/{name}" for name in ("run-001-logs-_uart.log", "run-003-logs-_uart.log", "run-003-logs-long.log")]
+    text = show(remote, f"db_result_00:{names[0]}")
+    assert text.startswith("run 1 at <address> MAC: <mac> {<bytes>, b'ok'}\n/dev/serial/by-id/<adapter>\n") and "SECRET" not in text
+    long = show(remote, f"db_result_00:{names[2]}")
+    assert long.startswith("... the first 700 lines are only on the server\nline 700\n") and long.rstrip().endswith("line 999")
+    assert f"- [run-001/logs/_uart.log]({results.path.name}/run-001-logs-_uart.log)" in show(remote, f"db_result_00:{folder}.md")
+
+    clone = tmp_path / "clone"
+    clone.mkdir()
+    git("init", "--quiet", folder=clone)
+    git("remote", "add", "origin", str(remote), folder=clone)
+    (clone / "mkdocs.yml").write_text("repo_url: https://github.com/owner/name\nnav:\n      - Remote Server:\n          - All Servers: tests/remote-server.md\n")
+    for name in ("index.md", "pytest-results.md", "pipeline-results.md", "remote-server.md"):
+        (tmp_path / name).write_text("<!-- result-tabs -->")
+    script = Path(__file__).parents[2] / "scripts" / "add_results.py"
+    subprocess.run([sys.executable, str(script), "--index", str(tmp_path / "index.md")], cwd=clone, check=True)
+    page = (clone / f"{folder}.md").read_text()
+    assert '??? example "run-001/logs/_uart.log"\n\n    ```text\n    run 1 at <address>' in page
+    assert "--8<--" not in page and page.index("## Log") < page.index("## JSON") < page.index("## Other Results")
+    assert '"job_id": "' in page and '"db_branch"' not in page
+
+
+def test_each_server_has_its_own_branch(remote, tmp_path, monkeypatch):
     configs = []
     for number in range(4):
         configure(tmp_path, monkeypatch, f'server = "server-{number}"')
         configs.append((load_pipeline("hello"), db_branch.load_db_branch_config(), *job(tmp_path)))
     names = iter(configs)
     monkeypatch.setattr(db_branch, "load_db_branch_config", lambda: next(names)[1])
-    with ThreadPoolExecutor() as pool:
+    with ThreadPoolExecutor() as pool:  # all of them want the first free number
         links = list(pool.map(lambda item: db_branch.publish(item[0], item[2], item[3]).address, configs))
-    assert len(set(links)) == 4 and branches(remote) == ["db_result_00"]
-    assert len([name for name in files(remote, "db_result_00") if name.endswith(".md")]) == 5
-    overview = show(remote, "db_result_00:README.md")
-    assert all(f"| server-{number} |" in overview for number in range(4))
+    assert len(set(links)) == 4 and branches(remote) == [f"db_result_0{number}" for number in range(4)]
+    owners = {}
+    for branch in branches(remote):
+        [server] = {name.split("/")[2] for name in files(remote, branch) if name.startswith("docs/tests/")}
+        owners[server] = branch
+        assert f"This branch belongs to {server}" in show(remote, f"{branch}:README.md")
+    assert sorted(owners) == [f"server-{number}" for number in range(4)]
+
+    monkeypatch.undo()
+    for name, former, owner in (("server-1", "[]", "server-1"), ("Server-New", '["server-2"]', "server-2")):
+        configure(tmp_path, monkeypatch, f'server = "{name}"\nformer_names = {former}')
+        monkeypatch.setattr(db_branch, "remote_url", lambda _: str(remote))
+        assert f"/{owners[owner]}/" in db_branch.publish(load_pipeline("hello"), *job(tmp_path)).address
+    assert len(branches(remote)) == 4
 
 
 def test_next_branch(remote, tmp_path, monkeypatch):
@@ -219,7 +271,7 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     menu = "          - All Servers: tests/remote-server.md\n          - server-a: tests/server-a/server.md\n      - Next: a.md\n"
     assert (clone / "mkdocs.yml").read_text().endswith(menu)
     page = (clone / "docs/tests/index.md").read_text()
-    assert page.index('=== "db_result_01"') < page.index('=== "db_result_00"')
+    assert page.index('=== "db_result_01: server-a"') < page.index('=== "db_result_00: server-a"')
     assert f"](server-a/{names[1]}.md) | - | hello | [server-a](server-a/server.md) | none | - | **failed** | 1 of 1 |" in page
     page = (clone / "docs/tests/pipeline-results.md").read_text()
     issues, local = page.split("## Local")
@@ -361,7 +413,8 @@ channels = { A = ["jtag"], B = ["uart"] }
         assert not branches(remote) or name not in "".join(files(remote, "db_result_00"))
         monkeypatch.setattr(sys, "argv", ["lnxdev-config", "--server", "--publish"])
         assert make_config.main() == 0
-    assert files(remote, "db_result_00") == ["docs/tests/Server-JH/server.json", "docs/tests/server-b/server.json"]
+    assert files(remote, "db_result_00") == ["docs/tests/Server-JH/server.json"]
+    assert files(remote, "db_result_01") == ["docs/tests/server-b/server.json"]
     text = show(remote, "db_result_00:docs/tests/Server-JH/server.json")
     data = json.loads(text)
     assert "SECRET" not in text and getpass.getuser() not in text.replace("root", "")

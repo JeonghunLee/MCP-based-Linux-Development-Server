@@ -1,6 +1,6 @@
 """Publish the report of a pipeline on GitHub, on a branch that stores only test results: db_result_00, db_result_01, ...
 
-Every server pushes its own files, so any browser shows the results of all servers without a connection to them. The
+Each server has its own branch, so any browser shows the results of all servers without a connection to them. The
 repository can be public: numbers and names of steps are published, but text from logs only with publish_details.
 """
 
@@ -33,10 +33,11 @@ PLACE = "db-branch"  # in "report" of a pipeline
 API = "https://api.github.com"
 FOLDER = "docs/tests"  # as in AI-driven-CI-CT
 SERVER_FILE = "server.json"  # in the folder of each server: what the page Remote Server shows
-MOST_REPORTS = 1000  # on one branch; then the next one starts, so that no branch grows without end
+MOST_REPORTS = 1000  # on one branch; then the server takes the next free number, so that no branch grows without end
 MOST_ROWS = 100  # in the overview of a branch
 MOST_IMAGES, IMAGE_BYTES = 60, 1_000_000
-ATTEMPTS = 6  # other servers may push at the same time
+MOST_LOGS, LOG_LINES, LINE_CHARACTERS = 40, 300, 300  # the end of each log; the server keeps all of it
+ATTEMPTS = 6  # other servers may take the same free number at the same time
 GIT_SECONDS = 120
 PAGE_SECONDS = 420  # until GitHub has built the site again; it usually needs one or two minutes
 
@@ -61,11 +62,15 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
     files = {f"{data['job_id']}/{_image_name(path, results.path)}": path for _, path in images}
     captures = [(_title(title), name) for (title, _), name in zip(images, files)]
     page = public_page(data, captures)
+    logs = {}
     if settings.publish_details:
+        logs = public_logs(results, reports)
         if problems := describe_problems(reports, warnings=True):
             page += f"\n## Errors and Warnings\n\n{_block(redact(problems))}"
         if summary:
             page += f"\n## Summary by the Local LLM (unverified)\n\n{_block(redact(summary))}"
+        if logs:  # scripts/add_results.py shows the text of each file here
+            page += "\n## Log\n\n" + "".join(f"- [{title}]({data['job_id']}/{name})\n" for name, (title, _) in logs.items())
     try:
         server = describe_server(settings.server, settings.former_names)
     except Exception as exc:  # the result is more important
@@ -74,7 +79,7 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
     for attempt in range(1, ATTEMPTS + 1):
         with tempfile.TemporaryDirectory(prefix="db-branch-") as folder:
             branch = _open(Path(folder), settings)
-            _add(Path(folder), data, page, files)
+            _add(Path(folder), data, page, files, {f"{data['job_id']}/{name}": text for name, (_, text) in logs.items()})
             if server:
                 _add_server(Path(folder), server)
             if _push(Path(folder), settings, branch, f"result: {settings.server} {data['job_id']}", attempt == ATTEMPTS):
@@ -137,6 +142,24 @@ def wait_for_page(published: Published, seconds: float = PAGE_SECONDS) -> bool:
             if time.monotonic() >= end:
                 return False
         time.sleep(min(10, seconds))
+
+
+def public_logs(results: ResultFolder, reports: list[PipelineReport]) -> dict[str, tuple[str, str]]:
+    """Return the name, title, and end of each log of the last run, and of the first failed run, without internal details."""
+    failed = next((report for report in reports if not report.passed), reports[-1])
+    logs = {}
+    for folder in dict.fromkeys((Path(failed.folder), Path(reports[-1].folder))):
+        for path in sorted(folder.rglob("*.log")):
+            lines = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", path.read_text(encoding="utf-8", errors="replace")).splitlines()
+            if not any(line.strip() for line in lines) or len(logs) == MOST_LOGS:
+                continue
+            lines = [re.sub(r"\bb(['\"])(?:(?!\1).)*\\x.*?\1", "<bytes>", line) for line in lines]  # can be addresses of other devices
+            text = [re.sub(r"[^\t\x20-\x7e\xa0-\uffff]", "?", line)[:LINE_CHARACTERS] for line in redact("\n".join(lines)).split("\n")]
+            if len(text) > LOG_LINES:
+                text = [f"... the first {len(text) - LOG_LINES} lines are only on the server", *text[-LOG_LINES:]]
+            title = re.sub(r"[^\w./-]", "_", redact(path.relative_to(results.path).as_posix()))
+            logs[title.replace("/", "-")] = (title, "\n".join(text) + "\n")
+    return logs
 
 
 def public_data(config: PipelineConfig, results: ResultFolder, reports: list[PipelineReport], server: str) -> dict:
@@ -292,35 +315,43 @@ def _reason(errors: str) -> str:
 
 
 def _open(folder: Path, settings: DbBranchConfig) -> str:
-    """Check out the newest db branch without its history, or begin the first or the next one. Return its name."""
+    """Check out the newest db branch of this server without its history, or begin the next free number. Return its name.
+
+    A branch belongs to the server whose folder is the only one on it, also under a former name. Nothing has to be set.
+    """
     url = remote_url(settings.repository)
     heads = _run(folder, "ls-remote", "--heads", url, "refs/heads/db_result_*")
     numbers = [int(number) for number in re.findall(r"refs/heads/db_result_(\d{2,})$", heads, re.MULTILINE)]
     _run(folder, "init", "--quiet")
     _run(folder, "remote", "add", "origin", url)
-    if not numbers:
-        return "db_result_00"
-    branch = f"db_result_{max(numbers):02}"
-    _run(folder, "fetch", "--quiet", "--depth=1", "origin", f"refs/heads/{branch}")
-    names = _run(folder, "ls-tree", "-r", "--name-only", "FETCH_HEAD", f"{FOLDER}/").splitlines()
-    if sum(name.endswith(".json") and not name.endswith(f"/{SERVER_FILE}") for name in names) >= MOST_REPORTS:
-        return f"db_result_{max(numbers) + 1:02}"
-    _run(folder, "checkout", "--quiet", "--detach", "FETCH_HEAD")
-    return branch
+    for number in sorted(numbers, reverse=True):
+        branch = f"db_result_{number:02}"
+        _run(folder, "fetch", "--quiet", "--depth=1", "origin", f"refs/heads/{branch}")
+        names = _run(folder, "ls-tree", "-r", "--name-only", "FETCH_HEAD", f"{FOLDER}/").splitlines()
+        servers = {name.removeprefix(f"{FOLDER}/").split("/")[0] for name in names}
+        if not servers or not servers <= {settings.server, *settings.former_names}:
+            continue  # of another server
+        if sum(name.endswith(".json") and not name.endswith(f"/{SERVER_FILE}") for name in names) >= MOST_REPORTS:
+            break
+        _run(folder, "checkout", "--quiet", "--detach", "FETCH_HEAD")
+        return branch
+    return f"db_result_{max(numbers, default=-1) + 1:02}"
 
 
-def _add(folder: Path, data: dict, page: str, images: dict[str, Path]) -> None:
+def _add(folder: Path, data: dict, page: str, images: dict[str, Path], logs: dict[str, str]) -> None:
     target = folder / FOLDER / data["server"]
-    (target / data["job_id"] if images else target).mkdir(parents=True, exist_ok=True)
+    (target / data["job_id"] if images or logs else target).mkdir(parents=True, exist_ok=True)
     for name, image in images.items():
         (target / name).write_bytes(image.read_bytes())
+    for name, text in logs.items():
+        (target / name).write_text(text, encoding="utf-8")
     (target / f"{data['job_id']}.md").write_text(page, encoding="utf-8")
     (target / f"{data['job_id']}.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    (folder / "README.md").write_text(_overview(folder), encoding="utf-8")
+    (folder / "README.md").write_text(_overview(folder, data["server"]), encoding="utf-8")
 
 
-def _overview(folder: Path) -> str:
-    """Return the first page of the branch. It is written again from all reports, so servers never edit the same lines."""
+def _overview(folder: Path, server: str) -> str:
+    """Return the first page of the branch, written again from all reports."""
     reports = []
     for path in (folder / FOLDER).glob("*/*.json"):
         try:
@@ -334,7 +365,7 @@ def _overview(folder: Path) -> str:
         except (OSError, ValueError, KeyError, TypeError):
             continue  # a file that somebody has changed
     reports.sort(reverse=True)
-    lines = ["# Test Results", "", "Written by the development servers. Do not merge, edit, or delete this branch.", ""]
+    lines = [f"# Test Results of {server}", "", f"This branch belongs to {server}: only this server writes here. Do not merge, edit, or delete this branch.", ""]
     lines += ["| Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |", "|---|---|---|---|---|---|---|"]
     lines += [row for _, row in reports[:MOST_ROWS]]
     if len(reports) > MOST_ROWS:
@@ -343,7 +374,7 @@ def _overview(folder: Path) -> str:
 
 
 def _push(folder: Path, settings: DbBranchConfig, branch: str, message: str, last: bool) -> bool:
-    """Return False if another server was faster, so that its state must be fetched first."""
+    """Return False if another server has taken this branch, or another job of this server was faster."""
     _run(folder, "add", "--all")
     if not _run(folder, "status", "--porcelain"):
         return True  # this report is already there

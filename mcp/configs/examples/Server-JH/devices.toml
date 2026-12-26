@@ -1,0 +1,18 @@
+# Example "Server-JH": all boards of a server that is really used
+# Take it with: lnxdev-config --example Server-JH --write
+
+[devices.sim-1]
+description = "QEMU Cortex-M3 board"
+target = "qemu-mps2-an385"
+
+[devices.Sim-ESP32]
+# Needs scripts/setup_esp_idf.sh
+description = "QEMU ESP32"
+target = "qemu-esp32"
+
+[devices.Board-ESP32]
+# JTAG on channel A of the ESP-Prog, UART on channel B. Board-ESP32.cfg is already in mcp/configs
+description = "ESP32 at the ESP-Prog"
+serial = "/dev/ttyUSB1"
+openocd = "Board-ESP32.cfg"
+equipments = ["ft2232"]

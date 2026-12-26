@@ -1,0 +1,59 @@
+# Example "Server-JH": a server that runs GitHub issues and publishes its results. lnxdev-config --example does not take this
+# file: copy what you need into mcp/configs/server.toml, and replace owner, name, and Server-JH.
+
+lock_dir = "{mcp}"
+
+# Where pipelines keep logs and reports. Without it, they are deleted when the agent disconnects.
+result_dir = "{result}"
+
+# Pipelines in files of their own: <name>.toml has the settings of [pipelines.<name>] without this prefix.
+pipelines_dir = "{mcp}/pipeline_runner"
+
+# The names of the folders. Other paths use them as {name}, so a folder that is renamed is changed only here.
+[folders]
+workspace = "~/workspace"
+# Your project for the target board; replace project-main with its name
+project = "{workspace}/project-main"
+# Reports, logs, captures, and drafts
+result = "{workspace}/result"
+# Settings, pipelines, tools, and files of the MCPs that are running
+mcp = "{workspace}/mcp"
+# Installed commands
+programs = "~/.local/bin"
+
+# The local LLM (Ollama) that agents give all easy work to. Changes apply to the next call.
+[local_llm]
+url = "http://127.0.0.1:11434"
+model = "qwen3.5:4b"
+context_tokens = 8192   # input and answer together; more needs more GPU memory
+timeout_seconds = 300   # for one job
+parallel_jobs = 1       # Ollama also needs OLLAMA_NUM_PARALLEL and enough GPU memory
+queue = "fifo"          # or "priority": high before normal before low
+queue_limit = 3         # with this many waiting jobs, agents do the work themselves
+think = false           # some models reason anyway
+# The only directory that the local LLM may write files to
+output_dir = "{result}/drafts"
+
+# What agents can use of the official GitHub MCP, with lnxdev-github-mcp.
+[github]
+toolsets = ["issues"]   # add "pull_requests" to use pull requests as well
+
+# Repeat a pipeline for GitHub issues labeled test:repeat and pipeline:<name>. Used by lnxdev-mcp-issues.
+# Pipelines listed here run without further approval, so list only those that may.
+[issues]
+repository = "owner/name"
+pipelines = ["server-check", "hello", "Sim-ESP32"]   # virtual ones only
+repeat = 10              # without a label such as repeat:50
+most_repeats = 100       # the highest number in this label
+publish_details = false   # true also posts error lines and the summary to the issue
+hil = false               # true also starts tests with real hardware, for the label mode:hil
+
+# Publish reports on GitHub, on a branch that has only test results: of pipelines with report = ["db-branch"], and of
+# all jobs for GitHub issues, which then link to them. Each server has its own branch: it takes
+# the next free one of db_result_00, db_result_01, ... by itself. The token needs the permission Contents: Read and write.
+[db_branch]
+repository = "owner/name"
+server = "Server-JH"      # your own name for this server, shown in the results; no real host name if the repository is public
+# former_names = ["server-a"]   # names that it had before: the site shows their results under the new name
+site = "https://owner.github.io/name"   # the MkDocs site that shows the results, if there is one
+publish_details = false   # true also publishes the logs, error lines, and the summary

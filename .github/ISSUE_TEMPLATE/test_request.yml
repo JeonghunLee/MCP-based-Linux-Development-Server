@@ -35,8 +35,20 @@ body:
         - Only tests
         - Board-ESP32
         - Board-ESP32-Check
+        - Board-ESP32-Crash
+        - Board-ESP32-Profile
+        - Board-ESP32-Radio
+        - C-Check
+        - C-Profile
+        - Crash-Report
+        - FPGA-Check
+        - Firmware-Size
         - Mock-Tests
+        - Network-Speed
+        - PCB-Check
         - Sim-ESP32
+        - Thermal-Check
+        - UART-Stress
         - hello
         - server-check
       default: 0

@@ -1,0 +1,3 @@
+# Settings of the pipeline "Board-STM32". Its steps are in Board-STM32.sh.
+device = "Board-STM32"
+firmware = "build/app.elf"   # of your project

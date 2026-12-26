@@ -1,0 +1,4 @@
+# Settings of the pipeline "Board-Bench". Its steps are in Board-Bench.sh.
+device = "Board-Bench"
+directory = "{mcp}/pytest"
+uses = ["dmm-1"]

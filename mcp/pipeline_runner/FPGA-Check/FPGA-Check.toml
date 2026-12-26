@@ -1,0 +1,3 @@
+# Settings of the pipeline "FPGA-Check". Its steps are in FPGA-Check.sh.
+directory = "{mcp}/pytest"
+timeout_seconds = 600

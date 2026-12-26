@@ -121,10 +121,25 @@ These pipelines are ready; the installation adds them:
 |---|---|---|
 | **`hello`** | Builds the example firmware, flashes it onto the virtual board `sim-1`, and tests it | None |
 | `Mock-Tests` | Runs many Test IDs in a fixed order: connections, instruments, board | None |
+| `C-Check` | CI of a small C library: build, size, unit test, memory errors, thread errors, coverage | None |
+| `C-Profile` | Measures the same program with time, strace, callgrind, and massif | None |
+| `Firmware-Size` | Only CI: builds the example firmware and fails when it grows too much | None |
+| `Crash-Report` | A firmware crashes on purpose on `sim-1`, and GDB finds the place and the wrong address | None |
+| `UART-Stress` | Short and long texts to `sim-1`, also after a pause; made for many runs | None |
+| `PCB-Check` | Circuit diagram, layout, simulation, and files for the factory, in this order | None |
+| `FPGA-Check` | Simulates an FPGA: one part, its connection, then all together | None |
+| `Thermal-Check` | Temperatures of a circuit board, with images of an imitated camera | None |
+| `Network-Speed` | TCP and UDP inside the server, and its slow services | None |
 | `server-check` | Looks which programs are installed, and whether the Main MCP answers; changes nothing | None |
 | `Sim-ESP32` | Builds the ESP32 firmware and tests it on a virtual ESP32, see [ESP32](esp32.md) | None |
 | `Board-ESP32` | The same on the real ESP32: writes its flash, then tests it | **Real, needs an approval** |
 | `Board-ESP32-Check` | Checks in less than a minute whether the real ESP32 is healthy | **Real, needs an approval** |
+| `Board-ESP32-Crash` | Lets the ESP32 crash and hang on purpose; it names the cause and starts again | **Real, needs an approval** |
+| `Board-ESP32-Profile` | Memory, tasks, and functions of the ESP32 | **Real, needs an approval** |
+| `Board-ESP32-Radio` | An ESP32-S3 listens to the Wi-Fi of the ESP32 | **Two real boards, needs an approval** |
+
+!!! tip "Start with an example"
+    Copy the folder of the pipeline that is closest to yours, and give the folder and its two files a new name. Pipelines for an STM32, a board with Linux, and a bench with instruments come with the [example settings](../workspace.md#example-settings).
 
 `hello` is the simplest one, on a [Virtual Board](virtual-board.md):
 

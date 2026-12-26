@@ -1,0 +1,3 @@
+# Settings of the pipeline "C-Check". Its steps are in C-Check.sh.
+directory = "{mcp}/pipeline_runner/C-Check/src"
+timeout_seconds = 300

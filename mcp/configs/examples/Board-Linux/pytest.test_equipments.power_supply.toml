@@ -1,0 +1,6 @@
+# Example "Board-Linux": switches the board on and off
+# Take it with: lnxdev-config --example Board-Linux --write
+
+[equipment.psu-1]
+description = "Power supply"
+scpi = "psu.example:5025"

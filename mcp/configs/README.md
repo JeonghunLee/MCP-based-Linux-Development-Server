@@ -20,9 +20,17 @@ All settings of the server are in **two places**:
 | `pytest.test_equipments.power_supply.toml` | Power supplies: `[equipment.psu-1]` | connect one |
 | `supported_list.txt` | Supported boards, chips, and instruments; every update replaces it | never |
 | `server.toml` | Folders, the local LLM, GitHub, and repeated tests | change the server |
+| `examples/` | Complete settings for typical servers, see its README | never; take one with `lnxdev-config --example` |
 
 The files in the repository work as they are, with the virtual board `sim-1`. The installation copies them to
 `~/workspace/mcp/configs/` on the server, only if they do not exist there, so an update never changes your settings.
+
+## Start with an example
+
+```bash
+lnxdev-config --example                        # list: Board-ESP32, Board-STM32, Board-Linux, Board-Bench, ...
+lnxdev-config --example Board-ESP32 --write    # add its boards, instruments, and pipelines; changes no entry that exists
+```
 
 ## Let the server write them
 

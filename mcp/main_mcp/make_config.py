@@ -16,7 +16,7 @@ from pathlib import Path
 from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp import check_settings, checklist
-from main_mcp.config import DEVICE_NAME, DeviceEntry, config_path, load_config
+from main_mcp.config import DEVICE_NAME, DeviceEntry, config_path, load_config, load_pipelines, load_pipelines_dir
 from main_mcp.process_name import show_command
 from sub_mcp.equipment.usb import CHIPS, FTDI_CHIPS, UsbAdapter, adapter_of, read_adapters
 
@@ -134,8 +134,10 @@ def append(files: dict[Path, str]) -> None:
     try:
         for path, text in files.items():
             old = before[path]
+            path.parent.mkdir(parents=True, exist_ok=True)
             _replace(path, f"{old.rstrip()}\n\n{text}" if old and old.strip() else text)
         load_config()
+        load_pipelines()
     except BaseException:
         for path, old in before.items():
             path.unlink(missing_ok=True) if old is None else _replace(path, old)
@@ -231,6 +233,58 @@ def show_server(publish: bool) -> int:
     return 0
 
 
+def only_ports(entries: dict) -> dict[str, str]:
+    """Return the serial port of each instrument that is connected with exactly one."""
+    chips = {adapter.id: adapter.ports for adapter in read_adapters() if len(adapter.ports) == 1}
+    return {name: chips[entry["usb_id"]][0] for name, entry in entries.items() if entry.get("usb_id") in chips}
+
+
+def take_example(name: str, write: bool) -> int:
+    """Add the boards, instruments, and pipelines of an example that are not in the settings yet."""
+    folder = config_path().resolve().parent
+    examples = {path.name: path for path in sorted((folder / "examples").glob("*")) if path.is_dir()}
+    if name not in examples:
+        print("\n".join([f"Unknown example {name}." if name else "Examples, in " + str(folder / "examples") + ":", *(f"  {known}" for known in examples)]))
+        return 1 if name else 0
+    known, pipelines, files, lines = load_config().devices, load_pipelines_dir(), {}, []
+    paths = [path for path in sorted(examples[name].rglob("*")) if path.is_file()]
+    texts = {path.relative_to(examples[name]).as_posix(): path.read_text(encoding="utf-8") for path in paths}
+    ports = only_ports(tomllib.loads("\n".join(text for file, text in texts.items() if file.startswith("pytest."))).get("equipment", {}))
+    for file, text in texts.items():
+        if file == "devices.toml" or file.startswith("pytest."):
+            new = []
+            for block in re.split(r"(?m)^(?=\[)", text)[1:]:  # a table with its comments
+                [(_, entries)] = tomllib.loads(block).items()
+                [(entry, values)] = entries.items()
+                if entry in known:
+                    lines += [f"  already there  {entry}"] if block.startswith((f"[devices.{entry}]", f"[equipment.{entry}]")) else []
+                    continue
+                if port := next((ports[other] for other in values.get("equipments", []) if other in ports), ""):
+                    block = re.sub(r"(?m)^serial = .*$", lambda _: f"serial = {json.dumps(port)}", block)
+                new.append(block)
+            if new:
+                files[folder / file] = "".join(new)
+        elif file == "server.toml":
+            lines.append(f"  not taken      server.toml: copy what you need from {examples[name] / file}")
+        else:
+            if file.startswith("pipelines/") and pipelines is None:
+                raise ToolError("pipelines_dir is missing in server.toml, so the pipelines of the example have no place.")
+            target = pipelines / file.removeprefix("pipelines/") if file.startswith("pipelines/") else folder / file
+            if target.exists():
+                lines.append(f"  already there  {target}")
+            else:
+                files[target] = text
+    if write:
+        append(files)
+    print("\n".join([f"Example {name}:", "", *lines]))
+    for path, text in files.items():
+        print(f"\n{'Added to' if write else 'Would be added to'} {path}:\n\n{text}", end="")
+    if check := [line for text in files.values() for line in text.splitlines() if re.match(r'\w+ = ".*(?:\.example\b|/dev/tty)', line)]:
+        print("\n".join(["", "Set these to your own values:", *(f"  {line}" for line in check)]))
+    print("\nNothing to add." if not files else "\nWritten. Look at it with: lnxdev-config --check" if write else "\nNothing was written. Run it again with --write.")
+    return 0
+
+
 def restore_settings(server: str, repository: str, write: bool) -> int:
     """Take the settings that a server has saved on its DB Branch, for example after a new installation."""
     from main_mcp.config import load_db_branch_config
@@ -240,9 +294,7 @@ def restore_settings(server: str, repository: str, write: bool) -> int:
     if not DEVICE_NAME.fullmatch(server):
         raise ToolError(f"--restore: {server} is not a valid name.")
     files = read_saved_settings(repository or load_db_branch_config().repository, server)
-    chips = {adapter.id: adapter.ports for adapter in read_adapters() if len(adapter.ports) == 1}
-    entries = tomllib.loads("\n".join(text for name, text in files.items() if name.startswith("pytest."))).get("equipment", {})
-    ports = {name: chips[entry["usb_id"]][0] for name, entry in entries.items() if entry.get("usb_id") in chips}
+    ports = only_ports(tomllib.loads("\n".join(text for name, text in files.items() if name.startswith("pytest."))).get("equipment", {}))
     print("\n".join([f"Settings of {server}:", "", *restore(files, ports, write), ""]))
     print("Written. Look at it with: lnxdev-config --check" if write else "Nothing was written. Run it again with --write.")
     return 0
@@ -261,6 +313,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="show the checklist: programs, permissions, and whether the devices in the settings are connected")
     parser.add_argument("--install", action="store_true", help="with --check: install the missing packages and the downloaded files, with sudo")
     parser.add_argument("--restore", metavar="SERVER", help="show the settings that this server has saved on its DB Branch; with --write, take them")
+    parser.add_argument("--example", nargs="?", const="", metavar="NAME", help="show an example from mcp/configs/examples; with --write, add what is missing; without a name, list them")
     parser.add_argument("--repository", default="", metavar="OWNER/NAME", help="with --restore: where the DB Branches are, if server.toml does not say it yet")
     arguments = parser.parse_args()
     if arguments.repository and not (arguments.restore and re.fullmatch(r"[A-Za-z0-9][\w.-]*/[\w.-]+", arguments.repository)):
@@ -279,6 +332,8 @@ def main() -> int:
             print(checklist.as_text(rows))
             print(f"\n{check_settings.as_text(is_known)}")
             return checklist.install(rows) if arguments.install else 0
+        if arguments.example is not None:
+            return take_example(arguments.example, arguments.write)
         if arguments.restore:
             return restore_settings(arguments.restore, arguments.repository, arguments.write)
         if arguments.server:

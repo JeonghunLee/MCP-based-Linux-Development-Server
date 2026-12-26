@@ -1,0 +1,14 @@
+# Example "Board-ESP32": its adapter
+# Take it with: lnxdev-config --example Board-ESP32 --write
+
+[equipment.ft2232]
+description = "FT2232H"
+usb_id = "0403:6010"
+board = "ESP-Prog"
+
+[equipment.ft2232.channels]
+A = ["jtag"]
+B = ["uart"]
+
+[equipment.ft2232.input_only_pins]
+ADBUS2 = "The TDO buffer of the ESP-Prog drives this pin"

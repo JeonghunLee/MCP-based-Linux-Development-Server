@@ -1,0 +1,8 @@
+# Example "Board-Bench": measures the board
+# Take it with: lnxdev-config --example Board-Bench --write
+
+[equipment.digilent]
+# It can only measure. allow_outputs = true lets tests drive its pins: first check what is connected
+description = "Analog Discovery 2"
+digilent = "auto"
+usb_id = "0403:6014"

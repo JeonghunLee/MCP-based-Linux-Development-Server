@@ -3,13 +3,14 @@
 <br/>
 
 !!! abstract "Test Tools"
-    Programs that find the cause of a problem: **Linux Tools** for software and communication, **PCB Tools** for the circuit board.
+    Programs that find the cause of a problem: **Linux Tools** for software and communication, **FPGA Tools** for programmable logic, **PCB Tools** for the circuit board.
     To **measure the performance**, use the [Profiler](profiler.md).
 
 | Group | Question | Tools | State |
 |---|---|---|---|
-| **[Linux Tools](#linux-tools)** | Why does a test fail? | GDB, OpenOCD, strace, memcheck, tcpdump, cocotb, and others | **Works** |
-| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | Thermal camera, KiCad, ngspice, Gerbv, and others | Thermal camera with `mock`; the others are **Planned** |
+| **[Linux Tools](#linux-tools)** | Why does a test fail? | GDB, OpenOCD, strace, memcheck, tcpdump, and others | **Works** |
+| **[FPGA Tools](#fpga-tools)** | Is the logic of an FPGA right? | cocotb, Icarus Verilog, GTKWave | **Works** |
+| **[PCB Tools](#pcb-tools)** | Is the circuit board designed and made correctly? | ngspice, Gerbv, thermal camera, KiCad, and others | ngspice and Gerbv **work**; the thermal camera with `mock`; the others are **Planned** |
 
 ## Linux Tools
 
@@ -23,14 +24,13 @@ flowchart LR
     FAIL --> T["Trace <br/> strace, ltrace"]
     FAIL --> M["Memory and threads <br/> memcheck, helgrind"]
     FAIL --> C["Communication <br/> pyserial, tcpdump, usbmon"]
-    FAIL --> W["Signals <br/> GTKWave, cocotb"]
-    D & T & M & C & W --> OUT["Cause in the report"]
+    D & T & M & C --> OUT["Cause in the report"]
 
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
     classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
     classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
     class FAIL focus
-    class D,T,M,C,W mcp
+    class D,T,M,C mcp
     class OUT result
 ```
 
@@ -51,7 +51,6 @@ flowchart LR
     | **A test only tells that something is wrong** | "No answer from the board" can be the cable, the firmware, or the program on the server |
     | **Some mistakes do not fail a test** | A write behind the end of an array can work for months, and then crash |
     | **A rare failure is hard to repeat** | If the tool already runs during the test, the cause is recorded when it happens |
-
 ### Why Linux
 
 <br/>
@@ -89,12 +88,15 @@ flowchart LR
 | **Which USB transfers?** | [usbmon](#usbmon) | USB |
 | What is in the packets? | [Wireshark](#wireshark) | File of tcpdump or usbmon |
 | **What does the signal look like?** | [GTKWave](#gtkwave) | File of a test |
-| **Is the logic of an FPGA right?** | [cocotb and Icarus Verilog](#cocotb-and-icarus-verilog) | Simulation |
 | What happens inside the kernel? | `ftrace` | **Planned** |
 
 `step` is a line in the script of a [pipeline](../tools/pipeline.md#steps). Names with `_`, such as `run_gdb`, are MCP tools for an AI agent. The most important lines are in the report, and the whole output is in `run-001/profiling/`.
 
-### GDB
+### Debug
+
+Stop a program or a processor, and look inside.
+
+#### GDB
 
 <br/>
 
@@ -111,7 +113,7 @@ A debugger. It stops a program and shows where it is and what its variables cont
 !!! danger "Debugging changes the board"
     GDB can stop the firmware and write to its memory. On real hardware, an agent must ask for approval first, and lock the board.
 
-### OpenOCD
+#### OpenOCD
 
 <br/>
 
@@ -124,18 +126,11 @@ Connects a debug probe with JTAG or SWD to the board.
 | How | `read_register`, `flash_firmware`, `reset_target`, see [OpenOCD](../tools/serial-and-gdb.md#openocd) |
 | Checked with | `CT-JTAG-*` |
 
-### pyserial
+### Trace
 
-<br/>
+Write down what a program calls, while it runs.
 
-Reads and writes the UART, where most boards print their messages.
-
-| About | Details |
-|---|---|
-| **How** | `read_uart_log`, or `step boot --expect "ready"`, see [Serial Port](../tools/serial-and-gdb.md#serial-port) |
-| Checked with | `CT-UART-*` |
-
-### strace
+#### strace
 
 <br/>
 
@@ -148,7 +143,7 @@ Writes down each request of a program to the kernel, such as opening a file or w
 | Use it when | A program hangs, or is slow without using the processor |
 | Checked with | `CT-TOOL-001` |
 
-### ltrace
+#### ltrace
 
 <br/>
 
@@ -161,7 +156,11 @@ Writes down the calls of library functions, such as `malloc` or `write`.
 | Use it when | You want to know how often a program uses a library |
 | Checked with | `CT-TOOL-006` |
 
-### memcheck
+### Memory and Threads
+
+Find mistakes that often stay unnoticed for a long time.
+
+#### memcheck
 
 <br/>
 
@@ -192,7 +191,7 @@ Checks each access to memory while the program runs. It is a part of `valgrind`.
 !!! note "Slow"
     `memcheck` and `helgrind` make a program many times slower, so set `--timeout`, and do not use them for tests of time. They work only for programs of the server. For a tool on a Linux board, use `step packets --ssh "..."`.
 
-### helgrind
+#### helgrind
 
 <br/>
 
@@ -205,7 +204,22 @@ Finds data that threads share without a lock. It is also a part of `valgrind`.
 | Use it when | A program fails only sometimes |
 | Checked with | `CT-TOOL-004`: a race made on purpose is found |
 
-### tcpdump
+### Communication
+
+Record what goes over a serial port, the network, or USB.
+
+#### pyserial
+
+<br/>
+
+Reads and writes the UART, where most boards print their messages.
+
+| About | Details |
+|---|---|
+| **How** | `read_uart_log`, or `step boot --expect "ready"`, see [Serial Port](../tools/serial-and-gdb.md#serial-port) |
+| Checked with | `CT-UART-*` |
+
+#### tcpdump
 
 <br/>
 
@@ -228,7 +242,7 @@ Records the packets of the network while a step or a test runs.
 !!! info "Read more"
     Blog, in Korean: [tcpdump](https://ahyuo79.blogspot.com/2015/09/tcpdump.html)
 
-### usbmon
+#### usbmon
 
 <br/>
 
@@ -243,7 +257,7 @@ Records the USB transfers. It belongs to the Linux kernel.
 !!! info "Read more"
     Blog, in Korean: [USB transfers in Linux](https://ahyuo79.blogspot.com/2014/11/usb-host-gadget-debug-2.html)
 
-### Wireshark
+#### Wireshark
 
 <br/>
 
@@ -270,41 +284,51 @@ With `tshark`, after `sudo apt install tshark`:
 !!! info "Read more"
     Blog, in Korean: [USB with Wireshark](https://ahyuo79.blogspot.com/2016/04/wireshark-usb.html) · [RTSP and H.264 with Wireshark](https://ahyuo79.blogspot.com/2016/12/wireshark-rtsp-h264.html)
 
-### GTKWave
+### In a Fixture
 
 <br/>
 
-Shows recorded signals, so that you can zoom and measure times.
+A fixture starts and stops `strace`, `vmstat`, or `tcpdump` around a test, so that the test itself can check what they have recorded: `CT-TOOL-001`, `CT-TOOL-002`, and `CT-NETWORK-002`. See [Fixtures](fixtures.md#test-tools-and-profiler-in-a-fixture).
 
-Tests with an oscilloscope, a logic analyzer, or a simulation save two files for each waveform in `run-001/test/`:
+### Setup
 
-| File | Shows | Open it with |
-|---|---|---|
-| `CT-DIGILENT-004-1.svg` | The important part, also in the published result | A browser |
-| **`CT-DIGILENT-004-1.vcd`** | All samples, to zoom and to measure times | **GTKWave** |
+<br/>
+
+`lnxdev-config --check` shows what is missing, and `lnxdev-config --check --install` installs it, see [Checklist](../mcp-server.md#checklist-of-the-tools). By hand:
+
+```bash
+sudo apt install gdb gdb-multiarch openocd valgrind strace ltrace tcpdump iverilog ngspice gerbv
+```
+
+Install `gtkwave` on the computer with a screen where you look at the waveforms:
 
 ```bash
 sudo apt install gtkwave
-gtkwave ~/workspace/result/<job_id>/run-001/test/CT-DIGILENT-004-1.vcd
 ```
 
-Double-click a signal to show it. For voltages, select `Data Format`, then `Analog` and `Step` in its context menu.
+`tcpdump` needs a permission to capture. This lets every user of the server capture all of its packets, so do it only on a development server:
 
-!!! example "Screen: a waveform"
-    The picture of `CT-DIGILENT-004` with `mock`: the signal is **simulated**, but a real device gives the same kind of picture.
+```bash
+sudo setcap cap_net_raw,cap_net_admin=eip "$(command -v tcpdump)"
+```
 
-    ![Square wave of 10 kHz on DIO 0, with equally long high and low parts](../imgs/digilent_pattern.svg)
+`usbmon` also needs the kernel module, and access to its devices. **WSL does not have it**, because its kernel is built without this module:
 
-    | On the screen | Meaning |
-    |---|---|
-    | **Name** at the signal | The pin that was measured |
-    | **High and low parts** | Equally long, so the duty is 50% |
-    | **Time axis** | One period takes 0.1 ms at 10 kHz |
+```bash
+sudo modprobe usbmon
+sudo setfacl -m "u:$USER:r" /dev/usbmon*       # until the next restart
+```
 
-    If the periods are different, look at the clock of the sender. If the line stays high or low, look at the wire first.
+A tool that is missing or has no permission makes the step fail, and the log shows the reason.
 
-!!! note "Python decides, GTKWave only shows"
-    GTKWave needs a screen and cannot tell whether a signal is right. So a test never waits for it. For MATLAB, `capture_waveform` also saves a `.mat` file.
+!!! success "Next"
+    Measure the performance with the [Profiler](profiler.md).
+
+## FPGA Tools
+
+<br/>
+
+They simulate the logic of an FPGA, and show every signal inside it.
 
 ### cocotb and Icarus Verilog
 
@@ -362,7 +386,43 @@ lnxdev-board-test run "CT-FPGA-*"
 
 To test your own logic, put `<name>.v` and `bench_<name>.py` into `mcp/pytest/test_tools/fpga/`, and call `fixture_022.fpga.run("<name>")` in a test. The tests of the FIFO are explained at [FPGA](test-equipment.md#fifo-of-the-ft2232h).
 
-#### FPGA Tests
+### GTKWave
+
+<br/>
+
+Shows the signals of a **simulation**, so that you can zoom and measure times. This is its main use. Because it reads `.vcd` files, it also opens the recordings of an oscilloscope or a logic analyzer.
+
+Tests with an oscilloscope, a logic analyzer, or a simulation save two files for each waveform in `run-001/test/`:
+
+| File | Shows | Open it with |
+|---|---|---|
+| `CT-DIGILENT-004-1.svg` | The important part, also in the published result | A browser |
+| **`CT-DIGILENT-004-1.vcd`** | All samples, to zoom and to measure times | **GTKWave** |
+
+```bash
+sudo apt install gtkwave
+gtkwave ~/workspace/result/<job_id>/run-001/test/CT-DIGILENT-004-1.vcd
+```
+
+Double-click a signal to show it. For voltages, select `Data Format`, then `Analog` and `Step` in its context menu.
+
+!!! example "Screen: a waveform"
+    The picture of `CT-DIGILENT-004` with `mock`: the signal is **simulated**, but a real device gives the same kind of picture.
+
+    ![Square wave of 10 kHz on DIO 0, with equally long high and low parts](../imgs/digilent_pattern.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Name** at the signal | The pin that was measured |
+    | **High and low parts** | Equally long, so the duty is 50% |
+    | **Time axis** | One period takes 0.1 ms at 10 kHz |
+
+    If the periods are different, look at the clock of the sender. If the line stays high or low, look at the wire first.
+
+!!! note "Python decides, GTKWave only shows"
+    GTKWave needs a screen and cannot tell whether a signal is right. So a test never waits for it. For MATLAB, `capture_waveform` also saves a `.mat` file.
+
+### FPGA Tests
 
 <!-- tests:FPGA -->
 
@@ -379,52 +439,12 @@ To test your own logic, put `<name>.v` and `bench_<name>.py` into `mcp/pytest/te
 
 Without Icarus Verilog, the tests from `CT-FPGA-002` on are skipped.
 
-### In a Fixture
-
-<br/>
-
-A fixture starts and stops `strace`, `vmstat`, or `tcpdump` around a test, so that the test itself can check what they have recorded: `CT-TOOL-001`, `CT-TOOL-002`, and `CT-NETWORK-002`. See [Fixtures](fixtures.md#test-tools-and-profiler-in-a-fixture).
-
-### Setup
-
-<br/>
-
-`lnxdev-config --check` shows what is missing, and `lnxdev-config --check --install` installs it, see [Checklist](../mcp-server.md#checklist-of-the-tools). By hand:
-
-```bash
-sudo apt install gdb gdb-multiarch openocd valgrind strace ltrace tcpdump iverilog
-```
-
-Install `gtkwave` on the computer with a screen where you look at the waveforms:
-
-```bash
-sudo apt install gtkwave
-```
-
-`tcpdump` needs a permission to capture. This lets every user of the server capture all of its packets, so do it only on a development server:
-
-```bash
-sudo setcap cap_net_raw,cap_net_admin=eip "$(command -v tcpdump)"
-```
-
-`usbmon` also needs the kernel module, and access to its devices. **WSL does not have it**, because its kernel is built without this module:
-
-```bash
-sudo modprobe usbmon
-sudo setfacl -m "u:$USER:r" /dev/usbmon*       # until the next restart
-```
-
-A tool that is missing or has no permission makes the step fail, and the log shows the reason.
-
-!!! success "Next"
-    Measure the performance with the [Profiler](profiler.md).
-
 ## PCB Tools
 
 <br/>
 
-!!! note "Planned"
-    Only the [thermal camera](#thermal-camera) has tests, with an imitated camera. The other tools are not installed or used by a test yet. This section defines which ones are meant, and in which order they come.
+!!! note "What works"
+    [ngspice](#ngspice) and [Gerbv](#gerbv) have tests, and the [thermal camera](#thermal-camera) has some with an imitated camera. The others are **Planned**: they are not installed, and no test uses them yet.
 
 Tools that check a circuit board **before** it is made, and compare the finished board with its design.
 
@@ -464,22 +484,46 @@ flowchart LR
     class CMP result
 ```
 
-| Order | Tool | Question | Ubuntu 24.04 |
+| State | Tool | Question | Ubuntu 24.04 |
 |---|---|---|---|
-| **1** | [KiCad](#kicad) | Does the design keep the rules? | Version 7; ERC and DRC on the command line need **8 or later** |
-| **1** | [ngspice](#ngspice) | Does the analog circuit do what it should? | Package `ngspice` |
-| **1** | [Gerbv](#gerbv) | Do the files for the factory show the right board? | Package `gerbv` |
-| **1** | [Thermal Camera](#thermal-camera) | Does a part of the finished board get too hot? | `lnxdev-thermal` belongs to this server; a real camera is missing |
-| **2** | [FastHenry and FastCap](#fasthenry-and-fastcap) | How much do the tracks themselves disturb? | No package: build from source |
-| **2** | [openEMS](#openems) | Does a fast signal arrive in the right shape? | No package: build from source |
-| **3** | [Xyce](#xyce) | The same as ngspice, for very large circuits | No package: build from source |
-| **3** | [GNU Radio](#gnu-radio) | What does the board really transmit? | Package `gnuradio`; also needs a **radio receiver (SDR)** |
+| **Planned**, next | [KiCad](#kicad) | Does the design keep the rules? | Version 7; ERC and DRC on the command line need **8 or later** |
+| **Works** | [ngspice](#ngspice) | Does the analog circuit do what it should? | Package `ngspice` |
+| **Works** | [Gerbv](#gerbv) | Do the files for the factory show the right board? | Package `gerbv` |
+| Only `mock` | [Thermal Camera](#thermal-camera) | Does a part of the finished board get too hot? | `lnxdev-thermal` belongs to this server; a real camera is missing |
+| **Planned** | [FastHenry and FastCap](#fasthenry-and-fastcap) | How much do the tracks themselves disturb? | No package: build from source |
+| **Planned** | [openEMS](#openems) | Does a fast signal arrive in the right shape? | No package: build from source |
+| **Planned**, later | [Xyce](#xyce) | The same as ngspice, for very large circuits | No package: build from source |
+| **Planned**, later | [GNU Radio](#gnu-radio) | What does the board really transmit? | Package `gnuradio`; also needs a **radio receiver (SDR)** |
 
 [Python](#python-for-pcb-data) connects them and is already there.
 
-### KiCad
+```bash
+sudo apt install --no-install-recommends ngspice gerbv
+lnxdev-board-test run "CT-PCB-*"
+```
 
-Draws the circuit diagram and the layout. Its program `kicad-cli` works without a window, so a pipeline can check every change of the design:
+### PCB Tests
+
+<!-- tests:PCB -->
+
+| Test ID | What it checks | Fixture | mock | hil |
+|---|---|---|---|---|
+| `CT-PCB-001` | Simulate a low-pass filter with ngspice, and check its cutoff frequency with two capacitors | `FIXTURE-024` | **Yes** | Not yet |
+| `CT-PCB-002` | Simulate the start of a 3.3 V supply with ngspice: time, overshoot, and final voltage | `FIXTURE-024` | **Yes** | Not yet |
+| `CT-PCB-003` | Read the files for the factory with Gerbv: every layer, the size of the board, and copper near the edge | `FIXTURE-024` | **Yes** | Not yet |
+| `CT-PCB-004` | Compare the holes with the copper on both sides, and find a drill file that is moved by 0.5 mm | `FIXTURE-024` | **Yes** | Not yet |
+
+<!-- /tests:PCB -->
+
+Without ngspice or Gerbv, these tests are skipped. All of them work on files, so there is no `hil`.
+
+### Design
+
+Draw the board, and check its rules.
+
+#### KiCad
+
+**Planned.** Draws the circuit diagram and the layout. Its program `kicad-cli` works without a window, so a pipeline can check every change of the design:
 
 ```bash
 kicad-cli sch erc --exit-code-violations --format json -o erc.json board.kicad_sch
@@ -488,19 +532,51 @@ kicad-cli pcb drc --exit-code-violations --format json -o drc.json board.kicad_p
 
 With `--exit-code-violations`, a broken rule fails the step.
 
-### ngspice
+### Circuit Simulation
+
+Calculate the circuit before it is built.
+
+#### ngspice
 
 Calculates the voltages and currents of an analog circuit, for example the start of a supply or a filter. The result can be compared with a measurement of [Digilent](test-equipment.md#digilent): if both differ, a part is wrong or the model is.
 
-### Xyce
+!!! example "Screen: a low-pass filter"
+    The picture of `CT-PCB-001`.
 
-Also calculates SPICE circuits, but spreads very large ones over many processor cores. Start with ngspice, and use Xyce only if that takes too long.
+    ![Two curves that are flat on the left and fall on the right; the one of 220 nF falls earlier](../imgs/pcb_low_pass.svg)
 
-### openEMS
+    | On the screen | Meaning |
+    |---|---|
+    | **0 dB**, on the left | Slow signals pass completely |
+    | **The line falls** | Fast signals are held back. The cutoff frequency is at -3 dB: 1592 Hz with 100 nF |
+    | **Second line** | A larger capacitor, 220 nF, moves it to 723 Hz |
 
-Calculates the electromagnetic field around the copper in three dimensions. It answers questions about fast signals such as USB or Ethernet: impedance, reflections, and crosstalk. A calculation can take hours.
+    If the measured board falls at another frequency, look at the values of the resistor and the capacitor.
 
-### FastHenry and FastCap
+!!! example "Screen: the start of a supply"
+    The picture of `CT-PCB-002`.
+
+    ![The output rises to 3.3 V within one millisecond and stays there](../imgs/pcb_supply_start.svg)
+
+    The voltage must rise without a step back and must not go far above 3.3 V. A supply that starts too fast goes above the limit; the test makes this mistake on purpose, and finds it.
+
+To calculate your own circuit, put `<name>.cir` into `mcp/pytest/test_tools/pcb/`, let it write `result.txt`, and call `fixture_024.pcb.simulate("<name>", c="220n")` in a test. The values replace those behind `.param`.
+
+#### Xyce
+
+**Planned.** Also calculates SPICE circuits, but spreads very large ones over many processor cores. Start with ngspice, and use Xyce only if that takes too long.
+
+### Copper and Fields
+
+Calculate what the tracks themselves do.
+
+#### openEMS
+
+**Planned.** Calculates the electromagnetic field around the copper in three dimensions. It answers questions about fast signals such as USB or Ethernet: impedance, reflections, and crosstalk. A calculation can take hours.
+
+#### FastHenry and FastCap
+
+**Planned.**
 
 | Tool | Calculates | Useful for |
 |---|---|---|
@@ -509,11 +585,40 @@ Calculates the electromagnetic field around the copper in three dimensions. It a
 
 The results go into the circuit of ngspice, which then also contains the real tracks.
 
-### Gerbv
+### Files for the Factory
 
-Shows and exports the Gerber files, layer by layer. This is the last look at what the factory really gets. A pipeline can export pictures and compare them with those of the last version.
+Look at what the factory really gets.
 
-### Thermal Camera
+#### Gerbv
+
+Shows and exports the Gerber files, layer by layer. This is the last look at what the factory really gets.
+
+!!! example "Screen: all layers of a board"
+    The picture of `CT-PCB-003`: the example board in `mcp/pytest/test_tools/pcb/example/`.
+
+    ![A board with blue copper on the front, an orange track on the back, and white holes in round pads](../imgs/pcb_layers.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Black frame** | The edge of the board, 50 mm x 30 mm |
+    | **Blue**, **orange** | Copper on the front and on the back |
+    | **White circles** | Holes. Each one must be in the middle of its round pad |
+
+    If all holes are moved in the same direction, the drill file has another origin than the layers.
+
+| Test | Finds |
+|---|---|
+| `CT-PCB-003` | A layer that is missing or broken, a wrong size, and copper too close to the edge |
+| `CT-PCB-004` | Holes that do not fit on the copper. It measures the copper around each hole, exact to 0.05 mm |
+
+!!! warning "Gerbv says that all is well, even for a broken file"
+    It ends with 0 if a file is missing or cannot be read. The tests therefore read its messages. Do the same in your own script.
+
+### Finished Board
+
+Measure the real board, and compare it with the design.
+
+#### Thermal Camera
 
 For the **heat inspection of a PCB**: it shows the temperature of the whole board in one picture, without touching it.
 
@@ -534,7 +639,7 @@ For the **heat inspection of a PCB**: it shows the temperature of the whole boar
 
 The camera shows **where** it is hot, not why. Measure the voltage and current there next, for example with [Digilent](test-equipment.md#digilent). To analyze your own images, see [Thermal Images](../tools/sub-mcp.md#thermal-images-of-the-target-board).
 
-#### Thermal Camera Tests
+##### Thermal Camera Tests
 
 <!-- tests:THERMAL -->
 
@@ -548,10 +653,10 @@ The camera shows **where** it is hot, not why. Measure the voltage and current t
 
 <!-- /tests:THERMAL -->
 
-### Python for PCB Data
+#### GNU Radio
 
-Reads the parts and their positions from KiCad, compares simulation and measurement, and writes the report. For example, it can give the places of the parts to the [thermal camera](#thermal-camera), so that a hot spot gets the name of a part.
+**Planned.** Receives and analyzes real radio signals, for example whether the board disturbs a frequency. It needs a receiver, called SDR, which this server does not have.
 
-### GNU Radio
+#### Python for PCB Data
 
-Receives and analyzes real radio signals, for example whether the board disturbs a frequency. It needs a receiver, called SDR, which this server does not have.
+**Planned**, together with KiCad. Reads the parts and their positions from KiCad, compares simulation and measurement, and writes the report. For example, it can give the places of the parts to the [thermal camera](#thermal-camera), so that a hot spot gets the name of a part.

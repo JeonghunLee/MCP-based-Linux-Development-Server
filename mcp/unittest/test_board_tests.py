@@ -34,15 +34,19 @@ def test_all_tests_pass_with_mock(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(SOURCE)
     from sub_mcp.boards.known_tests import read_tests
     from test_tools.fpga_simulation import missing_program
+    from test_tools.pcb_tools import missing_program as missing_pcb
 
     code, output = start(tmp_path, "--test-id", "CT-*")
     assert code == 0, output
     results = [json.loads(path.read_text()) for path in (tmp_path / "test").glob("*.json")]
     count = sum(path.read_text(encoding="utf-8").count("test_id=") for path in SOURCE.glob("test_cases/test_*.py"))
+    skipped = 0
     if missing_program() and "CI" not in os.environ:  # the simulation of an FPGA needs Icarus Verilog
-        assert "5 skipped" in output
-        results = [result for result in results if result["fixture_id"] != "FIXTURE-022"]
-        count -= 5
+        skipped, results = skipped + 5, [result for result in results if result["fixture_id"] != "FIXTURE-022"]
+    if missing_pcb() and "CI" not in os.environ:
+        skipped, results = skipped + 4, [result for result in results if result["fixture_id"] != "FIXTURE-024"]
+    count -= skipped
+    assert not skipped or f"{skipped} skipped" in output
     assert len(results) == count >= 52 and {(result["status"], result["mode"]) for result in results} == {("PASS", "mock")}
     assert (tmp_path / "test" / "CT-DIGILENT-002-1.svg").read_text().startswith("<svg")
     pattern = (tmp_path / "test" / "CT-DIGILENT-004-1.vcd").read_text()

@@ -50,6 +50,7 @@ PROGRAMS = [  # used for, program, how to ask for its version
     ("Virtual board", "qemu-system-arm", "--version"), ("Virtual board", "qemu-system-xtensa", "--version"),
     ("Debug", "openocd", "--version"), ("Debug", "openocd-esp32", "--version"), ("Debug", "gdb", "--version"), ("Debug", "gdb-multiarch", "--version"),
     ("Test tools", "strace", "-V"), ("Test tools", "ltrace", "-V"), ("Test tools", "valgrind", "--version"), ("Test tools", "trace-cmd", "version"), ("Test tools", "iverilog", "-V"),
+    ("PCB tools", "ngspice", "--version"), ("PCB tools", "gerbv", "--version"),
     ("Profilers", "perf", "--version"), ("Profilers", "time", "--version"), ("Profilers", "vmstat", "-V"),
     ("Network", "ssh", "-V"), ("Network", "ethtool", "--version"), ("Network", "tcpdump", "--version"), ("Network", "tshark", "--version"),
     ("Signals", "sigrok-cli", "--version"), ("Signals", "gtkwave", "--version"),
@@ -231,7 +232,7 @@ def read_programs() -> list[list[str]]:
             )  # fmt: skip
         except (OSError, subprocess.TimeoutExpired):
             return [purpose, name, "-", BROKEN]
-        number = re.search(r"\d+(?:\.\d+)+\w*", done.stdout)
+        number = re.search(r"\d+(?:\.\d+)+\w*|(?<=ngspice-)\d+", done.stdout)
         return [purpose, name, number[0] if number and not done.returncode else "-", BROKEN if done.returncode else INSTALLED]
 
     with ThreadPoolExecutor(8) as pool:

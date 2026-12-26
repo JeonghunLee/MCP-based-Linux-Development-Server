@@ -124,7 +124,9 @@ def read_mcp_status() -> list[McpStatus]:
               for name, entry in entries.items()}  # fmt: skip
     result = []
     for mcp in [BUILD, PROFILING, DEBUG, *devices]:
-        runs = [claim for claim in claims if mcp in claim.mcps]
+        # A pipeline on a board also uses the adapter that the board is connected through, and the other way round.
+        same = {mcp, *(device_mcp(name, entries[name]) for name in shared.get(devices.get(mcp), []) if name in entries)}
+        runs = [claim for claim in claims if same & set(claim.mcps)]
         if runs:
             used_by = [f"{run.resource}" + (f", {run.progress}" if run.progress else "") for run in runs]
             in_pipeline = any(run.resource.startswith("pipeline/") and run.purpose != SINGLE_BUILD for run in runs)

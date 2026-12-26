@@ -543,7 +543,7 @@ flowchart LR
 **A pipeline is a macro**: a list of steps that is defined before and repeats fast. Most of the work of the AI agents is a pipeline, a ready one or one that they have defined themselves:
 
 - A whole run is **one job**. The **Pipeline Runner** runs it directly with the Linux native tools, and it does not go step by step through the Sub MCPs and their queues.
-- **Its steps run strictly one after another**, in the defined order. So the order is the same in every run, and no two steps use the board at the same time.
+- **Its steps run strictly one after another**, in the defined order, with a pause before a step where it is needed (`--pause`). So the order is the same in every run, and no two steps use the board at the same time.
 - Runs on the same board also follow one after another. Runs on different boards can go in parallel.
 - **It needs no MCP.** The order is fixed, so no AI has to choose a tool in between. The runner is a command that an AI agent, a person, `cron`, or GitHub Actions can start. It only registers with the Main MCP and reports its status; the steps do not go through MCP.
 - The MCP tools `run_pipeline`, `stop_pipeline`, and `get_pipeline_result` only start and stop this command and read its result, for example for an agent that is connected through HTTP and has no shell.

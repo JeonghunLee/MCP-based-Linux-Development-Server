@@ -441,6 +441,8 @@ def _print_status() -> int:
     for entry in read_mcp_status():
         same = f" (same hardware as {', '.join(entry.same_hardware)})" if entry.same_hardware else ""
         print(f"  {entry.status:<9} {entry.name}{same}" + (f": {entry.error}" if entry.error else ""))
+        for user in entry.used_by:
+            print(f"            used by {user}")
     return 0
 
 

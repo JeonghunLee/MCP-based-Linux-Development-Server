@@ -4,6 +4,7 @@ OpenOCD is started for one job and ends with it. It gets its commands through st
 other account of the server can reach the board.
 """
 
+import random
 import re
 import select
 import shlex
@@ -11,6 +12,7 @@ import subprocess
 import tempfile
 import time
 import uuid
+from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -21,13 +23,14 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from main_mcp.config import load_tools_dir
 from sub_mcp.debug.cortex_m import CrashDump, decode, to_hex
-from sub_mcp.debug.elf import read_elf
-from sub_mcp.debug.esp32 import FLASHER_ARGS, build_folder, find_tool, is_esp32, needs_own_openocd
+from sub_mcp.debug.elf import Functions, read_elf
+from sub_mcp.debug.esp32 import FLASHER_ARGS, RUNNING, build_folder, find_tool, is_esp32, needs_own_openocd, same_firmware
 
 START_SECONDS = 20
 FLASH_SECONDS = 300
 END = b"\x1a"  # after each command and each answer
 REGISTER = re.compile(r"^\(\d+\) (\w+) \(/32\): 0x([0-9a-f]{8})", re.MULTILINE | re.IGNORECASE)
+PROGRAM_COUNTER = re.compile(r"^pc \(/32\): 0x([0-9a-f]+)", re.MULTILINE | re.IGNORECASE)
 WORDS = re.compile(r"^0x[0-9a-f]{8}: ((?:[0-9a-f]{8} ?)+)", re.MULTILINE | re.IGNORECASE)
 CORE = {*(f"r{number}" for number in range(13)), "sp", "lr", "pc", "xpsr"}
 
@@ -206,6 +209,32 @@ def read_register(config: str, name: str, address: int | None) -> str:
         if not (words := board.words(address, 1)):
             raise ToolError(f"Nothing can be read at {to_hex(address)}.")
         return to_hex(words[0])
+
+
+def profile(config: str, firmware: Path, seconds: float) -> dict[str, Counter[str]]:
+    """Stop the board again and again for a moment, and count the running function of each processor.
+
+    The board runs slower meanwhile, so the shares are right, but times on the board are not.
+    """
+    functions = Functions(read_elf(firmware))
+    with OpenOcd(config) as board:
+        with board.paused():
+            if is_esp32(firmware) and not same_firmware(firmware, board.words(RUNNING, 8)):
+                raise ToolError(f"The board runs another firmware than {firmware}. Flash it first.")
+        processors = board.run("target names").split()
+        samples = {name: Counter() for name in processors}
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            with board.paused():
+                for name in processors:
+                    found = PROGRAM_COUNTER.search(board.run(f"targets {name}; reg pc"))
+                    if found:
+                        samples[name][functions.name_at(int(found[1], 16))] += 1
+                board.run(f"targets {processors[0]}")
+            time.sleep(random.uniform(0.005, 0.03))  # not in step with a task that runs regularly
+    if not any(samples.values()):
+        raise ToolError("OpenOCD did not tell which function runs.")
+    return samples
 
 
 def crash_dump(config: str) -> CrashDump:

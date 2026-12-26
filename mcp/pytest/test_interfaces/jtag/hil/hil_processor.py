@@ -4,18 +4,7 @@ from __future__ import annotations
 
 import re
 
-from test_equipments.settings import instrument
-
-
-def openocd_of_board() -> str:
-    """Return the OpenOCD configuration of the one board that is connected through the FT2232H."""
-    from main_mcp.config import load_config
-
-    name, _ = instrument("ftdi")
-    found = {device: entry.openocd for device, entry in load_config().devices.items() if entry.openocd and name in entry.equipments}
-    if len(found) != 1:
-        raise PermissionError(f'These tests need one board with openocd and equipments = ["{name}"] in devices.toml. Found: {", ".join(found) or "none"}.')
-    return next(iter(found.values()))
+from test_equipments.settings import board_with
 
 
 class HILProcessor:
@@ -28,7 +17,7 @@ class HILProcessor:
     def connect(self) -> None:
         from sub_mcp.debug.openocd import OpenOcd
 
-        config = openocd_of_board()
+        config = board_with("openocd")[1].openocd
         with open(config, encoding="utf-8") as file:
             if not re.search(r"^\s*source \[find target/esp32\.cfg\]", file.read(), re.MULTILINE):
                 raise PermissionError("The addresses in these tests are those of an ESP32, and the board is another one.")

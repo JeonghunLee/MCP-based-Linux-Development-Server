@@ -11,6 +11,7 @@ import shlex
 import tempfile
 import time
 import uuid
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime
@@ -216,10 +217,16 @@ def _debug(device: str, firmware: str, commands: list[str], timeout_seconds: flo
         return result
 
 
-def _profile(device: str, seconds: float) -> list[tuple[float, str]]:
-    """Return the share of time in percent of each function."""
+def _profile(device: str, seconds: float, firmware: str | None = None) -> list[tuple[float, str]]:
+    """Return the share of time in percent of each function, on all processors of the board together."""
+    probe = find_device(device).openocd
+    if probe and not firmware:
+        raise ToolError(f"Name the ELF file of the firmware that runs on {device}, for the names of its functions.")
     with locks.holding(device):
-        samples = running_board(device).profile(seconds)
+        if probe:
+            samples = sum(openocd.profile(probe, Path(firmware), seconds).values(), Counter())
+        else:
+            samples = running_board(device).profile(seconds)
     total = samples.total()
     return [(round(100 * count / total, 1), name) for name, count in samples.most_common()]
 
@@ -476,7 +483,7 @@ def _test(device: str, firmware: str | None, step: dict) -> tuple[str, str]:
         found = step.expect in output
         return "" if found else f"{step.expect!r} is not in the GDB output.", output
     if step.profile_seconds:
-        functions = _profile(device, step.profile_seconds)
+        functions = _profile(device, step.profile_seconds, firmware)
         return "", "".join(f"{percent:5.1f}%  {function}\n" for percent, function in functions)
     with locks.holding(device):
         uart = connected_uart(device)

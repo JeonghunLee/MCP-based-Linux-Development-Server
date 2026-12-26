@@ -353,12 +353,16 @@ class FunctionTime:
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
-def profile_firmware(device: str, seconds: Annotated[float, Field(gt=0, le=30)] = 3) -> list[FunctionTime]:
-    """Show in which functions firmware on a virtual board spends its time. Requires lock_device.
+def profile_firmware(
+    device: str, seconds: Annotated[float, Field(gt=0, le=30)] = 3, firmware: str | None = None
+) -> list[FunctionTime]:
+    """Show in which functions firmware spends its time. Requires lock_device.
 
-    Samples the running function. QEMU does not model cycle timing, so compare shares, not durations.
+    A real board needs openocd, and firmware: the absolute path of the ELF file that runs on it. JTAG stops it for a
+    moment about 10 times a second, so ask the user first, and give it 20 seconds or more.
+    Compare shares, not durations: QEMU does not model cycle timing.
     """
-    return [FunctionTime(percent, function) for percent, function in board_job(device, "profile", seconds=seconds)]
+    return [FunctionTime(percent, function) for percent, function in board_job(device, "profile", seconds=seconds, firmware=firmware)]
 
 
 @dataclass

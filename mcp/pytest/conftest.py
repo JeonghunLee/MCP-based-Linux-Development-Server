@@ -153,6 +153,7 @@ def pytest_runtest_makereport(item, call):
             "fixture_id": meta["fixture_id"],
             "interfaces": meta["interfaces"],
             "equipments": meta["equipments"],
+            "tools": meta.get("tools", []) + meta.get("profilers", []),
             "seconds": round(report.duration, 3),
             "ended": datetime.now().astimezone().isoformat(timespec="seconds"),
             "metrics": result.metrics,

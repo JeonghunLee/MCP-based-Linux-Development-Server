@@ -23,7 +23,7 @@ def read_tests(folder: Path) -> list[dict]:
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "ct":
                 values = {word.arg: ast.literal_eval(word.value) for word in node.keywords}
                 fixture = fixtures[values["fixture_id"]]
-                tests.append(values | {"hil": fixture["modes"]["hil"]["enabled"], "instrument": fixture.get("instrument", "")})
+                tests.append(values | {"hil": fixture["modes"]["hil"]["enabled"], "instrument": fixture.get("instrument", ""), "board": fixture.get("board", [])})
     return sorted(tests, key=lambda test: test["test_id"])
 
 

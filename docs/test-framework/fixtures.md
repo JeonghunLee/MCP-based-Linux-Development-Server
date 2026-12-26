@@ -27,6 +27,20 @@
     | **Test tools or a profiler beside them** | Network + `tcpdump` + `perf` | **Yes** |
     | A single function | Only `iperf3`, or only the oscilloscope | **No**: the test names the part itself, see [A Test Without a Fixture](#a-test-without-a-fixture) |
 
+!!! warning "Do not confuse the Test ID with the fixture"
+    | Name | What it is |
+    |---|---|
+    | **Test ID** | The **identifier of a test**: it only tells one test from another. Every test has one |
+    | **Fixture** | What a test **uses**: two or more combined functions. A test can have one, or none |
+
+    | Test ID | The test uses | Fixture |
+    |---|---|---|
+    | `CT-DIGILENT-005` | Wave generator + oscilloscope | **`FIXTURE-027`** |
+    | `CT-UART-005` | UART + logic analyzer | **`FIXTURE-031`** |
+    | `CT-PROFILE-007` | Only `iperf3` | **None** |
+
+    Several tests can use the same fixture. The numbers have nothing to do with each other: the test `CT-DIGILENT-005` does not use `FIXTURE-005`.
+
 ```mermaid
 flowchart LR
     IF["Test Interface <br/> talks to the board"] --> FIX

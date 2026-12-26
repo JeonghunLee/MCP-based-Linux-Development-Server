@@ -1,0 +1,148 @@
+{
+  "job_id": "20261226-185518-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-SNIFFER-*",
+  "test_id": "CT-SNIFFER-*",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232 wifi-sniffer",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232, wifi-sniffer",
+  "source": "",
+  "statistics": {
+    "runs": 3,
+    "failed_runs": 2,
+    "failure_percent": 66.7,
+    "lowest_percent": 20.8,
+    "highest_percent": 93.9,
+    "failures_by_step": {
+      "test.tests": 2
+    }
+  },
+  "failed_steps": [
+    "test.tests"
+  ],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.6,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "failed",
+      "seconds": 45.2,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-SNIFFER-001": {
+      "mode": "hil",
+      "passed": 1,
+      "failed": 2,
+      "skipped": 0,
+      "seconds": 14.084,
+      "values": {
+        "frames": [
+          6949,
+          7167,
+          7071
+        ],
+        "skipped_at_the_start_bytes": [
+          0,
+          593,
+          0
+        ]
+      },
+      "description": "Receive Wi-Fi frames through USB: complete, in the order of time, and only of the chosen channel",
+      "category": "communication",
+      "fixture_id": "FIXTURE-026",
+      "picture": ""
+    },
+    "CT-SNIFFER-002": {
+      "mode": "hil",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 7.09,
+      "values": {
+        "frames": [
+          3272,
+          3289,
+          3287
+        ],
+        "signal_dbm": [
+          -39.279890477639185,
+          -39.151109759805415,
+          -39.279890477639185
+        ],
+        "weakest_dbm": [
+          -41,
+          -41,
+          -41
+        ]
+      },
+      "description": "Hear the target board, and measure how strong its signal is",
+      "category": "functional",
+      "fixture_id": "FIXTURE-026",
+      "picture": "The signal of the board over time. Closer to 0 is stronger: -50 dBm is good, and below -80 dBm frames get lost. A sudden step means that the board, its antenna, or something between them has moved."
+    },
+    "CT-SNIFFER-003": {
+      "mode": "hil",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 7.052,
+      "values": {
+        "to_everyone": [
+          100,
+          100,
+          100
+        ],
+        "without_answer": [
+          3180,
+          3194,
+          3194
+        ],
+        "to_everyone_repeated_percent": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "without_answer_repeated_percent": [
+          96.85534591194968,
+          96.95638531534358,
+          96.86912961803381
+        ]
+      },
+      "description": "The target board sends a frame again when nobody answers, and never one that is for everyone",
+      "category": "functional",
+      "fixture_id": "FIXTURE-026",
+      "picture": ""
+    },
+    "CT-SNIFFER-004": {
+      "mode": "hil",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 7.058,
+      "values": {
+        "heard": [
+          3467,
+          3654,
+          3467
+        ],
+        "recorded": [
+          3284,
+          3293,
+          3284
+        ]
+      },
+      "description": "A recording has only the frames of the target board, without content and without other addresses",
+      "category": "functional",
+      "fixture_id": "FIXTURE-026",
+      "picture": ""
+    }
+  }
+}

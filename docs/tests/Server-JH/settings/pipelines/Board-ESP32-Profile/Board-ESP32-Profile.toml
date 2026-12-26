@@ -1,5 +1,0 @@
-# Settings of the pipeline "Board-ESP32-Profile". Its steps are in Board-ESP32-Profile.sh.
-directory = "{mcp}/pytest"
-uses = ["ft2232"]  # the ESP-Prog of the Board-ESP32
-# Not device = "Board-ESP32": the runner would keep its USB-UART open, and the tests could not open it.
-timeout_seconds = 300

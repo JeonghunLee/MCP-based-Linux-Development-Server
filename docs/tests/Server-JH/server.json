@@ -1,8 +1,8 @@
 {
   "server": "Server-JH",
   "former_names": "server-a",
-  "version": "v0.12.1 + 41 commits (69cc2f0)",
-  "updated": "2026-12-26 22:14",
+  "version": "v0.12.1 + 45 commits (0024203)",
+  "updated": "2026-12-26 22:21",
   "system": [
     [
       "OS",
@@ -26,13 +26,13 @@
     ],
     [
       "Disk",
-      "1007 GiB, 919 GiB free"
+      "1007 GiB, 920 GiB free"
     ]
   ],
   "software": [
     [
       "Version of this software",
-      "v0.12.1 + 41 commits (69cc2f0)"
+      "v0.12.1 + 45 commits (0024203)"
     ],
     [
       "Tests from GitHub issues",
@@ -1292,20 +1292,20 @@
     ],
     [
       "Board-ESP32-Crash",
-      "none",
-      "Yes",
+      "Board-ESP32",
+      "Yes, after approval",
       "No"
     ],
     [
       "Board-ESP32-Profile",
-      "none",
-      "Yes",
+      "Board-ESP32",
+      "Yes, after approval",
       "No"
     ],
     [
       "Board-ESP32-Radio",
-      "none",
-      "Yes",
+      "Board-ESP32",
+      "Yes, after approval",
       "No"
     ],
     [

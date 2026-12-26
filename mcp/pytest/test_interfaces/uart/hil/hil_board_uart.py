@@ -10,6 +10,7 @@ from test_equipments.settings import board_with
 from ...base import TestInterface
 
 TICK = re.compile(rb"tick (\d+)\r?\n")
+BEGUN = re.compile(rb"t(i(c(k( (\d+\r?)?)?)?)?)?$")  # a tick of which only the beginning has arrived
 
 
 class HILBoardUART(TestInterface):
@@ -21,10 +22,8 @@ class HILBoardUART(TestInterface):
         import serial
 
         name, entry = board_with("serial")
-        port = serial.Serial(baudrate=entry.baudrate, timeout=0.01, write_timeout=5, exclusive=True)
-        port.port, port.dtr, port.rts = entry.serial, False, False  # on many boards these two restart the chip
-        try:
-            port.open()
+        try:  # leave DTR and RTS alone: switching them one after another restarts an ESP32
+            port = serial.Serial(entry.serial, entry.baudrate, timeout=0.01, write_timeout=5, exclusive=True)
         except OSError as error:
             raise RuntimeError(f"The UART of {name} cannot be opened: {error}") from error
         port.reset_input_buffer()
@@ -45,6 +44,9 @@ class HILBoardUART(TestInterface):
         while True:
             self._received += self._port.read(4096)
             answer = TICK.sub(b"", bytes(self._received))
+            if len(answer) >= size > 0 and BEGUN.search(answer) and (more := self._port.read(1)):
+                self._received += more
+                continue
             if size < 0 or len(answer) >= size or time.monotonic() > end:
                 self._received.clear()
                 return answer if size < 0 else answer[:size]

@@ -219,7 +219,9 @@ def profile(config: str, firmware: Path, seconds: float) -> dict[str, Counter[st
     functions = Functions(read_elf(firmware))
     with OpenOcd(config) as board:
         with board.paused():
-            if is_esp32(firmware) and not same_firmware(firmware, board.words(RUNNING, 8)):
+            if is_esp32(firmware) and not (running := board.words(RUNNING, 8)):
+                raise ToolError("The board does not tell which firmware it runs. It may be starting.")
+            if is_esp32(firmware) and not same_firmware(firmware, running):
                 raise ToolError(f"The board runs another firmware than {firmware}. Flash it first.")
         processors = board.run("target names").split()
         samples = {name: Counter() for name in processors}

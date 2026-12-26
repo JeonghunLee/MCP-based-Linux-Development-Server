@@ -1,0 +1,197 @@
+{
+  "job_id": "20261226-184124-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-PROFILE-*",
+  "test_id": "CT-PROFILE-*",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 1,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 79.3,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 6.7,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-PROFILE-001": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "samples": [
+          100,
+          100,
+          100
+        ],
+        "busy_percent": [
+          25.0,
+          25.0,
+          25.0
+        ]
+      },
+      "description": "Measure through JTAG where the firmware spends its time: a quarter in the function busy",
+      "category": "timing",
+      "fixture_id": "FIXTURE-018",
+      "picture": ""
+    },
+    "CT-PROFILE-002": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.001,
+      "values": {
+        "wrong_answers": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Find with perf the functions of the test that need the most CPU time",
+      "category": "timing",
+      "fixture_id": "FIXTURE-019",
+      "picture": ""
+    },
+    "CT-PROFILE-003": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "heap_bytes": [
+          5400.0,
+          5400.0,
+          5400.0
+        ],
+        "heap_with_mistake_bytes": [
+          1005400.0,
+          1005400.0,
+          1005400.0
+        ]
+      },
+      "description": "Measure with massif the memory of a C program that talks to the UART: one megabyte more is found",
+      "category": "functional",
+      "fixture_id": "FIXTURE-021",
+      "picture": ""
+    },
+    "CT-PROFILE-004": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "seconds": [
+          0.4,
+          0.4,
+          0.4
+        ],
+        "memory_kbytes": [
+          1800.0,
+          1800.0,
+          1800.0
+        ],
+        "waited": [
+          60.0,
+          60.0,
+          60.0
+        ]
+      },
+      "description": "Measure the time and the memory of a C program that talks to the UART",
+      "category": "timing",
+      "fixture_id": "FIXTURE-021",
+      "picture": ""
+    },
+    "CT-PROFILE-007": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 2.009,
+      "values": {
+        "mbit_per_s": [
+          7451.531097826201,
+          7451.531097826201,
+          7451.531097826201
+        ],
+        "repeated_packets": [
+          0,
+          0,
+          0
+        ]
+      },
+      "description": "Measure with iperf3 how fast TCP is inside the server",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "The speed over time. An even line is good. A deep notch means that the sender had to wait, for example because the processor was busy or packets were lost."
+    },
+    "CT-PROFILE-008": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 2.018,
+      "values": {
+        "mbit_per_s": [
+          49.958135624901914,
+          49.958135624901914,
+          49.958135624901914
+        ],
+        "lost_percent": [
+          0,
+          0,
+          0
+        ],
+        "jitter_ms": [
+          0.007100964974358346,
+          0.007100964974358346,
+          0.007100964974358346
+        ]
+      },
+      "description": "Measure with iperf3 how many packets of UDP are lost at 50 Mbit/s inside the server",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-PROFILE-009": {
+      "mode": "mock",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.815,
+      "values": {
+        "ready_after_s": [
+          10.972141,
+          10.972141,
+          10.972141
+        ],
+        "services": [
+          35,
+          35,
+          35
+        ]
+      },
+      "description": "Show with systemd-analyze which services were slow when the server started",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": "One bar for each of the slowest services, from the moment it began until it was ready. A long bar is slow. Look first at a bar where others begin only after its end: they have waited for it."
+    }
+  }
+}

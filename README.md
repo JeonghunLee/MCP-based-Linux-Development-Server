@@ -4,6 +4,7 @@ Written by the development servers. Do not merge, edit, or delete this branch.
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-184124-board-test](docs/tests/Server-JH/20261226-184124-board-test.md) | Server-JH | CT-PROFILE-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-184115-board-test](docs/tests/Server-JH/20261226-184115-board-test.md) | Server-JH | CT-TOOL-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-184051-board-test](docs/tests/Server-JH/20261226-184051-board-test.md) | Server-JH | CT-PCB-* | - | MOCK | **passed** | 0 of 1 |
 | [20261226-184028-board-test](docs/tests/Server-JH/20261226-184028-board-test.md) | Server-JH | CT-FPGA-* | - | MOCK | **passed** | 0 of 1 |

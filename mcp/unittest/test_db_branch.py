@@ -317,7 +317,7 @@ channels = { A = ["jtag"], B = ["uart"] }
     data = json.loads(text)
     assert "SECRET" not in text and getpass.getuser() not in text.replace("root", "")
     assert ["UART", "board-a", "ft2232", "115200 baud", "Not connected"] in data["interfaces"]
-    assert data["equipment"] == [["ft2232", "FT2232H", "ffff:ffff", "A: jtag, B: uart", "Not connected"]]
+    assert data["equipment"] == [["ft2232", "FT2232H", "board-a", "ffff:ffff", "A: jtag, B: uart", "Not connected"]]
     assert data["pipelines"] == [["hello", "none", "Yes", "No"]] and data["version"] == "from the source"
     assert ["Base", "git"] in [row[:2] for row in data["programs"] if row[3] == "Installed"]
 

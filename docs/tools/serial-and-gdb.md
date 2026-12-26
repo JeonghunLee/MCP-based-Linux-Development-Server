@@ -115,10 +115,10 @@ OpenOCD connects a debug probe, such as an ESP-Prog, J-Link, or ST-Link, with th
 | `get_crash_dump` | Explains a fault, only for a Cortex-M. A pipeline does this by itself after a failed test |
 | `run_gdb` | GDB starts OpenOCD by itself; the firmware goes on when GDB leaves |
 
-`esp32.cfg` for an ESP32 at an ESP-Prog is already there.
+`Board-ESP32.cfg` for an ESP32 at an ESP-Prog is already there.
 
 !!! warning "Name the USB ID of the probe"
-    Some files of OpenOCD open several USB IDs. `interface/ftdi/esp32_devkitj_v1.cfg` also takes `0403:6014`, so without the ESP-Prog it would send JTAG signals to an **Analog Discovery 2**. Add `ftdi vid_pid 0x0403 0x6010` after it, as `esp32.cfg` does.
+    Some files of OpenOCD open several USB IDs. `interface/ftdi/esp_ftdi.cfg` also takes `0403:6014`, so without the ESP-Prog it would send JTAG signals to an **Analog Discovery 2**. So write the adapter into your own file with only `ftdi vid_pid 0x0403 0x6010`, as in `Board-ESP32.cfg`.
 
 !!! tip "The JTAG scan chain fails"
     Check the power of the board first. The ESP-Prog opens without it, but every bit that it reads is 0.

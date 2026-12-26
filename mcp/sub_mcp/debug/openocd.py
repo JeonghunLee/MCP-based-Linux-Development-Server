@@ -22,6 +22,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from main_mcp.config import load_tools_dir
 from sub_mcp.debug.cortex_m import CrashDump, decode, to_hex
 from sub_mcp.debug.elf import read_elf
+from sub_mcp.debug.esp32 import FLASHER_ARGS, build_folder, find_tool, is_esp32, needs_own_openocd
 
 START_SECONDS = 20
 FLASH_SECONDS = 300
@@ -47,7 +48,8 @@ def find_openocd() -> str:
 def openocd_command(config: str, *settings: str) -> list[str]:
     if not Path(config).is_file():
         raise ToolError(f"The OpenOCD configuration {config} does not exist. See openocd in devices.toml.")
-    command = [find_openocd(), "--search", str(Path(config).parent)]
+    program = find_tool("openocd-esp32") if needs_own_openocd(config) else find_openocd()
+    command = [program, "--search", str(Path(config).parent)]
     for setting in ("telnet_port disabled", *settings):
         command += ["--command", setting]
     return [*command, "--file", config]
@@ -179,7 +181,10 @@ def flash(config: str, firmware: Path, before_start: Callable[[], None] = lambda
     if re.search(r"[{}\\\n]", str(firmware)):
         raise ToolError("The path of the firmware must not contain braces, backslashes, or line breaks.")
     with OpenOcd(config) as board:
-        board.run(f"program {{{firmware}}} verify", FLASH_SECONDS)
+        if is_esp32(firmware):
+            board.run(f"program_esp_bins {{{build_folder(firmware)}}} {FLASHER_ARGS} verify", FLASH_SECONDS)
+        else:
+            board.run(f"program {{{firmware}}} verify", FLASH_SECONDS)
         before_start()
         board.run("reset run")
 

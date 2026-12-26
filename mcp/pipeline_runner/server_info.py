@@ -33,6 +33,7 @@ from main_mcp.config import (
 from main_mcp.mcp_status import is_board
 from pipeline_runner.results import redact
 from sub_mcp.boards.known_tests import read_tests
+from sub_mcp.boards.qemu import ESP32
 from sub_mcp.equipment.usb import digilent_error, usb_error
 
 INSTALLED, MISSING, BROKEN = "Installed", "Not installed", "Does not work"
@@ -41,8 +42,9 @@ PROGRAM_SECONDS = 5
 PROGRAMS = [  # used for, program, how to ask for its version
     ("Build", "gcc", "--version"), ("Build", "make", "--version"), ("Build", "cmake", "--version"),
     ("Build", "arm-none-eabi-as", "--version"), ("Build", "arm-none-eabi-gcc", "--version"),
-    ("Virtual board", "qemu-system-arm", "--version"),
-    ("Debug", "openocd", "--version"), ("Debug", "gdb", "--version"), ("Debug", "gdb-multiarch", "--version"),
+    ("Build", "idf.py", "--version"),
+    ("Virtual board", "qemu-system-arm", "--version"), ("Virtual board", "qemu-system-xtensa", "--version"),
+    ("Debug", "openocd", "--version"), ("Debug", "openocd-esp32", "--version"), ("Debug", "gdb", "--version"), ("Debug", "gdb-multiarch", "--version"),
     ("Profile", "perf", "--version"), ("Profile", "valgrind", "--version"), ("Profile", "strace", "-V"),
     ("Profile", "ltrace", "-V"), ("Profile", "trace-cmd", "version"),
     ("Network", "ssh", "-V"), ("Network", "ethtool", "--version"), ("Network", "tcpdump", "--version"), ("Network", "tshark", "--version"),
@@ -57,7 +59,14 @@ def describe_server(name: str) -> dict:
     """Return everything that the page shows, as rows of tables."""
     entries = load_config().devices
     programs = read_programs()
-    instruments = [equipment_row(device, entry) for device, entry in entries.items() if not is_board(entry)]
+    connected: dict[str, list[str]] = {}  # the boards of each instrument
+    for device, entry in entries.items():
+        for used in [*entry.equipments, *([entry.power.supply] if entry.power else [])]:
+            connected.setdefault(used, []).append(device)
+    instruments = [
+        equipment_row(device, entry, ", ".join(connected.get(device, [])) or "no board")
+        for device, entry in entries.items() if not is_board(entry)
+    ]
     states = {row[0]: row[-1] for row in instruments}
     interfaces = [row for device, entry in entries.items() if is_board(entry) for row in interface_rows(device, entry, states)]
     data = {
@@ -154,8 +163,8 @@ def read_programs() -> list[list[str]]:
     return [*rows, ["Signals", WAVEFORMS, "-", INSTALLED if ctypes.util.find_library("dwf") else MISSING]]
 
 
-def equipment_row(name: str, entry: DeviceEntry) -> list[str]:
-    """Return name, what it is, USB ID, what it can do, and its state."""
+def equipment_row(name: str, entry: DeviceEntry, boards: str) -> list[str]:
+    """Return name, what it is, the boards that are connected to it, USB ID, what it can do, and its state."""
     what = " on ".join(part for part in (entry.description, entry.board) if part) or "-"
     channels = ", ".join(f"{channel}: {' '.join(functions)}" for channel, functions in entry.channels.items())
     can = channels or ("oscilloscope, logic analyzer, generators, supplies" if entry.digilent else "logic analyzer" if entry.logic2 else "SCPI" if entry.scpi else "-")
@@ -167,7 +176,7 @@ def equipment_row(name: str, entry: DeviceEntry) -> list[str]:
         state = UNPLUGGED if usb_error(entry.usb_id, entry.serial_number) else CONNECTED
     else:
         state = UNKNOWN
-    return [name, what, entry.usb_id or "-", can, state]
+    return [name, what, boards, entry.usb_id or "-", can, state]
 
 
 def interface_rows(board: str, entry: DeviceEntry, states: dict[str, str]) -> list[list[str]]:
@@ -213,6 +222,8 @@ def test_rows(entries: dict[str, DeviceEntry], states: dict[str, str]) -> list[l
             return "Off: it drives pins, and allow_outputs is false"
         if test["test_id"].startswith("CT-JTAG-") and not any(["jtag"] in entries[name].channels.values() for name in names):
             return "No: no channel is only for jtag"
+        if test["fixture_id"] == "FIXTURE-016" and not any(entry.openocd and {*names} & {*entry.equipments} for entry in entries.values()):
+            return "No: no board with openocd is connected"
         return f"Needs wires: {test['wiring']}" if "wiring" in test else "Yes"
 
     return [[test["test_id"], test["description"], "Yes", hil(test)] for test in tests]
@@ -236,7 +247,8 @@ def pipeline_rows(entries: dict[str, DeviceEntry], states: dict[str, str], progr
         if not (entry := entries.get(device)):
             return f"No: {device} is not registered"
         if entry.target:
-            return "No: qemu-system-arm is missing" if "qemu-system-arm" in missing else "Yes"
+            qemu = "qemu-system-xtensa" if entry.target == ESP32 else "qemu-system-arm"
+            return f"No: {qemu} is missing" if qemu in missing else "Yes"
         unplugged = [name for name in entry.equipments if states.get(name) == UNPLUGGED]
         return f"No: {unplugged[0]} is not connected" if unplugged else "Yes, after approval"
 

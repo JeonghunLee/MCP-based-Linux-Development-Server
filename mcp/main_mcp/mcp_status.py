@@ -13,6 +13,7 @@ from main_mcp.config import DeviceEntry, has_local_llm, load_config, load_local_
 from main_mcp.locks import main_client
 from main_mcp.main_mcp import Claim
 from pipeline_runner.results import TimeEstimate, estimate_end
+from sub_mcp.boards.qemu import find_qemu
 from sub_mcp.debug.openocd import openocd_command
 from sub_mcp.equipment.usb import adapter_of, digilent_error, usb_error
 from sub_mcp.local_llm.local_llm import list_models
@@ -71,7 +72,11 @@ def _missing_tool(*names: str) -> str:
 
 def _missing(entry: DeviceEntry) -> str:
     if entry.target:
-        return _missing_tool("qemu-system-arm")
+        try:
+            find_qemu(entry.target)
+        except ToolError as exc:
+            return str(exc)
+        return ""
     if entry.openocd:
         try:
             openocd_command(entry.openocd)

@@ -12,7 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 DEFAULT_PATH = Path("~/.config/lnxdev-mcp/devices.toml")
 DEFAULT_LOCK_DIR = Path("~/workspace/mcp")
-TARGETS = ("qemu-mps2-an385",)
+TARGETS = ("qemu-mps2-an385", "qemu-esp32")
 STAGES = ("build", "deploy", "test", "check")
 REPORTS = ("local-llm", "db-branch", "html", "docx")  # where a pipeline can also report; the result folder and the Main MCP always get the result
 COMMON = "pipeline_runner.toml"  # in pipelines_dir: settings for all pipelines

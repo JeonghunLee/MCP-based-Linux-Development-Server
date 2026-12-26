@@ -1,0 +1,5 @@
+# Settings of the pipeline "Board-ESP32". Its steps are in Board-ESP32.sh.
+device = "Board-ESP32"
+directory = "{mcp}/pipeline_runner/Board-ESP32/firmware"
+firmware = "build-board/esp32_test.elf"
+timeout_seconds = 900

@@ -1,0 +1,5 @@
+# Settings of the pipeline "Sim-ESP32". Its steps are in Sim-ESP32.sh.
+device = "Sim-ESP32"
+directory = "{mcp}/pipeline_runner/Board-ESP32/firmware"   # the same firmware as on the real board
+firmware = "build-sim/esp32_test.elf"
+timeout_seconds = 900

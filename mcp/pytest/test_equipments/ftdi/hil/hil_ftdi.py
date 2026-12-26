@@ -39,9 +39,14 @@ class USBChannel:
         self._control(_SET_BIT_MODE, mode << 8)  # the low byte is the output mask: all pins stay inputs
 
     def prepare(self) -> None:
-        for purge in (0, 1, 2):
-            self._control(_RESET, purge)
+        self._control(_RESET, 0)
+        self.purge()
         self._control(_SET_LATENCY, 2)
+
+    def purge(self) -> None:
+        """Forget the bytes that wait in the chip, in both directions."""
+        for buffer in (1, 2):
+            self._control(_RESET, buffer)
 
     def write(self, data: bytes) -> None:
         if self._device.write(self._out, data, 1000) != len(data):

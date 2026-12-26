@@ -75,13 +75,14 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | | **`devices.py`** | What the server and the commands do with devices: lock, flash, UART commands, power |
 | | `uart.py` | Collects UART output of a serial port or virtual board |
 | | `ssh.py` | Commands on the Linux of a board |
-| | `qemu.py` | Virtual Cortex-M3 board |
+| | `qemu.py` | Virtual boards: Cortex-M3 and ESP32 |
 | `sub_mcp/build/` | `build_mcp.py` | The Build MCP: only the build steps of a pipeline |
 | | `build_state.py` | Tells whether the source has changed since the last run |
 | `sub_mcp/profiling/` | `profiling_mcp.py` | The Profiling MCP: single jobs without a board |
 | | `profiler.py` | CPU and memory use of processes |
 | | `system.py` | CPU, memory, and system information |
 | `sub_mcp/debug/` | `gdb.py` | Runs a limited set of GDB commands |
+| | `esp32.py` | Finds the ESP32 tools, and joins the parts of an ESP-IDF build into one flash image |
 | | `openocd.py` | Flashes, resets, and reads real boards with OpenOCD |
 | | `elf.py` | Checks firmware files and finds function names |
 | | `cortex_m.py` | Explains the fault registers after a crash |

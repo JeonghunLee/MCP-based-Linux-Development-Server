@@ -23,6 +23,11 @@ class MockMPSSEChannel:
 
     def set_bit_mode(self, mode: int) -> None:
         self._mode = mode
+        if mode == _MPSSE:
+            self._answer += b"\xff"  # like the chip after another program has used it
+
+    def purge(self) -> None:
+        self._answer.clear()
 
     def write(self, data: bytes) -> None:
         if self._mode != _MPSSE:

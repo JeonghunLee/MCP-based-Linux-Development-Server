@@ -1,7 +1,7 @@
 {
   "server": "Server-JH",
   "former_names": "server-a",
-  "version": "v0.12.1 + 8 commits (2d837c4)",
+  "version": "from the source",
   "updated": "2026-12-26 18:54",
   "system": [
     [
@@ -32,7 +32,7 @@
   "software": [
     [
       "Version of this software",
-      "v0.12.1 + 8 commits (2d837c4)"
+      "from the source"
     ],
     [
       "Tests from GitHub issues",

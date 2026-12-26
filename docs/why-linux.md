@@ -62,7 +62,14 @@ flowchart LR
 | The tools for a Linux board run only on Linux | The same tools on the server and, with SSH, on the board | Implemented, not tried with a real board yet |
 
 !!! danger "usbipd and USBPcap on the same PC"
-    To record USB, Wireshark installs the driver USBPcap on Windows. `usbipd` reports that the two do not work together, and one PC stopped with a **blue screen** around a `usbipd detach`. See [Equipment MCP](tools/sub-mcp.md#equipment-mcp).
+    To record USB, Wireshark installs the driver USBPcap on Windows. `usbipd` reports that the two do not work together, and one PC has stopped with a **blue screen** twice. See [Equipment MCP](tools/sub-mcp.md#equipment-mcp).
+
+    | When | Error of Windows | What was running |
+    |---|---|---|
+    | 2026-12-25 | `0x139`, damaged data in the kernel | Around a `usbipd detach` |
+    | 2026-12-26 | `0x10D`, a driver used the Windows driver framework wrongly | A test through JTAG in WSL had just begun, and Windows read the flash of another board |
+
+    Which driver it was is not proven. A blue screen ends every test, and unsaved work is lost. Do not use both programs on one PC, or use a computer with only Linux.
 
 ## Limits of WSL
 

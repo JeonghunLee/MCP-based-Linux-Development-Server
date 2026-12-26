@@ -508,7 +508,7 @@ The board (DevKitC-1) has two ports, and they do different things.
     While nobody reads, the sniffer keeps old frames and loses some. The tests throw away the first 2 seconds, and then read all the time, also between two measurements. A program of your own must do that as well.
 
 !!! danger "Known problem: some frames are cut"
-    `CT-SNIFFER-001` failed in 3 of 7 runs on 2026-12-26: 16 to 140 bytes belonged to no complete frame. When the USB buffer of the sniffer is full, its firmware sends only a part of a frame and counts it as sent (`usb_cdc_write` in `usb_cdc.c`). The test is right, and fails until the firmware is corrected.
+    `CT-SNIFFER-001` failed in 6 of 15 runs on 2026-12-26: 1 to 140 bytes belonged to no complete frame. When the USB buffer of the sniffer is full, its firmware sends only a part of a frame and counts it as sent (`usb_cdc_write` in `usb_cdc.c`). The test is right, and fails until the firmware is corrected.
 
 !!! tip "Only one cable"
     Write the firmware through **UART**, then move the cable to **USB**. The sniffer starts by itself on channel 1; another channel needs the UART port again.

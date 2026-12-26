@@ -74,6 +74,35 @@ Two more Setup Tasks are only for special cases:
 | `Setup: GitHub SSH Key` | The local LLM commits and pushes, see [Server to GitHub](#server-to-github) | Window on the server |
 | `Setup: Install` | You change the source of this server. It creates `.venv` and runs the tests; it does **not** install the server | Linux or WSL |
 
+### Checklist of the Tools
+
+The installation ends with this checklist. It shows which programs and permissions the server has, and what to type for the missing ones. Run it again at any time in the window **on the server**:
+
+| Task | What it does | Terminal |
+|---|---|---|
+| **`Setup: Checklist`** | Shows what is there and what is missing. It changes nothing | `lnxdev-config --check` |
+| **`Setup: Install Missing Tools`** | Installs all missing Ubuntu packages at once. It asks for your password | `lnxdev-config --check --install` |
+
+```text
+Test tools
+  [x] strace            OK             Calls of the kernel
+  [ ] tcpdump           MISSING        Network packets
+  [-] WaveForms SDK     not needed     Measure with a Digilent device
+```
+
+| State | Meaning | What to do |
+|---|---|---|
+| `OK` | It is there, and this account may use it | Nothing |
+| **`MISSING`** | It is not installed | `Setup: Install Missing Tools`, or the command at the end of the list |
+| **`NO PERMISSION`** | It is installed, but this account may not use it | Decide yourself, then type the command at the end of the list |
+| `not needed` | No device in the settings uses it | Nothing |
+
+!!! warning "Permissions are never set automatically"
+    Some of them let every user of the server see all network packets or USB transfers. So the list only shows the command.
+
+!!! note "What is not an Ubuntu package"
+    [ESP-IDF](tools/esp32.md) has a script of its own. WaveForms comes from Digilent, and [Ollama](tools/local-llm.md) from its own page.
+
 ### Check the Installation
 
 First look at the end of the output of step 2. It must be `Ready.`, and above it `The Main MCP is running`.

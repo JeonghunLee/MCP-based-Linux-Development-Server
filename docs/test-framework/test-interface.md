@@ -72,10 +72,16 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | `CT-NETWORK-002` | Connect 5 times to the SSH port of the target board, and record the packets and the CPU time | `FIXTURE-014` | **Yes** | **Yes** |
 | `CT-PROFILE-001` | Measure through JTAG where the firmware spends its time: a quarter in the function busy | `FIXTURE-018` | **Yes** | Drives the JTAG channel, and stops the processor for moments |
 | `CT-PROFILE-002` | Find with perf the functions of the test that need the most CPU time | `FIXTURE-019` | **Yes** | **Yes** |
+| `CT-PROFILE-003` | Measure with massif the memory of a C program that talks to the UART: one megabyte more is found | `FIXTURE-021` | **Yes** | **Yes** |
+| `CT-PROFILE-004` | Measure the time and the memory of a C program that talks to the UART | `FIXTURE-021` | **Yes** | **Yes** |
 | `CT-SOFTCORE-001` | Program the FPGA soft core and measure its UART console | `FIXTURE-009` | **Yes** | Not yet |
 | `CT-SYSTEM-001` | Check every interface and instrument in one system test | `FIXTURE-010` | **Yes** | Not yet |
 | `CT-TOOL-001` | Count with strace what the test asks the kernel for while it talks to the UART | `FIXTURE-019` | **Yes** | **Yes** |
 | `CT-TOOL-002` | Measure with vmstat how busy the server is while the test talks to the UART | `FIXTURE-019` | **Yes** | **Yes** |
+| `CT-TOOL-003` | A C program talks to the UART under memcheck: no memory error, and a leak made on purpose is found | `FIXTURE-021` | **Yes** | **Yes** |
+| `CT-TOOL-004` | A C program with two threads talks to the UART under helgrind: a race made on purpose is found | `FIXTURE-021` | **Yes** | **Yes** |
+| `CT-TOOL-005` | A C program crashes on purpose after it has used the UART, and gdb names the function | `FIXTURE-021` | **Yes** | **Yes** |
+| `CT-TOOL-006` | Count with ltrace the library functions that a C program calls while it talks to the UART | `FIXTURE-021` | **Yes** | **Yes** |
 | `CT-UART-001` | Data and bit timing of a UART | `FIXTURE-001` | **Yes** | Not yet |
 | `CT-UART-002` | Send patterns to the target board through its UART and get the same back | `FIXTURE-017` | **Yes** | **Yes** |
 | `CT-UART-003` | The target board sends its tick once a second, and none is missing | `FIXTURE-017` | **Yes** | **Yes** |

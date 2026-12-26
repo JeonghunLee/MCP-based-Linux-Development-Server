@@ -108,7 +108,7 @@ The source is in `mcp/`, with `main_mcp/` for the Main MCP, `pipeline_runner/` f
 | **`lnxdev-pipeline`** | `pipeline_cli.py` | An agent, you, cron, or GitHub Actions, see [Pipeline Runner](tools/pipeline.md) |
 | **`lnxdev-main_mcp`** | `main_mcp.py` | `systemd`, always running; you, for `status` and `use` |
 | `lnxdev-mcp-pr` | `pull_request.py` | An agent or you, see [Local LLM](tools/local-llm.md) |
-| `lnxdev-config` | `make_config.py` | A person, to write the settings of connected devices |
+| `lnxdev-config` | `make_config.py`, `checklist.py` | A person, to write the settings of connected devices, and to check the installed tools |
 | `lnxdev-board-test` | `sub_mcp/boards/board_test.py` | A person or an AI agent, for one test or a group, also repeated |
 | `lnxdev-thermal` | `sub_mcp/equipment/thermal.py` | A step of a pipeline or a person, to analyze thermal images |
 | `lnxdev-report` | `documents.py` | You, to get the report of a job as HTML or Word, see [Reports](tools/pipeline.md#reports) |

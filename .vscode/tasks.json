@@ -29,6 +29,20 @@
     ],
     "tasks": [
         {
+            "label": "Setup: Checklist",
+            "type": "process",
+            "command": "${userHome}/.local/bin/lnxdev-config",
+            "args": ["--check"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Setup: Install Missing Tools",
+            "type": "process",
+            "command": "${userHome}/.local/bin/lnxdev-config",
+            "args": ["--check", "--install"],
+            "problemMatcher": []
+        },
+        {
             "label": "Setup: Copy SSH Key",
             "type": "process",
             "command": "bash",

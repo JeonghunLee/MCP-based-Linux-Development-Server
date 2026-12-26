@@ -12,6 +12,8 @@ from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
+from main_mcp.config import load_tools_dir
+
 
 @dataclass
 class ProfileEntry:
@@ -51,6 +53,16 @@ def find_perf() -> str:
     raise ToolError(f"perf is not installed. On Ubuntu: sudo apt install {PACKAGES['perf']}")
 
 
+def find_program(name: str) -> str | None:
+    """Return a program of the system, or else one in mcp/tools, which needs no administrator."""
+    if program := shutil.which(name):
+        return program
+    try:
+        return shutil.which(name, path=str(load_tools_dir()))
+    except ToolError:
+        return None
+
+
 def profiler_output(profiler: str, log: Path) -> Path:
     """Return the file that the profiler writes, next to the log of the step."""
     return log.with_name(f"{log.stem}.{ENDINGS.get(profiler, profiler)}")
@@ -60,7 +72,7 @@ def profiler_command(profiler: str, command: list[str], output: Path) -> list[st
     """Return the command that runs another one with a profiler, which writes to the file output."""
     if profiler == "perf":  # cpu-clock also works in virtual machines, which often have no cycle counter
         return [find_perf(), "record", "-q", "-g", "-e", "cpu-clock", "-F", "199", "-o", str(output), "--", *command]
-    program = shutil.which(PROGRAMS.get(profiler, profiler))
+    program = find_program(PROGRAMS.get(profiler, profiler))
     if not program:
         raise ToolError(f"{profiler} is not installed. On Ubuntu: sudo apt install {PACKAGES[profiler]}")
     record = [sys.executable, str(RECORD)]
@@ -80,7 +92,7 @@ def profiler_command(profiler: str, command: list[str], output: Path) -> list[st
             return [program, "-v", "-o", str(output), *command]
         case "gdb":
             settings = ["set debuginfod enabled off", "set startup-with-shell off", f"set logging file {output}", "set logging enabled on"]
-            steps = [*settings, "run", "thread apply all bt"]
+            steps = [*settings, "run", "bt", "thread apply all bt"]  # first the thread that crashed
             return [program, "-q", "-nx", "-batch", "-return-child-result", *(word for step in steps for word in ("-ex", step)),
                     "--args", *command]  # fmt: skip
         case "vmstat":

@@ -15,7 +15,10 @@
     | **Supported Pipelines** | The [pipelines](../tools/pipeline.md) that are set up there |
     | **Interface** | The connection to the Target Board: UART, JTAG, USB, or network |
     | **Equipment** | An instrument that measures or controls the board, such as an oscilloscope |
-    | **Settings** | What this server is allowed to do, and how: tests from issues, local LLM, boards, and instruments |
+    | **Settings** | This software: its version, and what it is allowed to do, such as tests from issues and the local LLM |
+    | **Setup Target Board** | Each board of the server, real or virtual, with its settings |
+    | **Setup Equipment** | Each instrument, whether it is connected, and its settings |
+    | **Setup Interface** | Each connection to a board, what it goes through, and whether it works |
     | **Installed Programs** | The programs that the tests and pipelines use, by kind: build, debug, test tools, and others |
     | WSL | Linux inside Windows. USB devices have to be attached to it first |
 
@@ -40,17 +43,17 @@
 
     | On the screen | Select it to see |
     |---|---|
-    | **`v0.9.0`** | The release that the server is based on |
-    | **`+ 4 commits`** | What was changed since this release |
-    | **`715093c`** | Exactly the source that is installed |
+    | **`v0.12.0`** | The release that the server is based on |
+    | **`+ 7 commits`** | What was changed since this release |
+    | **`19c7f6a`** | Exactly the source that is installed |
     | `described on` | When the server sent this page. Later changes are not in it |
-    | **On this page**, on the right | The other sections: interfaces, equipment, tests, pipelines, and programs |
+    | **On this page**, on the right | The other sections: settings, boards, equipment, interfaces, tests, pipelines, and programs |
 
 ## Settings of a Server
 
 <br/>
 
-The page of each server has a section **Settings**, with the values that are in use there.
+The page of each server has four sections for its settings, with the values that are in use there: **Settings** for this software, then **Setup Target Board**, **Setup Equipment**, and **Setup Interface**.
 
 !!! question "Why is this important"
     | Setting | What it explains |
@@ -62,12 +65,13 @@ The page of each server has a section **Settings**, with the values that are in 
 
 | Section on the page | File on the server, in `mcp/configs/` | Change |
 |---|---|---|
-| **Tests From GitHub Issues** | `server.toml`, `[issues]` | See [Setup GitHub](../github-setup.md) |
-| **Results on This Site** | `server.toml`, `[db_branch]` | See [Test Results](index.md#setup) |
-| **Local LLM** | `server.toml`, `[local_llm]` | See [Local LLM](../tools/local-llm.md) |
-| **GitHub MCP** | `server.toml`, `[github]` | See [GitHub MCP](../tools/github-mcp.md) |
-| **Board ...** | `devices.toml` | See [Target Board](../target-board.md) |
-| **Equipment ...** | `pytest.test_equipments.<name>.toml` | See [Test Equipment](../test-framework/test-equipment.md) |
+| **Settings**: Tests From GitHub Issues | `server.toml`, `[issues]` | See [Setup GitHub](../github-setup.md) |
+| **Settings**: Results on This Site | `server.toml`, `[db_branch]` | See [Test Results](index.md#setup) |
+| **Settings**: Local LLM | `server.toml`, `[local_llm]` | See [Local LLM](../tools/local-llm.md) |
+| **Settings**: GitHub MCP | `server.toml`, `[github]` | See [GitHub MCP](../tools/github-mcp.md) |
+| **Setup Target Board** | `devices.toml` | See [Target Board](../target-board.md) |
+| **Setup Equipment** | `pytest.test_equipments.<name>.toml` | See [Test Equipment](../test-framework/test-equipment.md) |
+| **Setup Interface** | `devices.toml`: `serial`, `openocd`, `ssh`, and `power` of a board | See [Test Interface](../test-framework/test-interface.md) |
 
 After a change, run `lnxdev-config --server --publish`, so that the page shows it.
 

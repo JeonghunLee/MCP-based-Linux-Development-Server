@@ -137,10 +137,10 @@ def add_ways_back(results: list[dict], root: Path, known: dict[str, str]) -> Non
 
 SERVER_TABLES = [  # title, key in server.json, columns
     ("Operating System", "system", ("Item", "Value")),
-    ("MCP Server", "software", ("Item", "Value")),
-    ("Installed Interfaces", "interfaces", ("Interface", "Target Board", "Through", "Settings", "State")),
-    ("Installed Equipment", "equipment", ("Name", "Equipment", "Connected board", "USB ID", "Can do", "State")),
-    ("Settings", "settings", ("Setting", "Value", "Meaning")),
+    ("Settings", "software", ("Item", "Value")),  # this software and its settings
+    ("Setup Target Board", "boards", ("Setting", "Value", "Meaning")),  # from the settings
+    ("Setup Equipment", "equipment", ("Name", "Equipment", "Connected board", "USB ID", "Can do", "State")),  # with their settings
+    ("Setup Interface", "interfaces", ("Interface", "Target Board", "Through", "Settings", "State")),
     ("Supported Test IDs", "tests", ("Test ID", "What it checks", "mock", "hil")),
     ("Supported Pipelines", "pipelines", ("Pipeline", "Target Board", "Can run", "From GitHub issues")),
     ("Installed Programs", "programs", ("Used for", "Program", "Version", "State")),
@@ -204,13 +204,35 @@ def test_tables(rows: list[list[str]]) -> list[str]:
     return [*overview, *lines]
 
 
-def setting_tables(rows: list[list[str]]) -> list[str]:
-    """Return one table for each part of the settings. The server sends only those that everyone may see."""
+BOARD, EQUIPMENT = "Board: ", "Equipment: "  # how a server names these parts of its settings
+
+
+def setting_tables(rows: list[list[str]], prefix: str = "") -> list[str]:
+    """Return one table for each part of the settings that starts with prefix; without it, those of this software.
+
+    The server sends only the settings that everyone may see.
+    """
     lines = []
     for part in dict.fromkeys(row[0] for row in rows):
-        lines += ["", f"### {_row([part])[2:-2]}", "", "| Setting | Value | Meaning |", "|---|---|---|"]
+        if not (part.startswith(prefix) if prefix else not part.startswith((BOARD, EQUIPMENT))):
+            continue
+        lines += ["", f"### {_row([part.removeprefix(prefix)])[2:-2]}", "", "| Setting | Value | Meaning |", "|---|---|---|"]
         lines += [_row([f"**{name}**", value, meaning]) for kind, name, value, meaning in rows if kind == part]
-    return lines or ["", "None."]
+    return lines
+
+
+def board_tables(rows: list[list[str]], interfaces: list[list[str]]) -> list[str]:
+    """Return an overview of the boards with their connections, and the settings of each one."""
+    names = [*dict.fromkeys([row[0].removeprefix(BOARD) for row in rows if row[0].startswith(BOARD)] + [row[1] for row in interfaces])]
+    if not names:
+        return ["", "None."]
+    lines = ["", "| Target Board | Real or virtual | Interfaces | State |", "|---|---|---|---|"]
+    for name in names:
+        own = [row for row in interfaces if row[1] == name]
+        virtual = any(row[2] == "QEMU" for row in own)
+        states = ", ".join(dict.fromkeys(row[4] for row in own)) or "-"
+        lines.append(_row([f"**{name}**", "Virtual, with QEMU" if virtual else "Real", ", ".join(row[0] for row in own) or "none", states]))
+    return lines + setting_tables(rows, BOARD)
 
 
 def program_tables(rows: list[list[str]]) -> list[str]:
@@ -253,12 +275,11 @@ def server_page(data: dict, results: list[dict], known: dict[str, str]) -> str:
     if former := [old for old, name in known.items() if name == data["server"] != old]:
         lines += ["", f"Its name was {', '.join(former)} before. Older results are in the folder with this name."]
     for title, key, columns in SERVER_TABLES:
-        if key == "settings" and key not in data:
-            continue  # from version 0.9.0
-        rows = data[key]
-        if key == "settings":
-            lines += ["", f"## {title}", *setting_tables(rows)]
+        settings = data.get("settings", [])  # from version 0.9.0
+        if key == "boards":
+            lines += ["", f"## {title}", *board_tables(settings, data["interfaces"])]
             continue
+        rows = data[key]
         if key in ("programs", "tests"):
             lines += ["", f"## {title}", *(program_tables(rows) if key == "programs" else test_tables(rows))]
             continue
@@ -268,7 +289,9 @@ def server_page(data: dict, results: list[dict], known: dict[str, str]) -> str:
         if key == "equipment" and data[key] and len(data[key][0]) == 5:  # from version 0.8.0, without the board
             columns = ("Name", "Equipment", "USB ID", "Can do", "State")
         table = [_row(list(columns)), "|" + "---|" * len(columns), *rows] if rows else ["None."]
-        lines += ["", f"## {title}", "", *table]
+        lines += ["", f"## {title}", *(["", "### This Software"] if key == "software" else []), "", *table]
+        if key in ("software", "equipment"):
+            lines += setting_tables(settings, EQUIPMENT if key == "equipment" else "")
     lines += ["", "## Latest Results", ""]
     own = [result for result in results if known.get(result["server"], result["server"]) == data["server"]][:SAME]
     if own:

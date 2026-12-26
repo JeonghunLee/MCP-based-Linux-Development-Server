@@ -227,6 +227,8 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     page = (clone / "docs/tests/remote-server.md").read_text()
     assert page.count("**[server-a](server-a/server.md)**") == 1  # one row, although both branches describe it
     page = (clone / "docs/tests/server-a/server.md").read_text()
+    titles = ["Operating System", "Settings", "Setup Target Board", "Setup Equipment", "Setup Interface", "Supported Test IDs"]
+    assert re.findall(r"^## (.+)$", page, re.MULTILINE)[:6] == titles
     assert "## Installed Programs" in page and f"](../server-a/{names[1]}.md) | - | hello |" in page
     for name, other in (names, names[::-1]):
         text = (clone / f"docs/tests/server-a/{name}.md").read_text()

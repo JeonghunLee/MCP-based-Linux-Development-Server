@@ -1,0 +1,4 @@
+.                                                                        [100%]
+PASS CT-FTDI-007 HIL
+  max_clock_hz 30000000
+1 passed in 1.44s

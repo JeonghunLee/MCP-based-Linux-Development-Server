@@ -1,0 +1,56 @@
+{
+  "job_id": "20261226-205553-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-FTDI-007",
+  "test_id": "CT-FTDI-007",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 4.1,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 3.9,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-FTDI-007": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.199,
+      "values": {
+        "max_clock_hz": [
+          30000000,
+          30000000,
+          30000000
+        ]
+      },
+      "description": "Loop back data from 10 kHz to the 30 MHz maximum clock",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    }
+  },
+  "issue": 81
+}

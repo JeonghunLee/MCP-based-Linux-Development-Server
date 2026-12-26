@@ -20,8 +20,10 @@ MARKER = "<!-- result-tabs -->"
 ROWS = 50  # in each tab
 ALL_ROWS = 200  # on the pages of one kind
 PAGES = {"test": ("pytest-results.md", "Pytest Results"), "pipeline": ("pipeline-results.md", "Pipeline Results")}
+SERVER_FILE, SERVER_PAGE = "server.json", "remote-server.md"
 SAME = 10  # other results of the same test on a result page
 JOB = re.compile(r"[\w.-]+")
+RESULT_HEAD = "| Date | Test ID | Test Pipeline | Server | Target Board | Mode | Result | Failed runs |"
 
 
 def git(*arguments: str) -> str:
@@ -117,7 +119,60 @@ def add_ways_back(results: list[dict], root: Path) -> None:
         page.write_text("\n".join([*lines, "", back, ""]), encoding="utf-8")
 
 
-def tab(branch: str, results: list[dict], root: Path) -> str:
+SERVER_TABLES = [  # title, key in server.json, columns
+    ("Operating System", "system", ("Item", "Value")),
+    ("MCP Server", "software", ("Item", "Value")),
+    ("Installed Interfaces", "interfaces", ("Interface", "Target Board", "Through", "Settings", "State")),
+    ("Installed Equipment", "equipment", ("Name", "Equipment", "USB ID", "Can do", "State")),
+    ("Supported Test IDs", "tests", ("Test ID", "What it checks", "mock", "hil")),
+    ("Supported Pipelines", "pipelines", ("Pipeline", "Target Board", "Can run", "From GitHub issues")),
+    ("Installed Programs", "programs", ("Used for", "Program", "Version", "State")),
+]
+
+
+def _row(cells: list[str]) -> str:
+    return "| " + " | ".join(re.sub(r"[|\n<>`]", " ", str(cell)) for cell in cells) + " |"
+
+
+def _names(rows: list[list[str]], column: int) -> str:
+    return ", ".join(dict.fromkeys(row[column] for row in rows)) or "none"
+
+
+def server_page(data: dict, results: list[dict]) -> str:
+    """Return the page of one server, with its latest results."""
+    lines = [f"# {data['server']}", "", "Go Back to all [Remote Servers](../remote-server.md)", "", f"Software version **{data['version']}**, described on {data['updated']}."]
+    for title, key, columns in SERVER_TABLES:
+        rows = [_row(row) for row in data[key]]
+        table = [_row(list(columns)), "|" + "---|" * len(columns), *rows] if rows else ["None."]
+        lines += ["", f"## {title}", "", *table]
+    lines += ["", "## Latest Results", ""]
+    own = [data for data in results if data["server"] == lines[0][2:]][:SAME]
+    if own:
+        lines += [RESULT_HEAD, "|" + "---|" * (RESULT_HEAD.count("|") - 1), *(row(data).replace("](", "](../") for data in own)]
+    else:
+        lines.append("There are no results yet.")
+    return "\n".join(lines) + "\n"
+
+
+def server_table(servers: dict[str, dict], results: list[dict], root: Path) -> str:
+    """Write the page of each server, and return the table of all of them. Results are sorted, the newest first."""
+    lines = ["| Server | Version | OS | Target Board | Equipment | Test IDs | Pipelines | Latest result |", "|---|---|---|---|---|---|---|---|"]
+    for name in sorted({*servers, *(data["server"] for data in results)}):
+        latest = next((date_of(data) for data in results if data["server"] == name), "-")
+        try:
+            data = servers[name]
+            page = server_page(data, results)
+            tests = f"{len(data['tests'])} mock, {sum(row[3] == 'Yes' for row in data['tests'])} hil"
+            boards, instruments, pipelines = _names(data["interfaces"], 1), _names(data["equipment"], 0), _names(data["pipelines"], 0)
+            cells = [data["version"], data["system"][0][1], boards, instruments, tests, pipelines, latest]
+            (root / RESULTS / name / "server.md").write_text(page, encoding="utf-8")
+            lines.append(_row([f"**[{name}]({name}/server.md)**", *cells]))
+        except (KeyError, IndexError, TypeError):  # only results, from before servers described themselves
+            lines.append(_row([name, "not described", "-", "-", "-", "-", "-", latest]))
+    return "\n".join(lines) if len(lines) > 2 else "No server has described itself yet."
+
+
+def tab(branch: str, results: list[dict], root: Path, servers: dict[str, dict]) -> str:
     """Return one tab with the latest results of a branch, copy its files to root, and add their data to the results."""
     names = [name for name in git("ls-tree", "-r", "--name-only", f"origin/{branch}", f"{RESULTS}/").splitlines()]
     if names:
@@ -129,6 +184,10 @@ def tab(branch: str, results: list[dict], root: Path) -> str:
         if name.endswith(".json"):
             try:
                 data = json.loads((root / name).read_text(encoding="utf-8"))
+                if name.endswith(f"/{SERVER_FILE}"):
+                    if JOB.fullmatch(data["server"]) and name == f"{RESULTS}/{data['server']}/{SERVER_FILE}":
+                        servers.setdefault(data["server"], data)  # the newest branch comes first
+                    continue
                 rows.append((data["job_id"], row(data)))
                 if (root / name).with_suffix(".md").is_file():
                     results.append(data)
@@ -136,17 +195,30 @@ def tab(branch: str, results: list[dict], root: Path) -> str:
                 print(f"{name} is not a report.")
     rows.sort(reverse=True)
     count = f"Latest {ROWS} of {len(rows)} jobs." if len(rows) > ROWS else f"{len(rows)} jobs."
-    lines = [count, "", "| Date | Test ID | Test Pipeline | Server | Target Board | Mode | Result | Failed runs |", "|---|---|---|---|---|---|---|---|"]
+    lines = [count, "", RESULT_HEAD, "|" + "---|" * (RESULT_HEAD.count("|") - 1)]
     lines += [text for _, text in rows[:ROWS]]
     return f'=== "{branch}"\n\n' + "\n".join(f"    {line}" if line else "" for line in lines)
+
+
+def server_menu(root: Path) -> list[tuple[str, str]]:
+    """Return title and page of each server that has described itself, for the menu."""
+    return [(page.parent.name, f"tests/{page.parent.name}/server.md") for page in sorted((root / RESULTS).glob("*/server.md"))]
+
+
+def add_to_menu(config: Path, servers: list[tuple[str, str]]) -> None:
+    """Write the servers into mkdocs.yml, below All Servers. An older release has no such entry and stays as it is."""
+    text = config.read_text(encoding="utf-8")
+    entries = "".join(f"\n          - {title}: {page}" for title, page in servers)
+    config.write_text(re.sub(rf"^          - All Servers: {RESULTS.removeprefix('docs/')}/{SERVER_PAGE}$", lambda found: found[0] + entries, text, flags=re.MULTILINE), encoding="utf-8")
 
 
 def collect(root: Path) -> dict[str, str]:
     """Copy the results of all db branches to docs/tests in root, and return the tables for the pages of the results."""
     results: list[dict] = []
-    tabs = "\n\n".join(tab(branch, results, root) for branch in fetch()) or "There are no results yet."
+    servers: dict[str, dict] = {}
+    tabs = "\n\n".join(tab(branch, results, root, servers) for branch in fetch()) or "There are no results yet."
     add_ways_back(results, root)
-    return {"index.md": tabs} | {name: kind_page(results, kind) for kind, (name, _) in PAGES.items()}
+    return {"index.md": tabs, SERVER_PAGE: server_table(servers, results, root)} | {name: kind_page(results, kind) for kind, (name, _) in PAGES.items()}
 
 
 def main() -> None:
@@ -157,6 +229,8 @@ def main() -> None:
     for name, tables in collect(Path()).items():
         page = (index if name == "index.md" else index.with_name(name)).read_text(encoding="utf-8")
         (Path(RESULTS) / name).write_text(page.replace(MARKER, tables), encoding="utf-8")
+    if (config := Path("mkdocs.yml")).is_file():
+        add_to_menu(config, server_menu(Path()))
 
 
 if __name__ == "__main__":

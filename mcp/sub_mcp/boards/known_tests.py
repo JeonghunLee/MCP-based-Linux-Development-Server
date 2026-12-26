@@ -16,12 +16,14 @@ def read_fixtures(folder: Path) -> list[dict]:
 
 def read_tests(folder: Path) -> list[dict]:
     """Return the ct markers of the tests, and whether their fixture has a hil mode, without running anything."""
-    tests, modes = [], {meta["fixture_id"]: meta["modes"]["hil"]["enabled"] for meta in read_fixtures(folder)}
+    fixtures = {meta["fixture_id"]: meta for meta in read_fixtures(folder)}
+    tests = []
     for path in folder.glob("test_cases/test_*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "ct":
                 values = {word.arg: ast.literal_eval(word.value) for word in node.keywords}
-                tests.append(values | {"hil": modes[values["fixture_id"]]})
+                fixture = fixtures[values["fixture_id"]]
+                tests.append(values | {"hil": fixture["modes"]["hil"]["enabled"], "instrument": fixture.get("instrument", "")})
     return sorted(tests, key=lambda test: test["test_id"])
 
 

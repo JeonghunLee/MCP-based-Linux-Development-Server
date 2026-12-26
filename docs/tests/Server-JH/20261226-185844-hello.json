@@ -1,0 +1,135 @@
+{
+  "job_id": "20261226-185844-hello",
+  "server": "Server-JH",
+  "kind": "pipeline",
+  "pipeline": "hello",
+  "test_id": "",
+  "fixture_mode": "",
+  "board": "MOCK sim-1",
+  "target_board": "sim-1 (virtual)",
+  "equipment": "none",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "build.build",
+      "status": "passed",
+      "seconds": 0.0,
+      "values": {}
+    },
+    {
+      "step": "deploy.flash",
+      "status": "passed",
+      "seconds": 0.0,
+      "values": {}
+    },
+    {
+      "step": "test.file",
+      "status": "passed",
+      "seconds": 2.0,
+      "values": {}
+    },
+    {
+      "step": "test.uart",
+      "status": "passed",
+      "seconds": 2.1,
+      "values": {
+        "error": 3.6168981481902543e-06,
+        "jitter": 0.00021701388888888888
+      }
+    },
+    {
+      "step": "test.boot",
+      "status": "passed",
+      "seconds": 0.0,
+      "values": {}
+    },
+    {
+      "step": "test.echo",
+      "status": "passed",
+      "seconds": 0.0,
+      "values": {}
+    },
+    {
+      "step": "test.print",
+      "status": "passed",
+      "seconds": 0.3,
+      "values": {}
+    },
+    {
+      "step": "test.hot-spots",
+      "status": "passed",
+      "seconds": 3.0,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-UART-001": {
+      "mode": "mock",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "expected_baudrate": [
+          921600,
+          921600,
+          921600
+        ],
+        "measured_baudrate": [
+          921596.667,
+          921596.667,
+          921596.667
+        ],
+        "error": [
+          3.6168981481902543e-06,
+          3.6168981481902543e-06,
+          3.6168981481902543e-06
+        ],
+        "jitter": [
+          0.00021701388888888888,
+          0.00021701388888888888,
+          0.00021701388888888888
+        ],
+        "mean": [
+          921596.6666666666,
+          921596.6666666666,
+          921596.6666666666
+        ],
+        "median": [
+          921602.5,
+          921602.5,
+          921602.5
+        ],
+        "min": [
+          921490.0,
+          921490.0,
+          921490.0
+        ],
+        "max": [
+          921690.0,
+          921690.0,
+          921690.0
+        ],
+        "stddev": [
+          67.55656066503748,
+          67.55656066503748,
+          67.55656066503748
+        ]
+      },
+      "description": "Data and bit timing of a UART",
+      "category": "timing",
+      "fixture_id": "FIXTURE-001",
+      "picture": ""
+    }
+  },
+  "issue": 42
+}

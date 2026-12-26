@@ -1,0 +1,61 @@
+{
+  "job_id": "20261226-201621-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-UART-003",
+  "test_id": "CT-UART-003",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232",
+  "source": "",
+  "statistics": {
+    "runs": 50,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 7.1,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.4,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 7.1,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-UART-003": {
+      "mode": "hil",
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 5.787,
+      "values": {
+        "period_ms": [
+          999.8,
+          1000.5,
+          999.8
+        ],
+        "jitter_ms": [
+          0.2,
+          3.0,
+          0.8
+        ]
+      },
+      "description": "The target board sends its tick once a second, and none is missing",
+      "category": "timing",
+      "fixture_id": "",
+      "picture": ""
+    }
+  },
+  "issue": 23
+}

@@ -1,0 +1,5 @@
+.                                                                        [100%]
+PASS CT-UART-003 MOCK
+  period_ms 1000.0
+  jitter_ms 0.0
+1 passed in 0.09s

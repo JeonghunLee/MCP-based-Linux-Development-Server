@@ -90,6 +90,14 @@ lnxdev-main_mcp use board-a ~/.local/share/lnxdev-mcp/bin/python -m serial.tools
 !!! note "Where UART output is saved"
     `read_uart_log` keeps it only in memory, until `unlock_device`. A pipeline saves it in `result/<job_id>/`, so do not run one on a board whose output must not be kept. Opening the port can reset boards such as the ESP32.
 
+!!! info "Blog, in Korean: Serial port over USB"
+    | Post | Topic |
+    |---|---|
+    | [Ubuntu에서 USB-Serial을 설정](https://ahyuo79.blogspot.com/2017/08/ubuntu-usb-serial.html) | USB serial adapters in Ubuntu, in a virtual machine |
+    | [USB Driver의 기본구조 및 Linux 관련 Driver](https://ahyuo79.blogspot.com/2014/11/usb-driver.html) | USB drivers of Linux, such as CDC-ACM |
+
+    All posts: [IF-USB-CDC](https://ahyuo79.blogspot.com/search/label/IF-USB-CDC) · [IF-USB-ACM](https://ahyuo79.blogspot.com/search/label/IF-USB-ACM)
+
 ## OpenOCD
 
 <br/>
@@ -158,3 +166,13 @@ Other commands are refused, because GDB can also run programs and write files on
 
 !!! success "Next"
     See where the time goes with [Profiler](../test-framework/profiler.md), or explain a fault with [Crash Analysis](crash-analysis.md).
+
+!!! info "Blog, in Korean: OpenOCD and GDB"
+    | Post | Topic |
+    |---|---|
+    | [FTDI기반의 OpenOCD 설정 (FT2232)](https://ahyuo79.blogspot.com/2020/02/openocd-ftdi-jtag.html) | OpenOCD with an FT2232 |
+    | [ESP32 OpenOCD 와 GDB 사용](https://ahyuo79.blogspot.com/2021/04/esp32-openocd.html) | OpenOCD and GDB with an ESP32 |
+    | [Raspberry-Pi3 관련프로젝트 및 OpenOCD 자료수집](https://ahyuo79.blogspot.com/2018/04/raspberry-pi3-test.html) | OpenOCD with a Raspberry Pi 3 |
+    | [VS Code 설정 및 Debug](https://ahyuo79.blogspot.com/2020/06/vs-code-debug.html) | Debug in VS Code |
+
+    All posts: [OpenOCD](https://ahyuo79.blogspot.com/search/label/OpenOCD) · [Debug-GDB](https://ahyuo79.blogspot.com/search/label/Debug-GDB) · [JTAG/SWD](https://ahyuo79.blogspot.com/search/label/JTAG%2FSWD)

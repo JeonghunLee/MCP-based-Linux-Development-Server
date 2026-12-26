@@ -180,8 +180,14 @@ with ftdi.jtag(channel) as jtag:
 
 All pins are inputs again after each block, also when a test fails.
 
-!!! info "Read more"
-    Blog, in Korean: [OpenOCD with an FT2232](https://ahyuo79.blogspot.com/2020/02/openocd-ftdi-jtag.html) · [OpenOCD and GDB with an ESP32](https://ahyuo79.blogspot.com/2021/04/esp32-openocd.html)
+!!! info "Blog, in Korean: FTDI and JTAG"
+    | Post | Topic |
+    |---|---|
+    | [FTDI기반의 OpenOCD 설정 (FT2232)](https://ahyuo79.blogspot.com/2020/02/openocd-ftdi-jtag.html) | OpenOCD with an FT2232 |
+    | [ESP32 OpenOCD 와 GDB 사용](https://ahyuo79.blogspot.com/2021/04/esp32-openocd.html) | OpenOCD and GDB with an ESP32 |
+    | [Raspberry-Pi3 관련프로젝트 및 OpenOCD 자료수집](https://ahyuo79.blogspot.com/2018/04/raspberry-pi3-test.html) | OpenOCD with a Raspberry Pi 3 |
+
+    All posts: [OpenOCD](https://ahyuo79.blogspot.com/search/label/OpenOCD) · [JTAG/SWD](https://ahyuo79.blogspot.com/search/label/JTAG%2FSWD)
 
 ### FTDI Tests
 
@@ -239,8 +245,15 @@ The Analog Discovery 2: several instruments in one box. Its real tests need Adep
 !!! note "It also has an FTDI chip"
     Its USB ID is `0403:6014`, and that of the FT2232H is `0403:6010`. The tests open only the right one. Close the program WaveForms first, because only one program can use the device.
 
-!!! info "Read more"
-    Blog, in Korean: [Functions of the Analog Discovery 2](https://ahyuo79.blogspot.com/2022/07/analog-discovery-2.html) · [Oscilloscope](https://ahyuo79.blogspot.com/2023/01/analog-discovery2-scope.html) · [Logic analyzers](https://ahyuo79.blogspot.com/2020/02/logic-analyzer.html)
+!!! info "Blog, in Korean: Analog Discovery"
+    | Post | Topic |
+    |---|---|
+    | [Analog Discovery 2 기본 기능 확인](https://ahyuo79.blogspot.com/2022/07/analog-discovery-2.html) | Functions of the Analog Discovery 2 |
+    | [Analog Discovery 2 와 Python](https://ahyuo79.blogspot.com/2022/08/analog-discovery-2-python.html) | Analog Discovery 2 with Python |
+    | [Analog Discovery2 - 기본 Scope 사용법](https://ahyuo79.blogspot.com/2023/01/analog-discovery2-scope.html) | Oscilloscope |
+    | [Analog Discovery Studio - Logic Analyzer 사용후기](https://ahyuo79.blogspot.com/2023/01/analog-discovery-studio-logic-analyzer.html) | Logic analyzer of the Analog Discovery Studio |
+
+    All posts: [Tools For HW](https://ahyuo79.blogspot.com/search/label/Tools%20For%20HW)
 
 ### Digilent Tests
 
@@ -309,7 +322,14 @@ logic2 = "127.0.0.1:10430"
     Logic 2 was imitated in the unit tests. The package `logic2-automation` is needed on the server.
 
 !!! info "Read more"
-    [Logic 2 Automation](https://saleae.github.io/logic2-automation/) · Blog, in Korean: [Logic analyzers](https://ahyuo79.blogspot.com/2020/02/logic-analyzer.html)
+    [Logic 2 Automation](https://saleae.github.io/logic2-automation/)
+
+!!! info "Blog, in Korean: Logic analyzer"
+    | Post | Topic |
+    |---|---|
+    | [Logic Analyzer](https://ahyuo79.blogspot.com/2020/02/logic-analyzer.html) | Saleae compared with others |
+
+    All posts: [Tools For HW](https://ahyuo79.blogspot.com/search/label/Tools%20For%20HW)
 
 ### Saleae Tests
 
@@ -374,6 +394,13 @@ flowchart LR
     class SA,DM,DI mcp
     class LIM result
 ```
+
+!!! info "Blog, in Korean: Oscilloscope"
+    | Post | Topic |
+    |---|---|
+    | [Oscilloscope 와 Spectrum analyzer 관련자료](https://ahyuo79.blogspot.com/2015/02/oscilloscope.html) | Oscilloscope and spectrum analyzer: what they are for |
+
+    All posts: [Tools For HW](https://ahyuo79.blogspot.com/search/label/Tools%20For%20HW)
 
 ### Bench Tests
 
@@ -485,6 +512,14 @@ The board (DevKitC-1) has two ports, and they do different things.
 
 !!! danger "A sniffer hears the neighbours as well"
     A recording of everything has the names of networks and the addresses of phones nearby. **Never publish one.** The tests keep only what the target board has sent: its header, without content, and with zeros instead of the address of any other device. Of all other frames, only the number is kept.
+
+!!! info "Blog, in Korean: Wi-Fi"
+    | Post | Topic |
+    |---|---|
+    | [IEEE 802.11 L1/2 와 Ethernet De/Encapsulation](https://ahyuo79.blogspot.com/2018/07/ieee-80211-l2.html) | Frames and terms of IEEE 802.11 |
+    | [ESP32 WIFI 관련자료 정리](https://ahyuo79.blogspot.com/2022/02/esp32-wifi.html) | Wi-Fi of an ESP32, and its problems |
+
+    All posts: [RF-WIFI](https://ahyuo79.blogspot.com/search/label/RF-WIFI) · [NET-WIFI](https://ahyuo79.blogspot.com/search/label/NET-WIFI) · [MCU-ESP32-WIFI](https://ahyuo79.blogspot.com/search/label/MCU-ESP32-WIFI)
 
 ### Wi-Fi Sniffer Tests
 

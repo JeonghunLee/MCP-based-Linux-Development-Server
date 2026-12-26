@@ -111,6 +111,15 @@ They are in `~/workspace/mcp/tools/`, so nothing is installed into the system.
 | `openocd-esp32` of Espressif | Flash and debug `Board-ESP32` | The OpenOCD 0.12 of Ubuntu can stop an ESP32, but cannot write its flash |
 | `xtensa-esp32-elf-gdb` | Breakpoints and variables | Part of ESP-IDF |
 
+!!! info "Blog, in Korean: ESP32 and ESP-IDF"
+    | Post | Topic |
+    |---|---|
+    | [ESP32 관련구성 및 VSCode](https://ahyuo79.blogspot.com/2021/03/esp32-vscode.html) | ESP32 boards and ESP-IDF |
+    | [Cmake 와 Kconfig](https://ahyuo79.blogspot.com/2022/10/cmake-kconfig.html) | CMake and Kconfig, as ESP-IDF uses them |
+    | [ESP32 와 FreeRTOS](https://ahyuo79.blogspot.com/2021/10/esp32-freertos.html) | FreeRTOS on an ESP32 |
+
+    All posts: [MCU-ESP32](https://ahyuo79.blogspot.com/search/label/MCU-ESP32) · [MCU-ESP32S3](https://ahyuo79.blogspot.com/search/label/MCU-ESP32S3) · [MCU-ESP32-Env](https://ahyuo79.blogspot.com/search/label/MCU-ESP32-Env)
+
 ## Pipelines
 
 <br/>
@@ -157,6 +166,15 @@ Two more checks are steps of the pipeline `Board-ESP32`, because they need the f
 !!! bug "Found by these tests"
     `CT-JTAG-001` failed each time directly after OpenOCD had used the adapter: one old byte was left in the FT2232H. The test now discards it first.
 
+!!! info "Blog, in Korean: JTAG with an ESP32"
+    | Post | Topic |
+    |---|---|
+    | [ESP32 OpenOCD 와 GDB 사용](https://ahyuo79.blogspot.com/2021/04/esp32-openocd.html) | OpenOCD and GDB |
+    | [ESP32 OpenOCD 설정 과 VS Code 설정](https://ahyuo79.blogspot.com/2021/08/esp32-openocd-gdb-on-window.html) | OpenOCD on Windows, and VS Code |
+    | [ESP32 OpenOCD 및 Python 관리](https://ahyuo79.blogspot.com/2021/05/esp32-openocd-python.html) | OpenOCD, `gdbgui`, and versions of Python |
+
+    All posts: [OpenOCD](https://ahyuo79.blogspot.com/search/label/OpenOCD) · [MCU-ESP32-Env](https://ahyuo79.blogspot.com/search/label/MCU-ESP32-Env)
+
 ## Tests Inside the Firmware
 
 <br/>
@@ -189,3 +207,16 @@ lnxdev-board-test run "CT-ESP32-*" --fixture-mode hil --approved
 
 !!! success "Next"
     Repeat a test and compare speeds in [Speed of the Repetition](../pytest_framework.md#speed-of-the-repetition).
+
+!!! info "Blog, in Korean: Memory, crash, and Wi-Fi of an ESP32"
+    | Post | Topic |
+    |---|---|
+    | [ESP32 의 Memory 구성-1 (Address Map)](https://ahyuo79.blogspot.com/2021/12/esp32-memory.html) | Memory 1: address map |
+    | [ESP32 의 Memory 구성-2 (Internal Memory)](https://ahyuo79.blogspot.com/2022/01/esp32-memory-2-internal-memory.html) | Memory 2: internal memory |
+    | [ESP32 의 Memory 구성-3 (External Memory-1)](https://ahyuo79.blogspot.com/2022/02/esp32-memory-3-external-memory-1.html) | Memory 3: external memory |
+    | [ESP32 의 Memory 구성-4 (External Memory-2)](https://ahyuo79.blogspot.com/2022/02/esp32-memory-4-external-memory-2.html) | Memory 4: external memory, continued |
+    | [ESP32 의 Memory 구성-5 (Software 분석 )](https://ahyuo79.blogspot.com/2022/04/esp32-memory-5-software.html) | Memory 5: the software side |
+    | [ESP32 Backtrace 와 addr2line](https://ahyuo79.blogspot.com/2021/05/esp32-backtrace-addr2line.html) | Backtrace after a crash |
+    | [ESP32 WIFI 관련자료 정리](https://ahyuo79.blogspot.com/2022/02/esp32-wifi.html) | Wi-Fi of an ESP32, and its problems |
+
+    All posts: [MCU-ESP32-MEM](https://ahyuo79.blogspot.com/search/label/MCU-ESP32-MEM) · [MCU-ESP32-WIFI](https://ahyuo79.blogspot.com/search/label/MCU-ESP32-WIFI)

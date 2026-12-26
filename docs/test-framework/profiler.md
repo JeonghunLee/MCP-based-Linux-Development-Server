@@ -54,6 +54,17 @@ flowchart LR
 
 `--with` belongs to a [step of a pipeline](../tools/pipeline.md#steps). The most important lines are in the report, and the whole output is in `run-001/profiling/`. For a program on a Linux board, use `step load --ssh "..."`.
 
+!!! info "Blog, in Korean: Profile and trace"
+    | Post | Topic |
+    |---|---|
+    | [Debug/Profile Tools](https://ahyuo79.blogspot.com/2015/09/debug-tool.html) | Overview of debug and profile tools |
+    | [Yocto User Config 의 Profiling and Tracing](https://ahyuo79.blogspot.com/2020/04/yocto-profiling-and-tracing.html) | Profiling and tracing on an embedded Linux |
+    | [ftrace 와 systrace](https://ahyuo79.blogspot.com/2020/05/ftrace-systrace.html) | Links about `ftrace` and `systrace` |
+    | [Trace Compass](https://ahyuo79.blogspot.com/2019/10/trace-compass.html) | Trace Compass |
+    | [Ecplise 혹은 Trace Compass 의 LTTng 이용](https://ahyuo79.blogspot.com/2020/07/ecplise-lttng-trace-compass.html) | LTTng with Trace Compass |
+
+    All posts: [Debug-Profile](https://ahyuo79.blogspot.com/search/label/Debug-Profile) · [Debug-Trace](https://ahyuo79.blogspot.com/search/label/Debug-Trace)
+
 ## Firmware Profilers
 
 <br/>
@@ -184,6 +195,14 @@ Lists the Linux processes that use the most memory.
 | **AI agent** | `get_memory_usage` |
 | Method | Reads `/proc` |
 | Next step | Give the PID to `get_cpu_profile` |
+
+!!! info "Blog, in Korean: State of a Linux server"
+    | Post | Topic |
+    |---|---|
+    | [Proc 기본정보 사용](https://ahyuo79.blogspot.com/2017/02/proc.html) | What is in `/proc` |
+    | [Kernel dmesg 및 debug 관련정보](https://ahyuo79.blogspot.com/2016/02/kernel-message.html) | Messages of the kernel, `dmesg` |
+
+    All posts: [Debug-Kernel](https://ahyuo79.blogspot.com/search/label/Debug-Kernel) · [Debug-Info](https://ahyuo79.blogspot.com/search/label/Debug-Info)
 
 ## In a Fixture
 

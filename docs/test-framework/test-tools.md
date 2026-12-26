@@ -96,6 +96,15 @@ A debugger. It stops a program and shows where it is and what its variables cont
 !!! danger "Debugging changes the board"
     GDB can stop the firmware and write to its memory. On real hardware, an agent must ask for approval first, and lock the board.
 
+!!! info "Blog, in Korean: GDB"
+    | Post | Topic |
+    |---|---|
+    | [ESP32 OpenOCD 와 GDB 사용](https://ahyuo79.blogspot.com/2021/04/esp32-openocd.html) | GDB with an ESP32 |
+    | [VS Code 설정 및 Debug](https://ahyuo79.blogspot.com/2020/06/vs-code-debug.html) | Debug a C program in VS Code |
+    | [GNU binutils 관련 정리](https://ahyuo79.blogspot.com/2014/12/readelf-s.html) | GNU binutils |
+
+    All posts: [Debug-GDB](https://ahyuo79.blogspot.com/search/label/Debug-GDB)
+
 #### OpenOCD
 
 <br/>
@@ -108,6 +117,14 @@ Connects a debug probe with JTAG or SWD to the board.
 | **Also does** | Flash and reset |
 | How | `read_register`, `flash_firmware`, `reset_target`, see [OpenOCD](../tools/serial-and-gdb.md#openocd) |
 | Checked with | `CT-JTAG-*` |
+
+!!! info "Blog, in Korean: OpenOCD"
+    | Post | Topic |
+    |---|---|
+    | [FTDI기반의 OpenOCD 설정 (FT2232)](https://ahyuo79.blogspot.com/2020/02/openocd-ftdi-jtag.html) | OpenOCD with an FT2232 |
+    | [ESP32 OpenOCD 와 GDB 사용](https://ahyuo79.blogspot.com/2021/04/esp32-openocd.html) | OpenOCD with an ESP32 |
+
+    All posts: [OpenOCD](https://ahyuo79.blogspot.com/search/label/OpenOCD)
 
 ### Trace
 
@@ -126,6 +143,13 @@ Writes down each request of a program to the kernel, such as opening a file or w
 | Use it when | A program hangs, or is slow without using the processor |
 | Checked with | `CT-TOOL-001` |
 
+!!! info "Blog, in Korean: strace"
+    | Post | Topic |
+    |---|---|
+    | [strace](https://ahyuo79.blogspot.com/2019/04/strace.html) | Options of `strace`, with examples |
+
+    All posts: [Debug-Trace](https://ahyuo79.blogspot.com/search/label/Debug-Trace)
+
 #### ltrace
 
 <br/>
@@ -138,6 +162,13 @@ Writes down the calls of library functions, such as `malloc` or `write`.
 | **Report shows** | Calls and time of each function |
 | Use it when | You want to know how often a program uses a library |
 | Checked with | `CT-TOOL-006` |
+
+!!! info "Blog, in Korean: ltrace"
+    | Post | Topic |
+    |---|---|
+    | [ltrace](https://ahyuo79.blogspot.com/2018/12/ltrace.html) | Calls of shared libraries with `ltrace` |
+
+    All posts: [Debug-Trace](https://ahyuo79.blogspot.com/search/label/Debug-Trace)
 
 ### Memory and Threads
 
@@ -173,6 +204,13 @@ Checks each access to memory while the program runs. It is a part of `valgrind`.
 
 !!! note "Slow"
     `memcheck` and `helgrind` make a program many times slower, so set `--timeout`, and do not use them for tests of time. They work only for programs of the server. For a tool on a Linux board, use `step packets --ssh "..."`.
+
+!!! info "Blog, in Korean: Memory leaks"
+    | Post | Topic |
+    |---|---|
+    | [메모리 누수 탐지](https://ahyuo79.blogspot.com/2014/03/debug.html) | Ways to find a memory leak |
+
+    All posts: [Debug-Memory](https://ahyuo79.blogspot.com/search/label/Debug-Memory)
 
 #### helgrind
 
@@ -222,8 +260,14 @@ Records the packets of the network while a step or a test runs.
 !!! warning "Limits"
     The packets are recorded on the computer, not on the wire, so electrical problems are not visible. Use an [oscilloscope or logic analyzer](test-equipment.md) for these.
 
-!!! info "Read more"
-    Blog, in Korean: [tcpdump](https://ahyuo79.blogspot.com/2015/09/tcpdump.html)
+!!! info "Blog, in Korean: Network"
+    | Post | Topic |
+    |---|---|
+    | [TCPDUMP 사용법](https://ahyuo79.blogspot.com/2015/09/tcpdump.html) | Options of `tcpdump` |
+    | [Android 의 TCPDUMP 설치 및 Linux Tool 설치(bash)](https://ahyuo79.blogspot.com/2015/03/httpsearchme.html) | `tcpdump` on Android |
+    | [netstat 의 기본이용법 및 network 문제파악](https://ahyuo79.blogspot.com/2019/03/netstat.html) | `netstat`, and finding network problems |
+
+    All posts: [Debug-Network](https://ahyuo79.blogspot.com/search/label/Debug-Network) · [NET-Packet Sniffer](https://ahyuo79.blogspot.com/search/label/NET-Packet%20Sniffer)
 
 #### usbmon
 
@@ -240,8 +284,17 @@ Records the USB transfers. It belongs to the Linux kernel.
 | **Report shows** | Transfers of each USB device |
 | State | Not tried with a real device yet. **Not possible in WSL** |
 
-!!! info "Read more"
-    Blog, in Korean: [USB transfers in Linux](https://ahyuo79.blogspot.com/2014/11/usb-host-gadget-debug-2.html)
+!!! info "Blog, in Korean: USB in Linux"
+    | Post | Topic |
+    |---|---|
+    | [Linux USB Host URB 분석](https://ahyuo79.blogspot.com/2014/11/usb-host-gadget-debug-2.html) | USB transfers (URB) of a Linux host |
+    | [Linux USB Descriptor 분석방법-1](https://ahyuo79.blogspot.com/2017/10/linux-usb-1.html) | USB descriptors in Linux 1 |
+    | [Linux USB Descriptor 분석방법-2](https://ahyuo79.blogspot.com/2014/11/usb-debug.html) | USB descriptors in Linux 2 |
+    | [USB Device Descriptor 기본구조](https://ahyuo79.blogspot.com/2014/10/usb-device-descriptor.html) | How a descriptor is built |
+    | [USB OTG (Gadget) 이해 및 설정](https://ahyuo79.blogspot.com/2020/11/usb-device-gadget-cdc.html) | Linux as a USB device: gadget |
+    | [USB OTG (Gadget Config FS) 사용법](https://ahyuo79.blogspot.com/2020/11/usb-otg-gadget-config-fs.html) | Gadget with ConfigFS |
+
+    All posts: [IF-USB](https://ahyuo79.blogspot.com/search/label/IF-USB) · [Debug-USB](https://ahyuo79.blogspot.com/search/label/Debug-USB) · [IF-USB-DEVICE](https://ahyuo79.blogspot.com/search/label/IF-USB-DEVICE)
 
 #### Wireshark
 
@@ -267,8 +320,13 @@ With `tshark`, after `sudo apt install tshark`:
 | **Which USB transfers failed?** | `tshark -r usb.pcap -Y "usb.urb_status != 0"` |
 | How much data for each USB endpoint? | `tshark -r usb.pcap -T fields -e usb.endpoint_address -e usb.data_len` |
 
-!!! info "Read more"
-    Blog, in Korean: [USB with Wireshark](https://ahyuo79.blogspot.com/2016/04/wireshark-usb.html) · [RTSP and H.264 with Wireshark](https://ahyuo79.blogspot.com/2016/12/wireshark-rtsp-h264.html)
+!!! info "Blog, in Korean: Wireshark"
+    | Post | Topic |
+    |---|---|
+    | [Wireshark를 이용하여 Window에서 USB 분석](https://ahyuo79.blogspot.com/2016/04/wireshark-usb.html) | USB with Wireshark on Windows |
+    | [Wireshark로 RTSP 와 H.264 분석](https://ahyuo79.blogspot.com/2016/12/wireshark-rtsp-h264.html) | RTSP and H.264 with Wireshark |
+
+    All posts: [Tool-Wireshark](https://ahyuo79.blogspot.com/search/label/Tool-Wireshark)
 
 ### In a Fixture
 

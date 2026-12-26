@@ -92,4 +92,4 @@ After 1000 jobs, the next number starts by itself. Every server has its own fold
 | GitHub cannot be reached | The result of the pipeline stays the same, and the report is in `result/<job_id>` as always |
 
 !!! danger "The results can be public"
-    Published are the names of the pipeline, board, and steps, times, measured values, the tested commit, and all SVG files of the job. Error lines and the summary are only published with `publish_details = true`; that hides the home directory, account, host name, and IP addresses, but not other internal details.
+    Published are the names of the pipeline, board, and steps, times, measured values, the tested commit, and all SVG files of the job. Logs, error lines, and the summary are only published with `publish_details = true` in `[db_branch]`; that hides the home directory, account, host name, IP and MAC addresses, and the serial numbers in `/dev/serial/by-id`, but not other internal details.

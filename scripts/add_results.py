@@ -227,6 +227,21 @@ def row(data: dict, known: dict[str, str]) -> str:
     )
 
 
+LOG = re.compile(r"^- \[([\w./-]+)\]\(([\w.-]+/[\w.-]+\.log)\)$", re.MULTILINE)  # a line of the section Log
+
+
+def box(title: str, language: str, text: str) -> str:
+    """Return a closed box with a text of the db branch. Nothing in it may end the code block or include a file."""
+    text = text.replace("```", "'''").replace("8<", "8 <").rstrip().replace("\n", "\n    ")
+    return f'??? example "{title}"\n\n    ```{language}\n    {text}\n    ```\n'
+
+
+def show_log(match: re.Match, folder: Path) -> str:
+    """Show the text of a log below its name, instead of only a link to the file."""
+    path = folder / match[2]
+    return box(match[1], "text", path.read_text(encoding="utf-8")) if path.is_file() else match[0]
+
+
 def add_ways_back(results: list[dict], root: Path, known: dict[str, str]) -> None:
     """Every result page links to the list of all results and to the other results of the same test.
 
@@ -245,6 +260,9 @@ def add_ways_back(results: list[dict], root: Path, known: dict[str, str]) -> Non
             if place is not None:
                 lines.insert(place + 1, f"| GitHub Issue | {issue} |")
         lines[1:1] = ["", f"{back} · See the [other results of this test](#other-results)"]
+        report = json.dumps({key: value for key, value in data.items() if key != "db_branch"}, indent=2, ensure_ascii=False)
+        lines += ["", "## JSON", "", f"The summary of the report, for programs: [{data['job_id']}.json]({data['job_id']}.json)", ""]
+        lines += box("Summary of the report", "json", report).split("\n")
         lines += ["", "## Other Results", "", f"The latest results of {test_of(data)[0]}, {data['board']}:", ""]
         lines += ["| Date | Server | Result | Failed runs |", "|---|---|---|---|"]
         for other in same[:SAME]:
@@ -253,6 +271,7 @@ def add_ways_back(results: list[dict], root: Path, known: dict[str, str]) -> Non
             result = "failed" if statistics["failed_runs"] else "passed"
             lines.append(f"| {link} | {server_link(other['server'], known, '../')} | **{result}** | {statistics['failed_runs']} of {statistics['runs']} |")
         text = re.sub(r"^\*\*What the picture shows:\*\* (.+)$", r'!!! info "What the picture shows"\n    \1', "\n".join(lines), flags=re.MULTILINE)
+        text = LOG.sub(lambda match: show_log(match, page.parent), text)
         page.write_text(f"{text}\n\n{back}\n", encoding="utf-8")
 
 

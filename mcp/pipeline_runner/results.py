@@ -266,6 +266,8 @@ def redact(text: str) -> str:
     for name, shown in ((getpass.getuser(), "<user>"), (socket.gethostname(), "<server>")):
         text = re.sub(rf"\b{re.escape(name)}\b", shown, text)
     text = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<address>", text)
+    text = re.sub(r"\b[0-9A-Fa-f]{2}(?:([:-])[0-9A-Fa-f]{2})(?:\1[0-9A-Fa-f]{2}){4}\b", "<mac>", text)
+    text = re.sub(r"(/dev/serial/by-id/)[^\s'\",;)]+", r"\1<adapter>", text)  # has the serial number
     return text.replace("```", "'''").replace("@", "@\u200b")  # do not end the code block or notify anyone
 
 

@@ -36,6 +36,7 @@ SERVER_FILE = "server.json"  # in the folder of each server: what the page Remot
 MOST_REPORTS = 1000  # on one branch; then the next one starts, so that no branch grows without end
 MOST_ROWS = 100  # in the overview of a branch
 MOST_IMAGES, IMAGE_BYTES = 60, 1_000_000
+MOST_LOGS, LOG_LINES, LINE_CHARACTERS = 40, 300, 300  # the end of each log; the server keeps all of it
 ATTEMPTS = 6  # other servers may push at the same time
 GIT_SECONDS = 120
 PAGE_SECONDS = 420  # until GitHub has built the site again; it usually needs one or two minutes
@@ -61,11 +62,15 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
     files = {f"{data['job_id']}/{_image_name(path, results.path)}": path for _, path in images}
     captures = [(_title(title), name) for (title, _), name in zip(images, files)]
     page = public_page(data, captures)
+    logs = {}
     if settings.publish_details:
+        logs = public_logs(results, reports)
         if problems := describe_problems(reports, warnings=True):
             page += f"\n## Errors and Warnings\n\n{_block(redact(problems))}"
         if summary:
             page += f"\n## Summary by the Local LLM (unverified)\n\n{_block(redact(summary))}"
+        if logs:  # scripts/add_results.py shows the text of each file here
+            page += "\n## Log\n\n" + "".join(f"- [{title}]({data['job_id']}/{name})\n" for name, (title, _) in logs.items())
     try:
         server = describe_server(settings.server, settings.former_names)
     except Exception as exc:  # the result is more important
@@ -74,7 +79,7 @@ def publish(config: PipelineConfig, results: ResultFolder, reports: list[Pipelin
     for attempt in range(1, ATTEMPTS + 1):
         with tempfile.TemporaryDirectory(prefix="db-branch-") as folder:
             branch = _open(Path(folder), settings)
-            _add(Path(folder), data, page, files)
+            _add(Path(folder), data, page, files, {f"{data['job_id']}/{name}": text for name, (_, text) in logs.items()})
             if server:
                 _add_server(Path(folder), server)
             if _push(Path(folder), settings, branch, f"result: {settings.server} {data['job_id']}", attempt == ATTEMPTS):
@@ -137,6 +142,24 @@ def wait_for_page(published: Published, seconds: float = PAGE_SECONDS) -> bool:
             if time.monotonic() >= end:
                 return False
         time.sleep(min(10, seconds))
+
+
+def public_logs(results: ResultFolder, reports: list[PipelineReport]) -> dict[str, tuple[str, str]]:
+    """Return the name, title, and end of each log of the last run, and of the first failed run, without internal details."""
+    failed = next((report for report in reports if not report.passed), reports[-1])
+    logs = {}
+    for folder in dict.fromkeys((Path(failed.folder), Path(reports[-1].folder))):
+        for path in sorted(folder.rglob("*.log")):
+            lines = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", path.read_text(encoding="utf-8", errors="replace")).splitlines()
+            if not any(line.strip() for line in lines) or len(logs) == MOST_LOGS:
+                continue
+            lines = [re.sub(r"\bb(['\"])(?:(?!\1).)*\\x.*?\1", "<bytes>", line) for line in lines]  # can be addresses of other devices
+            text = [re.sub(r"[^\t\x20-\x7e\xa0-\uffff]", "?", line)[:LINE_CHARACTERS] for line in redact("\n".join(lines)).split("\n")]
+            if len(text) > LOG_LINES:
+                text = [f"... the first {len(text) - LOG_LINES} lines are only on the server", *text[-LOG_LINES:]]
+            title = re.sub(r"[^\w./-]", "_", redact(path.relative_to(results.path).as_posix()))
+            logs[title.replace("/", "-")] = (title, "\n".join(text) + "\n")
+    return logs
 
 
 def public_data(config: PipelineConfig, results: ResultFolder, reports: list[PipelineReport], server: str) -> dict:
@@ -309,11 +332,13 @@ def _open(folder: Path, settings: DbBranchConfig) -> str:
     return branch
 
 
-def _add(folder: Path, data: dict, page: str, images: dict[str, Path]) -> None:
+def _add(folder: Path, data: dict, page: str, images: dict[str, Path], logs: dict[str, str]) -> None:
     target = folder / FOLDER / data["server"]
-    (target / data["job_id"] if images else target).mkdir(parents=True, exist_ok=True)
+    (target / data["job_id"] if images or logs else target).mkdir(parents=True, exist_ok=True)
     for name, image in images.items():
         (target / name).write_bytes(image.read_bytes())
+    for name, text in logs.items():
+        (target / name).write_text(text, encoding="utf-8")
     (target / f"{data['job_id']}.md").write_text(page, encoding="utf-8")
     (target / f"{data['job_id']}.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     (folder / "README.md").write_text(_overview(folder), encoding="utf-8")

@@ -269,6 +269,19 @@ def test_continuous_tests_count_all_runs(monkeypatch):
     assert "CT-A-002" not in table
 
 
+def test_instrument_that_is_a_board_is_in_the_table_of_boards(monkeypatch):
+    monkeypatch.syspath_prepend(Path(__file__).parents[2] / "scripts")
+    from add_results import board_tables
+
+    sniffer = ["wifi-sniffer", "Listens to Wi-Fi on ESP32-S3-DevKitC-1", "no board", "303a:4001", "-", "Connected"]
+    adapter = ["ft2232", "Adapter on ESP-Prog", "board-a", "0403:6010", "-", "Connected"]
+    lines = board_tables([], [["USB-UART", "board-a", "ft2232", "115200 baud", "Connected"]], [sniffer, adapter])
+    assert lines[3:] == [
+        "| **board-a** | Real | USB-UART | Connected |",
+        "| **ESP32-S3-DevKitC-1** | Real, used as the instrument [wifi-sniffer](#setup-equipment) | USB | Connected |",
+    ]
+
+
 @pytest.mark.parametrize(
     "data, names",
     [

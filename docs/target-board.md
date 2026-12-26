@@ -53,6 +53,18 @@ flowchart LR
     style Boards fill:#e6498011,stroke:#e64980,stroke-dasharray:5 5
 ```
 
+### Boards in Use
+
+| Board | Real or virtual | What it does here | Connection |
+|---|---|---|---|
+| **ESP32** | Real | The board that is tested: `Board-ESP32` | USB-UART and USB-JTAG through an [FTDI adapter](test-framework/test-equipment.md#ftdi) |
+| **ESP32-S3** (DevKitC-1) | Real | The [Wi-Fi sniffer](test-framework/test-equipment.md#wi-fi-sniffer): it listens to the ESP32 | Its own USB port |
+| **ESP32**, imitated | Virtual | The same firmware without hardware: `Sim-ESP32` | QEMU |
+| **Cortex-M3** | Virtual | A small example: `sim-1` | QEMU |
+
+!!! info "The ESP32-S3 is a board and an instrument"
+    It is a real board with its own firmware. In a test it **measures** another board, so its settings are in the test equipment, and the ESP32 is the **Target Board** of the result.
+
 ## Main MCP to Pipeline
 
 <br/>

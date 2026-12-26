@@ -256,6 +256,8 @@ def add_ways_back(results: list[dict], root: Path, known: dict[str, str]) -> Non
         page.write_text(f"{text}\n\n{back}\n", encoding="utf-8")
 
 
+BOARD_USB = "303a:"  # Espressif: the USB port of the processor itself, so this instrument is a board with our firmware
+
 SERVER_TABLES = [  # title, key in server.json, columns
     ("Operating System", "system", ("Item", "Value")),
     ("Settings", "software", ("Item", "Value")),  # this software and its settings
@@ -342,10 +344,14 @@ def setting_tables(rows: list[list[str]], prefix: str = "") -> list[str]:
     return lines
 
 
-def board_tables(rows: list[list[str]], interfaces: list[list[str]]) -> list[str]:
-    """Return an overview of the boards with their connections, and the settings of each one."""
+def board_tables(rows: list[list[str]], interfaces: list[list[str]], equipment: list[list[str]] = ()) -> list[str]:
+    """Return an overview of the boards with their connections, and the settings of each one.
+
+    An instrument can be a board itself, such as an ESP32-S3 that is the Wi-Fi sniffer.
+    """
+    instruments = [row for row in equipment if any(cell.startswith(BOARD_USB) for cell in row)]
     names = [*dict.fromkeys([row[0].removeprefix(BOARD) for row in rows if row[0].startswith(BOARD)] + [row[1] for row in interfaces])]
-    if not names:
+    if not names and not instruments:
         return ["", "None."]
     lines = ["", "| Target Board | Real or virtual | Interfaces | State |", "|---|---|---|---|"]
     for name in names:
@@ -353,6 +359,9 @@ def board_tables(rows: list[list[str]], interfaces: list[list[str]]) -> list[str
         virtual = any(row[2] == "QEMU" for row in own)
         states = ", ".join(dict.fromkeys(row[4] for row in own)) or "-"
         lines.append(_row([f"**{name}**", "Virtual, with QEMU" if virtual else "Real", ", ".join(row[0] for row in own) or "none", states]))
+    for name, what, *_, state in instruments:
+        product = what.rpartition(" on ")[2]
+        lines.append(f"{_row([f'**{product}**'])[:-1]}| Real, used as the instrument [{_row([name])[2:-2]}](#setup-equipment) | USB | {_row([state])[2:]}")
     return lines + setting_tables(rows, BOARD)
 
 
@@ -397,7 +406,7 @@ def server_page(data: dict, results: list[dict], known: dict[str, str]) -> str:
     for title, key, columns in SERVER_TABLES:
         settings = data.get("settings", [])  # from version 0.9.0
         if key == "boards":
-            lines += ["", f"## {title}", *board_tables(settings, data["interfaces"])]
+            lines += ["", f"## {title}", *board_tables(settings, data["interfaces"], data["equipment"])]
             continue
         rows = data[key]
         if key in ("programs", "tests"):

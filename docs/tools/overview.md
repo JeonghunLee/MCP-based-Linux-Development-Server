@@ -1,9 +1,44 @@
-# Tool Overview
+# Overview
 
 <br/>
 
-!!! abstract "Tool Overview"
-    The tools that agents can call today. Before an agent works on a device itself, it needs the [lock](device-locks.md). Delegated work locks the device on its own.
+!!! abstract "Overview"
+    An AI agent works with two kinds of tools: **MCP tools** for everything that is shared, such as boards and instruments, and **Linux native tools** for its own work on the server.
+    [MCP Tools](#mcp-tools) · [Linux Native Tools](#linux-native-tools)
+
+```mermaid
+flowchart LR
+    A["AI Agent"] -->|shared hardware, <br/> queue, status| M["MCP TOOLS <br/> flash_firmware, <br/> run_test"]
+    A -->|own files <br/> and programs| N["LINUX NATIVE TOOLS <br/> git, make, gdb"]
+    M -->|starts them, <br/> after the lock| N2["Linux native tools <br/> openocd, perf"]
+    N2 --> B["Boards and <br/> instruments"]
+    N --> S["Project <br/> on the server"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    class A entry
+    class M,N focus
+    class N2,B,S result
+```
+
+| | MCP Tools | Linux Native Tools |
+|---|---|---|
+| **What** | Functions of this server that an agent calls | Programs of Linux that an agent or you start in a shell |
+| **Use for** | Boards, instruments, the local LLM, status of all agents | Files, Git, builds, unit tests |
+| Protects shared devices | **Yes**, with a [lock](device-locks.md) | No |
+| Needs a shell on the server | No | Yes |
+| Example | `run_test`, `get_devices` | `git status`, `make` |
+
+## MCP Tools
+
+<br/>
+
+MCP (Model Context Protocol) is how an AI agent calls functions of a server. This server offers the tools below, so that several agents can share the same boards without disturbing each other. Before an agent works on a device itself, it needs the [lock](device-locks.md). Delegated work locks the device on its own.
+
+--8<-- "README.md:mcp-work"
+
+### Typical Order
 
 ```mermaid
 flowchart LR
@@ -23,9 +58,7 @@ flowchart LR
     class DUMP focus
 ```
 
-## Tools
-
-<br/>
+### List of MCP Tools
 
 Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), or to the [Pipeline Runner](pipeline.md). Today all of them are called through one server, `lnxdev-agent_mcp`.
 
@@ -93,13 +126,29 @@ Each tool belongs to the [Main MCP](main-mcp.md), to one [Sub MCP](sub-mcp.md), 
 !!! note "Reading can have side effects"
     Some peripheral registers change when `read_register` reads them, for example flags that clear on read.
 
-## Native Tools and MCP Tools
+## Linux Native Tools
 
 <br/>
 
-MCP is not needed for everything. This table shows what is used for which work:
+These are the usual programs of Linux. MCP is not needed for them: an agent starts them directly in the shell, which is faster and shows the whole output.
 
 --8<-- "README.md:native-tools"
+
+### Native Tools Behind MCP
+
+The MCP tools use Linux native tools as well. They only add the lock, the queue, and the report:
+
+| Sub MCP | Starts these Linux native tools |
+|---|---|
+| Build MCP | `make`, `cmake`, `ninja`, `gcc` |
+| Target Board MCP | `openocd`, `ssh`, `qemu-system-arm`; pyserial for the UART |
+| Debug MCP | `gdb-multiarch`, `openocd` |
+| Profiling MCP | `perf`, and files in `/proc` |
+| Equipment MCP | Digilent WaveForms SDK; SCPI commands for power supplies |
+| Local LLM MCP | `ollama`, `git`, `gh` |
+
+!!! warning "Do not go around the lock"
+    `openocd` or a serial terminal in a shell can disturb the test of another agent. Reserve the device first: `lnxdev-main_mcp use board-a openocd ...`
 
 !!! success "Next"
     Register your boards in [Device Locks](device-locks.md), or start without hardware on the [Virtual Board](virtual-board.md).

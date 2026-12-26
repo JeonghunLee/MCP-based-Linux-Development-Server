@@ -692,6 +692,7 @@ def run_test(
     test_id: Annotated[str, Field(description="A Test ID such as CT-UART-001, a group such as CT-UART-*, or a group of tests.toml")],
     fixture_mode: Annotated[Literal["mock", "hil"], Field(description="hil uses real hardware: ask the user first")] = "mock",
     repeat: Annotated[int, Field(ge=1, le=1000, description="Number of runs, to find rare failures")] = 1,
+    interval_seconds: Annotated[float, Field(ge=0, le=3600, description="Pause between two runs; 0 is as fast as possible. Compare both to find out whether a failure depends on the speed")] = 0,
     wait_seconds: Annotated[float, Field(ge=0, le=50, description="Wait this long for the result")] = 0,
 ) -> TestResult:
     """Run one test or a group in the background, once or repeatedly. It builds and flashes nothing.
@@ -699,7 +700,7 @@ def run_test(
     It locks the instruments that it uses itself. Continue with other work, and call get_test_result later.
     For several steps one after another, such as build, flash, and test, use run_pipeline.
     """
-    return test_jobs.result(test_jobs.start(load_tests(test_id, fixture_mode), repeat), wait_seconds)
+    return test_jobs.result(test_jobs.start(load_tests(test_id, fixture_mode), repeat, interval_seconds), wait_seconds)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))

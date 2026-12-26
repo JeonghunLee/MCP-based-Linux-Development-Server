@@ -55,6 +55,7 @@ lnxdev-board-test run CT-UART-001 --repeat 10                       # one test, 
 lnxdev-board-test run "CT-FTDI-*"                                   # one group
 lnxdev-board-test run smoke                                         # your own group in mcp/pytest/tests.toml
 lnxdev-board-test run CT-FTDI-001 --fixture-mode hil --approved --repeat 100
+lnxdev-board-test run CT-UART-001 --repeat 10 --interval 5          # with a pause of 5 seconds between two runs
 ```
 
 An AI agent does the same with `run_test` and reads the result with `get_test_result`.
@@ -68,6 +69,30 @@ An AI agent does the same with `run_test` and reads the result with `get_test_re
 | Belongs to | Target Board MCP | Pipeline Runner |
 | Status of the Sub MCP | `busy` | `pipeline` |
 
+### Speed of the Repetition
+
+Without `--interval`, the next run starts as soon as the last one has ended. That can be too fast for the hardware, for example when an adapter is not ready again. So compare both speeds with the same number of runs:
+
+| Result | Likely cause |
+|---|---|
+| Fails only **without a pause** | The board or the adapter needs time to recover between two runs |
+| Fails **only with** a pause | Something changes while nothing runs, for example the board sleeps or restarts |
+| Fails with both | It does not depend on the speed: look at the test, the firmware, and the wiring |
+
+| Where | How | Longest pause |
+|---|---|---|
+| Terminal, also for a pipeline | `--interval 5` | 3600 s |
+| AI agent | `interval_seconds` of `run_test` | 3600 s |
+| [GitHub issue](tools/repeat-tests.md#labels) | Label `interval:5`, from the form | 60 s |
+
+The pause is in the report of the job, so that results of different speeds are not mixed up. It is only **between** two runs, not between the steps inside a test.
+
+!!! note "Rare failures need many runs"
+    A failure in 1 of 60 runs needs about 180 runs at each speed before a difference means something.
+
+!!! warning "The instrument is free in the pause"
+    A test locks its instruments for each run. If another job takes one in the pause, the repetition ends and tells who uses it.
+
 ### Mock and HIL
 
 With `hil`, the tests first run once in `mock`, so a test that is broken itself never reaches the hardware.
@@ -76,6 +101,38 @@ With `hil`, the tests first run once in `mock`, so a test that is broken itself 
 |---|---|---|
 | **`mock`** | None: the program imitates the instrument | Not needed |
 | **`hil`** | The real instrument. The run locks it, so nobody else can use it meanwhile | Ask the user, then `--approved` |
+
+## HIL: What Works With Real Hardware
+
+<br/>
+
+| Part | Implemented | Tried with real hardware |
+|---|---|---|
+| **FT2232H**, `CT-FTDI-*` | **Yes**: 11 of 16 tests use only the loopback inside the chip | **Passed** on 2026-12-26: these 11, with a board connected |
+| **Digilent**, `CT-DIGILENT-*` | **Yes**: 6 of 28 tests use only inputs | Needs the WaveForms SDK for Linux on the server, in WSL too; the one of Windows is not enough |
+| Bench, `CT-BENCH-*` | **Yes** | Not yet |
+| **JTAG of the target board**, `CT-JTAG-001` | **Yes**: only the chip number | Works with an ESP32, but **1 of 61 runs failed** on 2026-12-26: a read had no answer. It did not happen again in the next 50 runs, so the cause is still open, see [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) |
+| UART, USB, and network of the target board | Not yet: only `mock` | - |
+| Start from a [GitHub issue](tools/repeat-tests.md) | **Yes**, with `hil = true` in `[issues]` | **Works**: [issue 9](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/9) and [issue 10](https://github.com/JeonghunLee/MCP-based-Linux-Development-Server/issues/10) |
+
+### JTAG of the Target Board
+
+`CT-JTAG-001` is the first test that talks to the chip of a real target board. It needs no firmware of its own and changes nothing in the flash.
+
+| Part | Name | Job |
+|---|---|---|
+| Interface | `test_interfaces/jtag/hil/hil_chip_number.py` | Reads the chip number (IDCODE) through the FT2232H |
+| Fixture | `FIXTURE-015`: JTAG + FT2232H | Connects and releases it. The run locks the adapter, and with it the board |
+| Test | `CT-JTAG-001` | The chip number is valid, and the same in each of 10 reads. If a read has no answer, the result tells which one |
+
+| Rule | Reason |
+|---|---|
+| **Only the chip number is read** | The flash and the memory of the board belong to its owner |
+| No reset, no halt, and the serial port stays closed | The firmware goes on, and its output is not recorded |
+| Drives only TCK, TDI, and TMS | They are the three inputs of JTAG; every other pin stays an input |
+
+!!! warning "Permission for JTAG"
+    The channel must be for JTAG alone: `A = ["jtag"]` in `[equipment.ft2232.channels]` of `pytest.test_equipments.ftdi.toml`. It does not need `allow_outputs = true`, which would also allow the other tests to drive pins.
 
 ## All Tests
 

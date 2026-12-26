@@ -295,4 +295,4 @@ With `result_dir`, reports are also saved in `result/reports`. A result keeps it
     Results named "Answer about ..." are written by the model and can be wrong. In a test it took a process ID in `/proc/loadavg` for the available memory. Compare important values with the unchanged log above the answer.
 
 !!! success "Next"
-    See every tool in [Tool Overview](overview.md).
+    See every tool in [MCP Overview](overview.md).

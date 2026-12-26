@@ -7,6 +7,7 @@ select a test, or a configured pipeline.
 
 import re
 import sys
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -31,7 +32,7 @@ from main_mcp.config import (
 from main_mcp.process_name import show_command
 from pipeline_runner import db_branch, github
 from pipeline_runner.pipeline import PipelineReport
-from pipeline_runner.results import ResultFolder, describe_statistics, measure, redact
+from pipeline_runner.results import ResultFolder, describe_interval, describe_statistics, measure, redact
 from pipeline_runner.test_results import summary_table
 from sub_mcp.boards.devices import lock_for, locks, pipeline_runs, tested_hardware
 from sub_mcp.local_llm.work import describe_problems, summarize
@@ -40,6 +41,7 @@ from sub_mcp.local_llm.work_queue import ticket
 AGENT = "issue-runner"
 REPEAT, RUNNING, PASSED, NEEDS_AGENT = "test:repeat", "test:running", "test:passed", "needs-agent"
 PIPELINE_PREFIX, TEST_PREFIX, MODE_PREFIX, REPEAT_PREFIX = "pipeline:", "id:", "mode:", "repeat:"
+INTERVAL_PREFIX, MOST_INTERVAL = "interval:", 60  # seconds; the runner does nothing else meanwhile
 LOCAL_LLM = "local-llm"
 LOCK_SECONDS = 3600
 MOST_LINES = 200  # of the table of tests in a comment; the result page has all
@@ -135,10 +137,22 @@ def select_repeat(config: IssuesConfig, labels: set[str]) -> int:
     return int(numbers[0])
 
 
-def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str) -> tuple[list[PipelineReport], ResultFolder]:
+def select_interval(labels: set[str]) -> int:
+    """Return the pause between two runs in seconds: 0 without a label."""
+    numbers = [label.removeprefix(INTERVAL_PREFIX) for label in labels if label.startswith(INTERVAL_PREFIX)]
+    if not numbers:
+        return 0
+    if len(numbers) > 1 or not re.fullmatch(r"0|[1-9]\d?", numbers[0]) or int(numbers[0]) > MOST_INTERVAL:
+        raise ToolError(f"The issue can have one label {INTERVAL_PREFIX}<seconds>, up to {MOST_INTERVAL}.")
+    return int(numbers[0])
+
+
+def repeat_pipeline(pipeline: PipelineConfig, count: int, purpose: str, interval: int = 0) -> tuple[list[PipelineReport], ResultFolder]:
     reports, results = [], pipeline_runs.result_folder(pipeline, load_result_dir())
-    results.planned = count
-    for _ in range(count):
+    results.planned, results.interval = count, interval
+    for number in range(count):
+        if number:
+            time.sleep(interval)
         if pipeline.device:
             lock_for(pipeline.device, AGENT, purpose, LOCK_SECONDS)  # extends the lock
         run_id = pipeline_runs.start(pipeline, results)
@@ -201,6 +215,7 @@ def write_comment(pipeline: PipelineConfig, job: ResultFolder, reports: list[Pip
         f"| Equipment | {equipment} |",
         *([f"| Server | {links.server} |"] if links.server else []),
         f"| Failure rate | {describe_statistics(measure(reports))} |",
+        f"| Pause between runs | {describe_interval(job.interval)} |",
         *([f"| Result page | {links.result} |"] if links.result else []),
         *([f"| DB Branch | [report on GitHub]({links.address}) |"] if links.address else []),
     ]
@@ -250,7 +265,7 @@ def release(pipeline: PipelineConfig) -> None:
 
 def handle(config: IssuesConfig, number: int, labels: set[str], received: datetime | None = None) -> str:
     try:
-        pipeline, repeat = select_pipeline(config, labels), select_repeat(config, labels)
+        pipeline, repeat, interval = select_pipeline(config, labels), select_repeat(config, labels), select_interval(labels)
     except ToolError as exc:
         comment(config, number, f"Not started. {exc}\n")
         change_labels(config, number, REPEAT)
@@ -267,7 +282,7 @@ def handle(config: IssuesConfig, number: int, labels: set[str], received: dateti
         change_labels(config, number, REPEAT, RUNNING)
         try:
             started = datetime.now().astimezone()
-            reports, job = repeat_pipeline(pipeline, repeat, purpose)
+            reports, job = repeat_pipeline(pipeline, repeat, purpose, interval)
             release(pipeline)  # the board is not needed for the report
             tested = datetime.now().astimezone()
             links = link_result(pipeline, job, reports, number)

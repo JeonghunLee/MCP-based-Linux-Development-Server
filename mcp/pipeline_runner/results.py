@@ -135,6 +135,7 @@ class ResultFolder:
         self.captures: list[tuple[str, Path]] = []  # titles and SVG files of the last run
         self._text = ""  # of the page, without the summary
         self.planned: int | None = None  # number of runs, if it is known
+        self.interval = 0.0  # seconds of pause between two runs
         self.path: Path | None = None  # created by the first run
         self.summary: dict | None = None  # of all finished runs, as in report.json
 
@@ -183,6 +184,7 @@ class ResultFolder:
             "device": self._device,
             "board": self.board,
             "statistics": asdict(statistics),
+            "interval_seconds": self.interval,
             "failed_runs": self._failed,
             "tests": self.tests,
         }
@@ -227,6 +229,7 @@ class ResultFolder:
             "| | |",
             "|---|---|",
             f"| **Result** | {describe_statistics(statistics)} |",
+            f"| Pause between runs | {describe_interval(self.interval)} |",
             f"| Job | {self.path.name} |",
             f"| Directory | {_code(report.directory)} |",
         ]
@@ -251,6 +254,10 @@ class ResultFolder:
             title = re.sub(r"[\[\]\n|`]", " ", title)
             lines += ["", f"**{title}**", "", f"![{title}]({_link(self.path, str(path))})"]
         return "\n".join(lines) + "\n"
+
+
+def describe_interval(seconds: float) -> str:
+    return f"{seconds:g} s" if seconds else "none, as fast as possible"
 
 
 def redact(text: str) -> str:

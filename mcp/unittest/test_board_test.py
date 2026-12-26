@@ -4,6 +4,7 @@ import asyncio
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -85,5 +86,34 @@ def test_stop(settings, flaky, connect, monkeypatch):
             result = await ok(claude, "stop_test", job_id=1)
             assert result["finished"] and result["runs"] == 0 and result["stopped"]
             assert (await ok(claude, "get_job_status"))["result"] == []
+
+    asyncio.run(scenario())
+
+
+def test_pause_between_runs(settings, flaky):
+    begin = time.monotonic()
+    done = command("run", "CT-A-001", "--repeat", "2", "--interval", "3", "--json")
+    seconds = time.monotonic() - begin
+    result = json.loads(done.stdout)
+    assert result["statistics"]["runs"] == 2 and seconds >= 3, done.stderr
+    report = Path(result["folder"], "report.json")
+    assert json.loads(report.read_text())["interval_seconds"] == 3
+    assert "| Pause between runs | 3 s |" in report.with_suffix(".md").read_text()
+    begin = time.monotonic()
+    assert command("run", "CT-A-001", "--repeat", "1", "--interval", "60").returncode == 1  # the third run fails
+    assert time.monotonic() - begin < 30  # no pause after the last run
+    assert command("run", "CT-A-001", "--interval", "-1").returncode == 2
+
+
+def test_stop_in_a_pause(settings, flaky, connect):
+    async def scenario():
+        async with connect("claude") as claude:
+            await ok(claude, "run_test", test_id="CT-A-001", repeat=2, interval_seconds=600)
+            for _ in range(100):
+                if (await ok(claude, "get_test_result", job_id=1))["runs"] == 1:
+                    break
+                await asyncio.sleep(0.2)
+            result = await ok(claude, "stop_test", job_id=1)
+            assert result["finished"] and result["runs"] == 1 and "between two runs" in result["stopped"]
 
     asyncio.run(scenario())

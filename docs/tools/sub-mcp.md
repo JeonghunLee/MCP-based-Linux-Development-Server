@@ -94,7 +94,7 @@ flowchart LR
 
 ### Status
 
-What `get_mcp_status` shows today is explained in [Tool Overview](overview.md#tools). In the finished system, more is known:
+What `get_mcp_status` shows today is explained in [MCP Overview](overview.md#list-of-mcp-tools). In the finished system, more is known:
 
 --8<-- "README.md:sub-mcp-status"
 
@@ -548,4 +548,4 @@ flowchart LR
 --8<-- "README.md:mcp-servers"
 
 !!! success "Next"
-    See every tool in [Tool Overview](overview.md), or the Master in [Main MCP](main-mcp.md).
+    See every tool in [MCP Overview](overview.md), or the Master in [Main MCP](main-mcp.md).

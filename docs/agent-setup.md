@@ -108,7 +108,7 @@ The extensions add a chat panel next to your files.
 
 ### Connect the MCP Server
 
-1. Install the server, as in [Install](mcp-server.md#install).
+1. Install the server, as in [Install](mcp-server.md#install-from-the-repository).
 2. Register it with the command for your agent in [Connect an Agent](mcp-server.md#connect-an-agent).
 3. Check the connection.
 
@@ -176,7 +176,7 @@ You give each AI Agent a role in the prompt. An agent can change its role, and b
 |---|---|
 | `claude` or `codex` is not found | Open a new terminal, so that it loads the new `PATH` |
 | The `lnxdev` tools are missing | Start a new conversation, then check `claude mcp list` or `codex mcp list` |
-| The server does not connect over SSH | It must not ask for a password. Copy your key, as in [SSH Keys](mcp-server.md#ssh-keys) |
+| The server does not connect over SSH | It must not ask for a password. Copy your key, as in [PC to Server](mcp-server.md#pc-to-server) |
 | Claude Code finds the server only in one project | `claude mcp add` registers it for the current project. Add `--scope user` for all projects |
 
 !!! success "Next"

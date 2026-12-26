@@ -1,0 +1,5 @@
+passed test.alive 0.5 s
+passed test.echo 0 s
+passed test.memory 0 s
+passed test.jtag 2.4 s
+passed test.after-jtag 0 s

@@ -1,0 +1,13 @@
+...                                                                      [100%]
+PASS CT-JTAG-001 HIL
+  reads 10
+  no_answer 0
+  different 1
+PASS CT-JTAG-002 HIL
+  stops 5
+  slowest_stop_ms 110.6
+PASS CT-JTAG-004 HIL
+  words 1024
+  wrong_words 0
+  kbyte_per_s 51.0
+3 passed in 1.13s

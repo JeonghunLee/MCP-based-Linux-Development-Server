@@ -56,7 +56,7 @@ def test_command(settings, tmp_path):
     result = json.loads(done.stdout)
     assert done.returncode == 0 and result["statistics"]["runs"] == 2 and result["board"] == "MOCK"
     assert result["folder"].endswith("-board-test")
-    refused = command("run", "CT-UART-001", "--fixture-mode", "hil")
+    refused = command("run", "CT-USB-001", "--fixture-mode", "hil")
     assert refused.returncode == 2 and "for hil: CT-FTDI-*" in refused.stderr
     assert "is not a Test ID" in command("run", "nothing").stderr
 

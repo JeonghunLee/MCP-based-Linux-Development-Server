@@ -15,6 +15,7 @@ FIXTURE_META = {
     "fixture_id": "FIXTURE-016",
     "interfaces": ["JTAG"],
     "equipments": ["FT2232H"],
+    "board": ["openocd"],
     "modes": {
         "mock": {"enabled": True},
         "hil": {"enabled": True},

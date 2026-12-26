@@ -111,12 +111,14 @@ def pytest_collection_modifyitems(config, items):
 
 
 def _leave_out(config, items):
-    """Remove the tests of a group that need wires, or outputs that the settings of the instrument do not allow."""
+    """Remove the tests of a group that have no hil mode, need wires, or need outputs that the settings do not allow."""
     keep = []
     for item in items:
         marker = item.get_closest_marker("ct").kwargs
         kind = registry[marker["fixture_id"]].get("instrument")
-        if wiring := marker.get("wiring"):
+        if not registry[marker["fixture_id"]]["modes"]["hil"].get("enabled"):
+            config.stash[LEFT_OUT].append(f"{marker['test_id']} has no hil mode yet")
+        elif wiring := marker.get("wiring"):
             config.stash[LEFT_OUT].append(f"{marker['test_id']} needs wires: {wiring}")
         elif marker.get("needs") and (missing := missing_limit(marker["needs"])):
             config.stash[LEFT_OUT].append(f"{marker['test_id']} needs {missing}")
@@ -153,6 +155,7 @@ def pytest_runtest_makereport(item, call):
             "fixture_id": meta["fixture_id"],
             "interfaces": meta["interfaces"],
             "equipments": meta["equipments"],
+            "tools": meta.get("tools", []) + meta.get("profilers", []),
             "seconds": round(report.duration, 3),
             "ended": datetime.now().astimezone().isoformat(timespec="seconds"),
             "metrics": result.metrics,

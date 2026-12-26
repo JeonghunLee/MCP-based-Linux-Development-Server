@@ -88,7 +88,7 @@ The most important lines are in the report. The whole output is in `run-001/prof
 
 <br/>
 
-A fixture will start and stop these tools around a test, so that the test itself can check what they have recorded. It is planned and defined in [Fixtures](fixtures.md#test-tools-and-profiler-in-a-fixture).
+A fixture starts and stops `strace`, `vmstat`, or `tcpdump` around a test, so that the test itself can check what they have recorded: `CT-TOOL-001`, `CT-TOOL-002`, and `CT-NETWORK-002`. See [Fixtures](fixtures.md#test-tools-and-profiler-in-a-fixture).
 
 ## Setup
 

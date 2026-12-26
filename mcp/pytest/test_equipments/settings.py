@@ -16,6 +16,17 @@ def instrument(kind: str) -> tuple[str, DeviceEntry]:
     return next(iter(found.items()))
 
 
+def board_with(connection: str, kind: str = "ftdi") -> tuple[str, DeviceEntry]:
+    """Return the one board that is connected through an instrument and has "serial" or "openocd" in devices.toml."""
+    name, _ = instrument(kind)
+    found = {device: entry for device, entry in load_config().devices.items() if getattr(entry, connection) and name in entry.equipments}
+    if len(found) != 1:
+        raise PermissionError(
+            f'These tests need one board with {connection} and equipments = ["{name}"] in devices.toml. Found: {", ".join(found) or "none"}.'
+        )
+    return next(iter(found.items()))
+
+
 def require_outputs(kind: str, function: str) -> None:
     """Refuse to drive a pin or a supply, unless the settings of the instrument allow it."""
     name, entry = instrument(kind)

@@ -222,8 +222,9 @@ def test_rows(entries: dict[str, DeviceEntry], states: dict[str, str]) -> list[l
             return "Off: it drives pins, and allow_outputs is false"
         if test["test_id"].startswith("CT-JTAG-") and not any(["jtag"] in entries[name].channels.values() for name in names):
             return "No: no channel is only for jtag"
-        if test["fixture_id"] == "FIXTURE-016" and not any(entry.openocd and {*names} & {*entry.equipments} for entry in entries.values()):
-            return "No: no board with openocd is connected"
+        needed = test["board"]
+        if needed and not any(all(getattr(entry, key) for key in needed) and {*names} & {name, *entry.equipments} for name, entry in entries.items()):
+            return f"No: no board with {' and '.join(needed)} is connected"
         return f"Needs wires: {test['wiring']}" if "wiring" in test else "Yes"
 
     return [[test["test_id"], test["description"], "Yes", hil(test)] for test in tests]

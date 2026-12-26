@@ -41,10 +41,10 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 
 | Interface | `mock` | `hil` with a real board |
 |---|---|---|
-| UART | Answers with the same data, and has a bit timing | Not yet as a fixture |
-| USB | Bulk transfers with packet sizes | Not yet as a fixture |
-| Network | Packets with address, port, and delay | Not yet as a fixture |
-| **JTAG** | Connection, transferred data, and chip number | **Chip number**, with an [FT2232H](../pytest_framework.md#jtag-of-the-target-board) |
+| **UART** | Answers with the same data, and has a bit timing | **Echo, ticks, and start** of a board, through an [FT2232H](../pytest_framework.md#uart-of-the-target-board) |
+| USB | Bulk transfers with packet sizes | Not yet: needs a board with USB |
+| Network | Packets with address, port, and delay | Ready, but **not tried**: needs a board with Linux and SSH |
+| **JTAG** | Connection, transferred data, and chip number | **Chip number, processor, and RAM**, with an [FT2232H](../pytest_framework.md#jtag-of-the-target-board) |
 
 !!! info "A real target board today"
     Use the steps of a [pipeline](../tools/pipeline.md) for it: `--expect` and `--send` for the UART, `--ssh` for the network, and `--gdb` for JTAG. Look at a board yourself with [Serial and GDB](../tools/serial-and-gdb.md).
@@ -65,9 +65,17 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | `CT-JTAG-003` | Restart the target board and stop it at its first instruction, 5 times | `FIXTURE-016` | **Yes** | Drives the JTAG channel, and restarts the board |
 | `CT-JTAG-004` | Write patterns to free RAM of the target board and read them back | `FIXTURE-016` | **Yes** | Drives the JTAG channel, and writes free RAM |
 | `CT-NETWORK-001` | Send a network packet and read it back | `FIXTURE-003` | **Yes** | Not yet |
+| `CT-NETWORK-002` | Connect 5 times to the SSH port of the target board, and record the packets and the CPU time | `FIXTURE-014` | **Yes** | **Yes** |
+| `CT-PROFILE-001` | Measure through JTAG where the firmware spends its time: a quarter in the function busy | `FIXTURE-018` | **Yes** | Drives the JTAG channel, and stops the processor for moments |
+| `CT-PROFILE-002` | Find with perf the functions of the test that need the most CPU time | `FIXTURE-019` | **Yes** | **Yes** |
 | `CT-SOFTCORE-001` | Program the FPGA soft core and measure its UART console | `FIXTURE-009` | **Yes** | Not yet |
 | `CT-SYSTEM-001` | Check every interface and instrument in one system test | `FIXTURE-010` | **Yes** | Not yet |
+| `CT-TOOL-001` | Count with strace what the test asks the kernel for while it talks to the UART | `FIXTURE-019` | **Yes** | **Yes** |
+| `CT-TOOL-002` | Measure with vmstat how busy the server is while the test talks to the UART | `FIXTURE-019` | **Yes** | **Yes** |
 | `CT-UART-001` | Data and bit timing of a UART | `FIXTURE-001` | **Yes** | Not yet |
+| `CT-UART-002` | Send patterns to the target board through its UART and get the same back | `FIXTURE-017` | **Yes** | **Yes** |
+| `CT-UART-003` | The target board sends its tick once a second, and none is missing | `FIXTURE-017` | **Yes** | **Yes** |
+| `CT-UART-004` | Restart the target board through JTAG and wait for its first text on the UART, 3 times | `FIXTURE-018` | **Yes** | Drives the JTAG channel, and restarts the board |
 | `CT-USB-001` | Send USB data and read it back | `FIXTURE-002` | **Yes** | Not yet |
 
 <!-- /tests:OTHER -->

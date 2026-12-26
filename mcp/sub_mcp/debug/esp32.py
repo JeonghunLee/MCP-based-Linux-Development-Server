@@ -1,5 +1,6 @@
 """What is special about an ESP32: programs of Espressif, and firmware of several files built with ESP-IDF."""
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -13,6 +14,7 @@ from sub_mcp.debug.elf import read_elf
 EM_XTENSA = 94
 FLASHER_ARGS = "flasher_args.json"  # written by idf.py build: every file of the firmware with its address
 SIZES = {f"{size}MB": size * 2**20 for size in (2, 4, 8, 16)}  # the flash chips that QEMU knows
+RUNNING = 0x3F400020 + 144  # SHA-256 of the ELF file, in the description of the firmware that runs
 INSTALL = "Run scripts/setup_esp_idf.sh on the server."
 
 
@@ -56,6 +58,11 @@ def flash_image(firmware: Path) -> bytes:
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise ToolError(f"Cannot read the firmware in {folder}: {exc!r}") from exc
     return bytes(image)
+
+
+def same_firmware(firmware: Path, words: list[int]) -> bool:
+    """Compare a firmware file with the 8 words at RUNNING. The names of another build would be wrong."""
+    return b"".join(word.to_bytes(4, "little") for word in words) == hashlib.sha256(read_elf(firmware)).digest()
 
 
 def needs_own_openocd(config: str) -> bool:

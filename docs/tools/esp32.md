@@ -104,8 +104,8 @@ Only the first test works with any firmware. The others stop or restart the proc
 | `CT-JTAG-005` | A breakpoint in our firmware is reached | Stops it for a moment |
 | `CT-JTAG-006` | The flash has exactly the firmware that was built | Reads the flash |
 
-!!! danger "The first flash deletes the old firmware for good"
-    The board has a firmware that is not ours. It is erased, never read or copied, and cannot be restored.
+!!! danger "The first flash deletes the firmware on the board"
+    It cannot be restored afterwards. So flash a board only when its firmware is not needed any more.
 
 !!! note "No serial log"
     The results on `board-esp32` come through JTAG. Its UART is not used.

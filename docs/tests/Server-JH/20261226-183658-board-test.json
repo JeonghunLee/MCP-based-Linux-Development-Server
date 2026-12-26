@@ -1,0 +1,92 @@
+{
+  "job_id": "20261226-183658-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-NETWORK-*",
+  "test_id": "CT-NETWORK-*",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 5,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 43.4,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.8,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-NETWORK-001": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "bytes_transferred": [
+          33,
+          33,
+          33
+        ],
+        "packet_count": [
+          1,
+          1,
+          1
+        ],
+        "latency_ms": [
+          1.25,
+          1.25,
+          1.25
+        ],
+        "integrity_error": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "port": [
+          9000,
+          9000,
+          9000
+        ]
+      },
+      "description": "Send a network packet and read it back",
+      "category": "communication",
+      "fixture_id": "",
+      "picture": ""
+    },
+    "CT-NETWORK-002": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0,
+      "values": {
+        "connections": [
+          5,
+          5,
+          5
+        ],
+        "slowest_connection_ms": [
+          1.25,
+          1.25,
+          1.25
+        ]
+      },
+      "description": "Connect 5 times to the SSH port of the target board, and record the packets and the CPU time",
+      "category": "communication",
+      "fixture_id": "FIXTURE-014",
+      "picture": ""
+    }
+  }
+}

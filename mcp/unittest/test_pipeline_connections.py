@@ -501,4 +501,4 @@ def test_bad_devices(config, run, device, message):
 def test_list_with_a_board_of_another_server(config, run):
     config('[pipelines.one]\ndirectory = "DIR"\ndevice = "board-z"\ntest = { a = { expect = "x" } }')
     result = run("list")
-    assert result.returncode == 0 and "board-z is not in devices.toml" in result.stdout, result.stderr
+    assert result.returncode == 0 and "board-z is not in the settings" in result.stdout, result.stderr

@@ -247,7 +247,7 @@ Only if the results should be on a MkDocs site like this one. The repository nee
     ```toml
     [db_branch]
     repository = "owner/name"
-    server = "server-a"
+    server = "Server-JH"     # your own name for this server, so that you recognize its results
     site = "https://owner.github.io/name"
     ```
 

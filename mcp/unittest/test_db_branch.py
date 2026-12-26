@@ -82,7 +82,7 @@ def test_report_and_overview(remote, tmp_path):
     page = show(remote, f"db_result_00:{folder}.md")
     assert "0 of 1 runs failed" in page and "| test.unit | passed | 1.5 | volt = 3.3 |" in page
     assert f"({name}/run-001-wave_1.svg)" in page
-    assert f"| [{name}]({folder}.md) | server-a | hello | MOCK sim-1 | **passed** | 0 of 1 |" in show(remote, "db_result_00:README.md")
+    assert f"| [{name}]({folder}.md) | server-a | - | hello | MOCK sim-1 | **passed** | 0 of 1 |" in show(remote, "db_result_00:README.md")
     assert "secret-token" not in git("log", "--all", "-p", folder=remote)
 
 
@@ -217,7 +217,7 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
     subprocess.run([sys.executable, str(script), "--index", str(index)], cwd=clone, check=True)
     page = (clone / "docs/tests/index.md").read_text()
     assert page.index('=== "db_result_01"') < page.index('=== "db_result_00"')
-    assert f"[hello](server-a/{names[1]}.md) | server-a | none | - | **failed** | 1 of 1 |" in page
+    assert f"](server-a/{names[1]}.md) | - | hello | server-a | none | - | **failed** | 1 of 1 |" in page
     page = (clone / "docs/tests/pipeline-results.md").read_text()
     assert page.count(f"[hello](server-a/{names[1]}.md)") == 2 and page.count(f"[hello](server-a/{names[0]}.md)") == 1
     assert "no results yet" in (clone / "docs/tests/pytest-results.md").read_text()
@@ -226,6 +226,21 @@ def test_results_in_the_documentation(remote, tmp_path, monkeypatch):
         assert text.split("\n")[2].startswith("Go Back to the [Test Results Index](../index.md) or to all [Pipeline Results](../pipeline-results.md)")
         assert f"](../server-a/{other}.md) | server-a |" in text and text.count("this page") == 1
         assert (clone / f"docs/tests/server-a/{name}/run-001-wave_1.svg").exists()
+
+
+@pytest.mark.parametrize(
+    "data, names",
+    [
+        ({"test_id": "CT-A-001", "pipeline": "CT-A-001"}, ("CT-A-001", "-")),  # a single test
+        ({"test_id": "", "pipeline": "hello"}, ("-", "hello")),
+        ({"test_id": "CT-A-001", "pipeline": "hello"}, ("CT-A-001", "hello")),  # a pipeline with a Test ID
+    ],
+)
+def test_test_id_and_pipeline_have_their_own_columns(data, names, monkeypatch):
+    monkeypatch.syspath_prepend(Path(__file__).parents[2] / "scripts")
+    from add_results import names_of
+
+    assert names_of(data) == names
 
 
 def test_answer_to_an_issue_links_to_the_page(remote, tmp_path, monkeypatch, site, capsys):

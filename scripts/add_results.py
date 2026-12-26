@@ -76,13 +76,20 @@ def kind_page(results: list[dict], kind: str) -> str:
     return "\n".join([*lines, "### All Results", "", count, "", *head, *(line(data) for data in results[:ALL_ROWS])])
 
 
+def names_of(data: dict) -> tuple[str, str]:
+    """Return the Test ID and the pipeline, for two columns. A single test has no pipeline, and a pipeline can have no Test ID."""
+    test_id, pipeline = data.get("test_id") or "", data["pipeline"]
+    return test_id or "-", pipeline if pipeline != test_id else "-"
+
+
 def row(data: dict) -> str:
     statistics = data["statistics"]
     if not JOB.fullmatch(data["job_id"]) or not JOB.fullmatch(data["server"]):
         raise ValueError("not a name")
     result = "failed" if statistics["failed_runs"] else "passed"
+    test_id, pipeline = names_of(data)
     return (
-        f"| {date_of(data)} | [{data['pipeline']}]({data['server']}/{data['job_id']}.md) | {data['server']} | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} "
+        f"| [{date_of(data)}]({data['server']}/{data['job_id']}.md) | {test_id} | {pipeline} | {data['server']} | {data.get('target_board', data['board'])} | {data.get('fixture_mode') or '-'} "
         f"| **{result}** | {statistics['failed_runs']} of {statistics['runs']} |"
     )
 
@@ -129,7 +136,7 @@ def tab(branch: str, results: list[dict], root: Path) -> str:
                 print(f"{name} is not a report.")
     rows.sort(reverse=True)
     count = f"Latest {ROWS} of {len(rows)} jobs." if len(rows) > ROWS else f"{len(rows)} jobs."
-    lines = [count, "", "| Date | Test or pipeline | Server | Target Board | Mode | Result | Failed runs |", "|---|---|---|---|---|---|---|"]
+    lines = [count, "", "| Date | Test ID | Test Pipeline | Server | Target Board | Mode | Result | Failed runs |", "|---|---|---|---|---|---|---|---|"]
     lines += [text for _, text in rows[:ROWS]]
     return f'=== "{branch}"\n\n' + "\n".join(f"    {line}" if line else "" for line in lines)
 

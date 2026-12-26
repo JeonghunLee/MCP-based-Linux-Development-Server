@@ -54,6 +54,6 @@ toolsets = ["issues"]   # add "pull_requests" to use pull requests as well
 # all jobs for GitHub issues, which then link to them. The branches are db_result_00, then db_result_01, ... The token needs the permission Contents: Read and write.
 # [db_branch]
 # repository = "owner/name"
-# server = "server-a"       # shown in the results; no real host name if the repository is public
+# server = "Server-JH"      # your own name for this server, shown in the results; no real host name if the repository is public
 # site = "https://owner.github.io/name"   # the MkDocs site that shows the results, if there is one
 # publish_details = false   # true also publishes error lines and the summary

@@ -289,14 +289,16 @@ def _overview(folder: Path) -> str:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             passed = "failed" if data["statistics"]["failed_runs"] else "passed"
-            row = f"| [{data['job_id']}]({FOLDER}/{data['server']}/{data['job_id']}.md) | {data['server']} | {data['pipeline']} "
+            test_id = data.get("test_id") or "-"
+            pipeline = data["pipeline"] if data["pipeline"] != test_id else "-"  # a single test has no pipeline
+            row = f"| [{data['job_id']}]({FOLDER}/{data['server']}/{data['job_id']}.md) | {data['server']} | {test_id} | {pipeline} "
             row += f"| {data['board']} | **{passed}** | {data['statistics']['failed_runs']} of {data['statistics']['runs']} |"
             reports.append((data["job_id"], row))
         except (OSError, ValueError, KeyError, TypeError):
             continue  # a file that somebody has changed
     reports.sort(reverse=True)
     lines = ["# Test Results", "", "Written by the development servers. Do not merge, edit, or delete this branch.", ""]
-    lines += ["| Job | Server | Test or pipeline | Board | Result | Failed runs |", "|---|---|---|---|---|---|"]
+    lines += ["| Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |", "|---|---|---|---|---|---|---|"]
     lines += [row for _, row in reports[:MOST_ROWS]]
     if len(reports) > MOST_ROWS:
         lines += ["", f"The latest {MOST_ROWS} of {len(reports)} reports. All are in `{FOLDER}`."]

@@ -1,0 +1,138 @@
+{
+  "job_id": "20261226-183954-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-SNIFFER-*",
+  "test_id": "CT-SNIFFER-*",
+  "fixture_mode": "mock",
+  "board": "MOCK",
+  "target_board": "imitated (mock)",
+  "equipment": "imitated (mock)",
+  "source": "",
+  "statistics": {
+    "runs": 5,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 43.4,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 1.7,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-SNIFFER-001": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.003,
+      "values": {
+        "frames": [
+          574,
+          574,
+          574
+        ],
+        "skipped_at_the_start_bytes": [
+          37,
+          37,
+          37
+        ]
+      },
+      "description": "Receive Wi-Fi frames through USB: complete, in the order of time, and only of the chosen channel",
+      "category": "communication",
+      "fixture_id": "FIXTURE-026",
+      "picture": ""
+    },
+    "CT-SNIFFER-002": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.003,
+      "values": {
+        "frames": [
+          205,
+          205,
+          205
+        ],
+        "signal_dbm": [
+          -48.18536585365854,
+          -48.18536585365854,
+          -48.18536585365854
+        ],
+        "weakest_dbm": [
+          -52,
+          -52,
+          -52
+        ]
+      },
+      "description": "Hear the target board, and measure how strong its signal is",
+      "category": "functional",
+      "fixture_id": "FIXTURE-026",
+      "picture": "The signal of the board over time. Closer to 0 is stronger: -50 dBm is good, and below -80 dBm frames get lost. A sudden step means that the board, its antenna, or something between them has moved."
+    },
+    "CT-SNIFFER-003": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.002,
+      "values": {
+        "to_everyone": [
+          41,
+          41,
+          41
+        ],
+        "without_answer": [
+          164,
+          164,
+          164
+        ],
+        "to_everyone_repeated_percent": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "without_answer_repeated_percent": [
+          75.0,
+          75.0,
+          75.0
+        ]
+      },
+      "description": "The target board sends a frame again when nobody answers, and never one that is for everyone",
+      "category": "functional",
+      "fixture_id": "FIXTURE-026",
+      "picture": ""
+    },
+    "CT-SNIFFER-004": {
+      "mode": "mock",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.002,
+      "values": {
+        "heard": [
+          287,
+          287,
+          287
+        ],
+        "recorded": [
+          205,
+          205,
+          205
+        ]
+      },
+      "description": "A recording has only the frames of the target board, without content and without other addresses",
+      "category": "functional",
+      "fixture_id": "FIXTURE-026",
+      "picture": ""
+    }
+  }
+}

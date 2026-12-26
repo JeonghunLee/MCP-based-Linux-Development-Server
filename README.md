@@ -4,6 +4,7 @@ Written by the development servers. Do not merge, edit, or delete this branch.
 
 | Job | Server | Test ID | Test Pipeline | Board | Result | Failed runs |
 |---|---|---|---|---|---|---|
+| [20261226-183954-board-test](docs/tests/Server-JH/20261226-183954-board-test.md) | Server-JH | CT-SNIFFER-* | - | MOCK | **passed** | 0 of 5 |
 | [20261226-183937-board-test](docs/tests/Server-JH/20261226-183937-board-test.md) | Server-JH | CT-BENCH-* | - | MOCK | **passed** | 0 of 5 |
 | [20261226-183911-board-test](docs/tests/Server-JH/20261226-183911-board-test.md) | Server-JH | CT-THERMAL-* | - | MOCK | **passed** | 0 of 5 |
 | [20261226-183854-board-test](docs/tests/Server-JH/20261226-183854-board-test.md) | Server-JH | CT-SALEAE-* | - | MOCK | **passed** | 0 of 5 |

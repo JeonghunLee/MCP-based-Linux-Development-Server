@@ -119,6 +119,14 @@ def read_adapters() -> list[UsbAdapter]:
     return adapters
 
 
+def digilent_addresses() -> set[tuple[int, int]]:
+    """Return the bus and the address of each Digilent device, so that nobody opens it as an FT232H."""
+    return {
+        (int(_read(path / "busnum")), int(_read(path / "devnum"))) for path in SYSFS.glob("*")
+        if _read(path / "busnum") and "digilent" in (_read(path / "manufacturer") + _read(path / "product")).lower()
+    }  # fmt: skip
+
+
 def digilent_error(number: str) -> str:
     """Return why a Digilent device cannot be used, or "". number is "auto" or a serial number."""
     numbers = [adapter.serial_number for adapter in read_adapters() if adapter.kind == "digilent"]

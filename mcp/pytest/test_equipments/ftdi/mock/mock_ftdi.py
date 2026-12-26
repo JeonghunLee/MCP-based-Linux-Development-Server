@@ -74,12 +74,12 @@ class MockMPSSEChannel:
 
 
 class MockFTDIController(FTDIBuses):
-    def __init__(self) -> None:
+    def __init__(self, chip: str = "FT2232H") -> None:
         self.connected = False
-        self.channels: tuple[str, ...] = ()
+        self.chip = chip
 
     def connect(self) -> None:
-        self.channels = ("Mock A", "Mock B")
+        self._use_chip(self.chip)
         self.connected = True
 
     def disconnect(self) -> None:

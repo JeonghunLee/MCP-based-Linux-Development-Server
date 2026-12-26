@@ -13,6 +13,8 @@ from fixtures.fixture_012_ftdi import Fixture012, fixture_012
 )
 def test_ftdi_both_channels(fixture_012: Fixture012, ct_result: CTResultRecorder) -> None:
     ftdi = fixture_012.ftdi
+    if len(ftdi.channels) < 2:
+        pytest.skip(f"the {ftdi.chip} has only one channel")
     first, second = ftdi.channels
     data = bytes(range(256)) * 2
     inverted = bytes(value ^ 0xFF for value in data)

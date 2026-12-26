@@ -155,7 +155,7 @@ PROGRAM_KINDS = [  # title, what they are for, and the use of each program
     ("Debug", "Flash a board, stop it, and look inside.", {
         "openocd": "Flash and debug through JTAG or SWD", "openocd-esp32": "The same, for an ESP32", "gdb": "Programs of the server", "gdb-multiarch": "Firmware of a board"}),
     ("Test Tools", "Find out why a program fails.", {
-        "strace": "Calls of the kernel", "ltrace": "Calls of libraries", "valgrind": "Wrong use of memory and threads", "trace-cmd": "What happens inside the kernel"}),
+        "strace": "Calls of the kernel", "ltrace": "Calls of libraries", "valgrind": "Wrong use of memory and threads", "trace-cmd": "What happens inside the kernel", "iverilog": "Simulates the logic of an FPGA"}),
     ("Profilers", "Find out where time and memory are spent.", {"perf": "Functions that need the processor", "time": "Time and memory of one program", "vmstat": "Load of the whole server"}),
     ("Network", "Reach other computers, and look at the packets.", {
         "ssh": "Connection to other computers and boards", "ethtool": "State of a network connection", "tcpdump": "Records packets", "tshark": "Shows what is in the packets"}),
@@ -170,7 +170,7 @@ TEST_KINDS = [  # title, what they check, and the groups: the middle of the Test
         "UART": "Serial connection", "JTAG": "Debug connection to the processor", "USB": "USB connection", "NETWORK": "Network connection"}),
     ("Target Board", "The board itself and its firmware.", {"ESP32": "ESP32 with our test firmware", "BENCH": "Voltage, current, and signals of a board"}),
     ("Test Equipment", "The instruments, so that you can trust what they measure.", {
-        "FTDI": "FTDI adapter", "DIGILENT": "Digilent Analog Discovery 2", "THERMAL": "Thermal camera", "FPGA": "FPGA board"}),
+        "FTDI": "FTDI adapter", "DIGILENT": "Digilent Analog Discovery 2", "SALEAE": "Saleae logic analyzer", "THERMAL": "Thermal camera", "FPGA": "FPGA, also its logic in a simulation"}),
     ("Test Tools and Profilers", "Linux tools that watch a test while it runs.", {"TOOL": "Test tools, such as strace and gdb", "PROFILE": "Profilers: where the time is spent"}),
     ("Several Parts Together", "Data goes through more than one connection.", {
         "BRIDGE": "From USB to UART", "GATEWAY": "From USB to the network", "SOFTCORE": "Processor inside an FPGA", "SYSTEM": "Everything at once"}),

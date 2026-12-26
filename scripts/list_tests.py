@@ -17,9 +17,11 @@ from sub_mcp.boards.known_tests import group_of, hil_text, read_fixtures, read_t
 FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "test_request.yml"
 PAGES = ROOT / "docs" / "test-framework"
 GROUPS = {
-    "FTDI": "FT2232H adapter, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART",
+    "FTDI": "Adapters with an FT2232H, FT4232H, or FT232H, such as an ESP-Prog: the chip, SPI, I2C, JTAG, GPIO, and UART",
     "DIGILENT": "Analog Discovery 2: oscilloscope, logic analyzer, generators, and supplies",
-    "BENCH": "Bench of a board: power supply, start time, digital and analog signals with a Saleae, and multimeters",
+    "SALEAE": "Saleae logic analyzer: digital and analog recording, and decoding",
+    "FPGA": "FPGA: loading, and simulation of its logic with waveforms and the FIFO of an FT2232H",
+    "BENCH": "Bench of a board: power supply, start time, digital and analog signals with a Saleae, pins with a Digilent, and multimeters",
     "THERMAL": "Thermal camera on the target board: parts, hot spots, rise, and final temperature",
 }
 

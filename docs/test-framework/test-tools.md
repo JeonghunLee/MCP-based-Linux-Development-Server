@@ -12,7 +12,7 @@ flowchart LR
     FAIL --> T["Trace <br/> strace, ltrace"]
     FAIL --> M["Memory and threads <br/> memcheck, helgrind"]
     FAIL --> C["Communication <br/> pyserial, tcpdump, usbmon"]
-    FAIL --> W["Signals <br/> GTKWave, MATLAB"]
+    FAIL --> W["Signals <br/> GTKWave, cocotb"]
     D & T & M & C & W --> OUT["Cause in the report"]
 
     classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
@@ -61,60 +61,107 @@ flowchart LR
 !!! warning "WSL has only a part of it"
     WSL is Linux, but Windows still owns the USB devices. They reach WSL over a network connection, which is slower, and there is no `usbmon`. A computer with only Linux does not have these limits, and the same installation works there.
 
-## Which Tool
+## Overview
 
 <br/>
 
-| Question | Tool | On | How |
-|---|---|---|---|
-| **Where did it crash?** | GDB | Server | `step crash --with gdb ./app` |
-| | GDB | Target board | `run_gdb`, or `step check --gdb "..."` |
-| | Crash dump | Target board (Cortex-M) | `get_crash_dump` |
-| **What is in a register?** | OpenOCD, QEMU | Target board | `read_register` |
-| **What does it ask the kernel for, and where does it wait?** | `strace` | Server | `step calls --with strace ./app` |
-| **Which library functions does it call?** | `ltrace` | Server | `step library --with ltrace ./app` |
-| **What happens inside the kernel?** | `ftrace` | Server | **Planned** |
-| **Is memory used wrongly?** | `memcheck` | Server | `step memory --with memcheck ./app` |
-| **Do threads disturb each other?** | `helgrind` | Server | `step threads --with helgrind ./app` |
-| **What does the board print?** | pyserial | Target board | `read_uart_log`, or `step boot --expect "ready"` |
-| **Which packets are sent?** | `tcpdump` | Server | `step network --with tcpdump ./app` |
-| **Which USB transfers?** | `usbmon` | Server | `step usb --with usbmon ./app` |
-| **What does the signal look like?** | GTKWave, MATLAB | Files of a test | [Look at the Waveforms](test-equipment.md#look-at-the-waveforms) |
-
-Names with `_`, such as `run_gdb`, are MCP tools for an AI agent. `step` is a line in the script of a [pipeline](../tools/pipeline.md#steps).
-
-## Debug the Target Board
-
-<br/>
-
-| Tool | Does | Details |
+| Question | Tool | Looks at |
 |---|---|---|
-| **GDB** | Breakpoints, backtraces, and variables | [GDB](../tools/serial-and-gdb.md#gdb) |
-| **OpenOCD** | Connects a debug probe with JTAG or SWD: flash, reset, and registers | [OpenOCD](../tools/serial-and-gdb.md#openocd) |
-| Crash dump | Fault type, cause, and failing instruction. A pipeline does this by itself after a failed test | [Crash Analysis](../tools/crash-analysis.md) |
-| pyserial | Reads and writes the UART | [Serial Port](../tools/serial-and-gdb.md#serial-port) |
-| QEMU | A virtual board, to debug without hardware | [Virtual Board](../tools/virtual-board.md) |
+| **Where did it crash?** | [GDB](#gdb) | Program of the server, or firmware |
+| **What is in a register of the board?** | [OpenOCD](#openocd) | Target board |
+| **What does the board print?** | [pyserial](#pyserial) | Target board |
+| **What does it ask the kernel for, and where does it wait?** | [strace](#strace) | Program of the server |
+| **Which library functions does it call?** | [ltrace](#ltrace) | Program of the server |
+| **Is memory used wrongly?** | [memcheck](#memcheck) | Program of the server |
+| **Do threads disturb each other?** | [helgrind](#helgrind) | Program of the server |
+| **Which packets are sent?** | [tcpdump](#tcpdump) | Network |
+| **Which USB transfers?** | [usbmon](#usbmon) | USB |
+| What is in the packets? | [Wireshark](#wireshark) | File of tcpdump or usbmon |
+| **What does the signal look like?** | [GTKWave](#gtkwave) | File of a test |
+| **Is the logic of an FPGA right?** | [cocotb and Icarus Verilog](#cocotb-and-icarus-verilog) | Simulation |
+| What happens inside the kernel? | `ftrace` | **Planned** |
+
+`step` is a line in the script of a [pipeline](../tools/pipeline.md#steps). Names with `_`, such as `run_gdb`, are MCP tools for an AI agent. The most important lines are in the report, and the whole output is in `run-001/profiling/`.
+
+## GDB
+
+<br/>
+
+A debugger. It stops a program and shows where it is and what its variables contain.
+
+| About | Details |
+|---|---|
+| **Program of the server** | `step crash --with gdb ./app` shows the functions that were running when it crashed |
+| **Firmware** | `run_gdb`, or `step check --gdb "..."`, see [GDB](../tools/serial-and-gdb.md#gdb) |
+| After a failed pipeline | `get_crash_dump` shows the fault, its cause, and the instruction, see [Crash Analysis](../tools/crash-analysis.md) |
+| Without hardware | [QEMU](../tools/virtual-board.md), a virtual board |
+| Checked with | `CT-TOOL-005`: a crash made on purpose is found |
 
 !!! danger "Debugging changes the board"
     GDB can stop the firmware and write to its memory. On real hardware, an agent must ask for approval first, and lock the board.
 
-## Check a Program of the Server
+## OpenOCD
 
 <br/>
 
-Put `--with` before the command of a step:
+Connects a debug probe with JTAG or SWD to the board.
 
-| `--with` | Report shows | The step also fails for |
-|---|---|---|
-| **`memcheck`** | Invalid accesses, uninitialized values, and leaks | **Each memory error** |
-| **`helgrind`** | Data shared by threads without a lock | **Each thread error** |
-| `gdb` | The functions that were running when it crashed | - |
-| `strace` | Number of the system calls and the time in them, also while waiting | - |
-| `ltrace` | Calls of library functions | - |
-| `tcpdump` | Packets of each network connection | - |
-| `usbmon` | Transfers of each USB device | - |
+| About | Details |
+|---|---|
+| **Shows** | Registers of the processor and of the chip |
+| **Also does** | Flash and reset |
+| How | `read_register`, `flash_firmware`, `reset_target`, see [OpenOCD](../tools/serial-and-gdb.md#openocd) |
+| Checked with | `CT-JTAG-*` |
 
-The most important lines are in the report. The whole output is in `run-001/profiling/`, for example `network.pcap` for Wireshark.
+## pyserial
+
+<br/>
+
+Reads and writes the UART, where most boards print their messages.
+
+| About | Details |
+|---|---|
+| **How** | `read_uart_log`, or `step boot --expect "ready"`, see [Serial Port](../tools/serial-and-gdb.md#serial-port) |
+| Checked with | `CT-UART-*` |
+
+## strace
+
+<br/>
+
+Writes down each request of a program to the kernel, such as opening a file or waiting.
+
+| About | Details |
+|---|---|
+| **How** | `step calls --with strace ./app` |
+| **Report shows** | Number of the system calls and the time in them, also while waiting |
+| Use it when | A program hangs, or is slow without using the processor |
+| Checked with | `CT-TOOL-001` |
+
+## ltrace
+
+<br/>
+
+Writes down the calls of library functions, such as `malloc` or `write`.
+
+| About | Details |
+|---|---|
+| **How** | `step library --with ltrace ./app` |
+| **Report shows** | Calls and time of each function |
+| Use it when | You want to know how often a program uses a library |
+| Checked with | `CT-TOOL-006` |
+
+## memcheck
+
+<br/>
+
+Checks each access to memory while the program runs. It is a part of `valgrind`.
+
+| About | Details |
+|---|---|
+| **How** | `step memory --with memcheck ./app` |
+| **Report shows** | Invalid accesses, uninitialized values, and leaks |
+| **The step fails for** | **Each memory error**, even if the program ends without a message |
+| Checked with | `CT-TOOL-003`: a leak made on purpose is found |
 
 !!! example "Screen: memcheck finds two mistakes"
     The program writes five numbers into memory for four, and never frees it. It ends without an error message, but `memcheck` finds both. The colors were added for this page.
@@ -131,55 +178,72 @@ The most important lines are in the report. The whole output is in `run-001/prof
 
     Lines with `malloc` belong to the C library, not to your mistake. The numbers of the lines need a program that was built with `-g`.
 
-!!! note "Slow, and only for programs of the server"
-    `memcheck` and `helgrind` make a program many times slower, so set `--timeout`, and do not use them for tests of time. For a tool on the board, use `step packets --ssh "..."`.
+!!! note "Slow"
+    `memcheck` and `helgrind` make a program many times slower, so set `--timeout`, and do not use them for tests of time. They work only for programs of the server. For a tool on a Linux board, use `step packets --ssh "..."`.
+
+## helgrind
+
+<br/>
+
+Finds data that threads share without a lock. It is also a part of `valgrind`.
+
+| About | Details |
+|---|---|
+| **How** | `step threads --with helgrind ./app` |
+| **The step fails for** | **Each thread error**, also if it went well this time |
+| Use it when | A program fails only sometimes |
+| Checked with | `CT-TOOL-004`: a race made on purpose is found |
+
+## tcpdump
+
+<br/>
+
+Records the packets of the network while a step or a test runs.
+
+| About | Details |
+|---|---|
+| **How** | `step network --with tcpdump ./app` |
+| **Report shows** | Packets of each connection |
+| File | `run-001/profiling/network.pcap` |
+| On a Linux board | `tcpdump -i eth0 -c 1000 -w /tmp/board.pcap`, then copy the file. It shows what the board really received |
+| Checked with | `CT-NETWORK-002`, not tried with a real board yet |
 
 !!! danger "Packets can contain secrets"
     `tcpdump` and `usbmon` record everything on the server while the step runs, also the data of others. The `.pcap` file stays in the result folder and is never published.
 
-## Packet Analysis
+!!! warning "Limits"
+    The packets are recorded on the computer, not on the wire, so electrical problems are not visible. Use an [oscilloscope or logic analyzer](test-equipment.md) for these.
+
+!!! info "Read more"
+    Blog, in Korean: [tcpdump](https://ahyuo79.blogspot.com/2015/09/tcpdump.html)
+
+## usbmon
 
 <br/>
 
-!!! info "Terms"
-    | Term | Meaning |
-    |---|---|
-    | **Wireshark** | A program with a window that shows what is in each packet |
-    | **tshark** | Wireshark for the terminal, so a test can use it |
-    | **`.pcap`** | A file with recorded packets. `tcpdump` writes it, and both read it |
-    | **Retransmission** | A packet that was sent again, because no answer came |
-    | **Endpoint** | One direction of a USB connection, such as "data to the computer" |
+Records the USB transfers. It belongs to the Linux kernel.
 
-!!! question "Why is this important"
-    A test sees only that data is missing. The packets show **who** did not send it: the server, the board, or the connection between them.
-
-| Part | State |
+| About | Details |
 |---|---|
-| Record with `--with tcpdump` or `--with usbmon` | Implemented, not tried with a real board yet |
-| Look at `run-001/profiling/network.pcap` in Wireshark | Copy the file to your PC |
-| Check the packets in a test with `tshark`, as `FIXTURE-006` | **Planned** |
+| **How** | `step usb --with usbmon ./app` |
+| **Report shows** | Transfers of each USB device |
+| State | Not tried with a real device yet. **Not possible in WSL** |
 
-```mermaid
-flowchart LR
-    NET["Network"] --> TD["tcpdump"]
-    USB["USB"] --> UM["usbmon"]
-    TD & UM --> CAP["Recorded packets <br/> .pcap"]
-    OLD["Saved file <br/> for mock"] --> CAP
-    CAP --> TS["TSHARK <br/> counts and filters <br/> planned"]
-    TS --> RES["Passed or failed"]
-    CAP -.->|after a failure| WS["Wireshark <br/> you look at it"]
+!!! info "Read more"
+    Blog, in Korean: [USB transfers in Linux](https://ahyuo79.blogspot.com/2014/11/usb-host-gadget-debug-2.html)
 
-    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
-    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
-    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
-    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
-    class NET,USB,OLD entry
-    class TD,UM,CAP mcp
-    class TS focus
-    class RES,WS result
-```
+## Wireshark
 
-You can use these commands by hand, after `sudo apt install tshark`:
+<br/>
+
+Shows what is in each recorded packet. `tshark` is the same for the terminal.
+
+| About | Details |
+|---|---|
+| **How** | Copy the `.pcap` file to your PC, and open it |
+| In a test | **Planned** for later, as `FIXTURE-006` |
+
+With `tshark`, after `sudo apt install tshark`:
 
 | Question | Command |
 |---|---|
@@ -192,13 +256,117 @@ You can use these commands by hand, after `sudo apt install tshark`:
 | **Which USB transfers failed?** | `tshark -r usb.pcap -Y "usb.urb_status != 0"` |
 | How much data for each USB endpoint? | `tshark -r usb.pcap -T fields -e usb.endpoint_address -e usb.data_len` |
 
-To record on a Linux board itself, run `tcpdump -i eth0 -c 1000 -w /tmp/board.pcap` there, and copy the file. It shows what the board really received.
-
-!!! warning "Limits"
-    The packets are recorded on the computer, not on the wire, so electrical problems are not visible. Use an [oscilloscope or logic analyzer](test-equipment.md) for these. In WSL, `usbmon` is not possible.
-
 !!! info "Read more"
-    Blog, in Korean: [tcpdump](https://ahyuo79.blogspot.com/2015/09/tcpdump.html) · [USB with Wireshark](https://ahyuo79.blogspot.com/2016/04/wireshark-usb.html) · [USB transfers in Linux](https://ahyuo79.blogspot.com/2014/11/usb-host-gadget-debug-2.html) · [RTSP and H.264 with Wireshark](https://ahyuo79.blogspot.com/2016/12/wireshark-rtsp-h264.html)
+    Blog, in Korean: [USB with Wireshark](https://ahyuo79.blogspot.com/2016/04/wireshark-usb.html) · [RTSP and H.264 with Wireshark](https://ahyuo79.blogspot.com/2016/12/wireshark-rtsp-h264.html)
+
+## GTKWave
+
+<br/>
+
+Shows recorded signals, so that you can zoom and measure times.
+
+Tests with an oscilloscope, a logic analyzer, or a simulation save two files for each waveform in `run-001/test/`:
+
+| File | Shows | Open it with |
+|---|---|---|
+| `CT-DIGILENT-004-1.svg` | The important part, also in the published result | A browser |
+| **`CT-DIGILENT-004-1.vcd`** | All samples, to zoom and to measure times | **GTKWave** |
+
+```bash
+sudo apt install gtkwave
+gtkwave ~/workspace/result/<job_id>/run-001/test/CT-DIGILENT-004-1.vcd
+```
+
+Double-click a signal to show it. For voltages, select `Data Format`, then `Analog` and `Step` in its context menu.
+
+!!! example "Screen: a waveform"
+    The picture of `CT-DIGILENT-004` with `mock`: the signal is **simulated**, but a real device gives the same kind of picture.
+
+    ![Square wave of 10 kHz on DIO 0, with equally long high and low parts](../imgs/digilent_pattern.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **Name** at the signal | The pin that was measured |
+    | **High and low parts** | Equally long, so the duty is 50% |
+    | **Time axis** | One period takes 0.1 ms at 10 kHz |
+
+    If the periods are different, look at the clock of the sender. If the line stays high or low, look at the wire first.
+
+!!! note "Python decides, GTKWave only shows"
+    GTKWave needs a screen and cannot tell whether a signal is right. So a test never waits for it. For MATLAB, `capture_waveform` also saves a `.mat` file.
+
+## cocotb and Icarus Verilog
+
+<br/>
+
+Icarus Verilog simulates the logic of an FPGA. cocotb controls it from Python and plays the chips around it.
+
+!!! info "Terms"
+    | Term | Meaning |
+    |---|---|
+    | **FPGA**, **CPLD** | Chips whose logic you program yourself |
+    | **RTL** | The source of this logic, in Verilog or VHDL |
+    | **Simulation** | The computer calculates what each signal does. No board is needed |
+    | **FIFO** | A queue: what goes in first comes out first |
+    | **PWM** | A signal that is high for a part of each period, for example to dim a light |
+
+!!! question "Why is this important"
+    A simulation shows **every** signal inside the logic. On a real FPGA you see only its pins. So a mistake is found before the image for the FPGA is built, which can take long.
+
+```mermaid
+flowchart LR
+    RTL["Logic <br/> fpga/pwm.v"] --> SIM["SIMULATION <br/> Icarus Verilog"]
+    CO["cocotb <br/> fpga/bench_pwm.py"] -->|clock, reset, data| SIM
+    SIM --> VCD["Waveform <br/> .vcd"]
+    VCD --> PY["Test checks <br/> edges and times"]
+    PY --> RES["Passed or failed"]
+    VCD -.->|you look at it| GTK["GTKWave"]
+
+    classDef entry fill:#1c7ed633,stroke:#1c7ed6,stroke-width:2px
+    classDef result fill:#2f9e4433,stroke:#2f9e44,stroke-width:2px
+    classDef focus fill:#f08c0033,stroke:#f08c00,stroke-width:4px,font-weight:bold
+    classDef mcp fill:#7048e833,stroke:#7048e8,stroke-width:2px
+    class RTL,CO entry
+    class SIM focus
+    class VCD,PY mcp
+    class RES,GTK result
+```
+
+```bash
+sudo apt install iverilog
+lnxdev-board-test run "CT-FPGA-*"
+```
+
+!!! example "Screen: a simulated PWM"
+    The picture of `CT-FPGA-002`.
+
+    ![Signal out with five periods each of 25, 50, and 80 percent](../imgs/fpga_pwm.svg)
+
+    | On the screen | Meaning |
+    |---|---|
+    | **`rst_n`** low | The reset at the beginning. `out` must stay low meanwhile |
+    | **`out`** | Always 2 µs from one rising edge to the next, but high for 25%, 50%, and then 80% of it |
+
+    If the periods differ, look at the counter in `pwm.v`.
+
+To test your own logic, put `<name>.v` and `bench_<name>.py` into `mcp/pytest/test_tools/fpga/`, and call `fixture_022.fpga.run("<name>")` in a test. The tests of the FIFO are explained at [FPGA](test-equipment.md#fifo-of-the-ft2232h).
+
+### FPGA Tests
+
+<!-- tests:FPGA -->
+
+| Test ID | What it checks | Fixture | mock | hil |
+|---|---|---|---|---|
+| `CT-FPGA-001` | Program the FPGA and check the JTAG data path | `FIXTURE-004` | **Yes** | Not yet |
+| `CT-FPGA-002` | Simulate a PWM in an FPGA, and check its period and three duties in the waveform | `FIXTURE-022` | **Yes** | Not yet |
+| `CT-FPGA-003` | FIFO of an FT2232H and a simulated FPGA: 4096 random bytes come back, also with pauses | `FIXTURE-022` | **Yes** | Not yet |
+| `CT-FPGA-004` | FIFO of an FT2232H and a simulated FPGA: a counter arrives without lost bytes, also with pauses | `FIXTURE-022` | **Yes** | Not yet |
+| `CT-FPGA-005` | FIFO of an FT2232H and a simulated FPGA: all 256 inputs of a multiplier give the right result | `FIXTURE-022` | **Yes** | Not yet |
+| `CT-FPGA-006` | FIFO of an FT2232H and a simulated FPGA: signals inside the FPGA are recorded and sent | `FIXTURE-022` | **Yes** | Not yet |
+
+<!-- /tests:FPGA -->
+
+Without Icarus Verilog, the tests from `CT-FPGA-002` on are skipped.
 
 ## In a Fixture
 
@@ -213,7 +381,13 @@ A fixture starts and stops `strace`, `vmstat`, or `tcpdump` around a test, so th
 `lnxdev-config --check` shows what is missing, and `lnxdev-config --check --install` installs it, see [Checklist](../mcp-server.md#checklist-of-the-tools). By hand:
 
 ```bash
-sudo apt install gdb gdb-multiarch openocd valgrind strace ltrace tcpdump gtkwave
+sudo apt install gdb gdb-multiarch openocd valgrind strace ltrace tcpdump iverilog
+```
+
+Install `gtkwave` on the computer with a screen where you look at the waveforms:
+
+```bash
+sudo apt install gtkwave
 ```
 
 `tcpdump` needs a permission to capture. This lets every user of the server capture all of its packets, so do it only on a development server:

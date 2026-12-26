@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import csv
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 from main_mcp.config import DeviceEntry
 
@@ -47,6 +50,20 @@ class HILLogic2Controller:
 
     def capture(self, digital: Sequence[int], analog: Sequence[int], during: Callable[[], None] = lambda: None) -> SaleaeCapture:
         """Record the channels, and call "during" at the beginning, for example to switch the board on."""
+        with self._record(digital, analog, during) as capture, tempfile.TemporaryDirectory(prefix="saleae-") as folder:
+            capture.export_raw_data_csv(folder, digital_channels=list(digital), analog_channels=list(analog))
+            return read_capture(Path(folder), digital, analog, self._entry.capture_seconds)
+
+    def decode(self, analyzer: str, settings: dict[str, object], digital: Sequence[int]) -> list[dict[str, str]]:
+        """Record the channels, and return what an analyzer of Logic 2 finds, such as "Async Serial", "SPI", or "I2C"."""
+        with self._record(digital, [], lambda: None) as capture, tempfile.TemporaryDirectory(prefix="saleae-") as folder:
+            table = Path(folder) / "decoded.csv"
+            capture.export_data_table(str(table), [capture.add_analyzer(analyzer, settings=settings)])
+            with table.open(encoding="utf-8-sig", newline="") as source:
+                return list(csv.DictReader(source))
+
+    @contextmanager
+    def _record(self, digital: Sequence[int], analog: Sequence[int], during: Callable[[], None]) -> Iterator[Any]:
         automation, seconds = self._automation, self._entry.capture_seconds
         device = automation.LogicDeviceConfiguration(
             enabled_digital_channels=list(digital),
@@ -61,8 +78,6 @@ class HILLogic2Controller:
         try:
             during()
             capture.wait(timeout_seconds=seconds + CONNECT_SECONDS)
-            with tempfile.TemporaryDirectory(prefix="saleae-") as folder:
-                capture.export_raw_data_csv(folder, digital_channels=list(digital), analog_channels=list(analog))
-                return read_capture(Path(folder), digital, analog, seconds)
+            yield capture
         finally:
             capture.close()

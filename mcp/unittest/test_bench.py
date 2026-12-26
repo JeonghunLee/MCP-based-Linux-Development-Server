@@ -21,10 +21,16 @@ class Any:
 
 class Capture(Any):
     def wait(self, timeout_seconds): pass
+    def add_analyzer(self, name, settings): return (name, settings)
+    def export_data_table(self, filepath, analyzers):
+        assert analyzers == [("Async Serial", {"Input Channel": 0, "Bit Rate (Bits/s)": 115200})]
+        pathlib.Path(filepath).write_text("name,type,start_time,duration,data,error\\nAsync Serial,data,0.1,0.001,0x4F,\\nAsync Serial,data,0.2,0.001,0x4B,\\n")
     def close(self): pathlib.Path(LOG).open("a").write("capture closed\\n")
     def export_raw_data_csv(self, directory, *, digital_channels, analog_channels):
         if digital_channels:
-            rows = ["Time [s],Channel 0", "0.0,0"] + [f"{0.25 + n * 0.0005:.7f},{1 - n % 2}" for n in range(400)] + ["0.6,X"]
+            more = len(digital_channels) - 1
+            head = "Time [s]," + ",".join(f"Channel {channel}" for channel in digital_channels)
+            rows = [head, "0.0,0" + ",0" * more] + [f"{0.25 + n * 0.0005:.7f},{1 - n % 2}" + ",0" * more for n in range(400)] + ["0.6,X" + ",X" * more]
             pathlib.Path(directory, "digital.csv").write_text("\\n".join(rows))
         if analog_channels:
             rows = ["Time [s],Channel 1"] + [f"{n / 1000},{min(3.3, n / 10)}" for n in range(100)]
@@ -142,3 +148,34 @@ def test_exports_of_logic2_that_cannot_be_used(tmp_path):
     path.write_text("\ufeffTime [s],Channel 0\n0,0\n0.1,1\n0.2,1\n", encoding="utf-8")
     capture = read_capture(tmp_path, [0], [], 1)
     assert capture.metrics() == {"D0_edges": 1, "D0_first_edge": 0.1} and capture.level(0, 0.15) == 1
+
+
+def test_the_checks_of_a_saleae(instrument, tmp_path, monkeypatch):
+    code, output = bench(tmp_path, monkeypatch, "", "CT-SALEAE-001")
+    assert code == 0 and "D0_edges 400" in output and "D3_edges 0" in output, output
+    code, output = bench(tmp_path, monkeypatch, "", "CT-SALEAE-003")
+    assert code == 0 and "text OK" in output and "decoded_rows 2" in output, output
+
+
+def test_pins_of_a_digilent_are_driven_one_level_after_another(monkeypatch):
+    from test_equipments.bench import MockBench
+
+    bench, calls = MockBench(), []
+    bench.connect()
+    bench.digilent = type("Pins", (), {"drive_pins": lambda self, mask, value: calls.append((mask, value)) or 0b1000})()
+    bench.drive, bench.limits = {"DIO0": [0, 1], "DIO2": [1]}, {"DIO3": {"min": 1}, "DIO4": {"max": 0}, "D0_edges": {"min": 1}}
+    assert bench.drive_and_read() == {"DIO3": 1, "DIO4": 0}
+    assert calls == [(0b101, 0b100), (0b101, 0b101), (0b101, 0b101)]
+    bench.drive = {}
+    calls.clear()
+    assert bench.drive_and_read() == {"DIO3": 1, "DIO4": 0} and calls == [(0, 0)]  # only read
+
+
+@pytest.mark.parametrize("drive", ["{ DIO16 = [1] }", "{ DIO1 = [2] }", "{ DIO1 = [] }", "{ DIO1 = 1 }", "[1]"])
+def test_wrong_levels_for_a_digilent(tmp_path, monkeypatch, drive):
+    from main_mcp.config import load_config
+
+    (tmp_path / "devices.toml").write_text(f"[devices.board-a]\ndrive = {drive}\n")
+    monkeypatch.setenv("LNXDEV_MCP_CONFIG", str(tmp_path / "devices.toml"))
+    with pytest.raises(Exception, match="drive of board-a"):
+        load_config()

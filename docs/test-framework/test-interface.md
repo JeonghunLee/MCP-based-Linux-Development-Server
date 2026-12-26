@@ -62,7 +62,6 @@ Every interface has the same methods, from `TestInterface` in `test_interfaces/b
 | `CT-ESP32-002` | The radio of the ESP32 receives Wi-Fi networks, without joining one or showing its name | `FIXTURE-020` | **Yes** | **Yes** |
 | `CT-ESP32-003` | Crash the firmware on purpose: the report names the function, and the board starts again | `FIXTURE-020` | **Yes** | Drives the reset line, and crashes the firmware |
 | `CT-ESP32-004` | Let the firmware hang on purpose: the watchdog finds the function and restarts the board | `FIXTURE-020` | **Yes** | Drives the reset line, and stops the firmware |
-| `CT-FPGA-001` | Program the FPGA and check the JTAG data path | `FIXTURE-004` | **Yes** | Not yet |
 | `CT-GATEWAY-001` | Forward USB data to the network and check every packet | `FIXTURE-008` | **Yes** | Not yet |
 | `CT-JTAG-001` | Read the chip number of the target board 10 times through JTAG | `FIXTURE-015` | **Yes** | Drives TCK, TDI, and TMS of the JTAG channel |
 | `CT-JTAG-002` | Stop the processor of the target board and let it continue, 5 times | `FIXTURE-016` | **Yes** | Drives the JTAG channel, and stops the processor |

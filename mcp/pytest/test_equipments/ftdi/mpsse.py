@@ -1,4 +1,4 @@
-"""MPSSE commands of the FT2232H. The loopback stays inside the chip and every pin stays an input."""
+"""MPSSE commands of the FT2232H, FT4232H, and FT232H. The loopback stays inside the chip and every pin stays an input."""
 
 from __future__ import annotations
 

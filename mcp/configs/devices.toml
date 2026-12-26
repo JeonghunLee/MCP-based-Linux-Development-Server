@@ -20,6 +20,7 @@
 # D0_hertz = { min = 990, max = 1010 }     # digital channel 0 of the Saleae
 # D0_first_edge = { max = 0.3 }            # seconds after power on
 # A0_max = { min = 3.2, max = 3.4 }        # analog channel 0
+# DIO1 = { min = 1, max = 1 }              # level of pin DIO 1 of a Digilent, after drive = { DIO0 = [0, 1] } of the board
 
 # An ESP32 at an ESP-Prog: JTAG on channel A, UART on channel B. "lnxdev-config" shows the name of the port.
 # [devices.Board-ESP32]

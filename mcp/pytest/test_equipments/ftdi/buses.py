@@ -1,4 +1,4 @@
-"""GPIO, SPI, I2C, and JTAG on the MPSSE pins of the FT2232H.
+"""GPIO, SPI, I2C, and JTAG on the MPSSE pins of an FT2232H, FT4232H, or FT232H.
 
 | Pin | SPI | I2C | JTAG |
 |---|---|---|---|
@@ -13,6 +13,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager
 
+from sub_mcp.equipment.usb import FTDI_CHIPS
+
 from .mpsse import MAX_BYTES, MPSSESession
 
 _SERIAL_OUTPUTS = 0x0B  # ADBUS0, 1, and 3; ADBUS2 stays an input.
@@ -21,10 +23,11 @@ _HOLD = 30  # Repeated pin commands that let the weak pull-up resistors raise th
 
 
 class GPIO:
-    """The 16 pins of one channel: bits 0 to 7 are ADBUS, bits 8 to 15 are ACBUS."""
+    """The pins of one channel: bits 0 to 7 are ADBUS, bits 8 to 15 are ACBUS, which the FT4232H does not have."""
 
-    def __init__(self, session: MPSSESession, forbidden: int = 0) -> None:
+    def __init__(self, session: MPSSESession, forbidden: int = 0, pins: int = 16) -> None:
         self._session = session
+        self._pins = pins
         self._forbidden = forbidden  # pins that something else drives
         session.use_pins()
 
@@ -36,7 +39,8 @@ class GPIO:
         )
 
     def read(self) -> int:
-        return int.from_bytes(self._session.command(b"\x81\x83", 2), "little")
+        commands = b"\x81\x83" if self._pins > 8 else b"\x81"
+        return int.from_bytes(self._session.command(commands, len(commands)), "little")
 
 
 class SPI:
@@ -158,7 +162,12 @@ class JTAG:
 class FTDIBuses:
     """Bus functions that the mock and the hardware controller share."""
 
-    channels: tuple[str, ...] = ()
+    chip = "FT2232H"
+    channels: tuple[str, ...] = ()  # those with MPSSE, such as "FT2232H A"
+
+    def _use_chip(self, chip: str) -> None:
+        self.chip = chip
+        self.channels = tuple(f"{chip} {letter}" for letter, functions in FTDI_CHIPS[chip].channels.items() if len(functions) > 1)
 
     def session(self, channel: str) -> AbstractContextManager[MPSSESession]:
         raise NotImplementedError
@@ -168,8 +177,8 @@ class FTDIBuses:
         return {}
 
     def pin_names(self, channel: str) -> list[str]:
-        letter = "AB"[self.channels.index(channel)]
-        return [f"{letter}{'C' if pin > 7 else 'D'}BUS{pin % 8}" for pin in range(16)]
+        letter = channel[-1]
+        return [f"{letter}{'C' if pin > 7 else 'D'}BUS{pin % 8}" for pin in range(8 if self.chip == "FT4232H" else 16)]
 
     def _permit(self, function: str) -> None:
         """Check the permission to drive pins. The mock drives none."""
@@ -187,7 +196,7 @@ class FTDIBuses:
     def gpio(self, channel: str) -> Iterator[GPIO]:
         self._permit("FTDI GPIO")
         with self.session(channel) as session:
-            yield GPIO(session, self._forbidden(channel))
+            yield GPIO(session, self._forbidden(channel), len(self.pin_names(channel)))
 
     @contextmanager
     def spi(self, channel: str, frequency: float, loopback: bool = False) -> Iterator[SPI]:

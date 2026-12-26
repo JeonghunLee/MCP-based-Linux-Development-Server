@@ -39,7 +39,7 @@ flowchart LR
 | `FIXTURE-002` | USB + Digilent | Not yet | `CT-USB-001` |
 | `FIXTURE-003` | Network | Not yet | `CT-NETWORK-001` |
 | `FIXTURE-004` | JTAG + FPGA | Not yet | `CT-FPGA-001` |
-| `FIXTURE-005` | Power Supply + Saleae + SCPI | **Yes** | `CT-BENCH-001` to `005` |
+| `FIXTURE-005` | Power Supply + Saleae + Digilent + SCPI | **Yes** | `CT-BENCH-001` to `006` |
 | `FIXTURE-007` | UART + USB + Saleae + Digilent | Not yet | `CT-BRIDGE-001` |
 | `FIXTURE-008` | USB + Network + Digilent | Not yet | `CT-GATEWAY-001` |
 | `FIXTURE-009` | UART + FPGA + Saleae | Not yet | `CT-SOFTCORE-001` |
@@ -55,6 +55,8 @@ flowchart LR
 | `FIXTURE-019` | UART + FT2232H + strace + vmstat + perf | **Yes** | `CT-PROFILE-002` to `002` |
 | `FIXTURE-020` | UART + FT2232H + Backtrace | **Yes** | `CT-ESP32-001` to `004` |
 | `FIXTURE-021` | UART + FT2232H + memcheck + helgrind + gdb + ltrace + massif + time | **Yes** | `CT-PROFILE-003` to `006` |
+| `FIXTURE-022` | cocotb + Icarus Verilog | Not yet | `CT-FPGA-002` to `006` |
+| `FIXTURE-023` | Saleae | **Yes** | `CT-SALEAE-001` to `003` |
 
 <!-- /fixtures -->
 
@@ -251,6 +253,7 @@ with connected(tcpdump, perf, network):
 | `tcpdump` | `FIXTURE-014` | The packets between the server and the board |
 | **`memcheck`, `helgrind`, `gdb`, `ltrace`** | `FIXTURE-021` | Mistakes of a C program that talks to the board: a leak, a race, and a crash are made on purpose and found |
 | **`massif`, `time`** | `FIXTURE-021` | Memory and time of the same program |
+| **`cocotb`, Icarus Verilog** | `FIXTURE-022` | Every signal inside the logic of an FPGA, without a board |
 | `usbmon`, `ftrace` | - | **Planned**: they need an administrator, and WSL has no `usbmon` |
 
 !!! tip "One tool at a time"

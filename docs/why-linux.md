@@ -95,6 +95,16 @@ WSL is Linux, but Windows still owns the hardware. The same installation works o
 !!! danger "Exact times are not reliable"
     WSL runs in a virtual machine, and USB takes a detour. Let an instrument such as a [logic analyzer](test-framework/test-equipment.md) measure the time, not the server.
 
+!!! danger "The clock of WSL can be 3 % too slow"
+    To correct its time, WSL lets its clock run slower or faster for a while, for example after a restart of the PC. On 2026-12-26, `CT-UART-003` measured 0.97 seconds for each exact second of the ESP32, and failed in 9 of 10 runs. The board was right.
+
+    | Clock in Python | Value for one second |
+    |---|---|
+    | `time.monotonic()`, `time.perf_counter()` | 0.97: WSL corrects them |
+    | **`time.clock_gettime(time.CLOCK_MONOTONIC_RAW)`** | **1.00**: nobody corrects it |
+
+    The tests of the UART measure with the second one. Do the same in a test of your own that compares a time with the board.
+
 !!! danger "`wsl --shutdown` stops everything"
     It also ends the Main MCP, running tests, and the connections to the boards. Look at `lnxdev-main_mcp status` first.
 

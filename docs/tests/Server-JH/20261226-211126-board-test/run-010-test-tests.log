@@ -1,0 +1,6 @@
+.                                                                        [100%]
+PASS CT-DIGILENT-003 HIL
+  samples 4096
+  sample_rate 1000000.0
+  last_word 0x0000
+1 passed in 2.36s

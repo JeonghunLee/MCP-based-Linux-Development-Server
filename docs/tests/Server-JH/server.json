@@ -1,7 +1,7 @@
 {
   "server": "Server-JH",
-  "version": "v0.8.0 + 12 commits (e13a12f)",
-  "updated": "2026-12-26 10:20",
+  "version": "v0.8.0 + 18 commits (98f5b27)",
+  "updated": "2026-12-26 10:44",
   "system": [
     [
       "OS",
@@ -25,13 +25,13 @@
     ],
     [
       "Disk",
-      "1007 GiB, 935 GiB free"
+      "1007 GiB, 934 GiB free"
     ]
   ],
   "software": [
     [
       "Version of this software",
-      "v0.8.0 + 12 commits (e13a12f)"
+      "v0.8.0 + 18 commits (98f5b27)"
     ],
     [
       "Tests from GitHub issues",
@@ -474,6 +474,30 @@
       "Compare the resolution of the 5 V and 50 V oscilloscope ranges",
       "Yes",
       "No: the WaveForms SDK is not installed"
+    ],
+    [
+      "CT-ESP32-001",
+      "Measure the free memory of the ESP32, and whether a test uses it up",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-ESP32-002",
+      "The radio of the ESP32 receives Wi-Fi networks, without joining one or showing its name",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-ESP32-003",
+      "Crash the firmware on purpose: the report names the function, and the board starts again",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-ESP32-004",
+      "Let the firmware hang on purpose: the watchdog finds the function and restarts the board",
+      "Yes",
+      "Yes"
     ],
     [
       "CT-FPGA-001",

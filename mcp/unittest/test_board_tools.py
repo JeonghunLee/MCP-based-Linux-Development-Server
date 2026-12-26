@@ -110,6 +110,14 @@ def test_vmstat_and_a_missing_tool(monkeypatch):
         Recorder("tcpdump").connect()
 
 
+def test_backtrace_is_that_of_the_processor_with_the_error():
+    from test_tools import MockBacktrace
+
+    output = b"Backtrace: 0x400d1100:0x3ffb0000 0x400d2000:0x3ffb0020\r\n\r\nBacktrace: 0x400d1000:0x3ffb0000\r\n"
+    assert MockBacktrace().functions(output) == ["hang_here", "run_test"]
+    assert MockBacktrace().functions(b"boot") == []
+
+
 class FakeOpenOcd:
     def __init__(self, config):
         self.commands = []

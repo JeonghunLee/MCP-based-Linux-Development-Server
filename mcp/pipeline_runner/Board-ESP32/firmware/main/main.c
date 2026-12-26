@@ -1,10 +1,16 @@
 // Test firmware for an ESP32: prints "boot" and then "tick <number>" every second, and sends back what it receives.
+// "!test <name>" starts one of the tests below: memory, wifi, crash, or hang.
 // The function "busy" works for a quarter of the time of the second processor, so that a profiler can be checked with it.
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "driver/uart.h"
 #include "esp_cpu.h"
+#include "esp_event.h"
+#include "esp_heap_caps.h"
+#include "esp_system.h"
+#include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -25,15 +31,74 @@ void __attribute__((noinline)) tick(void)
     fflush(stdout);
 }
 
+static void show_memory(void)
+{
+    printf("memory free=%lu lowest=%lu largest=%u stack=%u\n", (unsigned long)esp_get_free_heap_size(),
+           (unsigned long)esp_get_minimum_free_heap_size(), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
+           (unsigned)uxTaskGetStackHighWaterMark(NULL));
+}
+
+// Listens for access points. Their names are not shown, and the board joins none of them.
+static void scan_wifi(void)
+{
+    wifi_init_config_t config = WIFI_INIT_CONFIG_DEFAULT();
+    config.nvs_enable = 0;
+    wifi_scan_config_t scan = {.scan_type = WIFI_SCAN_TYPE_PASSIVE};
+    uint16_t count = 0, one = 1;
+    wifi_ap_record_t strongest = {0};
+    esp_err_t error = esp_event_loop_create_default();
+    if (!error) error = esp_wifi_init(&config);
+    if (!error) error = esp_wifi_set_mode(WIFI_MODE_STA);
+    if (!error) error = esp_wifi_start();
+    if (!error) error = esp_wifi_scan_start(&scan, true);
+    if (!error) error = esp_wifi_scan_get_ap_num(&count);
+    if (!error && count) error = esp_wifi_scan_get_ap_records(&one, &strongest);  // the first one is the strongest
+    esp_wifi_stop();
+    esp_wifi_deinit();
+    esp_event_loop_delete_default();
+    printf("wifi error=%d networks=%u strongest=%d\n", error, count, strongest.rssi);
+}
+
+static volatile uint32_t *volatile nowhere;  // the compiler would remove a write to a fixed address 0
+
+void __attribute__((noinline)) crash_here(void)
+{
+    *nowhere = 1;
+}
+
+void __attribute__((noinline)) hang_here(void)
+{
+    portDISABLE_INTERRUPTS();
+    while (true) {
+    }
+}
+
+static void run_test(const char *name)
+{
+    if (!strcmp(name, "memory")) show_memory();
+    if (!strcmp(name, "wifi")) scan_wifi();
+    if (!strcmp(name, "crash")) crash_here();
+    if (!strcmp(name, "hang")) hang_here();
+    fflush(stdout);
+}
+
 static void echo(void *unused)
 {
-    uint8_t data[64];
+    static uint8_t data[65];
     while (true) {
-        int count = uart_read_bytes(CONSOLE, data, sizeof(data), pdMS_TO_TICKS(20));
+        int count = uart_read_bytes(CONSOLE, data, 64, pdMS_TO_TICKS(20));
+        if (count > 0 && count < 64 && data[0] == '!') {  // the rest of a command can come a little later
+            count += uart_read_bytes(CONSOLE, data + count, 64 - count, pdMS_TO_TICKS(20));
+        }
         if (count > 0) {
             xSemaphoreTake(output, portMAX_DELAY);
             uart_write_bytes(CONSOLE, data, count);
             uart_wait_tx_done(CONSOLE, portMAX_DELAY);
+            data[count] = 0;
+            if (count > 7 && !memcmp(data, "!test ", 6) && data[count - 1] == '\n') {
+                data[count - 1] = 0;
+                run_test((char *)data + 6);
+            }
             xSemaphoreGive(output);
         }
     }
@@ -60,8 +125,8 @@ void app_main(void)
 {
     output = xSemaphoreCreateMutex();
     ESP_ERROR_CHECK(uart_driver_install(CONSOLE, 256, 0, 0, NULL, 0));
-    printf("boot\n");
-    xTaskCreatePinnedToCore(echo, "echo", 3072, NULL, 5, NULL, 0);
+    printf("reset reason=%d\nboot\n", esp_reset_reason());
+    xTaskCreatePinnedToCore(echo, "echo", 6144, NULL, 5, NULL, 0);
     xTaskCreatePinnedToCore(work, "work", 3072, NULL, 4, NULL, 1);
     TickType_t last = xTaskGetTickCount();
     while (true) {

@@ -54,6 +54,7 @@ flowchart LR
 | Breakpoint with GDB | **Passed** | **Passed** |
 | `CT-JTAG-001` to `CT-JTAG-004` | Only as `mock` | **Passed** |
 | [UART tests](../pytest_framework.md#uart-of-the-target-board) `CT-UART-002` to `004` | Only as `mock` | **Passed** |
+| [Tests inside the firmware](#tests-inside-the-firmware) `CT-ESP32-001` to `004` | Only as `mock` | **Passed** |
 | [Profiler](../test-framework/profiler.md#on-a-real-board) | `profile_firmware` | **Passed**: 21% to 24% measured, 25% expected |
 
 ## Run It
@@ -137,6 +138,29 @@ Two more checks are steps of the pipeline `Board-ESP32`, because they need the f
 
 !!! bug "Found by these tests"
     `CT-JTAG-001` failed each time directly after OpenOCD had used the adapter: one old byte was left in the FT2232H. The test now discards it first.
+
+## Tests Inside the Firmware
+
+<br/>
+
+Some things only the chip itself can test. So the test starts them with a text on the UART, such as `!test wifi`, and reads the result. They need no wires except those of JTAG and UART.
+
+```bash
+lnxdev-board-test run "CT-ESP32-*" --fixture-mode hil --approved
+```
+
+| Test ID | Checks | Result on 2026-12-26 |
+|---|---|---|
+| `CT-ESP32-001` | Free memory, and that nothing is lost in 10 requests | 266 kB free, 0 lost |
+| **`CT-ESP32-002`** | The radio receives Wi-Fi networks | 5 to 7 networks |
+| **`CT-ESP32-003`** | After a crash, the report names the function | `crash_here`, called by `run_test` |
+| `CT-ESP32-004` | When the firmware hangs, the watchdog restarts the board and the report names the function | `hang_here`, called by `run_test` |
+
+!!! info "Wi-Fi without a password"
+    The board only listens. It joins no network, and the result has only the number of networks and the strength of the strongest one, not the names.
+
+!!! warning "OpenOCD switches the watchdogs off"
+    After a debug session, a hanging ESP32 stays silent for ever. A reset by OpenOCD does not help, so these tests restart the board with the reset line of its adapter first.
 
 !!! danger "The first flash deletes the firmware on the board"
     It cannot be restored afterwards. So flash a board only when its firmware is not needed any more.

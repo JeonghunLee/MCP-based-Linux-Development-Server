@@ -2,7 +2,7 @@
   "server": "Server-JH",
   "former_names": "server-a",
   "version": "v0.10.0 + 2 commits (e7e94eb)",
-  "updated": "2026-12-26 12:37",
+  "updated": "2026-12-26 12:46",
   "system": [
     [
       "OS",
@@ -163,8 +163,8 @@
     [
       "Test tools",
       "iverilog",
-      "-",
-      "Not installed"
+      "12.0",
+      "Installed"
     ],
     [
       "Profilers",
@@ -199,8 +199,8 @@
     [
       "Network",
       "tcpdump",
-      "-",
-      "Not installed"
+      "4.99.4",
+      "Installed"
     ],
     [
       "Network",

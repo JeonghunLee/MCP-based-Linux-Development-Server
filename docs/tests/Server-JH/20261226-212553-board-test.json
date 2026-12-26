@@ -1,0 +1,71 @@
+{
+  "job_id": "20261226-212553-board-test",
+  "server": "Server-JH",
+  "kind": "test",
+  "pipeline": "CT-SNIFFER-003",
+  "test_id": "CT-SNIFFER-003",
+  "fixture_mode": "hil",
+  "board": "HIL ft2232 wifi-sniffer",
+  "target_board": "Board-ESP32, connected to ft2232",
+  "equipment": "ft2232, wifi-sniffer",
+  "source": "",
+  "statistics": {
+    "runs": 10,
+    "failed_runs": 0,
+    "failure_percent": 0.0,
+    "lowest_percent": 0,
+    "highest_percent": 27.8,
+    "failures_by_step": {}
+  },
+  "failed_steps": [],
+  "last_run": [
+    {
+      "step": "test.mock",
+      "status": "passed",
+      "seconds": 1.9,
+      "values": {}
+    },
+    {
+      "step": "test.tests",
+      "status": "passed",
+      "seconds": 10.9,
+      "values": {}
+    }
+  ],
+  "tests": {
+    "CT-SNIFFER-003": {
+      "mode": "hil",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 7.03,
+      "values": {
+        "to_everyone": [
+          99,
+          100,
+          100
+        ],
+        "without_answer": [
+          3178,
+          3194,
+          3188
+        ],
+        "to_everyone_repeated_percent": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "without_answer_repeated_percent": [
+          96.85732243871779,
+          97.04216488357457,
+          96.86323713927227
+        ]
+      },
+      "description": "The target board sends a frame again when nobody answers, and never one that is for everyone",
+      "category": "functional",
+      "fixture_id": "FIXTURE-026",
+      "picture": ""
+    }
+  },
+  "issue": 92
+}

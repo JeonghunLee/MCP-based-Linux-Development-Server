@@ -1,0 +1,7 @@
+.                                                                        [100%]
+PASS CT-SNIFFER-003 MOCK
+  to_everyone 41
+  without_answer 164
+  to_everyone_repeated_percent 0.0
+  without_answer_repeated_percent 75.0
+1 passed in 0.11s

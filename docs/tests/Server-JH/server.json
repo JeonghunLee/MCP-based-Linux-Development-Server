@@ -1,7 +1,7 @@
 {
   "server": "Server-JH",
-  "version": "v0.7.0 + 44 commits (506ebdc)",
-  "updated": "2026-12-26 09:29",
+  "version": "v0.7.0 + 56 commits (857d5ac)",
+  "updated": "2026-12-26 09:49",
   "system": [
     [
       "OS",
@@ -25,13 +25,13 @@
     ],
     [
       "Disk",
-      "1007 GiB, 938 GiB free"
+      "1007 GiB, 935 GiB free"
     ]
   ],
   "software": [
     [
       "Version of this software",
-      "v0.7.0 + 44 commits (506ebdc)"
+      "v0.7.0 + 56 commits (857d5ac)"
     ],
     [
       "Tests from GitHub issues",
@@ -90,14 +90,32 @@
       "Not installed"
     ],
     [
+      "Build",
+      "idf.py",
+      "6.1.1",
+      "Installed"
+    ],
+    [
       "Virtual board",
       "qemu-system-arm",
       "8.2.2",
       "Installed"
     ],
     [
+      "Virtual board",
+      "qemu-system-xtensa",
+      "9.2.2",
+      "Installed"
+    ],
+    [
       "Debug",
       "openocd",
+      "0.12.0",
+      "Installed"
+    ],
+    [
+      "Debug",
+      "openocd-esp32",
       "0.12.0",
       "Installed"
     ],
@@ -214,23 +232,31 @@
     ],
     [
       "UART",
-      "esp32",
+      "Board-ESP32",
       "ft2232",
       "115200 baud",
       "Connected"
     ],
     [
       "JTAG or SWD",
-      "esp32",
+      "Board-ESP32",
       "ft2232",
       "OpenOCD",
       "Connected"
+    ],
+    [
+      "Virtual UART and GDB",
+      "Sim-ESP32",
+      "QEMU",
+      "qemu-esp32",
+      "No hardware needed"
     ]
   ],
   "equipment": [
     [
       "digilent",
       "Analog Discovery 2",
+      "no board",
       "0403:6014",
       "oscilloscope, logic analyzer, generators, supplies",
       "Connected, but cannot measure without the WaveForms SDK"
@@ -238,6 +264,7 @@
     [
       "ft2232",
       "FT2232H on ESP-Prog",
+      "Board-ESP32",
       "0403:6010",
       "A: jtag, B: uart",
       "Connected"
@@ -563,6 +590,24 @@
       "Yes"
     ],
     [
+      "CT-JTAG-002",
+      "Stop the processor of the target board and let it continue, 5 times",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-JTAG-003",
+      "Restart the target board and stop it at its first instruction, 5 times",
+      "Yes",
+      "Yes"
+    ],
+    [
+      "CT-JTAG-004",
+      "Write patterns to free RAM of the target board and read them back",
+      "Yes",
+      "Yes"
+    ],
+    [
       "CT-NETWORK-001",
       "Send a network packet and read it back",
       "Yes",
@@ -624,6 +669,18 @@
     ]
   ],
   "pipelines": [
+    [
+      "Board-ESP32",
+      "Board-ESP32",
+      "Yes, after approval",
+      "No"
+    ],
+    [
+      "Sim-ESP32",
+      "Sim-ESP32",
+      "Yes",
+      "No"
+    ],
     [
       "hello",
       "sim-1",

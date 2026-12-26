@@ -75,7 +75,7 @@ def test_a_group_leaves_out_what_the_settings_do_not_allow(tmp_path):
     assert "NOT RUN CT-FTDI-012 needs allow_outputs = true" in output and "NOT RUN CT-FTDI-016 needs wires" in output
     assert output.count("::") == 11
     output = start(tmp_path, *arguments, ftdi="allow_outputs = true")[1]
-    assert "CT-FTDI-012" not in output and output.count("::") == 15
+    assert "CT-FTDI-012" not in output and output.count("::") == 16
 
 
 def test_several_test_ids(tmp_path):

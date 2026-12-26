@@ -106,7 +106,7 @@ sudo apt install gdb gdb-multiarch openocd valgrind strace ltrace tcpdump gtkwav
 sudo setcap cap_net_raw,cap_net_admin=eip "$(command -v tcpdump)"
 ```
 
-`usbmon` also needs the kernel module, and access to its devices:
+`usbmon` also needs the kernel module, and access to its devices. **WSL does not have it**, because its kernel is built without this module:
 
 ```bash
 sudo modprobe usbmon
